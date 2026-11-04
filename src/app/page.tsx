@@ -1,0 +1,800 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from "react";
+import type { User } from "@supabase/supabase-js";
+import { Header } from "@/components/Header";
+import { DashboardView } from "@/components/DashboardView";
+import { AnalysisView } from "@/components/AnalysisView";
+import { AppliancesView } from "@/components/AppliancesView";
+import { PairModal } from "@/components/PairModal";
+import { AccountModal } from "@/components/AccountModal";
+import { CalibrationModal } from "@/components/CalibrationModal";
+import { BaselineModal } from "@/components/BaselineModal";
+import { AuthView } from "@/components/AuthView";
+import { ToastProvider, useToast } from "@/components/ui/Toast";
+import { useDeviceTelemetry } from "@/hooks/useDeviceTelemetry";
+import { createBrowserSupabaseClient } from "@/lib/supabase";
+import { getApplianceCategory } from "@/lib/applianceCombos";
+import type { ApplianceRecord } from "@/types";
+
+function getUserStorageKey(key: string, userId?: string | null): string {
+  if (!userId) return `wattwatch-guest-${key}`;
+  return `wattwatch-${key}-${userId}`;
+}
+
+function WattWatchDashboardContent() {
+  const { success, info } = useToast();
+  const [activeTab, setActiveTab] = useState<"dashboard" | "analysis" | "appliances">("dashboard");
+  const [isPairOpen, setIsPairOpen] = useState(false);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
+  const [retestingAppliance, setRetestingAppliance] = useState<ApplianceRecord | null>(null);
+  const [isBaselineOpen, setIsBaselineOpen] = useState(false);
+
+  const [rate, setRate] = useState(14.83);
+  const [isRateConfirmed, setIsRateConfirmed] = useState(false);
+  const [monthlyBudget, setMonthlyBudget] = useState(500);
+  const [baselineWatts, setBaselineWatts] = useState(0);
+  const [isBaselineMeasured, setIsBaselineMeasured] = useState(false);
+  const [isPaired, setIsPaired] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [userInitialEnergy, setUserInitialEnergy] = useState<number>(0);
+  const [userAccumulatedKwh, setUserAccumulatedKwh] = useState<number>(0);
+  const [isReturningUser, setIsReturningUser] = useState<boolean>(false);
+
+  // Calibrated appliances list starts empty until user calibrates an appliance
+  const [appliances, setAppliances] = useState<ApplianceRecord[]>([]);
+
+  // Purge legacy un-namespaced keys on mount & listen to Supabase Auth state transitions
+  useEffect(() => {
+    // 1. Purge legacy global keys that previously caused cross-account data leakage
+    try {
+      localStorage.removeItem("wattwatch-rate");
+      localStorage.removeItem("wattwatch-rate-confirmed");
+      localStorage.removeItem("wattwatch-baseline");
+      localStorage.removeItem("wattwatch-baseline-measured");
+      localStorage.removeItem("wattwatch-monthly-budget");
+      localStorage.removeItem("wattwatch-appliances");
+    } catch (_) {}
+
+    const supabase = createBrowserSupabaseClient();
+
+    // 2. Initial Session Check
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        const initialUser =
+          data?.session?.user && !data.session.user.is_anonymous ? data.session.user : null;
+        setUser(initialUser);
+      })
+      .catch(() => {})
+      .finally(() => {
+        setAuthLoading(false);
+      });
+
+    // 3. Auth Listener for login / logout / token refreshes
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const validUser = session?.user && !session.user.is_anonymous ? session.user : null;
+      setUser(validUser);
+      setAuthLoading(false);
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+  // Reactive per-user cloud synchronization & multi-device realtime channel
+  useEffect(() => {
+    const supabase = createBrowserSupabaseClient();
+    let userDevicesChannel: ReturnType<typeof supabase.channel> | null = null;
+    let isCancelled = false;
+
+    if (!user) {
+      // User is logged out: reset all state to clean defaults immediately
+      setAppliances([]);
+      setRate(14.83);
+      setIsRateConfirmed(false);
+      setMonthlyBudget(500);
+      setBaselineWatts(0);
+      setIsBaselineMeasured(false);
+      setIsPaired(false);
+      setUserInitialEnergy(0);
+      setUserAccumulatedKwh(0);
+      setIsReturningUser(false);
+      return;
+    }
+
+    const userId = user.id;
+
+    // Step A: Fast hydration from namespaced localStorage for instant UI responsiveness
+    try {
+      const cachedApps = localStorage.getItem(getUserStorageKey("appliances", userId));
+      if (cachedApps) {
+        const parsed = JSON.parse(cachedApps);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setAppliances(parsed);
+          setIsBaselineMeasured(true);
+        }
+      }
+      const cachedRate = localStorage.getItem(getUserStorageKey("rate", userId));
+      if (cachedRate) {
+        const parsed = parseFloat(cachedRate);
+        if (!Number.isNaN(parsed) && parsed > 0) {
+          setRate(parsed);
+          setIsRateConfirmed(true);
+        }
+      }
+      const cachedBudget = localStorage.getItem(getUserStorageKey("monthly-budget", userId));
+      if (cachedBudget) {
+        const parsed = parseFloat(cachedBudget);
+        if (!Number.isNaN(parsed) && parsed > 0) setMonthlyBudget(parsed);
+      }
+      const cachedBaseline = localStorage.getItem(getUserStorageKey("baseline", userId));
+      if (cachedBaseline) {
+        const parsed = parseFloat(cachedBaseline);
+        if (!Number.isNaN(parsed) && parsed >= 0) {
+          setBaselineWatts(parsed);
+          setIsBaselineMeasured(true);
+        }
+      }
+      const onboardedFlag = localStorage.getItem(getUserStorageKey("user-onboarded", userId));
+      if (onboardedFlag === "true") {
+        setIsReturningUser(true);
+      }
+    } catch (_) {}
+
+    // Step B: Fetch authoritative cloud state from Supabase for this user
+    async function syncUserData() {
+      try {
+        // 1. Fetch hardware pairing lease
+        const { data: leaseData } = await supabase
+          .from("device_owners")
+          .select("paired, active_until")
+          .eq("device_id", "smart-wire-01")
+          .eq("user_id", userId)
+          .maybeSingle();
+
+        if (isCancelled) return;
+
+        const isLeaseActive =
+          !!leaseData?.paired &&
+          !!leaseData?.active_until &&
+          new Date(leaseData.active_until).getTime() > Date.now();
+
+        if (isLeaseActive) {
+          setIsPaired(true);
+          setIsReturningUser(true);
+          // Touch active_until to 24 hours immediately so returning sessions stay alive seamlessly
+          const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+          supabase
+            .from("device_owners")
+            .update({ active_until: next24h, paired: true })
+            .eq("device_id", "smart-wire-01")
+            .eq("user_id", userId)
+            .then(() => {});
+        } else {
+          // New or expired user: requires explicit Step 2 pairing via Connect Device / PairModal
+          setIsPaired(false);
+        }
+
+        // 2. Fetch user settings from public.user_settings (contains rich appliance definitions & preferences)
+        const { data: settingsRows } = await supabase
+          .from("user_settings")
+          .select("setting_key, setting_value")
+          .eq("user_id", userId);
+
+        if (isCancelled) return;
+
+        let richAppliancesFromSettings: ApplianceRecord[] | null = null;
+
+        if (settingsRows && settingsRows.length > 0) {
+          for (const row of settingsRows) {
+            if (row.setting_key === "appliances" && Array.isArray(row.setting_value) && row.setting_value.length > 0) {
+              richAppliancesFromSettings = row.setting_value;
+            } else if (row.setting_key === "tariff_rate" && typeof row.setting_value === "number") {
+              setRate(row.setting_value);
+              setIsRateConfirmed(true);
+              try {
+                localStorage.setItem(getUserStorageKey("rate", userId), String(row.setting_value));
+                localStorage.setItem(getUserStorageKey("rate-confirmed", userId), "true");
+              } catch (_) {}
+            } else if (row.setting_key === "monthly_budget" && typeof row.setting_value === "number") {
+              setMonthlyBudget(row.setting_value);
+              try {
+                localStorage.setItem(getUserStorageKey("monthly-budget", userId), String(row.setting_value));
+              } catch (_) {}
+            } else if (row.setting_key === "baseline_watts" && typeof row.setting_value === "number") {
+              setBaselineWatts(row.setting_value);
+              setIsBaselineMeasured(true);
+              try {
+                localStorage.setItem(getUserStorageKey("baseline", userId), String(row.setting_value));
+                localStorage.setItem(getUserStorageKey("baseline-measured", userId), "true");
+              } catch (_) {}
+            }
+          }
+        }
+
+        // 3. Hydrate cloud appliances: prefer rich JSON from user_settings, fallback to user_devices rows
+        if (richAppliancesFromSettings && richAppliancesFromSettings.length > 0) {
+          setAppliances(richAppliancesFromSettings);
+          setIsBaselineMeasured(true);
+          try {
+            localStorage.setItem(getUserStorageKey("appliances", userId), JSON.stringify(richAppliancesFromSettings));
+          } catch (_) {}
+        } else {
+          const { data: cloudApps } = await supabase
+            .from("user_devices")
+            .select("*")
+            .eq("user_id", userId)
+            .order("calibrated_at", { ascending: false });
+
+          if (isCancelled) return;
+
+          if (cloudApps && cloudApps.length > 0) {
+            const mapped: ApplianceRecord[] = cloudApps.map((row: any) => ({
+              id: row.appliance_id,
+              name: row.name,
+              category: row.category || undefined,
+              signatureWatts: Number(row.signature_watts) || 0,
+              baselineWatts: Number(row.baseline_watts) || 0,
+              minWatts: Number(row.min_watts) || 0,
+              maxWatts: Number(row.max_watts) || 0,
+              monthlyCap: Number(row.monthly_cap) || 0,
+              dailyHours: Number(row.daily_hours) || 4,
+              tolerancePct: Number(row.tolerance_pct) || 0.2,
+              modes: row.modes && Array.isArray(row.modes) && row.modes.length > 0 ? row.modes : undefined,
+              calibratedAt: row.calibrated_at || new Date().toISOString()
+            }));
+            setAppliances(mapped);
+            setIsBaselineMeasured(true);
+            try {
+              localStorage.setItem(getUserStorageKey("appliances", userId), JSON.stringify(mapped));
+            } catch (_) {}
+          }
+        }
+      } catch (_) {
+        // Handled gracefully
+      }
+    }
+
+    syncUserData();
+
+    // Step C: Realtime multi-device subscription: changes on another device reflect instantly
+    userDevicesChannel = supabase
+      .channel(`user-devices-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "user_devices",
+          filter: `user_id=eq.${userId}`
+        },
+        async () => {
+          if (isCancelled) return;
+          const { data: freshApps } = await supabase
+            .from("user_devices")
+            .select("*")
+            .eq("user_id", userId)
+            .order("calibrated_at", { ascending: false });
+
+          if (isCancelled || !freshApps) return;
+
+          const mapped: ApplianceRecord[] = freshApps.map((row: any) => ({
+            id: row.appliance_id,
+            name: row.name,
+            category: row.category || undefined,
+            signatureWatts: Number(row.signature_watts) || 0,
+            baselineWatts: Number(row.baseline_watts) || 0,
+            minWatts: Number(row.min_watts) || 0,
+            maxWatts: Number(row.max_watts) || 0,
+            monthlyCap: Number(row.monthly_cap) || 0,
+            dailyHours: Number(row.daily_hours) || 4,
+            tolerancePct: Number(row.tolerance_pct) || 0.2,
+            modes: row.modes && Array.isArray(row.modes) && row.modes.length > 0 ? row.modes : undefined,
+            calibratedAt: row.calibrated_at || new Date().toISOString()
+          }));
+          setAppliances(mapped);
+          try {
+            localStorage.setItem(getUserStorageKey("appliances", userId), JSON.stringify(mapped));
+          } catch (_) {}
+        }
+      )
+      .subscribe();
+
+    return () => {
+      isCancelled = true;
+      if (userDevicesChannel) {
+        supabase.removeChannel(userDevicesChannel);
+      }
+    };
+  }, [user?.id]);
+
+  const handleRateChange = (newRate: number) => {
+    setRate(newRate);
+    setIsRateConfirmed(true);
+    if (user) {
+      try {
+        localStorage.setItem(getUserStorageKey("rate", user.id), String(newRate));
+        localStorage.setItem(getUserStorageKey("rate-confirmed", user.id), "true");
+        const supabase = createBrowserSupabaseClient();
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "tariff_rate",
+              setting_value: newRate,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      } catch (_) {}
+    }
+    success(`Electricity rate set to ₱${newRate.toFixed(2)}/kWh. Step 1 complete!`, "Tariff Rate Confirmed");
+    setActiveTab("dashboard");
+  };
+
+  const handleBudgetChange = (newBudget: number) => {
+    setMonthlyBudget(newBudget);
+    if (user) {
+      try {
+        localStorage.setItem(getUserStorageKey("monthly-budget", user.id), String(newBudget));
+        const supabase = createBrowserSupabaseClient();
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "monthly_budget",
+              setting_value: newBudget,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      } catch (_) {}
+    }
+    success(`Monthly ceiling budget set to ₱${newBudget.toFixed(0)}. Real-time alerts enabled.`, "Budget Target Saved");
+  };
+
+  const persistAppliances = (nextList: ApplianceRecord[]) => {
+    setAppliances(nextList);
+    try {
+      localStorage.setItem(getUserStorageKey("appliances", user?.id), JSON.stringify(nextList));
+    } catch (_) {
+      // Ignore storage errors
+    }
+  };
+
+  // Real-time telemetry hook connecting to Supabase PostgreSQL table `devices`
+  const { reading: liveReading, isLive: hardwareIsLive } = useDeviceTelemetry({ deviceId: "smart-wire-01" });
+
+  // Continuous 15-minute background lease heartbeat: keeps active_until 24 hours in the future while dashboard is open
+  useEffect(() => {
+    if (!user || !isPaired) return;
+    const supabase = createBrowserSupabaseClient();
+
+    const touchLease = async () => {
+      try {
+        const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        await supabase
+          .from("device_owners")
+          .update({ active_until: next24h, paired: true })
+          .eq("device_id", "smart-wire-01")
+          .eq("user_id", user.id);
+      } catch (_) {}
+    };
+
+    touchLease();
+    const interval = setInterval(touchLease, 15 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [user, isPaired]);
+
+  const handleOpenBaseline = useCallback(() => setIsBaselineOpen(true), []);
+  const handleCloseBaseline = useCallback(() => setIsBaselineOpen(false), []);
+
+  const handleOpenCalibration = useCallback(() => {
+    setRetestingAppliance(null);
+    setIsCalibrationOpen(true);
+  }, []);
+
+  const handleRetestAppliance = useCallback((app: ApplianceRecord) => {
+    setRetestingAppliance(app);
+    setIsCalibrationOpen(true);
+  }, []);
+
+  const handleCloseCalibration = useCallback(() => {
+    setIsCalibrationOpen(false);
+    setRetestingAppliance(null);
+  }, []);
+
+  const handleOpenPair = useCallback(() => setIsPairOpen(true), []);
+  const handleClosePair = useCallback(() => setIsPairOpen(false), []);
+
+  const handleOpenAccount = useCallback(() => setIsAccountOpen(true), []);
+  const handleCloseAccount = useCallback(() => setIsAccountOpen(false), []);
+
+  const handleMeasureBaseline = handleOpenBaseline;
+
+  const handleSaveBaseline = (newBaseline: number) => {
+    setBaselineWatts(newBaseline);
+    setIsBaselineMeasured(true);
+    if (user) {
+      try {
+        localStorage.setItem(getUserStorageKey("baseline", user.id), String(newBaseline));
+        localStorage.setItem(getUserStorageKey("baseline-measured", user.id), "true");
+        const supabase = createBrowserSupabaseClient();
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "baseline_watts",
+              setting_value: newBaseline,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      } catch (_) {}
+    }
+    success(`ESP32 baseline recorded at ${newBaseline.toFixed(1)}W. Background power will be automatically subtracted.`, "Baseline Recorded");
+    setActiveTab("dashboard");
+  };
+
+  const handleSaveAppliance = (newApp: ApplianceRecord) => {
+    const isFirstAppliance = appliances.length === 0;
+    const isExplicitRetest = retestingAppliance !== null && retestingAppliance.id === newApp.id;
+    const existingIndex = appliances.findIndex((a) => a.id === newApp.id);
+    let updated: ApplianceRecord[];
+
+    if (isExplicitRetest && existingIndex >= 0) {
+      updated = [...appliances];
+      updated[existingIndex] = {
+        ...newApp,
+        dailyHours: newApp.dailyHours ?? appliances[existingIndex].dailyHours ?? 4
+      };
+      success(`Updated "${newApp.name}" profile (${newApp.signatureWatts.toFixed(0)}W).`, "Appliance Updated");
+    } else {
+      // Guarantee a fresh unique ID so saving a new calibration NEVER accidentally collides or overwrites existing ones
+      const safeId = existingIndex >= 0 || !newApp.id || (retestingAppliance && newApp.id === retestingAppliance.id)
+        ? `app_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+        : newApp.id;
+
+      const safeApp: ApplianceRecord = {
+        ...newApp,
+        id: safeId,
+        dailyHours: newApp.dailyHours ?? 4
+      };
+
+      updated = [safeApp, ...appliances];
+      if (isFirstAppliance) {
+        success(`Calibrated "${safeApp.name}" (${safeApp.signatureWatts.toFixed(0)}W net signature). Step 3 complete! Check Step 4 to simulate bill savings.`, "Appliance Calibrated");
+        setActiveTab("dashboard");
+      } else {
+        success(`Saved "${safeApp.name}" (${safeApp.signatureWatts.toFixed(0)}W net signature).`, "Appliance Added");
+      }
+      newApp = safeApp;
+    }
+
+    persistAppliances(updated);
+    setRetestingAppliance(null);
+
+    if (user) {
+      try {
+        localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
+        setIsReturningUser(true);
+        const supabase = createBrowserSupabaseClient();
+        
+        // 1. Upsert clean verified columns into public.user_devices (including category, daily_hours, and modes)
+        supabase
+          .from("user_devices")
+          .upsert(
+            {
+              user_id: user.id,
+              appliance_id: newApp.id,
+              name: newApp.name,
+              category: newApp.category || getApplianceCategory(newApp.name),
+              daily_hours: newApp.dailyHours ?? 4,
+              modes: newApp.modes || [],
+              signature_watts: newApp.signatureWatts,
+              baseline_watts: newApp.baselineWatts,
+              min_watts: newApp.minWatts || 0,
+              max_watts: newApp.maxWatts || 0,
+              monthly_cap: newApp.monthlyCap || 0,
+              tolerance_pct: newApp.tolerancePct || 0.2,
+              calibrated_at: newApp.calibratedAt || new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,appliance_id" }
+          )
+          .then(() => {});
+
+        // 2. Mirror full rich appliance record (including category, dailyHours, and modes) into public.user_settings
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "appliances",
+              setting_value: updated,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      } catch (_) {}
+    }
+  };
+
+  const handlePairSuccess = async () => {
+    setIsPaired(true);
+    setIsReturningUser(true);
+    success("Smart plug connected! Step 2 complete. Proceed to Step 3 to calibrate an appliance.", "Smart Plug Paired");
+    setActiveTab("dashboard");
+    if (user) {
+      try {
+        localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
+        const supabase = createBrowserSupabaseClient();
+        const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        await supabase
+          .from("device_owners")
+          .update({ active_until: next24h, paired: true })
+          .eq("device_id", "smart-wire-01")
+          .eq("user_id", user.id);
+      } catch (_) {}
+    }
+  };
+
+  const handleDeleteAppliance = (id: string) => {
+    const target = appliances.find((a) => a.id === id);
+    const updated = appliances.filter((a) => a.id !== id);
+    persistAppliances(updated);
+    info(target ? `Removed "${target.name}" profile` : "Appliance removed");
+    if (user) {
+      try {
+        const supabase = createBrowserSupabaseClient();
+        supabase
+          .from("user_devices")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("appliance_id", id)
+          .then(() => {});
+
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "appliances",
+              setting_value: updated,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      } catch (_) {}
+    }
+  };
+
+  const handleUpdateApplianceHours = (id: string, hours: number) => {
+    const safeHours = Math.min(24, Math.max(0.1, parseFloat(hours.toFixed(1))));
+    let targetName = "";
+    let updatedModesToPersist: any = undefined;
+
+    const updated = appliances.map((a) => {
+      if (a.id !== id) return a;
+      targetName = a.name;
+      let updatedModes = a.modes;
+      if (a.modes && a.modes.length > 0) {
+        const currentTotal = a.modes.reduce((s, m) => s + (m.dailyHours ?? 0), 0) || 1;
+        const ratio = safeHours / currentTotal;
+        updatedModes = a.modes.map((m) => ({
+          ...m,
+          dailyHours: parseFloat(Math.max(0.1, (m.dailyHours ?? 0) * ratio).toFixed(1))
+        }));
+        updatedModesToPersist = updatedModes;
+      }
+      return { ...a, dailyHours: safeHours, modes: updatedModes };
+    });
+
+    persistAppliances(updated);
+    if (targetName) {
+      info(`Set ${targetName} usage to ${safeHours} hrs/day`);
+    }
+
+    if (user) {
+      try {
+        const supabase = createBrowserSupabaseClient();
+        const updatePayload: Record<string, any> = {
+          daily_hours: safeHours,
+          updated_at: new Date().toISOString()
+        };
+        if (updatedModesToPersist) {
+          updatePayload.modes = updatedModesToPersist;
+        }
+
+        supabase
+          .from("user_devices")
+          .update(updatePayload)
+          .eq("user_id", user.id)
+          .eq("appliance_id", id)
+          .then(() => {});
+
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "appliances",
+              setting_value: updated,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      } catch (_) {}
+    }
+  };
+
+  return (
+    <div className={`min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col ${!user ? "auth-page-root" : ""}`}>
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
+      <Header
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        isLive={hardwareIsLive}
+        isPaired={isPaired}
+        user={user}
+        rate={rate}
+        isRateConfirmed={isRateConfirmed}
+        onRateChange={handleRateChange}
+        onOpenPairModal={() => setIsPairOpen(true)}
+        onOpenAccountModal={() => setIsAccountOpen(true)}
+      />
+
+      <main id="main-content" className={`flex-1 ${!user ? "auth-main-container" : "pb-24 md:pb-8"}`}>
+        {authLoading ? (
+          <div className="flex-1 flex flex-col items-center justify-center py-28 text-center">
+            <div className="w-8 h-8 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mb-4" />
+            <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              Connecting to WattWatch...
+            </span>
+          </div>
+        ) : !user ? (
+          <div className="auth-page-wrapper">
+            <div className="auth-scenic-stage">
+              <AuthView
+                onAuthSuccess={(authedUser) => {
+                  setUser(authedUser);
+                  success(`Signed in as ${authedUser.email}. Cloud profile synced!`, "Welcome to WattWatch");
+                  try {
+                    const onboardedFlag = localStorage.getItem(`wattwatch-user-onboarded-${authedUser.id}`);
+                    if (onboardedFlag === "true") {
+                      setIsReturningUser(true);
+                    }
+                  } catch (_) {}
+                }}
+                isLive={hardwareIsLive}
+              />
+            </div>
+          </div>
+        ) : (
+          <div key={activeTab} className="tab-panel-fade">
+            {activeTab === "dashboard" && (
+              <DashboardView
+                reading={liveReading}
+                isLive={hardwareIsLive}
+                rate={rate}
+                isRateConfirmed={isRateConfirmed}
+                onRateChange={handleRateChange}
+                monthlyBudget={monthlyBudget}
+                onBudgetChange={handleBudgetChange}
+                baselineWatts={baselineWatts}
+                isBaselineMeasured={isBaselineMeasured}
+                isPaired={isPaired}
+                appliancesCount={appliances.length}
+                appliances={appliances}
+                isReturningUser={isReturningUser}
+                userInitialEnergy={userInitialEnergy}
+                userAccumulatedKwh={userAccumulatedKwh}
+                onOpenPairModal={handleOpenPair}
+                onOpenCalibration={handleOpenCalibration}
+                onNavigateTab={setActiveTab}
+              />
+            )}
+
+            {activeTab === "analysis" && (
+              <AnalysisView
+                rate={rate}
+                onRateChange={handleRateChange}
+                monthlyBudget={monthlyBudget}
+                onBudgetChange={handleBudgetChange}
+                averagePower={liveReading?.power ?? 0}
+                baselineWatts={baselineWatts}
+                appliances={appliances}
+              />
+            )}
+
+            {activeTab === "appliances" && (
+              <AppliancesView
+                appliances={appliances}
+                baselineWatts={baselineWatts}
+                isBaselineMeasured={isBaselineMeasured}
+                isLive={hardwareIsLive}
+                rawPower={liveReading?.power ?? 0}
+                rate={rate}
+                onRateChange={handleRateChange}
+                onOpenCalibration={handleOpenCalibration}
+                onMeasureBaseline={handleMeasureBaseline}
+                onDeleteAppliance={handleDeleteAppliance}
+                onUpdateApplianceHours={handleUpdateApplianceHours}
+                onRetestAppliance={handleRetestAppliance}
+              />
+            )}
+          </div>
+        )}
+      </main>
+
+      <PairModal
+        isOpen={isPairOpen}
+        onClose={handleClosePair}
+        onPairedSuccess={handlePairSuccess}
+        deviceId="smart-wire-01"
+      />
+
+      <AccountModal
+        isOpen={isAccountOpen}
+        onClose={handleCloseAccount}
+        user={user}
+        onAuthChange={(newUser) => {
+          const wasAuthed = !!user;
+          setUser(newUser);
+          if (!newUser) {
+            setIsPaired(false);
+            if (wasAuthed) {
+              info("Signed out of your WattWatch account. Hardware lease unlinked.", "Signed Out");
+            }
+          } else {
+            success(`Signed in as ${newUser.email}. Private cloud profile synced.`, "Welcome Back");
+          }
+        }}
+      />
+
+      <CalibrationModal
+        isOpen={isCalibrationOpen}
+        onClose={handleCloseCalibration}
+        baselineWatts={baselineWatts}
+        livePower={liveReading?.power ?? 0}
+        isLive={hardwareIsLive}
+        rate={rate}
+        onSaveAppliance={handleSaveAppliance}
+        initialAppliance={retestingAppliance}
+      />
+
+      <BaselineModal
+        isOpen={isBaselineOpen}
+        onClose={handleCloseBaseline}
+        isLive={hardwareIsLive}
+        livePower={liveReading?.power ?? 0}
+        currentBaseline={baselineWatts}
+        onSaveBaseline={handleSaveBaseline}
+      />
+    </div>
+  );
+}
+
+export default function WattWatchDashboardPage() {
+  return (
+    <ToastProvider>
+      <WattWatchDashboardContent />
+    </ToastProvider>
+  );
+}

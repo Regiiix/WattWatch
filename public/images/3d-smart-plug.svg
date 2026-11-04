@@ -1,0 +1,80 @@
+<svg width="140" height="140" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Soft Drop Shadow -->
+    <filter id="plugShadow" x="10" y="70" width="120" height="60" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="8" />
+    </filter>
+
+    <!-- 3D Pedestal Gradient -->
+    <linearGradient id="pedestalTop" x1="40" y1="88" x2="100" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e2e8f0" />
+      <stop offset="100%" stop-color="#cbd5e1" />
+    </linearGradient>
+    <linearGradient id="pedestalSide" x1="70" y1="96" x2="70" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#94a3b8" />
+      <stop offset="100%" stop-color="#64748b" />
+    </linearGradient>
+
+    <!-- 3D Smart Plug Body Gradient -->
+    <linearGradient id="plugBody" x1="38" y1="20" x2="102" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="60%" stop-color="#f1f5f9" />
+      <stop offset="100%" stop-color="#cbd5e1" />
+    </linearGradient>
+
+    <!-- Glass Face Gradient -->
+    <linearGradient id="glassFace" x1="46" y1="32" x2="94" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="50%" stop-color="#0ea5e9" />
+      <stop offset="100%" stop-color="#0369a1" />
+    </linearGradient>
+
+    <!-- Emerald LED Ring -->
+    <linearGradient id="ledRing" x1="50" y1="36" x2="90" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+  </defs>
+
+  <!-- Ground Soft Drop Shadow -->
+  <ellipse cx="70" cy="106" rx="42" ry="14" fill="#0f172a" fill-opacity="0.16" filter="url(#plugShadow)" />
+
+  <!-- 3D Pedestal Stand -->
+  <path d="M36 96C36 89 51 84 70 84C89 84 104 89 104 96V104C104 111 89 116 70 116C51 116 36 111 36 104V96Z" fill="url(#pedestalSide)" />
+  <ellipse cx="70" cy="95" rx="34" ry="11" fill="url(#pedestalTop)" />
+
+  <!-- 3D Pedestal Stem -->
+  <rect x="64" y="66" width="12" height="24" rx="4" fill="#64748b" />
+
+  <!-- 3D Smart Plug Outer Enclosure (Isometric Rounded Cube) -->
+  <g transform="translate(0, -6)">
+    <!-- Back Shadow / Depth -->
+    <rect x="36" y="22" width="68" height="68" rx="20" fill="#94a3b8" />
+    
+    <!-- Main Glossy White Body -->
+    <rect x="34" y="18" width="68" height="68" rx="20" fill="url(#plugBody)" stroke="#ffffff" stroke-width="2" />
+    <rect x="34" y="18" width="68" height="68" rx="20" stroke="#cbd5e1" stroke-width="1.5" />
+
+    <!-- Glossy Inner Ring / Bezel -->
+    <circle cx="68" cy="52" r="26" fill="url(#ledRing)" stroke="#10b981" stroke-width="1" />
+    
+    <!-- Dark Glass Display Face -->
+    <circle cx="68" cy="52" r="21" fill="url(#glassFace)" />
+
+    <!-- Front Sockets / Terminal Ports -->
+    <circle cx="60" cy="50" r="3.5" fill="#0b111e" stroke="#38bdf8" stroke-width="1" />
+    <circle cx="76" cy="50" r="3.5" fill="#0b111e" stroke="#38bdf8" stroke-width="1" />
+    <rect x="65" y="58" width="6" height="4" rx="1.5" fill="#0b111e" stroke="#38bdf8" stroke-width="1" />
+
+    <!-- Cute Glowing 3D Lightning Energy Spark -->
+    <path d="M69 36L61 47H68L66 56L75 45H68L70 36H69Z" fill="#facc15" stroke="#f59e0b" stroke-width="0.75" />
+
+    <!-- Glass Specular Curved Highlight -->
+    <path d="M52 38C56 34 63 32 68 32C73 32 80 34 84 38" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.75" />
+    <ellipse cx="68" cy="24" rx="16" ry="3" fill="#ffffff" fill-opacity="0.6" />
+  </g>
+
+  <!-- Ambient Energy Sparkles -->
+  <circle cx="106" cy="30" r="2.5" fill="#10b981" />
+  <circle cx="28" cy="42" r="2" fill="#38bdf8" />
+</svg>

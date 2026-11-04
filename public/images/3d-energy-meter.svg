@@ -1,0 +1,86 @@
+<svg width="140" height="140" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Soft Drop Shadow -->
+    <filter id="meterShadow" x="10" y="70" width="120" height="60" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="8" />
+    </filter>
+
+    <!-- 3D Pedestal Gradient -->
+    <linearGradient id="pedTop" x1="40" y1="88" x2="100" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e2e8f0" />
+      <stop offset="100%" stop-color="#cbd5e1" />
+    </linearGradient>
+    <linearGradient id="pedSide" x1="70" y1="96" x2="70" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#94a3b8" />
+      <stop offset="100%" stop-color="#64748b" />
+    </linearGradient>
+
+    <!-- 3D Energy Meter Cylinder Body -->
+    <linearGradient id="meterBody" x1="36" y1="18" x2="104" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="60%" stop-color="#f0f9ff" />
+      <stop offset="100%" stop-color="#bae6fd" />
+    </linearGradient>
+
+    <!-- Dark LCD Display Face -->
+    <linearGradient id="lcdFace" x1="46" y1="30" x2="94" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="50%" stop-color="#0369a1" />
+      <stop offset="100%" stop-color="#0c4a6e" />
+    </linearGradient>
+
+    <!-- Cyan Glow Ring -->
+    <linearGradient id="cyanRing" x1="48" y1="32" x2="92" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+  </defs>
+
+  <!-- Ground Soft Drop Shadow -->
+  <ellipse cx="70" cy="106" rx="42" ry="14" fill="#0f172a" fill-opacity="0.16" filter="url(#meterShadow)" />
+
+  <!-- 3D Pedestal Stand -->
+  <path d="M36 96C36 89 51 84 70 84C89 84 104 89 104 96V104C104 111 89 116 70 116C51 116 36 111 36 104V96Z" fill="url(#pedSide)" />
+  <ellipse cx="70" cy="95" rx="34" ry="11" fill="url(#pedTop)" />
+
+  <!-- 3D Pedestal Stem -->
+  <rect x="64" y="66" width="12" height="24" rx="4" fill="#64748b" />
+
+  <!-- 3D Smart Meter Outer Enclosure (Isometric Circular Meter Pod) -->
+  <g transform="translate(0, -6)">
+    <!-- Back Shadow / Depth -->
+    <circle cx="70" cy="54" r="34" fill="#94a3b8" />
+    
+    <!-- Main Glossy Blue-White Casing -->
+    <circle cx="68" cy="50" r="34" fill="url(#meterBody)" stroke="#ffffff" stroke-width="2" />
+    <circle cx="68" cy="50" r="34" stroke="#7dd3fc" stroke-width="1.5" />
+
+    <!-- Exterior Metal Ring -->
+    <circle cx="68" cy="50" r="28" fill="url(#cyanRing)" stroke="#0284c7" stroke-width="1" />
+    
+    <!-- Dark Glass Digital Display Face -->
+    <circle cx="68" cy="50" r="23" fill="url(#lcdFace)" />
+
+    <!-- Dial Arc Gauge Ticks -->
+    <path d="M52 50 A16 16 0 0 1 84 50" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 2" />
+    <path d="M54 50 A14 14 0 0 1 74 38" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- Digital Dial Center Bolt -->
+    <circle cx="68" cy="50" r="3.5" fill="#f8fafc" stroke="#38bdf8" stroke-width="1" />
+
+    <!-- Meter Digital Needle / Indicator -->
+    <line x1="68" y1="50" x2="74" y2="40" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
+
+    <!-- Digital LCD Segment Line -->
+    <rect x="58" y="56" width="20" height="6" rx="1.5" fill="#082f49" />
+    <text x="68" y="61" font-family="monospace" font-size="5" font-weight="bold" fill="#38bdf8" text-anchor="middle">220V</text>
+
+    <!-- Glass Specular Highlight -->
+    <path d="M52 38C56 32 63 29 68 29C73 29 80 32 84 38" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.8" />
+    <ellipse cx="68" cy="20" rx="14" ry="3" fill="#ffffff" fill-opacity="0.7" />
+  </g>
+
+  <!-- Ambient Grid Energy Sparkles -->
+  <circle cx="106" cy="32" r="2.5" fill="#38bdf8" />
+  <circle cx="28" cy="44" r="2" fill="#10b981" />
+</svg>

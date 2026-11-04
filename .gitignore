@@ -1,0 +1,25 @@
+# Hardware Secrets & Local Config
+firmware/smart_meter/secrets.h
+.env*.local
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js & Vercel Build Caches
+.next/
+out/
+.vercel
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+
+# Logs & Debugging
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS Files
+.DS_Store
+Thumbs.db

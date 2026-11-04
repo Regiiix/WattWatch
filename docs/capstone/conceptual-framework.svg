@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 960" width="100%" height="100%">
+  <defs>
+    <!-- Arrowhead Marker -->
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+    </marker>
+  </defs>
+
+  <!-- Background Canvas -->
+  <rect width="720" height="960" fill="#ffffff"/>
+
+  <!-- Manuscript Title -->
+  <text x="50" y="42" font-family="'Times New Roman', Times, serif, system-ui, sans-serif" font-size="22" font-weight="700" fill="#000000">Conceptual Framework</text>
+
+  <!-- ========================================== -->
+  <!-- 1. INPUT BOX                               -->
+  <!-- ========================================== -->
+  <g id="input-box">
+    <!-- Outer Container -->
+    <rect x="90" y="65" width="540" height="230" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
+    
+    <!-- Header Bar -->
+    <line x1="90" y1="95" x2="630" y2="95" stroke="#000000" stroke-width="1.3"/>
+    <text x="360" y="86" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="800" fill="#000000" text-anchor="middle" letter-spacing="1.5">INPUT</text>
+
+    <!-- Card 1: Raw Current Signals (From Electrical Load) -->
+    <rect x="120" y="108" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="130" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Raw Current Signals (From Electrical Load)</text>
+
+    <!-- Card 2: Manual Utility Rates -->
+    <rect x="120" y="152" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="174" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Manual Utility Rates</text>
+
+    <!-- Card 3: Alert Thresholds -->
+    <rect x="120" y="196" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="218" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Alert Thresholds</text>
+
+    <!-- Card 4: Supported by -->
+    <rect x="120" y="240" width="480" height="42" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="258" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Supported by: Internet of Things (IoT), Embedded Systems</text>
+    <text x="360" y="273" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Integration, Electric Power Measurement</text>
+  </g>
+
+  <!-- Flow Arrow: INPUT -> PROCESS -->
+  <line x1="360" y1="295" x2="360" y2="355" stroke="#000000" stroke-width="4.5" marker-end="url(#arrowhead)"/>
+
+  <!-- ========================================== -->
+  <!-- 2. PROCESS BOX                             -->
+  <!-- ========================================== -->
+  <g id="process-box">
+    <!-- Outer Container -->
+    <rect x="90" y="360" width="540" height="230" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
+    
+    <!-- Header Bar -->
+    <line x1="90" y1="390" x2="630" y2="390" stroke="#000000" stroke-width="1.3"/>
+    <text x="360" y="381" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="800" fill="#000000" text-anchor="middle" letter-spacing="1.5">PROCESS</text>
+
+    <!-- Card 1: Ingestion and Processing of Current Signals -->
+    <rect x="120" y="403" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="425" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Ingestion and Processing of Current Signals</text>
+
+    <!-- Card 2: Computation of Cumulative Consumption & Costs -->
+    <rect x="120" y="447" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="469" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Computation of Cumulative Consumption &amp; Costs</text>
+
+    <!-- Card 3: Evaluation of Alert Thresholds -->
+    <rect x="120" y="491" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="513" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Evaluation of Alert Thresholds</text>
+
+    <!-- Card 4: Supported by -->
+    <rect x="120" y="535" width="480" height="42" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="553" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Supported by: Real-Time Monitoring Systems, Automation</text>
+    <text x="360" y="568" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Theory, Technology Acceptance Model (TAM)</text>
+  </g>
+
+  <!-- Flow Arrow: PROCESS -> OUTPUT -->
+  <line x1="360" y1="590" x2="360" y2="650" stroke="#000000" stroke-width="4.5" marker-end="url(#arrowhead)"/>
+
+  <!-- ========================================== -->
+  <!-- 3. OUTPUT BOX                              -->
+  <!-- ========================================== -->
+  <g id="output-box">
+    <!-- Outer Container -->
+    <rect x="90" y="655" width="540" height="230" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
+    
+    <!-- Header Bar -->
+    <line x1="90" y1="685" x2="630" y2="685" stroke="#000000" stroke-width="1.3"/>
+    <text x="360" y="676" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="800" fill="#000000" text-anchor="middle" letter-spacing="1.5">OUTPUT</text>
+
+    <!-- Card 1: Real-Time Usage Analytics -->
+    <rect x="120" y="698" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="720" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Real-Time Usage Analytics</text>
+
+    <!-- Card 2: Estimated Cost Reports -->
+    <rect x="120" y="742" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="764" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Estimated Cost Reports</text>
+
+    <!-- Card 3: Automated Threshold Alerts -->
+    <rect x="120" y="786" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="808" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Automated Threshold Alerts</text>
+
+    <!-- Card 4: Supported by -->
+    <rect x="120" y="830" width="480" height="42" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+    <text x="360" y="848" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Supported by: Energy Consumption Awareness Theory,</text>
+    <text x="360" y="863" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Smart Energy Management Systems</text>
+  </g>
+</svg>

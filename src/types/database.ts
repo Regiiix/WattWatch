@@ -1,0 +1,84 @@
+/**
+ * WattWatch Supabase Database Schema Interfaces
+ * Aligned with supabase/schema.sql
+ */
+
+export interface DeviceRow {
+  device_id: string;
+  device_key_hash: string;
+  pairing_code: number;
+  voltage: number;
+  current: number;
+  power: number;
+  energy: number;
+  frequency: number;
+  pf: number;
+  timestamp_source: string;
+  updated_at_ms: number;
+  updated_at: string;
+}
+
+export interface DeviceOwnerRow {
+  device_id: string;
+  user_id: string;
+  paired: boolean;
+  pairing_code: number;
+  paired_at: string;
+  active_until: string;
+}
+
+export interface UserDeviceRow {
+  user_id: string;
+  appliance_id: string;
+  name: string;
+  category?: string;
+  signature_watts: number;
+  baseline_watts: number;
+  min_watts: number;
+  max_watts: number;
+  monthly_cap: number;
+  daily_hours?: number;
+  tolerance_pct: number;
+  calibrated_at: string;
+  updated_at: string;
+}
+
+export interface UserCalibrationRow {
+  user_id: string;
+  appliance_id: string;
+  name: string;
+  signature_watts: number;
+  baseline_watts: number;
+  min_watts: number;
+  max_watts: number;
+  samples: number[];
+  calibrated_at: string;
+}
+
+export interface UserHistoryRow {
+  user_id: string;
+  date_key: string;
+  kwh: number;
+  mode: "live" | "estimated";
+  updated_at: string;
+}
+
+export interface UserSessionRow {
+  user_id: string;
+  session_id: string;
+  appliance_id?: string;
+  appliance_name?: string;
+  status: "active" | "completed";
+  usage_kwh: number;
+  cost: number;
+  started_at: string;
+  ended_at?: string;
+  updated_at: string;
+}
+
+export interface UserSettingRow {
+  user_id: string;
+  setting_key: string;
+  setting_value: unknown;
+  updated_at: string;
+}

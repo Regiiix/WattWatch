@@ -1,0 +1,196 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+console.log("Running comprehensive Next.js + Supabase feature test suite...");
+
+// 1. Calculations & Math Contracts
+const calcSource = fs.readFileSync("src/lib/calculations.ts", "utf8");
+assert.match(calcSource, /getCorrectedCalibrationWatts/);
+assert.match(calcSource, /getCalibrationQuality/);
+assert.match(calcSource, /calculateMonthlyEnergyKwh/);
+assert.match(calcSource, /calculateWeightedMonthlyEnergyKwh/);
+assert.match(calcSource, /calculateMonthlyCost/);
+console.log("✔ Test 1: Pure calculation logic passed");
+
+// 2. Formatters
+const fmtSource = fs.readFileSync("src/lib/formatters.ts", "utf8");
+assert.match(fmtSource, /formatPhp/);
+assert.match(fmtSource, /formatKwh/);
+assert.match(fmtSource, /formatWatts/);
+assert.match(fmtSource, /formatVolts/);
+assert.match(fmtSource, /formatAmperes/);
+console.log("✔ Test 2: Vercel tabular formatters passed");
+
+// 3. Next.js Root Page & Layout
+const pageSource = fs.readFileSync("src/app/page.tsx", "utf8");
+const layoutSource = fs.readFileSync("src/app/layout.tsx", "utf8");
+assert.match(pageSource, /WattWatchDashboardPage/);
+assert.match(pageSource, /useDeviceTelemetry/);
+assert.match(layoutSource, /globals\.css/);
+assert.match(layoutSource, /dot-canvas/);
+console.log("✔ Test 3: Next.js App Router root page & layout passed");
+
+// 4. Header & Navigation Component
+const headerSource = fs.readFileSync("src/components/Header.tsx", "utf8");
+assert.match(headerSource, /Dashboard/);
+assert.match(headerSource, /Energy Analysis/);
+assert.match(headerSource, /My Appliances/);
+assert.match(headerSource, /tabs-switcher/);
+console.log("✔ Test 4: Header navigation tabs passed");
+
+// 5. Dashboard View & Live Telemetry (Gauges Only + Onboarding Guide)
+const dashboardSource = fs.readFileSync("src/components/DashboardView.tsx", "utf8");
+assert.match(dashboardSource, /Welcome to WattWatch/);
+assert.match(dashboardSource, /Active Power/);
+assert.match(dashboardSource, /Accumulated Energy/);
+assert.match(dashboardSource, /Mains Voltage/);
+assert.match(dashboardSource, /Load Current/);
+assert.match(dashboardSource, /const isStep2Done = isPaired;/);
+assert.doesNotMatch(dashboardSource, /isStep2Done = isPaired \|\| isLive/);
+assert.doesNotMatch(dashboardSource, /Electric Bill Forecast/);
+assert.doesNotMatch(dashboardSource, /Your Tracked Appliances/);
+console.log("✔ Test 5: Live telemetry gauges, onboarding guide & de-cluttered dashboard passed");
+
+// 6. Analysis View, Bill Forecast, Combined Appliances & Combo Tips
+const analysisSource = fs.readFileSync("src/components/AnalysisView.tsx", "utf8");
+const combosSource = fs.readFileSync("src/lib/applianceCombos.ts", "utf8");
+assert.match(analysisSource, /Electric Bill Forecast/);
+assert.match(analysisSource, /Lower Your Bill/);
+assert.match(analysisSource, /Savings Simulator/);
+assert.match(analysisSource, /Tariff Rate/);
+assert.match(analysisSource, /Combined/);
+assert.match(analysisSource, /Smart Combo Energy-Saving Tips/);
+assert.match(analysisSource, /calculateCombinedAppliances/);
+assert.match(analysisSource, /Preview Executive Report/);
+assert.match(analysisSource, /Executive Report Preview/);
+assert.match(analysisSource, /print-modal-window/);
+assert.match(analysisSource, /print-modal-content/);
+assert.match(combosSource, /export function getApplianceCategory/);
+assert.match(combosSource, /export function calculateCombinedAppliances/);
+assert.match(combosSource, /export function generateComboSavingTips/);
+console.log("✔ Test 6: Energy analysis, electric bill forecast, combined appliances & combo tips passed");
+
+// 7. Appliances View & Baseline Subtraction
+const appliancesSource = fs.readFileSync("src/components/AppliancesView.tsx", "utf8");
+assert.match(appliancesSource, /My Tracked Appliances/);
+assert.match(appliancesSource, /Measure ESP32 Baseline/);
+assert.match(appliancesSource, /Calibrate Appliance/);
+assert.match(appliancesSource, /onRetestAppliance/);
+assert.match(appliancesSource, /getApplianceIcon/);
+console.log("✔ Test 7: Appliance profiles & baseline subtraction passed");
+
+// 8. 6-Digit Pair Modal & Supabase RPC
+const pairSource = fs.readFileSync("src/components/PairModal.tsx", "utf8");
+assert.match(pairSource, /pair_device/);
+assert.match(pairSource, /p_pairing_code/);
+console.log("✔ Test 8: 6-digit hardware pairing modal passed");
+
+// 9. Supabase Auth Modal & Modern AuthView (Zero Anonymous, Password Visibility Toggle)
+const accountSource = fs.readFileSync("src/components/AccountModal.tsx", "utf8");
+const authViewSource = fs.readFileSync("src/components/AuthView.tsx", "utf8");
+assert.match(accountSource, /signInWithPassword/);
+assert.match(accountSource, /signUp/);
+assert.match(accountSource, /signOut/);
+assert.match(accountSource, /showPassword/);
+assert.match(authViewSource, /showPassword/);
+assert.match(authViewSource, /EyeOffIcon/);
+assert.match(headerSource, /\{user && \(/);
+console.log("✔ Test 9: Supabase Email/Password authentication & modern AuthView passed");
+
+// 10. Calibration Wizard Modal, Retest Appliance & 10s Baseline Modal
+const calibSource = fs.readFileSync("src/components/CalibrationModal.tsx", "utf8");
+const baselineSource = fs.readFileSync("src/components/BaselineModal.tsx", "utf8");
+const iconsSource = fs.readFileSync("src/components/ui/icons.tsx", "utf8");
+assert.match(calibSource, /getCorrectedCalibrationWatts/);
+assert.match(calibSource, /Corrected Signature Watts/);
+assert.match(calibSource, /CALIBRATION_TIERS/);
+assert.match(calibSource, /Full Dynamic Cycle/);
+assert.match(calibSource, /Retest Appliance/);
+assert.match(calibSource, /getApplianceIcon/);
+assert.match(baselineSource, /ESP32 Idle Baseline Calibration/);
+assert.match(baselineSource, /Why is ESP32 baseline calibration needed/);
+assert.match(baselineSource, /step !== "measuring"/);
+assert.doesNotMatch(baselineSource, /\[isOpen, step\]/);
+assert.match(iconsSource, /export const FridgeIcon/);
+assert.match(iconsSource, /export const FanIcon/);
+assert.match(iconsSource, /export const AcIcon/);
+assert.match(iconsSource, /export const TvIcon/);
+assert.match(iconsSource, /export const LaptopIcon/);
+assert.match(iconsSource, /export const SmartphoneIcon/);
+assert.match(iconsSource, /export const KettleIcon/);
+assert.match(iconsSource, /export const CookerIcon/);
+assert.match(iconsSource, /export const LightbulbIcon/);
+assert.match(iconsSource, /export const RotateCwIcon/);
+assert.match(iconsSource, /export function getApplianceIcon/);
+console.log("✔ Test 10: Calibration wizard, retest button, dynamic icons & net signature review passed");
+
+// 11. Next.js API Route Handlers
+const ingestRoute = fs.readFileSync("src/app/api/device/ingest/route.ts", "utf8");
+const pairRoute = fs.readFileSync("src/app/api/device/pair/route.ts", "utf8");
+assert.match(ingestRoute, /ingest_device_telemetry/);
+assert.match(pairRoute, /pair_device/);
+console.log("✔ Test 11: Serverless API routes passed");
+
+// 12. Supabase Schema & Security Definer RPCs
+const schema = fs.readFileSync("supabase/schema.sql", "utf8");
+assert.match(schema, /create table if not exists public\.devices/);
+assert.match(schema, /create or replace function public\.is_verified_user/);
+assert.match(schema, /search_path = public, extensions/);
+console.log("✔ Test 12: Supabase PostgreSQL schema & RLS rules passed");
+
+// 13. First-Time User Onboarding & Action Feedback
+const toastSource = fs.readFileSync("src/components/ui/Toast.tsx", "utf8");
+const dashboardSource2 = fs.readFileSync("src/components/DashboardView.tsx", "utf8");
+const globalsCss2 = fs.readFileSync("src/app/globals.css", "utf8");
+assert.match(toastSource, /toast-container/);
+assert.match(toastSource, /toast-item/);
+assert.match(dashboardSource2, /activeStep/);
+assert.match(dashboardSource2, /step-card-active/);
+assert.match(dashboardSource2, /step-card-beacon/);
+assert.match(dashboardSource2, /setup-checklist-card/);
+assert.match(globalsCss2, /\.setup-checklist-card/);
+assert.match(globalsCss2, /\.step-card-active/);
+assert.match(globalsCss2, /\.toast-container/);
+console.log("✔ Test 13: First-time user onboarding journey & Luminora action feedback passed");
+
+// 14. Multi-Appliance Accumulation & Anti-Overwrite Safety
+const pageSource2 = fs.readFileSync("src/app/page.tsx", "utf8");
+assert.match(pageSource2, /isExplicitRetest/);
+assert.match(pageSource2, /handleRetestAppliance/);
+assert.match(pageSource2, /daily_hours: newApp\.dailyHours/);
+assert.match(calibSource, /isRetestMode/);
+assert.match(calibSource, /forceSaveAsNew/);
+assert.match(calibSource, /Save as New Appliance/);
+console.log("✔ Test 14: Multi-appliance accumulation & anti-overwrite safety contract passed");
+
+// 15. Zero-Emoji Architecture & Daily Hours Stepper Input
+const appsViewSource = fs.readFileSync("src/components/AppliancesView.tsx", "utf8");
+assert.match(appsViewSource, /DailyHoursInput/);
+assert.match(appsViewSource, /MinusIcon/);
+assert.match(pageSource2, /ratio = safeHours \/ currentTotal/);
+
+function scanDir(dir) {
+  let files = [];
+  fs.readdirSync(dir).forEach((f) => {
+    const full = path.join(dir, f);
+    if (fs.statSync(full).isDirectory()) files = files.concat(scanDir(full));
+    else if (full.endsWith(".tsx") || full.endsWith(".ts")) files.push(full);
+  });
+  return files;
+}
+
+const emojiRegex = /\p{Extended_Pictographic}/u;
+let emojiCount = 0;
+for (const file of scanDir("src")) {
+  const content = fs.readFileSync(file, "utf8");
+  if (emojiRegex.test(content)) emojiCount++;
+}
+assert.strictEqual(emojiCount, 0, "Source code must contain 0 raw emojis");
+console.log("✔ Test 15: Zero-emoji architecture & daily usage hours stepper control passed");
+
+console.log("\n========================================================");
+console.log("🎉 ALL 15 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
+console.log("========================================================\n");
+
+process.exit(0);

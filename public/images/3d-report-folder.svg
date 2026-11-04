@@ -1,0 +1,87 @@
+<svg width="140" height="140" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Soft Drop Shadow -->
+    <filter id="folderShadow" x="10" y="80" width="120" height="50" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="8" />
+    </filter>
+
+    <!-- Lime Green Desktop Organizer Box -->
+    <linearGradient id="boxFront" x1="28" y1="64" x2="112" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#84cc16" />
+      <stop offset="60%" stop-color="#65a30d" />
+      <stop offset="100%" stop-color="#4d7c0f" />
+    </linearGradient>
+    <linearGradient id="boxLip" x1="28" y1="56" x2="112" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a3e635" />
+      <stop offset="100%" stop-color="#84cc16" />
+    </linearGradient>
+    <linearGradient id="boxInside" x1="70" y1="54" x2="70" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3f6212" />
+      <stop offset="100%" stop-color="#4d7c0f" />
+    </linearGradient>
+
+    <!-- Document Sheets Gradients -->
+    <linearGradient id="docBlue" x1="40" y1="20" x2="65" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#e0f2fe" />
+    </linearGradient>
+    <linearGradient id="docGreen" x1="60" y1="16" x2="88" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#ecfdf5" />
+    </linearGradient>
+    <linearGradient id="docAmber" x1="80" y1="24" x2="106" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#fef3c7" />
+    </linearGradient>
+  </defs>
+
+  <!-- Ground Soft Drop Shadow -->
+  <ellipse cx="70" cy="112" rx="46" ry="14" fill="#0f172a" fill-opacity="0.18" filter="url(#folderShadow)" />
+
+  <!-- Back Interior of Desktop Organizer Box -->
+  <path d="M26 62L34 50H106L114 62V96C114 104 106 110 98 110H42C34 110 26 104 26 96V62Z" fill="url(#boxInside)" />
+
+  <!-- Document Sheet 1 (Left - Blue Energy Summary) -->
+  <g transform="rotate(-6 52 38)">
+    <rect x="36" y="22" width="32" height="52" rx="4" fill="url(#docBlue)" stroke="#bae6fd" stroke-width="1.5" />
+    <!-- Bar Chart Lines -->
+    <rect x="42" y="30" width="16" height="3" rx="1.5" fill="#0ea5e9" />
+    <rect x="42" y="38" width="5" height="18" rx="2" fill="#38bdf8" />
+    <rect x="50" y="44" width="5" height="12" rx="2" fill="#0284c7" />
+    <rect x="58" y="34" width="5" height="22" rx="2" fill="#10b981" />
+  </g>
+
+  <!-- Document Sheet 2 (Center - Emerald Audit Master) -->
+  <g transform="translate(0, 0)">
+    <rect x="54" y="16" width="34" height="56" rx="4" fill="url(#docGreen)" stroke="#a7f3d0" stroke-width="1.5" />
+    <!-- Pie / Line Chart Representation -->
+    <rect x="60" y="24" width="22" height="3" rx="1.5" fill="#10b981" />
+    <path d="M60 46L67 38L74 42L81 34" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="67" cy="38" r="2" fill="#10b981" />
+    <circle cx="81" cy="34" r="2" fill="#059669" />
+    <rect x="60" y="52" width="22" height="2" rx="1" fill="#cbd5e1" />
+    <rect x="60" y="58" width="14" height="2" rx="1" fill="#cbd5e1" />
+  </g>
+
+  <!-- Document Sheet 3 (Right - Amber Synergy Actions) -->
+  <g transform="rotate(7 92 42)">
+    <rect x="76" y="24" width="30" height="50" rx="4" fill="url(#docAmber)" stroke="#fde68a" stroke-width="1.5" />
+    <!-- Mini KPI Rows -->
+    <rect x="82" y="32" width="18" height="3" rx="1.5" fill="#f59e0b" />
+    <rect x="82" y="40" width="8" height="16" rx="2" fill="#fbbf24" />
+    <rect x="92" y="46" width="8" height="10" rx="2" fill="#f59e0b" />
+  </g>
+
+  <!-- Front Face of Lime-Green Desktop Organizer Box (Curved Lip) -->
+  <path d="M24 64C24 60 28 56 34 56H106C112 56 116 60 116 64V96C116 105 107 112 98 112H42C33 112 24 105 24 96V64Z" fill="url(#boxFront)" stroke="#84cc16" stroke-width="2" />
+
+  <!-- Top Glossy Bevel Lip -->
+  <path d="M26 64C26 60 30 56 36 56H104C110 56 114 60 114 64C114 66 110 68 104 68H36C30 68 26 66 26 64Z" fill="url(#boxLip)" />
+
+  <!-- Front Glossy Horizontal Cutout / Detail Groove -->
+  <rect x="44" y="80" width="52" height="14" rx="7" fill="#3f6212" stroke="#65a30d" stroke-width="1.5" />
+  <rect x="46" y="82" width="48" height="10" rx="5" fill="#4d7c0f" />
+
+  <!-- Specular Curve Lighting Highlight -->
+  <path d="M28 66C36 60 54 58 70 58C86 58 104 60 112 66" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.6" />
+</svg>

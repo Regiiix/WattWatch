@@ -1,0 +1,650 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import type { ApplianceRecord } from "@/types";
+import {
+  formatWatts,
+  formatPhp,
+  getMonthlyCostSeverity
+} from "@/lib/formatters";
+import { ZapIcon, PlusIcon, MinusIcon, TrashIcon, CheckIcon, AlertCircleIcon, XIcon, RotateCwIcon, getApplianceIcon } from "@/components/ui/icons";
+import { useToast } from "@/components/ui/Toast";
+
+interface DailyHoursInputProps {
+  applianceId: string;
+  applianceName: string;
+  currentHours: number;
+  onUpdate?: (id: string, hours: number) => void;
+}
+
+const DailyHoursInput: React.FC<DailyHoursInputProps> = ({
+  applianceId,
+  applianceName,
+  currentHours,
+  onUpdate
+}) => {
+  const [val, setVal] = useState<string>(String(currentHours));
+  const [isFocused, setIsFocused] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isFocused) {
+      setVal(String(currentHours));
+    }
+  }, [currentHours, isFocused]);
+
+  const commitValue = (targetStr: string) => {
+    const parsed = parseFloat(targetStr);
+    if (Number.isNaN(parsed) || parsed <= 0) {
+      setVal(String(currentHours));
+      return;
+    }
+    const clamped = Math.min(24, Math.max(0.1, parseFloat(parsed.toFixed(1))));
+    setVal(String(clamped));
+    if (clamped !== currentHours && onUpdate) {
+      onUpdate(applianceId, clamped);
+    }
+  };
+
+  const handleStep = (delta: number) => {
+    const cur = parseFloat(val) || currentHours;
+    const next = Math.min(24, Math.max(0.5, parseFloat((cur + delta).toFixed(1))));
+    setVal(String(next));
+    if (next !== currentHours && onUpdate) {
+      onUpdate(applianceId, next);
+    }
+  };
+
+  return (
+    <div className="inline-flex items-center gap-2">
+      <div className="h-8 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all shadow-sm overflow-hidden">
+        <button
+          type="button"
+          onClick={() => handleStep(-0.5)}
+          disabled={parseFloat(val) <= 0.5}
+          title="Decrease daily hours by 0.5h"
+          aria-label={`Decrease hours for ${applianceName}`}
+          className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
+        >
+          <MinusIcon size={12} className="stroke-[2.5]" />
+        </button>
+        <div className="h-3.5 w-px bg-[var(--border)] shrink-0" />
+        <input
+          type="number"
+          min="0.1"
+          max="24"
+          step="0.5"
+          inputMode="decimal"
+          aria-label={`Daily hours for ${applianceName}`}
+          className="w-12 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0"
+          style={{ border: "none", outline: "none", boxShadow: "none" }}
+          value={val}
+          onFocus={() => setIsFocused(true)}
+          onChange={(e) => setVal(e.target.value)}
+          onBlur={(e) => {
+            setIsFocused(false);
+            commitValue(e.target.value);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              commitValue(val);
+              (e.target as HTMLInputElement).blur();
+            } else if (e.key === "Escape") {
+              setVal(String(currentHours));
+              (e.target as HTMLInputElement).blur();
+            }
+          }}
+        />
+        <div className="h-3.5 w-px bg-[var(--border)] shrink-0" />
+        <button
+          type="button"
+          onClick={() => handleStep(0.5)}
+          disabled={parseFloat(val) >= 24}
+          title="Increase daily hours by 0.5h"
+          aria-label={`Increase hours for ${applianceName}`}
+          className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
+        >
+          <PlusIcon size={12} className="stroke-[2.5]" />
+        </button>
+      </div>
+      <span className="text-xs text-[var(--text-muted)] font-mono whitespace-nowrap select-none">
+        hrs / day
+      </span>
+    </div>
+  );
+};
+
+interface AppliancesViewProps {
+  appliances: ApplianceRecord[];
+  baselineWatts: number;
+  isBaselineMeasured?: boolean;
+  isLive?: boolean;
+  rawPower?: number;
+  rate?: number;
+  onRateChange?: (newRate: number) => void;
+  onOpenCalibration: () => void;
+  onMeasureBaseline: () => void;
+  onDeleteAppliance: (id: string) => void;
+  onUpdateApplianceHours?: (id: string, hours: number) => void;
+  onRetestAppliance?: (appliance: ApplianceRecord) => void;
+}
+
+export const AppliancesView: React.FC<AppliancesViewProps> = ({
+  appliances,
+  baselineWatts,
+  isBaselineMeasured = false,
+  isLive = false,
+  rawPower = 0,
+  rate = 14.83,
+  onRateChange,
+  onOpenCalibration,
+  onMeasureBaseline,
+  onDeleteAppliance,
+  onUpdateApplianceHours,
+  onRetestAppliance
+}) => {
+  const { success: toastSuccess, info: toastInfo } = useToast();
+  const canCalibrate = isBaselineMeasured || appliances.length > 0;
+  const [baselineNotice, setBaselineNotice] = useState<{
+    type: "success" | "warn";
+    message: string;
+  } | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  // Launch 10-Second High-Precision ESP32 Idle Baseline Calibration Modal
+  const handleBaselineClick = () => {
+    onMeasureBaseline();
+  };
+
+  // Export CSV for Cost Awareness & Thesis Validation Evidence
+  const handleExportCsv = () => {
+    if (appliances.length === 0) {
+      toastInfo("Add appliances before exporting CSV breakdown", "No Data to Export");
+      return;
+    }
+    const headers = [
+      "Appliance Name",
+      "Calibrated Net Watts (W)",
+      "ESP32 Baseline Deducted (W)",
+      "Daily Hours (hrs/day)",
+      "Cost Per Day (PHP)",
+      "Cost Per Week (PHP)",
+      "Cost Per Month (PHP)",
+      "Calibrated Date"
+    ];
+    const rows = appliances.map((app) => {
+      const h = app.dailyHours ?? 4;
+      const dailyPhp = ((app.signatureWatts * h) / 1000) * rate;
+      const weeklyPhp = dailyPhp * 7;
+      const monthlyPhp = dailyPhp * 30;
+      return [
+        `"${app.name.replace(/"/g, '""')}"`,
+        app.signatureWatts.toFixed(2),
+        app.baselineWatts.toFixed(2),
+        h.toFixed(1),
+        dailyPhp.toFixed(2),
+        weeklyPhp.toFixed(2),
+        monthlyPhp.toFixed(2),
+        new Date(app.calibratedAt).toISOString()
+      ].join(",");
+    });
+    const csvContent = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `wattwatch-appliance-costs-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toastSuccess("Appliance cost breakdown exported as CSV", "CSV Downloaded");
+  };
+
+  // Aggregate Day / Week / Month totals across all calibrated appliances
+  const totalDailyCost = appliances.reduce((sum, app) => {
+    const h = app.dailyHours ?? 4;
+    return sum + ((app.signatureWatts * h) / 1000) * rate;
+  }, 0);
+  const totalWeeklyCost = totalDailyCost * 7;
+  const totalMonthlyCost = totalDailyCost * 30;
+  const totalMonthlySeverity = getMonthlyCostSeverity(totalMonthlyCost);
+
+  const highestCostAppliance =
+    appliances.length > 0
+      ? [...appliances].sort(
+          (a, b) =>
+            b.signatureWatts * (b.dailyHours ?? 4) -
+            a.signatureWatts * (a.dailyHours ?? 4)
+        )[0]
+      : null;
+
+  return (
+    <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="w-full px-3.5 sm:px-6 lg:px-10 py-4 sm:py-6 flex flex-col gap-6 sm:gap-7">
+      {/* Sleek Minimalist Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-2 border-b border-[var(--border)]">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-heading)]">
+              My Tracked Appliances
+            </h1>
+            <span className="text-xs font-mono text-[var(--text-muted)] px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border)]">
+              {appliances.length}
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+            See exactly what your appliances cost in real Pesos per day, week, and month with plug background power subtracted.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            className="btn-vercel-ghost text-xs"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleBaselineClick();
+            }}
+            title="Measure ESP32 Baseline: Check how much electricity the smart plug draws when empty"
+          >
+            <span>Zero Out Plug</span>
+            <span className="sr-only">Measure ESP32 Baseline</span>
+            <span className="text-sky-400 font-mono ml-1 font-semibold">
+              ({isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "Pending"})
+            </span>
+          </button>
+
+          {appliances.length > 0 && (
+            <button
+              type="button"
+              className="btn-vercel-ghost text-xs"
+              onClick={handleExportCsv}
+              title="Download CSV table of daily, weekly, and monthly appliance costs"
+            >
+              Export CSV
+            </button>
+          )}
+
+          <button
+            type="button"
+            disabled={!canCalibrate}
+            className={`btn-vercel-primary text-xs ${
+              !canCalibrate ? "opacity-40 cursor-not-allowed hover:opacity-40" : ""
+            }`}
+            onClick={(e) => {
+              if (canCalibrate) {
+                e.stopPropagation();
+                onOpenCalibration();
+              }
+            }}
+            title={
+              !canCalibrate
+                ? "Zero out the plug first before testing appliances"
+                : "Calibrate Appliance: Test an appliance's power draw"
+            }
+          >
+            <PlusIcon size={14} />
+            <span>Test Appliance</span>
+            <span className="sr-only">Calibrate Appliance</span>
+          </button>
+        </div>
+      </div>
+
+      {baselineNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`text-xs font-mono px-4 sm:px-5 py-3 rounded-xl border flex items-center justify-between gap-3 ${
+            baselineNotice.type === "success"
+              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+              : "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            {baselineNotice.type === "success" ? (
+              <CheckIcon size={16} className="shrink-0 text-emerald-400" />
+            ) : (
+              <AlertCircleIcon size={16} className="shrink-0 text-amber-400" />
+            )}
+            <span className="leading-relaxed">{baselineNotice.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setBaselineNotice(null)}
+            className="text-[var(--text-muted)] hover:text-[var(--text-heading)] p-1 rounded transition-colors shrink-0"
+            aria-label="Dismiss notice"
+          >
+            <XIcon size={14} />
+          </button>
+        </div>
+      )}
+
+      {/* Combined Daily, Weekly & Monthly Cost Awareness Summary Strip */}
+      {appliances.length > 0 && (
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5" aria-label="Combined appliance cost summary">
+          <div className="bento-card p-5 sm:p-6">
+            <span className="text-xs font-mono uppercase text-[var(--text-muted)] block">
+              Combined Cost / Day
+            </span>
+            <strong className="text-2xl font-mono font-bold text-[var(--text-heading)] block mt-1">
+              {formatPhp(totalDailyCost)}
+            </strong>
+            <span className="text-xs font-mono text-[var(--text-dim)]">
+              Across {appliances.length} calibrated {appliances.length === 1 ? "appliance" : "appliances"}
+            </span>
+          </div>
+
+          <div className="bento-card p-5 sm:p-6">
+            <span className="text-xs font-mono uppercase text-[var(--text-muted)] block">
+              Combined Cost / Week (7d)
+            </span>
+            <strong className="text-2xl font-mono font-bold text-[var(--text-heading)] block mt-1">
+              {formatPhp(totalWeeklyCost)}
+            </strong>
+            <span className="text-xs font-mono text-[var(--text-dim)]">
+              At ₱{rate.toFixed(2)}/kWh tariff rate
+            </span>
+          </div>
+
+          <div className={`bento-card p-5 sm:p-6 border ${totalMonthlySeverity.boxClass}`}>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono uppercase text-[var(--text-muted)]">
+                Combined Cost / Month (30d)
+              </span>
+              <span className={`text-[11px] font-mono font-semibold ${totalMonthlySeverity.textClass}`}>
+                {totalMonthlySeverity.label}
+              </span>
+            </div>
+            <strong className={`text-2xl font-mono font-bold block mt-1 ${totalMonthlySeverity.textClass}`}>
+              {formatPhp(totalMonthlyCost)}
+            </strong>
+            <span className="text-xs font-mono text-[var(--text-dim)]">
+              Projected 30-day total
+            </span>
+          </div>
+
+          <div className="bento-card p-5 sm:p-6">
+            <span className="text-xs font-mono uppercase text-[var(--text-muted)] block">
+              Top Cost Driver
+            </span>
+            <strong className="text-lg font-sans font-bold text-[var(--text-heading)] truncate block mt-1">
+              {highestCostAppliance ? highestCostAppliance.name : "—"}
+            </strong>
+            <span className="text-xs font-mono text-amber-400">
+              {highestCostAppliance
+                ? `${formatPhp(((highestCostAppliance.signatureWatts * (highestCostAppliance.dailyHours ?? 4) * 30) / 1000) * rate)} / mo`
+                : ""}
+            </span>
+          </div>
+        </section>
+      )}
+
+      {/* Tracked Appliances Data Table or Minimalist Empty State */}
+      {appliances.length === 0 ? (
+        <div className="bento-card py-16 px-6 text-center flex flex-col items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--text-muted)] mb-4">
+            <ZapIcon size={20} className="text-sky-400" />
+          </div>
+          <h2 className="text-base sm:text-lg font-semibold tracking-tight text-[var(--text-heading)]">
+            No appliances tracked yet
+          </h2>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-lg mt-2.5 mb-5 leading-relaxed">
+            Plug in an appliance and calibrate it to track its net wattage and calculate exact daily, weekly, and monthly electricity costs.
+          </p>
+          <div className="flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (canCalibrate) {
+                  onOpenCalibration();
+                } else {
+                  onMeasureBaseline();
+                }
+              }}
+              className="btn-vercel-primary text-xs px-4 py-2"
+              title={
+                !canCalibrate
+                  ? "Measure ESP32 baseline first with no appliance plugged in"
+                  : "Calibrate a new appliance"
+              }
+            >
+              <PlusIcon size={14} />
+              <span>{canCalibrate ? "Calibrate Appliance" : "Zero Out Plug First (Step 1)"}</span>
+              <span className="sr-only">Calibrate Appliance</span>
+            </button>
+            {!canCalibrate && (
+              <p className="text-xs font-mono text-[var(--text-muted)] flex items-center gap-1.5 mt-1">
+                <span className="w-2 h-2 rounded-full bg-sky-400" />
+                <span>Zero out the plug background draw first to unlock 100% net accuracy.</span>
+              </p>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="bento-card p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
+                Calibrated Appliance Cost Table
+              </h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Compare how much each calibrated appliance costs per day, week, and month
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-mono uppercase px-3 py-1 rounded-full bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)] font-medium">
+                Baseline Deducted: -{formatWatts(baselineWatts)}
+              </span>
+              <button
+                type="button"
+                className="btn-vercel-ghost text-xs py-1 px-3"
+                onClick={handleExportCsv}
+                title="Download CSV table of daily, weekly, and monthly appliance costs"
+              >
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto table-responsive">
+            <table className="w-full min-w-[900px] text-left border-collapse table-fixed">
+              <colgroup>
+                <col className="w-[26%]" />
+                <col className="w-[20%]" />
+                <col className="w-[18%]" />
+                <col className="w-[10%]" />
+                <col className="w-[10%]" />
+                <col className="w-[11%]" />
+                <col className="w-[5%]" />
+              </colgroup>
+              <thead>
+                <tr className="border-b border-[var(--border)] text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-200 font-bold">
+                  <th className="py-3 px-4">Appliance</th>
+                  <th className="py-3 px-4">Net Power (Baseline Deducted)</th>
+                  <th className="py-3 px-4">Daily Est. Use</th>
+                  <th className="py-3 px-4">Cost / Day</th>
+                  <th className="py-3 px-4">Cost / Week</th>
+                  <th className="py-3 px-4">Cost / Month</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)] text-sm font-mono">
+                {appliances.map((app) => {
+                  const dailyHours = app.dailyHours ?? 4;
+                  const estDailyCost =
+                    app.modes && app.modes.length > 0
+                      ? (app.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0) * rate) / 1000
+                      : (app.signatureWatts * dailyHours * rate) / 1000;
+                  const estWeeklyCost = estDailyCost * 7;
+                  const estMonthlyCost = estDailyCost * 30;
+                  const costSeverity = getMonthlyCostSeverity(estMonthlyCost);
+                  const netLiveWatts = isLive ? Math.max(0, rawPower - baselineWatts) : 0;
+                  const isApplianceActive =
+                    isLive &&
+                    netLiveWatts > 5 &&
+                    (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
+                      (app.modes &&
+                        app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
+                      (app.minWatts > 0 &&
+                        app.maxWatts > 0 &&
+                        netLiveWatts >= app.minWatts * 0.85 &&
+                        netLiveWatts <= app.maxWatts * 1.15));
+
+                  return (
+                    <tr
+                      key={app.id}
+                      className={`transition-colors ${
+                        isApplianceActive
+                          ? "bg-emerald-500/10 hover:bg-emerald-500/15"
+                          : "hover:bg-[var(--surface-hover)]"
+                      }`}
+                    >
+                      {/* Name & Dynamic Icon */}
+                      <td className="py-3.5 px-4 overflow-hidden">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center relative shrink-0 ${
+                              isApplianceActive
+                                ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40 shadow-sm"
+                                : "bg-[var(--surface)] border border-[var(--border)] text-sky-400"
+                            }`}
+                          >
+                            {getApplianceIcon(app.name, 16)}
+                            {isApplianceActive && (
+                              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-sans font-medium text-[var(--text-heading)] text-base truncate">
+                                {app.name}
+                              </span>
+                              {isApplianceActive && (
+                                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0 animate-fade-in">
+                                  ACTIVE NOW
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-[var(--text-muted)] truncate">
+                              Calibrated: {new Date(app.calibratedAt).toLocaleDateString()}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Net Power Draw */}
+                      <td className="py-3.5 px-4 tabular-nums">
+                        <div className="text-base font-bold text-[var(--text-heading)]">
+                          {formatWatts(app.signatureWatts)}
+                        </div>
+                        {app.minWatts > 0 && app.maxWatts > 0 && app.maxWatts - app.minWatts > app.signatureWatts * 0.25 ? (
+                          <div className="text-[11px] font-mono text-sky-400">
+                            Range: {formatWatts(app.minWatts)} – {formatWatts(app.maxWatts)}
+                          </div>
+                        ) : (
+                          <div className="text-xs text-[var(--text-dim)]">
+                            ESP32 deducted (-{formatWatts(app.baselineWatts)})
+                          </div>
+                        )}
+                        {app.modes && app.modes.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {app.modes.map((m, idx) => (
+                              <span
+                                key={idx}
+                                className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--text-muted)]"
+                              >
+                                {m.name}: {formatWatts(m.watts)} ({m.dailyHours ?? 0}h)
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Editable Daily Usage Hours */}
+                      <td className="py-3.5 px-4 tabular-nums">
+                        <DailyHoursInput
+                          applianceId={app.id}
+                          applianceName={app.name}
+                          currentHours={dailyHours}
+                          onUpdate={onUpdateApplianceHours}
+                        />
+                      </td>
+
+                      {/* Cost / Day */}
+                      <td className="py-3.5 px-4 tabular-nums text-[var(--text-heading)] font-semibold">
+                        {formatPhp(estDailyCost)}
+                      </td>
+
+                      {/* Cost / Week */}
+                      <td className="py-3.5 px-4 tabular-nums text-[var(--text-heading)] font-semibold">
+                        {formatPhp(estWeeklyCost)}
+                      </td>
+
+                      {/* Cost / Month (Semantic Color Tier) */}
+                      <td className="py-3.5 px-4 tabular-nums">
+                        <div className={`text-base font-bold ${costSeverity.textClass}`}>
+                          {formatPhp(estMonthlyCost)}
+                        </div>
+                        <span className={`inline-block mt-0.5 text-[11px] px-2 py-0.5 rounded-full border ${costSeverity.badgeClass}`}>
+                          {costSeverity.label}
+                        </span>
+                      </td>
+
+                      {/* Actions with Retest & 2-step Confirm Delete */}
+                      <td className="py-3.5 px-4 text-right">
+                        {confirmDeleteId === app.id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onDeleteAppliance(app.id);
+                                setConfirmDeleteId(null);
+                              }}
+                              className="px-2.5 py-1 rounded-md text-xs font-mono bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 font-semibold"
+                              aria-label={`Confirm delete ${app.name}`}
+                            >
+                              Delete?
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1 rounded-md text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                              aria-label="Cancel delete"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1">
+                            {onRetestAppliance && (
+                              <button
+                                type="button"
+                                onClick={() => onRetestAppliance(app)}
+                                className="p-2 rounded-md text-[var(--text-dim)] hover:text-sky-600 hover:bg-sky-500/10 transition-colors"
+                                title={`Retest ${app.name} power`}
+                                aria-label={`Retest ${app.name}`}
+                              >
+                                <RotateCwIcon size={14} />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(app.id)}
+                              className="p-2 rounded-md text-[var(--text-dim)] hover:text-red-600 hover:bg-red-500/10 transition-colors"
+                              title="Remove appliance profile"
+                              aria-label={`Remove ${app.name}`}
+                            >
+                              <TrashIcon size={15} />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

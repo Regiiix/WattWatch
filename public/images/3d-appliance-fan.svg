@@ -1,0 +1,70 @@
+<svg width="140" height="140" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Soft Drop Shadow -->
+    <filter id="fanShadow" x="10" y="70" width="120" height="60" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="8" />
+    </filter>
+
+    <!-- 3D Pedestal Gradient -->
+    <linearGradient id="pedestalFanTop" x1="40" y1="88" x2="100" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a7f3d0" />
+      <stop offset="100%" stop-color="#6ee7b7" />
+    </linearGradient>
+    <linearGradient id="pedestalFanSide" x1="70" y1="96" x2="70" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+
+    <!-- 3D Fan Blades (Glossy Lime / Emerald) -->
+    <linearGradient id="bladeGrad1" x1="68" y1="20" x2="68" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <linearGradient id="bladeGrad2" x1="42" y1="52" x2="68" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6ee7b7" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+    <linearGradient id="bladeGrad3" x1="68" y1="52" x2="94" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+
+    <!-- Fan Hub Motor -->
+    <linearGradient id="hubGrad" x1="56" y1="40" x2="80" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#cbd5e1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Ground Soft Drop Shadow -->
+  <ellipse cx="70" cy="108" rx="44" ry="14" fill="#0f172a" fill-opacity="0.16" filter="url(#fanShadow)" />
+
+  <!-- 3D Pedestal Stand -->
+  <path d="M36 96C36 89 51 84 70 84C89 84 104 89 104 96V104C104 111 89 116 70 116C51 116 36 111 36 104V96Z" fill="url(#pedestalFanSide)" />
+  <ellipse cx="70" cy="95" rx="34" ry="11" fill="url(#pedestalFanTop)" />
+
+  <!-- 3D Fan Neck / Stand Pole -->
+  <rect x="64" y="58" width="12" height="34" rx="5" fill="#475569" stroke="#64748b" stroke-width="1.5" />
+
+  <!-- Breeze Air Motion Waves (Wind Swirls) -->
+  <path d="M22 36C26 33 34 33 38 36" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" opacity="0.6" />
+  <path d="M18 48C24 44 32 44 36 48" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" opacity="0.4" />
+  <path d="M26 60C30 57 36 57 40 60" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" opacity="0.5" />
+
+  <!-- Outer Protective Fan Cage / Guard Ring -->
+  <circle cx="70" cy="46" r="34" fill="#ffffff" fill-opacity="0.25" stroke="#94a3b8" stroke-width="2.5" />
+  <circle cx="70" cy="46" r="34" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="8 8" opacity="0.6" />
+
+  <!-- 3D Aerodynamic Curved Blades -->
+  <!-- Top Blade -->
+  <path d="M70 46C70 46 64 24 74 16C82 24 76 46 70 46Z" fill="url(#bladeGrad1)" stroke="#059669" stroke-width="1.5" />
+  <!-- Bottom-Left Blade -->
+  <path d="M70 46C70 46 48 44 42 56C50 62 70 46 70 46Z" fill="url(#bladeGrad2)" stroke="#059669" stroke-width="1.5" />
+  <!-- Bottom-Right Blade -->
+  <path d="M70 46C70 46 84 62 94 56C94 46 70 46 70 46Z" fill="url(#bladeGrad3)" stroke="#047857" stroke-width="1.5" />
+
+  <!-- Central Glossy Motor Hub -->
+  <circle cx="70" cy="46" r="10" fill="url(#hubGrad)" stroke="#94a3b8" stroke-width="2" />
+  <circle cx="70" cy="46" r="5" fill="#10b981" />
+  <circle cx="68" cy="44" r="2" fill="#ffffff" />
+</svg>

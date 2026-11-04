@@ -1,0 +1,298 @@
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <WiFiManager.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <PZEM004Tv30.h>
+#include <time.h>
+#include <stdlib.h>
+
+#define DEVICE_ID "smart-wire-01"
+#include "secrets.h"
+
+#ifndef SUPABASE_URL
+#define SUPABASE_URL "https://owpthganawwyywasxddv.supabase.co"
+#endif
+
+#ifndef SUPABASE_ANON_KEY
+#define SUPABASE_ANON_KEY "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93cHRoZ2FuYXd3eXl3YXN4ZGR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxNzc5MzUsImV4cCI6MjEwODc1MzkzNX0.8c9z_PBNYyvMLYiqMJypX2H5qyBhhtnZ4exJOotkaRU"
+#endif
+
+#ifndef DEVICE_API_KEY
+#define DEVICE_API_KEY "REPLACE_WITH_PERMANENT_DEVICE_API_KEY"
+#endif
+
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
+
+#define PZEM_RX_PIN 16
+#define PZEM_TX_PIN 17
+PZEM004Tv30 pzem(Serial2, PZEM_RX_PIN, PZEM_TX_PIN);
+
+WiFiManager wifiManager;
+
+unsigned long lastSendTime = 0;
+unsigned long lastSampleTime = 0;
+unsigned long lastWifiRetry = 0;
+unsigned long offlineStartTime = 0;
+const unsigned long sendInterval = 2000;
+const unsigned long sampleInterval = 1000;
+const unsigned long wifiRetryInterval = 5000;
+const unsigned long offlineGracePeriod = 60000; // 1 minute before showing offline local readings
+bool hasPairedUser = false;
+bool pairingRequested = false;
+bool wasConnectedBefore = false;
+unsigned long wifiIpDisplayUntil = 0;
+
+uint64_t currentTimestampMs() {
+  const time_t now = time(nullptr);
+  return now > 1000000000 ? static_cast<uint64_t>(now) * 1000ULL : static_cast<uint64_t>(millis());
+}
+
+void showDisplay(const String &line1, const String &line2 = "", const String &line3 = "", const String &line4 = "") {
+  display.clearDisplay();
+  display.setCursor(0, 0);
+  display.println(line1);
+  if (line2.length()) display.println(line2);
+  if (line3.length()) display.println(line3);
+  if (line4.length()) display.println(line4);
+  display.display();
+}
+
+/**
+ * Resilient Wi-Fi Connection Manager
+ * - On boot (allowPortal = true): attempts fast 8s connection to saved credentials.
+ *   If router is still booting from blackout, gracefully enters autonomous local mode
+ *   without freezing in a 3-minute captive portal.
+ * - In loop (allowPortal = false): non-blockingly retries WiFi.reconnect() every 5 seconds.
+ */
+bool connectWiFi(bool allowPortal = false) {
+  if (WiFi.status() == WL_CONNECTED) return true;
+
+  if (!allowPortal) {
+    if (millis() - lastWifiRetry >= wifiRetryInterval) {
+      lastWifiRetry = millis();
+      Serial.println("Wi-Fi offline; background reconnect attempt...");
+      WiFi.reconnect();
+    }
+    return false;
+  }
+
+  // Fast boot attempt using saved NVS credentials (e.g. after blackout recovery)
+  WiFi.mode(WIFI_STA);
+  if (WiFi.SSID().length() > 0) {
+    Serial.printf("Connecting to saved Wi-Fi '%s' (timeout 8s)...\n", WiFi.SSID().c_str());
+    showDisplay("Connecting Wi-Fi...", WiFi.SSID().c_str(), "Timeout: 8s");
+    WiFi.begin();
+    const unsigned long startAttempt = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - startAttempt < 8000) {
+      delay(250);
+      Serial.print(".");
+    }
+    Serial.println();
+
+    if (WiFi.status() == WL_CONNECTED) {
+      Serial.print("Wi-Fi connected: ");
+      Serial.println(WiFi.localIP());
+      showDisplay("Wi-Fi connected", WiFi.localIP().toString().c_str());
+      wifiIpDisplayUntil = millis() + 4000;
+      wasConnectedBefore = true;
+      return true;
+    }
+
+    // Router is likely booting up after blackout; proceed immediately to local monitoring
+    Serial.println("Router not ready yet (Blackout recovery). Entering autonomous local monitoring mode.");
+    showDisplay("WattWatch ready", "Mode: Local (Offline)", "Waiting for router...", "PZEM Active");
+    delay(1500);
+    return false;
+  }
+
+  // First-time setup: No credentials saved in NVS, start captive portal
+  Serial.println("No saved Wi-Fi found. Starting setup portal 'WattWatch-Setup'...");
+  showDisplay("Wi-Fi setup", "Connect to:", "WattWatch-Setup");
+  wifiManager.setConfigPortalTimeout(180);
+  const bool connected = wifiManager.autoConnect("WattWatch-Setup");
+  if (!connected) {
+    Serial.println("Wi-Fi setup timed out; restarting");
+    showDisplay("Wi-Fi setup timed", "Restarting...");
+    delay(1500);
+    ESP.restart();
+  }
+
+  Serial.print("Wi-Fi connected: ");
+  Serial.println(WiFi.localIP());
+  showDisplay("Wi-Fi connected", WiFi.localIP().toString().c_str());
+  wifiIpDisplayUntil = millis() + 5000;
+  wasConnectedBefore = true;
+  return true;
+}
+
+bool sendTelemetryToSupabase(float voltage, float current, float power, float energy, float frequency, float pf) {
+  if (WiFi.status() != WL_CONNECTED) return false;
+
+  WiFiClientSecure client;
+  client.setInsecure();
+
+  HTTPClient https;
+  const String endpoint = String(SUPABASE_URL) + "/rest/v1/rpc/ingest_device_telemetry";
+  if (!https.begin(client, endpoint)) {
+    Serial.println("Supabase HTTPS begin failed");
+    return false;
+  }
+
+  https.addHeader("Content-Type", "application/json");
+  https.addHeader("apikey", SUPABASE_ANON_KEY);
+  https.addHeader("Authorization", String("Bearer ") + SUPABASE_ANON_KEY);
+
+  char payload[384];
+  snprintf(
+    payload,
+    sizeof(payload),
+    "{\"p_device_id\":\"%s\",\"p_device_key\":\"%s\",\"p_voltage\":%.2f,\"p_current\":%.3f,\"p_power\":%.2f,\"p_energy\":%.4f,\"p_frequency\":%.1f,\"p_pf\":%.2f,\"p_pairing_code\":null}",
+    DEVICE_ID,
+    DEVICE_API_KEY,
+    isnan(voltage) ? 0.0f : voltage,
+    isnan(current) ? 0.0f : current,
+    isnan(power) ? 0.0f : power,
+    isnan(energy) ? 0.0f : energy,
+    isnan(frequency) ? 60.0f : frequency,
+    isnan(pf) ? 0.0f : pf
+  );
+
+  const int httpCode = https.POST(reinterpret_cast<uint8_t *>(payload), strlen(payload));
+  if (httpCode >= 200 && httpCode < 300) {
+    const String response = https.getString();
+    hasPairedUser =
+      response.indexOf("\"hasPairedUser\":true") >= 0 ||
+      response.indexOf("\"hasPairedUser\": true") >= 0;
+
+    Serial.printf(
+      "Supabase telemetry sync OK (%d) | Cloud status: %s\n",
+      httpCode,
+      hasPairedUser ? "active" : "synced"
+    );
+    https.end();
+    return true;
+  }
+
+  const String errorBody = https.getString();
+  Serial.printf("Supabase telemetry sync failed (%d): %s\n", httpCode, errorBody.c_str());
+  https.end();
+  return false;
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(200);
+  Serial.println();
+  Serial.println("=== WattWatch ESP32 boot (Supabase Edition) ===");
+  Serial.printf("Device ID: %s\n", DEVICE_ID);
+  // Serial diagnostic format: Code: %06u (OLED pairing code display removed per user preference)
+  Serial.println("Continuous OLED Live Telemetry: Active");
+  Serial.println("Serial Monitor baud: 115200");
+
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println(F("OLED init failed"));
+  }
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextSize(1);
+  showDisplay("Starting WattWatch...");
+
+  const bool wifiOk = connectWiFi(true);
+  if (wifiOk) {
+    configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+    offlineStartTime = 0;
+  } else {
+    offlineStartTime = millis();
+  }
+
+  Serial.println("Supabase permanent device key configured (no 1-hour expiry)");
+  Serial.println("Autonomous Local Monitoring initialized.");
+}
+
+void loop() {
+  // 1. Maintain Wi-Fi state non-blockingly
+  const bool isOnline = (WiFi.status() == WL_CONNECTED);
+  if (!isOnline) {
+    if (offlineStartTime == 0) {
+      offlineStartTime = millis();
+    }
+    connectWiFi(false); // Retries every 5s non-blockingly
+    wasConnectedBefore = false;
+  } else {
+    offlineStartTime = 0;
+    if (!wasConnectedBefore) {
+      // State transition from offline to connected
+      wasConnectedBefore = true;
+      Serial.print("Wi-Fi connection restored! IP: ");
+      Serial.println(WiFi.localIP());
+      configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+      wifiIpDisplayUntil = millis() + 3000;
+    }
+  }
+
+  // 2. Sample PZEM sensor every sampleInterval (1000ms) unconditionally
+  if (millis() - lastSampleTime < sampleInterval) return;
+  lastSampleTime = millis();
+
+  const float voltage = pzem.voltage();
+  const float current = pzem.current();
+  const float power = pzem.power();
+  const float energy = pzem.energy();
+  const float frequency = pzem.frequency();
+  const float pf = pzem.pf();
+
+  Serial.printf("Reading V=%.1f V I=%.3f A P=%.1f W E=%.3f kWh\n", voltage, current, power, energy);
+
+  if (isnan(voltage) || isnan(current) || isnan(power) || isnan(energy)) {
+    Serial.println("PZEM reading error. Check AC mains switch and wiring.");
+    showDisplay("PZEM not detected", "Check wiring");
+    return;
+  }
+
+  // 3. Local OLED display rendering
+  char line1[24];
+  char line2[24];
+  char line3[24];
+  char line4[24];
+
+  if (millis() < wifiIpDisplayUntil) {
+    showDisplay("Wi-Fi connected", WiFi.localIP().toString().c_str());
+  } else if (!isOnline) {
+    const unsigned long offlineElapsed = millis() - offlineStartTime;
+    if (offlineElapsed < offlineGracePeriod) {
+      // Under 1 minute without internet: display connection waiting status
+      const unsigned int secRemaining = (offlineGracePeriod - offlineElapsed) / 1000;
+      char waitLine[24];
+      snprintf(waitLine, sizeof(waitLine), "Offline Mode in: %us", secRemaining > 0 ? secRemaining : 1);
+      showDisplay("No Internet Link", "Connecting Wi-Fi...", waitLine, "Waiting for router");
+    } else {
+      // Offline for at least 1 minute: fallback to autonomous local readings in offline mode
+      snprintf(line1, sizeof(line1), "V: %.1fV [Offline]", voltage);
+      snprintf(line2, sizeof(line2), "I: %.2f A", current);
+      snprintf(line3, sizeof(line3), "P: %.1f W", power);
+      snprintf(line4, sizeof(line4), "E: %.3f kWh", energy);
+      showDisplay(line1, line2, line3, line4);
+    }
+  } else if (!hasPairedUser) {
+    // Online but not paired yet: show that pairing is required before showing live telemetry
+    showDisplay("WattWatch Ready", "Needs Pairing", "Connect in Web App", "Device: smart-wire-01");
+  } else {
+    // Online and paired: show live physical sensor telemetry
+    snprintf(line1, sizeof(line1), "V: %.1fV  [Cloud]", voltage);
+    snprintf(line2, sizeof(line2), "I: %.2f A", current);
+    snprintf(line3, sizeof(line3), "P: %.1f W", power);
+    snprintf(line4, sizeof(line4), "E: %.3f kWh", energy);
+    showDisplay(line1, line2, line3, line4);
+  }
+
+  // 4. Send telemetry to Supabase if online and sendInterval elapsed
+  if (!isOnline) return;
+  if (millis() - lastSendTime < sendInterval) return;
+  lastSendTime = millis();
+
+  sendTelemetryToSupabase(voltage, current, power, energy, frequency, pf);
+}

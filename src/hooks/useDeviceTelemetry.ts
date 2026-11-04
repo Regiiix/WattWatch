@@ -1,0 +1,147 @@
+"use client";
+
+import { useEffect, useState, useRef } from "react";
+import { createBrowserSupabaseClient } from "@/lib/supabase";
+import type { TelemetryReading, DeviceRow } from "@/types";
+
+interface UseDeviceTelemetryOptions {
+  deviceId?: string;
+  initialReading?: TelemetryReading | null;
+}
+
+const HEARTBEAT_TIMEOUT_MS = 15000;
+
+export function useDeviceTelemetry({
+  deviceId = "smart-wire-01",
+  initialReading = null
+}: UseDeviceTelemetryOptions = {}) {
+  const [reading, setReading] = useState<TelemetryReading | null>(initialReading);
+  const [isLive, setIsLive] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const lastHeartbeatRef = useRef<number>(0);
+
+  useEffect(() => {
+    const supabase = createBrowserSupabaseClient();
+    let isMounted = true;
+
+    // Heartbeat & telemetry processor
+    const processDeviceRow = (data: unknown) => {
+      if (!isMounted || !data) return;
+      const row = data as DeviceRow;
+      const rowTime = row.updated_at ? new Date(row.updated_at).getTime() : 0;
+      // Fresh if updated within the last 60 seconds (absorbing client/server NTP skew)
+      const diff = Math.abs(Date.now() - rowTime);
+      const isFresh = rowTime > 0 && diff <= 60000;
+
+      if (isFresh) {
+        lastHeartbeatRef.current = Date.now();
+        const newV = Number(row.voltage || 0);
+        const newC = Number(row.current || 0);
+        const newP = Number(row.power || 0);
+        const newE = Number(row.energy || 0);
+        const newF = Number(row.frequency ?? 60);
+        const newPf = Number(row.pf ?? 0);
+
+        setReading((prev) => {
+          if (
+            prev &&
+            prev.voltage === newV &&
+            prev.current === newC &&
+            prev.power === newP &&
+            prev.energy === newE &&
+            prev.frequency === newF &&
+            prev.pf === newPf &&
+            Math.abs(prev.timestamp - rowTime) < 500
+          ) {
+            return prev; // Unchanged: keep existing object reference to avoid cascading re-renders
+          }
+          return {
+            voltage: newV,
+            current: newC,
+            power: newP,
+            energy: newE,
+            frequency: newF,
+            pf: newPf,
+            timestamp: rowTime
+          };
+        });
+        setIsLive((prevLive) => (!prevLive ? true : prevLive));
+      } else if (lastHeartbeatRef.current === 0) {
+        setReading(null);
+        setIsLive(false);
+      }
+    };
+
+    // Initial fetch
+    supabase
+      .from("devices")
+      .select("*")
+      .eq("device_id", deviceId)
+      .maybeSingle()
+      .then(({ data, error: fetchErr }) => {
+        if (!isMounted) return;
+        if (fetchErr) {
+          setError(fetchErr.message);
+          return;
+        }
+        processDeviceRow(data);
+      });
+
+    // Realtime channel subscription for instant ESP32 pushes
+    const channel = supabase
+      .channel(`device-live-${deviceId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "devices",
+          filter: `device_id=eq.${deviceId}`
+        },
+        (payload) => {
+          if (!isMounted || !payload.new) return;
+          processDeviceRow(payload.new);
+        }
+      )
+      .subscribe((_status, err) => {
+        if (err && isMounted) {
+          setError(err.message);
+        }
+      });
+
+    // Continuous 2.5s polling loop to guarantee telemetry delivery even if WebSocket drops or before Realtime binds
+    const pollInterval = setInterval(() => {
+      if (!isMounted) return;
+      supabase
+        .from("devices")
+        .select("*")
+        .eq("device_id", deviceId)
+        .maybeSingle()
+        .then(({ data, error: fetchErr }) => {
+          if (!isMounted || fetchErr || !data) return;
+          processDeviceRow(data);
+        });
+    }, 2500);
+
+    // Heartbeat watchdog: transition to offline & mask stale state if ESP32 stops reporting
+    const watchdog = setInterval(() => {
+      if (!isMounted) return;
+      if (
+        lastHeartbeatRef.current > 0 &&
+        Date.now() - lastHeartbeatRef.current > HEARTBEAT_TIMEOUT_MS
+      ) {
+        setIsLive(false);
+        setReading(null);
+      }
+    }, 5000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(pollInterval);
+      clearInterval(watchdog);
+      supabase.removeChannel(channel);
+    };
+  }, [deviceId]);
+
+  return { reading, isLive, error };
+}

@@ -1,0 +1,217 @@
+export interface NormalizedReading {
+  applianceId: string;
+  applianceName: string;
+  voltage: number;
+  current: number;
+  power: number;
+  energy: number;
+  powerFactor: number;
+}
+
+export interface DeviceRecord {
+  id?: string;
+  name?: string;
+  applianceName?: string;
+  averageWatts?: number;
+  powerWatts?: number;
+  watts?: number;
+  usageHours?: number;
+  dailyHours?: number;
+  monthlyKwh?: number;
+  monthlyCost?: number;
+}
+
+export const normalizeReading = (
+  raw: Record<string, unknown> | null | undefined
+): NormalizedReading | null => {
+  if (!raw || typeof raw !== "object") return null;
+  const num = (v: unknown, fallback = 0): number => {
+    const parsed = Number(v);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  };
+  const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+  const applianceId =
+    str(raw.applianceId) ||
+    str(raw.appliance_id) ||
+    str(raw.deviceId) ||
+    str(raw.device_id) ||
+    str(raw.loadId) ||
+    str(raw.load_id) ||
+    "";
+  const applianceName =
+    str(raw.applianceName) ||
+    str(raw.appliance_name) ||
+    str(raw.name) ||
+    "";
+  const voltage = num(raw.voltage ?? raw.voltageV ?? raw.V);
+  const current = num(raw.current ?? raw.currentA ?? raw.I);
+  const power = num(raw.power ?? raw.powerW ?? raw.P);
+  const energy = num(raw.energy ?? raw.energyKwh ?? raw.E);
+  const powerFactor = num(raw.powerFactor ?? raw.pf ?? raw.PF);
+
+  return {
+    applianceId,
+    applianceName,
+    voltage,
+    current,
+    power,
+    energy,
+    powerFactor
+  };
+};
+
+export const formatCurrency = (value: number): string =>
+  new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency: "PHP",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })
+    .format(Number(value) || 0)
+    .replace(/^₱\s?/, "₱ ");
+
+export const getCorrectedCalibrationWatts = (
+  averageWatts: number,
+  baselineWatts = 0
+): number => Math.max(0, (Number(averageWatts) || 0) - (Number(baselineWatts) || 0));
+
+export const getCalibrationQuality = (
+  sampleCount: number,
+  durationSeconds: number,
+  mode: string
+): "No data" | "High" | "Medium" | "Limited" => {
+  if (!sampleCount || sampleCount <= 0) return "No data";
+  if (mode === "variable" && durationSeconds >= 60 && sampleCount >= 20) return "High";
+  if (durationSeconds >= 30 && sampleCount >= 10) return "Medium";
+  return "Limited";
+};
+
+export const calculateMonthlyEnergyKwh = (watts: number, hours = 1): number =>
+  (Math.max(0, Number(watts) || 0) * Math.max(0, Number(hours) || 0) * 30) / 1000;
+
+export const calculateWeightedMonthlyEnergyKwh = (
+  modes: { watts: number; dailyHours?: number }[]
+): number => {
+  if (!modes || modes.length === 0) return 0;
+  const totalDailyWattHours = modes.reduce(
+    (sum, m) => sum + Math.max(0, Number(m.watts) || 0) * Math.max(0, Number(m.dailyHours) || 0),
+    0
+  );
+  return (totalDailyWattHours * 30) / 1000;
+};
+
+export const calculateMonthlyCost = (kwh: number, rate = 14.83): number =>
+  Math.max(0, Number(kwh) || 0) * Math.max(0, Number(rate) || 0);
+
+export const estimateDeviceMonthlyUsage = (
+  record: DeviceRecord,
+  currentRate = 14.83
+): { monthlyKwh: number; monthlyCost: number } => {
+  if (
+    typeof record?.monthlyKwh === "number" &&
+    Number.isFinite(record.monthlyKwh) &&
+    record.monthlyKwh >= 0
+  ) {
+    const monthlyKwh = record.monthlyKwh;
+    const monthlyCost =
+      typeof record.monthlyCost === "number" && Number.isFinite(record.monthlyCost)
+        ? record.monthlyCost
+        : monthlyKwh * currentRate;
+    return { monthlyKwh, monthlyCost };
+  }
+
+  const watts = Math.max(
+    0,
+    Number(record?.averageWatts ?? record?.powerWatts ?? record?.watts ?? 0) || 0
+  );
+  const hours = Math.max(
+    0,
+    Number(record?.usageHours ?? record?.dailyHours ?? 1) || 1
+  );
+  const monthlyKwh = (watts * hours * 30) / 1000;
+  const monthlyCost = monthlyKwh * currentRate;
+  return { monthlyKwh, monthlyCost };
+};
+
+export const getManilaDateKey = (offsetDays = 0): string => {
+  const d = new Date(Date.now() - offsetDays * 86400000);
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 10);
+  }
+};
+
+/**
+ * WattWatch Hardware Limits for Prototype Extension Cord & Taped Splices
+ * (Based on 18 AWG Zip Cord & Hand-Twisted Vinyl Tape Splice Limits)
+ */
+export const HARDWARE_SAFE_LIMIT_WATTS = 600;
+export const HARDWARE_CAUTION_LIMIT_WATTS = 800;
+export const HARDWARE_CRITICAL_LIMIT_WATTS = 1000;
+export const HARDWARE_PROHIBITED_LIMIT_WATTS = 1200;
+
+export interface ApplianceSafetyAssessment {
+  tier: "safe" | "caution" | "prohibited";
+  level: "info" | "warning" | "danger";
+  title: string;
+  message: string;
+  badge: string;
+  requiresAcknowledgment: boolean;
+  maxWatts: number;
+}
+
+export const getApplianceSafetyRisk = (
+  watts: number,
+  name = ""
+): ApplianceSafetyAssessment => {
+  const normalizedWatts = Math.max(0, Number(watts) || 0);
+  const normalizedName = (name || "").toLowerCase().trim();
+
+  // Known dangerous appliance keywords that draw high continuous or inrush current
+  const dangerousKeywords = [
+    "kettle", "water heater", "heater", "iron", "steamer",
+    "aircon", "air conditioner", "air fryer", "fryer", "induction",
+    "hot plate", "stove", "oven", "hair dryer", "heat gun", "microwave"
+  ];
+  const isHighRiskName = dangerousKeywords.some((kw) => normalizedName.includes(kw));
+
+  if (normalizedWatts >= HARDWARE_PROHIBITED_LIMIT_WATTS || (isHighRiskName && normalizedWatts >= 1000)) {
+    return {
+      tier: "prohibited",
+      level: "danger",
+      title: "Prohibited High Load (Melt & Fire Hazard)",
+      message: `At ${normalizedWatts.toFixed(0)} W, load current exceeds 5.5 A. Hand-twisted taped splices and 18 AWG wires will rapidly overheat, melt vinyl electrical tape, and present an electric fire hazard. Do NOT plug this into the prototype extension without heavy-duty 14 AWG wire and terminal blocks!`,
+      badge: "Melt & Fire Hazard (≥1200W)",
+      requiresAcknowledgment: true,
+      maxWatts: normalizedWatts
+    };
+  }
+
+  if (normalizedWatts >= HARDWARE_CAUTION_LIMIT_WATTS || (isHighRiskName && normalizedWatts >= 400)) {
+    return {
+      tier: "caution",
+      level: "warning",
+      title: "High Load Caution (Monitor Temperature)",
+      message: `At ${normalizedWatts.toFixed(0)} W, load current is ~${(normalizedWatts / 220).toFixed(1)} A. Keep testing time brief (10–30s max). Touch the electrical tape splice periodically to ensure it does not get hot.`,
+      badge: "High Load Caution (≥800W)",
+      requiresAcknowledgment: false,
+      maxWatts: normalizedWatts
+    };
+  }
+
+  return {
+    tier: "safe",
+    level: "info",
+    title: "Safe Load for Current Prototype",
+    message: `At ${normalizedWatts.toFixed(0)} W (~${(normalizedWatts / 220).toFixed(1)} A), current draw is well within the continuous thermal limit of your prototype setup. Wires and taped splices will remain cool.`,
+    badge: "Prototype Safe",
+    requiresAcknowledgment: false,
+    maxWatts: normalizedWatts
+  };
+};
