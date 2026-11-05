@@ -983,37 +983,38 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           }}
         >
           <div
-            className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl overflow-hidden print-modal-window"
+            className="print-modal-window relative w-full flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Top Preview Toolbar (Hidden in print) */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border)] bg-[var(--surface)] text-xs print-hide shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-[var(--border)] bg-[var(--surface)] text-xs print-hide shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
                   <FileTextIcon size={14} />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-[var(--text-heading)]">Executive Report Preview</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold text-[var(--text-heading)] truncate">Executive Report Preview</span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
                       Print-Ready
                     </span>
                   </div>
-                  <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                  <span className="text-[11px] text-[var(--text-muted)] font-mono block truncate">
                     A4 / Letter Format · Document Preview
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="btn-vercel-primary text-xs px-3.5 py-1.5 inline-flex items-center gap-1.5"
+                  className="btn-vercel-primary text-xs px-3 sm:px-3.5 py-1.5 inline-flex items-center gap-1.5 font-semibold"
                   title="Print report or save as PDF"
                 >
                   <PrinterIcon size={14} />
-                  <span>Print / Save as PDF</span>
+                  <span className="hidden sm:inline">Print / Save as PDF</span>
+                  <span className="sm:hidden">Print / PDF</span>
                 </button>
                 <button
                   type="button"
@@ -1028,7 +1029,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             </div>
 
             {/* Scrollable Report Content Document Sheet */}
-            <div className="overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6 sm:gap-7 print-modal-content">
+            <div className="print-modal-content flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6 sm:gap-7">
               {/* Print Stylesheet Overrides */}
               <style>{`
                 @media print {
@@ -1227,7 +1228,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   </span>
                 </div>
                 <div className="overflow-x-auto border border-[var(--border)] print-border-light rounded-xl">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full min-w-[560px] sm:min-w-0 text-left text-xs">
                     <thead className="bg-[var(--surface)] print-bg-light border-b border-[var(--border)] print-border-light font-mono text-[var(--text-muted)] print-text-dark uppercase">
                       <tr>
                         <th className="p-3">Appliance &amp; Load Profile</th>

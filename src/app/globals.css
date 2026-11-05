@@ -1586,6 +1586,39 @@ html[data-theme="dark"] .step-card-beacon {
   animation: dialog-enter 0.12s ease-out;
 }
 
+/* Executive Energy Report Modal Window (Screen Viewport Fitting & Dedicated Scrolling) */
+.print-modal-window {
+  width: 100%;
+  max-width: min(920px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  height: min(920px, calc(100dvh - 48px));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  animation: dialog-enter 0.15s ease-out;
+}
+
+@media (max-width: 640px) {
+  .print-modal-window {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    height: calc(100dvh - 16px);
+    border-radius: 16px;
+  }
+}
+
+.print-modal-content {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
 @keyframes dialog-enter {
   from {
     opacity: 0;
@@ -2465,6 +2498,14 @@ html[data-theme="light"] .border-amber-800\/40 {
 
 .overflow-hidden { overflow: hidden; }
 .overflow-x-auto { overflow-x: auto; }
+.overflow-y-auto { overflow-y: auto; }
+.overflow-y-hidden { overflow-y: hidden; }
+.overflow-auto { overflow: auto; }
+.min-h-0 { min-height: 0px; }
+.max-h-\[92vh\] { max-height: 92vh; max-height: 92dvh; }
+.max-h-\[90vh\] { max-height: 90vh; max-height: 90dvh; }
+.max-h-\[85vh\] { max-height: 85vh; max-height: 85dvh; }
+.max-h-screen { max-height: 100vh; max-height: 100dvh; }
 .cursor-pointer { cursor: pointer; }
 .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.2); }
 .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
