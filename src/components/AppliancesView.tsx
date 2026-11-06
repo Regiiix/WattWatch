@@ -718,7 +718,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowBulkDeleteModal(true)}
-                  className="px-3 py-1 text-xs font-mono font-semibold rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 border border-rose-500/30 transition-colors flex items-center gap-1.5 shadow-sm"
+                  className="px-3 py-1 text-xs font-mono font-semibold rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-600 dark:text-red-400 border border-red-500/30 transition-colors flex items-center gap-1.5 shadow-sm"
                   title="Delete selected appliances"
                 >
                   <TrashIcon size={13} />
@@ -1037,7 +1037,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 border border-rose-500/30 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-red-500/15 text-red-500 border border-red-500/30 flex items-center justify-center shrink-0">
                 <AlertTriangleIcon size={20} />
               </div>
               <div className="flex-1 min-w-0">
@@ -1078,7 +1078,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowBulkDeleteModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] bg-[var(--surface-hover)] border border-[var(--border)] transition-colors"
+                className="btn-vercel-ghost text-xs font-mono px-4 py-2 rounded-xl"
               >
                 Cancel
               </button>
@@ -1094,7 +1094,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                   setSelectedIds(new Set());
                   setShowBulkDeleteModal(false);
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-mono font-semibold bg-rose-500 hover:bg-rose-600 text-white transition-colors flex items-center gap-1.5 shadow-sm"
+                className="btn-danger text-xs font-mono px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm"
               >
                 <TrashIcon size={14} />
                 <span>Yes, Delete {selectedIds.size} {selectedIds.size === 1 ? "Appliance" : "Appliances"}</span>
