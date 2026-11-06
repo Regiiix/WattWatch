@@ -21,7 +21,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -35,6 +37,16 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
     if (password.length < 6) {
       setError("Password must be at least 6 characters long.");
       return;
+    }
+    if (isRegister) {
+      if (!confirmPassword) {
+        setError("Please recheck and confirm your password.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError("Passwords do not match. Please recheck your password.");
+        return;
+      }
     }
 
     setLoading(true);
@@ -107,6 +119,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             onClick={() => {
               setIsRegister(false);
               setError("");
+              setConfirmPassword("");
             }}
             className={`auth-mode-btn ${!isRegister ? "active" : ""}`}
           >
@@ -117,6 +130,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             onClick={() => {
               setIsRegister(true);
               setError("");
+              setConfirmPassword("");
             }}
             className={`auth-mode-btn ${isRegister ? "active" : ""}`}
           >
@@ -185,6 +199,50 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             </div>
           </div>
 
+          {/* Recheck / Confirm Password field (shown during account creation) */}
+          {isRegister && (
+            <div className="form-group animate-fade-in">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <label htmlFor="auth-confirm-password-input" className="form-label" style={{ marginBottom: 0 }}>
+                  Confirm Password
+                </label>
+                {confirmPassword && password && (
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontFamily: "var(--font-mono)",
+                      fontWeight: 600,
+                      color: password === confirmPassword ? "#059669" : "#dc2626"
+                    }}
+                  >
+                    {password === confirmPassword ? "Passwords match" : "Does not match"}
+                  </span>
+                )}
+              </div>
+              <div className="password-input-wrap">
+                <input
+                  id="auth-confirm-password-input"
+                  type={showConfirmPassword ? "text" : "password"}
+                  required
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter your password"
+                  className="form-input"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  className="password-toggle-btn"
+                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                  title={showConfirmPassword ? "Hide password" : "Show password"}
+                >
+                  {showConfirmPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                </button>
+              </div>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={loading}
@@ -214,6 +272,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             onClick={() => {
               setIsRegister(!isRegister);
               setError("");
+              setConfirmPassword("");
             }}
             className="auth-footer-switch"
           >

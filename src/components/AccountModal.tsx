@@ -21,7 +21,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const backdropMouseDownRef = React.useRef(false);
@@ -51,6 +53,20 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     if (!email || !password) {
       setError("Please fill in both email and password.");
       return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters long.");
+      return;
+    }
+    if (isRegister) {
+      if (!confirmPassword) {
+        setError("Please recheck and confirm your password.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError("Passwords do not match. Please recheck your password.");
+        return;
+      }
     }
     setLoading(true);
     setError("");
@@ -237,6 +253,51 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               </div>
             </div>
 
+            {/* Recheck / Confirm Password field (shown during account creation) */}
+            {isRegister && (
+              <div className="form-group animate-fade-in" style={{ marginBottom: 0 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <label htmlFor="modal-confirm-password-input" className="form-label" style={{ marginBottom: 0 }}>
+                    Confirm Password
+                  </label>
+                  {confirmPassword && password && (
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontFamily: "var(--font-mono)",
+                        fontWeight: 600,
+                        color: password === confirmPassword ? "#059669" : "#dc2626"
+                      }}
+                    >
+                      {password === confirmPassword ? "Passwords match" : "Does not match"}
+                    </span>
+                  )}
+                </div>
+                <div className="password-input-wrap">
+                  <input
+                    id="modal-confirm-password-input"
+                    type={showConfirmPassword ? "text" : "password"}
+                    required
+                    autoComplete="new-password"
+                    minLength={6}
+                    className="form-input"
+                    placeholder="Re-enter your password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    className="password-toggle-btn"
+                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                    title={showConfirmPassword ? "Hide password" : "Show password"}
+                  >
+                    {showConfirmPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {error && (
               <div role="alert" className="auth-alert-error animate-fade-in" style={{ marginBottom: 0 }}>
                 <AlertCircleIcon size={16} style={{ marginTop: 2, flexShrink: 0 }} />
@@ -251,6 +312,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 onClick={() => {
                   setIsRegister(!isRegister);
                   setError("");
+                  setConfirmPassword("");
                 }}
               >
                 {isRegister ? "Already registered? Sign In" : "Need an account? Register free"}
