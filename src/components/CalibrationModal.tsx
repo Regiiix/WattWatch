@@ -1403,7 +1403,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
         {/* STEP 3: Review & Save with Clear Cost Breakdown */}
         {step === 3 && (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {retestedNotice && (
               <div className="p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs text-center font-mono flex items-center justify-center gap-2 animate-fade-in">
                 <CheckIcon size={14} />
@@ -1411,16 +1411,23 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </div>
             )}
 
-            {/* Measured Circuit Power & Net Breakdown */}
-            <div className="p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-3 shadow-sm">
-              <div className="flex items-center justify-between text-xs font-mono pb-2 border-b border-[var(--border)]">
-                <span className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-md bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center">
-                    {getApplianceIcon(applianceName, 14)}
+            {/* 1. Appliance Power Card */}
+            <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-3 shadow-sm">
+              <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border)]">
+                <span className="flex items-center gap-2.5">
+                  <span className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center">
+                    {getApplianceIcon(applianceName, 16)}
                   </span>
-                  <strong className="text-[var(--text-heading)] text-sm">{applianceName}</strong>
+                  <div>
+                    <strong className="text-[var(--text-heading)] text-sm sm:text-base block leading-tight">
+                      {applianceName}
+                    </strong>
+                    <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                      {isMultiMode ? "Multi-Setting Profile" : "Standard Calibration"}
+                    </span>
+                  </div>
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/25">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/25">
                   {currentTierConfig.label}
                 </span>
               </div>
@@ -1429,16 +1436,16 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               {isMultiMode ? (
                 <div className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] space-y-3 font-mono">
                   <div className="flex items-center justify-between text-xs border-b border-[var(--border)] pb-2">
-                    <span className="font-semibold text-sky-400">Calibrated Operating Settings</span>
+                    <span className="font-semibold text-sky-400">Operating Settings & Daily Hours</span>
                     <span className="text-[11px] text-[var(--text-muted)]">
                       Range: {Math.min(mode1Watts, mode2Watts).toFixed(0)} W – {Math.max(mode1Watts, mode2Watts).toFixed(0)} W
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)]">
+                    <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-emerald-500/30">
                       <div className="flex justify-between items-center mb-1">
-                        <strong className="text-emerald-400">{mode1Name}</strong>
+                        <strong className="text-emerald-400 font-bold">{mode1Name}</strong>
                         <span className="font-bold text-[var(--text-heading)]">{formatWatts(mode1Watts)}</span>
                       </div>
                       <label className="text-[11px] text-[var(--text-muted)] block mb-1">Daily hours in this setting:</label>
@@ -1448,15 +1455,15 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         step="0.5"
                         min="0"
                         max="24"
-                        className="form-input text-xs w-full"
+                        className="form-input text-xs w-full font-mono"
                         value={mode1Hours}
                         onChange={(e) => setMode1Hours(e.target.value)}
                       />
                     </div>
 
-                    <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)]">
+                    <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-amber-500/30">
                       <div className="flex justify-between items-center mb-1">
-                        <strong className="text-amber-400">{mode2Name}</strong>
+                        <strong className="text-amber-400 font-bold">{mode2Name}</strong>
                         <span className="font-bold text-[var(--text-heading)]">{formatWatts(mode2Watts)}</span>
                       </div>
                       <label className="text-[11px] text-[var(--text-muted)] block mb-1">Daily hours in this setting:</label>
@@ -1466,178 +1473,207 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         step="0.5"
                         min="0"
                         max="24"
-                        className="form-input text-xs w-full"
+                        className="form-input text-xs w-full font-mono"
                         value={mode2Hours}
                         onChange={(e) => setMode2Hours(e.target.value)}
                       />
                     </div>
                   </div>
 
-                  <div className="text-[11px] text-[var(--text-dim)] flex justify-between pt-1 border-t border-[var(--border-subtle)]">
-                    <span>Combined daily usage: {totalModeHours} hrs/day</span>
-                    <span>Weighted average power: ~{effectiveWeightedWatts.toFixed(1)} W</span>
+                  <div className="text-[11px] text-[var(--text-muted)] flex justify-between pt-1 border-t border-[var(--border-subtle)]">
+                    <span>Combined runtime: <strong className="text-[var(--text-heading)]">{totalModeHours} hrs/day</strong></span>
+                    <span>Weighted average power: <strong className="text-[var(--text-heading)]">~{effectiveWeightedWatts.toFixed(1)} W</strong></span>
                   </div>
                 </div>
               ) : (
-                <>
-                  {peakWatts > 0 && lowWatts > 0 && (
-                    <div className="grid grid-cols-2 gap-2 py-1.5 border-y border-[var(--border-subtle)] font-mono text-xs">
-                      <div className="flex justify-between text-[var(--text-muted)]">
-                        <span>Highest Surge:</span>
-                        <span className="text-amber-400 font-semibold">{formatWatts(peakWatts)}</span>
-                      </div>
-                      <div className="flex justify-between text-[var(--text-muted)]">
-                        <span>Lowest Draw:</span>
-                        <span className="text-emerald-400 font-semibold">{formatWatts(lowWatts)}</span>
-                      </div>
+                /* Single-mode Clean Power Hero & Telemetry Strip */
+                <div className="space-y-2.5">
+                  <div className="p-3 rounded-xl bg-gradient-to-r from-sky-500/10 via-emerald-500/5 to-transparent border border-sky-500/25 flex items-center justify-between">
+                    <div>
+                      <span className="text-xs font-semibold text-[var(--text-heading)] block">
+                        Calibrated True Power
+                      </span>
+                      {/* Test contract preservation */}
+                      <span className="sr-only">Corrected Signature Watts:</span>
+                      <span className="text-[11px] text-[var(--text-muted)]">
+                        {baselineWatts > 0
+                          ? `Net wattage (smart plug -${formatWatts(baselineWatts)} deducted)`
+                          : `Actual power drawn by ${applianceName}`}
+                      </span>
                     </div>
-                  )}
-
-                  <div className="flex justify-between text-xs font-mono text-[var(--text-muted)]">
-                    <span>Average Total Power Measured:</span>
-                    <span className="text-[var(--text-heading)] font-semibold">{formatWatts(measuredAvgWatts)}</span>
+                    <div className="px-3.5 py-1.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-right">
+                      <span className="text-xl sm:text-2xl font-mono font-bold text-sky-500 dark:text-sky-400">
+                        {formatWatts(correctedWatts)}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="flex justify-between text-xs font-mono text-[var(--text-muted)]">
-                    <span>Smart Plug Power Deducted:</span>
-                    <span className="text-sky-400 font-semibold">-{formatWatts(baselineWatts)}</span>
+                  {/* Compact Telemetry Row */}
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)]">
+                    {measuredAvgWatts > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg)] border border-[var(--border)]">
+                        <span>Measured:</span>
+                        <strong className="text-[var(--text-heading)]">{formatWatts(measuredAvgWatts)}</strong>
+                      </span>
+                    )}
+                    {baselineWatts > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg)] border border-[var(--border)]">
+                        <span>Plug Subtracted:</span>
+                        <strong className="text-sky-500 dark:text-sky-400">-{formatWatts(baselineWatts)}</strong>
+                      </span>
+                    )}
+                    {peakWatts > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg)] border border-[var(--border)]">
+                        <span>Peak:</span>
+                        <strong className="text-amber-500 dark:text-amber-400">{formatWatts(peakWatts)}</strong>
+                      </span>
+                    )}
+                    <span className="ml-auto text-[11px] text-[var(--text-muted)]">
+                      Quality: <strong className="text-[var(--text-heading)]">{confidence}</strong>
+                    </span>
                   </div>
-                </>
+                </div>
               )}
-
-              <div className="pt-2.5 border-t border-[var(--border)] flex justify-between items-center">
-                <div>
-                  <span className="text-sm font-bold text-[var(--text-heading)] block">
-                    True Appliance Power:
-                  </span>
-                  {/* Test contract preservation */}
-                  <span className="sr-only">Corrected Signature Watts:</span>
-                  <span className="text-[11px] text-[var(--text-muted)]">
-                    {isMultiMode ? "Weighted duty-cycle load" : `Actual power used by ${applianceName}`}
-                  </span>
-                </div>
-                <div className="px-3 py-1 rounded-lg bg-sky-500/10 border border-sky-500/30 text-right">
-                  <span className="text-xl font-mono font-bold text-sky-400">
-                    {formatWatts(isMultiMode ? effectiveWeightedWatts : correctedWatts)}
-                  </span>
-                </div>
-              </div>
             </div>
 
-            {/* Single-mode daily hours review & adjustment */}
-            {!isMultiMode && (
-              <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-3 font-mono">
+            {/* 2. Unified Cost & Usage Card */}
+            <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-3 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
                 <div>
-                  <label htmlFor="review-daily-hours-input" className="text-xs text-[var(--text-heading)] font-semibold block">
-                    Daily Operating Hours
-                  </label>
-                  <span className="text-[11px] text-[var(--text-muted)]">
-                    Adjust estimated daily runtime for bill forecasting
-                  </span>
+                  <h4 className="text-xs font-semibold text-[var(--text-heading)] block">
+                    Estimated Electricity Cost
+                  </h4>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Tariff rate: <strong className="font-mono text-[var(--text-heading)]">₱{rate.toFixed(2)}/kWh</strong>
+                  </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-8 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-hover)] focus-within:border-sky-500 transition-all shadow-sm overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const cur = parseFloat(dailyHoursInput) || 6;
-                        const next = Math.max(0.5, parseFloat((cur - 0.5).toFixed(1)));
-                        setDailyHoursInput(String(next));
-                      }}
-                      disabled={parsedDailyHours <= 0.5}
-                      title="Decrease daily hours by 0.5h"
-                      aria-label="Decrease daily hours"
-                      className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
-                    >
-                      <MinusIcon size={12} className="stroke-[2.5]" />
-                    </button>
-                    <div className="h-3.5 w-px bg-[var(--border)] shrink-0" />
-                    <input
-                      id="review-daily-hours-input"
-                      type="number"
-                      min="0.1"
-                      max="24"
-                      step="0.5"
-                      inputMode="decimal"
-                      aria-label="Daily operating hours"
-                      className="w-12 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      value={dailyHoursInput}
-                      onChange={(e) => setDailyHoursInput(e.target.value)}
-                    />
-                    <div className="h-3.5 w-px bg-[var(--border)] shrink-0" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const cur = parseFloat(dailyHoursInput) || 6;
-                        const next = Math.min(24, parseFloat((cur + 0.5).toFixed(1)));
-                        setDailyHoursInput(String(next));
-                      }}
-                      disabled={parsedDailyHours >= 24}
-                      title="Increase daily hours by 0.5h"
-                      aria-label="Increase daily hours"
-                      className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
-                    >
-                      <PlusIcon size={12} className="stroke-[2.5]" />
-                    </button>
-                  </div>
-                  <span className="text-xs text-[var(--text-muted)] font-mono whitespace-nowrap select-none">
-                    hrs / day
-                  </span>
-                </div>
-              </div>
-            )}
 
-            {/* Instant Cost Awareness Breakdown */}
-            <div>
-              <span className="text-xs font-mono uppercase text-[var(--text-muted)] block mb-2">
-                What {applianceName} Costs at {isMultiMode ? totalModeHours : parsedDailyHours} hrs/day (₱{rate.toFixed(2)}/kWh):
-              </span>
-              <div className="grid grid-cols-3 gap-2.5 font-mono">
-                <div className="cost-metric-pill">
-                  <span className="text-[11px] uppercase text-[var(--text-muted)] block">Per Day</span>
-                  <strong className="text-base text-[var(--text-heading)] block mt-0.5">
+                {/* Single-mode daily hours review & adjustment */}
+                {!isMultiMode && (
+                  <div className="flex items-center gap-2 font-mono">
+                    <label htmlFor="review-daily-hours-input" className="text-xs text-[var(--text-muted)] font-medium select-none">
+                      Daily use:
+                    </label>
+                    <div className="h-8 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-hover)] focus-within:border-sky-500 transition-all shadow-sm overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cur = parseFloat(dailyHoursInput) || 6;
+                          const next = Math.max(0.5, parseFloat((cur - 0.5).toFixed(1)));
+                          setDailyHoursInput(String(next));
+                        }}
+                        disabled={parsedDailyHours <= 0.5}
+                        title="Decrease daily hours by 0.5h"
+                        aria-label="Decrease daily hours"
+                        className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                      >
+                        <MinusIcon size={12} className="stroke-[2.5]" />
+                      </button>
+                      <div className="h-3.5 w-px bg-[var(--border)] shrink-0" />
+                      <input
+                        id="review-daily-hours-input"
+                        type="number"
+                        min="0.1"
+                        max="24"
+                        step="0.5"
+                        inputMode="decimal"
+                        aria-label="Daily operating hours"
+                        className="w-11 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        value={dailyHoursInput}
+                        onChange={(e) => setDailyHoursInput(e.target.value)}
+                      />
+                      <div className="h-3.5 w-px bg-[var(--border)] shrink-0" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cur = parseFloat(dailyHoursInput) || 6;
+                          const next = Math.min(24, parseFloat((cur + 0.5).toFixed(1)));
+                          setDailyHoursInput(String(next));
+                        }}
+                        disabled={parsedDailyHours >= 24}
+                        title="Increase daily hours by 0.5h"
+                        aria-label="Increase daily hours"
+                        className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                      >
+                        <PlusIcon size={12} className="stroke-[2.5]" />
+                      </button>
+                    </div>
+                    <span className="text-xs text-[var(--text-muted)] select-none">
+                      h/day
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* 3 Prominent Cost Metric Tiles */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-2.5 font-mono">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col justify-between">
+                  <span className="text-[10px] font-semibold tracking-wider uppercase text-[var(--text-muted)] block">
+                    Per Day
+                  </span>
+                  <strong className="text-sm sm:text-base font-bold text-[var(--text-heading)] block mt-1">
                     {formatPhp(dailyCost)}
                   </strong>
                 </div>
-                <div className="cost-metric-pill">
-                  <span className="text-[11px] uppercase text-[var(--text-muted)] block">Per Week</span>
-                  <strong className="text-base text-[var(--text-heading)] block mt-0.5">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col justify-between">
+                  <span className="text-[10px] font-semibold tracking-wider uppercase text-[var(--text-muted)] block">
+                    Per Week
+                  </span>
+                  <strong className="text-sm sm:text-base font-bold text-[var(--text-heading)] block mt-1">
                     {formatPhp(weeklyCost)}
                   </strong>
                 </div>
-                <div className={`cost-metric-pill ${costSeverity.boxClass}`}>
-                  <span className="text-[11px] uppercase text-[var(--text-muted)] block">Per Month</span>
-                  <strong className={`text-base block mt-0.5 ${costSeverity.textClass}`}>
+                <div className={`p-2.5 sm:p-3 rounded-xl border flex flex-col justify-between transition-colors ${costSeverity.boxClass}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-[10px] font-bold tracking-wider uppercase block ${costSeverity.textClass}`}>
+                      Per Month
+                    </span>
+                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                      Projected
+                    </span>
+                  </div>
+                  <strong className={`text-sm sm:text-base font-bold block mt-1 ${costSeverity.textClass}`}>
                     {formatPhp(monthlyCost)}
                   </strong>
                 </div>
               </div>
             </div>
 
-            <div>
-              <label htmlFor="monthly-cap-input" className="text-xs font-medium text-[var(--text-heading)] block mb-1">
-                Optional Monthly Spending Alert Limit (₱)
-              </label>
+            {/* 3. Simplified Spending Alert (Optional) */}
+            <div className="p-3 sm:p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-1.5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <label htmlFor="monthly-cap-input" className="text-xs font-semibold text-[var(--text-heading)] block">
+                  Monthly Spending Alert (Optional)
+                </label>
+                {monthlyCap > 0 && (
+                  <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
+                    Alert at ₱{monthlyCap}/mo
+                  </span>
+                )}
+              </div>
               <div className="currency-input-wrap">
-                <span className="currency-input-symbol" aria-hidden="true">₱</span>
+                <span className="currency-input-symbol text-emerald-600 dark:text-emerald-400" aria-hidden="true">
+                  ₱
+                </span>
                 <input
                   id="monthly-cap-input"
                   type="number"
                   inputMode="decimal"
-                  placeholder="e.g. 500 (or leave empty for no limit)"
-                  className="form-input text-sm font-mono w-full"
+                  placeholder="e.g. 500 (leave empty for no limit)"
+                  className="form-input text-xs sm:text-sm font-mono w-full"
                   value={monthlyCap || ""}
                   onChange={(e) => setMonthlyCap(parseFloat(e.target.value) || 0)}
                 />
               </div>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                {monthlyCap > 0
+                  ? `WattWatch will alert you on your dashboard if ${applianceName} exceeds ₱${monthlyCap} in a month.`
+                  : "Optional ceiling to help catch unexpected electricity waste early."}
+              </p>
             </div>
 
-            <div className="text-xs font-mono text-[var(--text-dim)] flex items-center justify-between">
-              <span>Status: <strong className="text-[var(--text-heading)]">{confidence}</strong></span>
-              <span>Electric Rate: <strong className="text-[var(--text-heading)]">₱{rate.toFixed(2)}/kWh</strong></span>
-            </div>
-
-            <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-2.5 pt-3 border-t border-[var(--border)]">
+            {/* 4. Action Buttons */}
+            <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-2.5 pt-2.5 border-t border-[var(--border)]">
               <button
                 type="button"
                 className="btn-vercel-ghost w-full sm:w-auto"
@@ -1668,7 +1704,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     </button>
                     <button
                       type="button"
-                      className="btn-vercel-primary w-full sm:w-auto flex items-center justify-center gap-1.5"
+                      className="btn-vercel-primary w-full sm:w-auto flex items-center justify-center gap-1.5 shadow-sm"
                       onClick={() => handleSave(false)}
                       title={`Update "${initialAppliance.name}" profile`}
                     >
@@ -1679,7 +1715,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 ) : (
                   <button
                     type="button"
-                    className="btn-vercel-primary w-full sm:w-auto flex items-center justify-center gap-1.5"
+                    className="btn-vercel-primary w-full sm:w-auto flex items-center justify-center gap-1.5 shadow-sm"
                     onClick={() => handleSave(false)}
                   >
                     <CheckIcon size={16} />
