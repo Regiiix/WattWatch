@@ -218,9 +218,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* ====================================================================
           Luminora 1:1 Full Scenic Smart Home Electricity Landscape Container
           ==================================================================== */}
-      <div className="luminora-scenic-container" aria-label="Household energy intelligence overview">
+      <div className="luminora-scenic-container" aria-label="Appliance energy intelligence overview">
         {/* Top Hero Masthead & Segmented Meter */}
-        <section className="luminora-hero" aria-label="Household energy masthead">
+        <section className="luminora-hero" aria-label="Appliance energy masthead">
           <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
             <div className="max-w-3xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-3 backdrop-blur-sm">
@@ -228,11 +228,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span>Welcome to WattWatch · Smart IoT Energy Monitor</span>
               </div>
               <h1 className="luminora-hero-title">
-                Household Electricity<br />
-                Live Monitor
+                Appliance-Level Energy &amp;<br />
+                Consumption Awareness
               </h1>
               <p className="luminora-hero-subtitle">
-                Track real-time power draw, recognize active appliances, and protect your electric bill from unexpected monthly spikes.
+                See how much electricity your appliances use in real time, find out what each device costs, and take control of your monthly electric bill.
               </p>
             </div>
 

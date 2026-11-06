@@ -91,7 +91,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             <ZapIcon size={20} />
           </div>
           <h1 className="auth-title">
-            {isRegister ? "Create Your Account" : "Household Electricity Login"}
+            {isRegister ? "Create Your Account" : "Sign In to WattWatch"}
           </h1>
           <p className="auth-subtitle">
             {isRegister
