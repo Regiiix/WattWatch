@@ -1606,6 +1606,27 @@ html[data-theme="dark"] .step-card-beacon {
   animation: dialog-enter 0.12s ease-out;
 }
 
+.dialog-box::-webkit-scrollbar,
+.modal-content::-webkit-scrollbar {
+  width: 5px;
+}
+
+.dialog-box::-webkit-scrollbar-track,
+.modal-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dialog-box::-webkit-scrollbar-thumb,
+.modal-content::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+.dialog-box::-webkit-scrollbar-thumb:hover,
+.modal-content::-webkit-scrollbar-thumb:hover {
+  background: var(--border-hover);
+}
+
 /* Executive Energy Report Modal Window (Screen Viewport Fitting & Dedicated Scrolling) */
 .print-modal-window {
   width: 100%;

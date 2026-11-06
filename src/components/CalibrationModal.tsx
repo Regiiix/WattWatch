@@ -653,69 +653,45 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </div>
             )}
 
-            {/* Calibration Type Selector: Normal vs Multi-Setting */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMultiMode(false);
-                  setActiveGuideTip(null);
-                }}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  !isMultiMode
-                    ? "bg-sky-500/10 border-sky-400 text-[var(--text-heading)] shadow-sm"
-                    : "bg-[var(--surface)] border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--border-hover)]"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold flex items-center gap-1.5 text-[var(--text-heading)]">
-                    <ZapIcon size={14} className={!isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
-                    <span>Single Power (Standard)</span>
-                  </span>
-                  {!isMultiMode && (
-                    <span className="w-4 h-4 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center shrink-0">
-                      <CheckIcon size={10} className="stroke-[3]" />
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                  For devices running at one steady speed or power level.
-                </p>
-                <span className="text-[10px] font-mono text-sky-400 dark:text-sky-300 block mt-1.5 pt-1 border-t border-[var(--border-subtle)]">
-                  e.g. Kettle, TV, microwave, phone charger, rice cooker
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMultiMode(true);
-                  if (!activeGuideTip) setActiveGuideTip(VARIABLE_PRESETS[0].tip);
-                }}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  isMultiMode
-                    ? "bg-sky-500/10 border-sky-400 text-[var(--text-heading)] shadow-sm"
-                    : "bg-[var(--surface)] border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--border-hover)]"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold flex items-center gap-1.5 text-[var(--text-heading)]">
-                    <SlidersIcon size={14} className={isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
-                    <span>Multi-Setting (Variable)</span>
-                  </span>
-                  {isMultiMode && (
-                    <span className="w-4 h-4 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center shrink-0">
-                      <CheckIcon size={10} className="stroke-[3]" />
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                  For devices with multiple speeds, settings, or modes (Low vs High).
-                </p>
-                <span className="text-[10px] font-mono text-sky-400 dark:text-sky-300 block mt-1.5 pt-1 border-t border-[var(--border-subtle)]">
-                  e.g. Electric fan, laptop, inverter aircon, fridge
-                </span>
-              </button>
+            {/* Calibration Type Selector: Sleek Segmented Switcher */}
+            <div className="space-y-1.5">
+              <div className="p-1 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMultiMode(false);
+                    setActiveGuideTip(null);
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                    !isMultiMode
+                      ? "bg-[var(--surface)] text-[var(--text-heading)] shadow-sm border border-[var(--border)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                  }`}
+                >
+                  <ZapIcon size={14} className={!isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
+                  <span>Single Power (Standard)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMultiMode(true);
+                    if (!activeGuideTip) setActiveGuideTip(VARIABLE_PRESETS[0].tip);
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                    isMultiMode
+                      ? "bg-[var(--surface)] text-[var(--text-heading)] shadow-sm border border-[var(--border)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                  }`}
+                >
+                  <SlidersIcon size={14} className={isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
+                  <span>Multi-Setting (Variable)</span>
+                </button>
+              </div>
+              <p className="text-[11px] text-[var(--text-muted)] px-1">
+                {!isMultiMode
+                  ? "For devices running at one constant wattage (e.g. Kettle, TV, Microwave, Phone Charger)."
+                  : "For devices with speeds, settings, or multiple power levels (e.g. Electric Fan, Laptop, Inverter Aircon)."}
+              </p>
             </div>
 
             {/* Sensor Status Bar & Collapsible Presets Toggle */}
@@ -740,7 +716,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
             {/* Collapsible Presets Shelf (Hidden by Default) */}
             {showPresets && (
-              <div className="p-2.5 rounded-xl bg-[var(--bg)] border border-[var(--border)] font-mono text-xs animate-fade-in space-y-1.5">
+              <div className="p-2.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] font-mono text-xs animate-fade-in space-y-1.5 max-h-40 overflow-y-auto">
                 <span className="text-[10px] uppercase text-[var(--text-muted)] font-semibold block">
                   {isMultiMode ? "1-Click Variable Presets:" : "1-Click Appliance Presets:"}
                 </span>
@@ -824,41 +800,52 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
             {/* NORMAL MODE: Single-mode view */}
             {!isMultiMode && (
-              <div className="space-y-3 font-mono">
+              <div className="space-y-3 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label htmlFor="custom-watts-input" className="text-xs text-[var(--text-muted)] block mb-1">
-                      {isLive && livePower > 0 ? "Live Power Draw (Watts)" : "Rated Power (Watts)"}
+                  <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                    <label htmlFor="custom-watts-input" className="text-xs font-semibold text-[var(--text-heading)] block mb-1.5 flex items-center justify-between">
+                      <span>{isLive && livePower > 0 ? "Live Measured Power" : "Rated Power Draw"}</span>
+                      <span className="text-[10px] font-mono text-sky-400 font-normal">Watts (W)</span>
                     </label>
-                    <input
-                      id="custom-watts-input"
-                      type="text"
-                      inputMode="decimal"
-                      placeholder="65"
-                      className="form-input text-sm font-mono w-full"
-                      value={customWattsInput}
-                      onChange={(e) => setCustomWattsInput(e.target.value)}
-                    />
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="custom-watts-input"
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="65"
+                        className="form-input text-sm font-mono w-full"
+                        value={customWattsInput}
+                        onChange={(e) => setCustomWattsInput(e.target.value)}
+                      />
+                      <span className="text-xs font-mono font-bold text-[var(--text-muted)]">W</span>
+                    </div>
                   </div>
 
-                  <div>
-                    <label htmlFor="daily-hours-modal-input" className="text-xs text-[var(--text-muted)] block mb-1">
-                      Daily Usage (Hours/Day)
+                  <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                    <label htmlFor="daily-hours-modal-input" className="text-xs font-semibold text-[var(--text-heading)] block mb-1.5 flex items-center justify-between">
+                      <span>Estimated Daily Use</span>
+                      <span className="text-[10px] font-mono text-sky-400 font-normal">Hours/Day</span>
                     </label>
-                    <input
-                      id="daily-hours-modal-input"
-                      type="text"
-                      inputMode="decimal"
-                      placeholder="6"
-                      className="form-input text-sm font-mono w-full"
-                      value={dailyHoursInput}
-                      onChange={(e) => setDailyHoursInput(e.target.value)}
-                    />
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="daily-hours-modal-input"
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="6"
+                        className="form-input text-sm font-mono w-full"
+                        value={dailyHoursInput}
+                        onChange={(e) => setDailyHoursInput(e.target.value)}
+                      />
+                      <span className="text-xs font-mono font-bold text-[var(--text-muted)]">h/d</span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-[var(--text-dim)] pt-1">
-                  <span>Testing Strategy: <strong>10s quick test</strong></span>
+                <div className="flex items-center justify-between text-xs text-[var(--text-muted)] px-1">
+                  <span className="flex items-center gap-1.5">
+                    <ClockIcon size={12} className="text-sky-400 shrink-0" />
+                    <span>Testing Strategy: <strong>10s quick test</strong></span>
+                  </span>
                   <span className="sr-only">CALIBRATION_TIERS Full Dynamic Cycle</span>
                 </div>
               </div>
@@ -866,92 +853,128 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
             {/* MULTI-SETTING MODE: 2-stage view */}
             {isMultiMode && (
-              <div className="space-y-2.5 font-mono text-xs">
+              <div className="space-y-3 text-xs">
                 {activeGuideTip && (
-                  <div className="p-2.5 rounded-lg bg-sky-500/10 border border-sky-500/25 text-xs text-sky-400 flex items-start gap-2">
-                    <LightbulbIcon size={15} className="text-amber-400 shrink-0 mt-0.5" />
+                  <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-800 dark:text-sky-300 flex items-center gap-2">
+                    <LightbulbIcon size={14} className="text-amber-500 shrink-0" />
                     <span className="leading-relaxed">{activeGuideTip}</span>
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2">
-                    <span className="text-[10px] uppercase text-emerald-400 font-semibold flex items-center gap-1.5">
-                      <ActivityIcon size={12} className="text-emerald-400 shrink-0" />
-                      <span>Setting 1: Low / Standby</span>
-                    </span>
-                    <input
-                      type="text"
-                      className="form-input text-xs w-full"
-                      placeholder="e.g. Standby / Browsing"
-                      value={mode1Name}
-                      onChange={(e) => setMode1Name(e.target.value)}
-                    />
-                    <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Mode 1: Normal / Low Mode */}
+                  <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-emerald-500/25 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                        <ActivityIcon size={13} className="text-emerald-500 shrink-0" />
+                        <span>Mode 1 · Normal / Low</span>
+                      </span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
+                        Primary
+                      </span>
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
+                        Mode Name
+                      </label>
+                      <input
+                        type="text"
+                        className="form-input text-xs w-full"
+                        placeholder="e.g. Standby / Browsing"
+                        value={mode1Name}
+                        onChange={(e) => setMode1Name(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
                       <div>
-                        <span className="text-[10px] text-[var(--text-muted)] block mb-0.5">Rated Watts:</span>
-                        <div className="flex items-center gap-1">
+                        <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
+                          Power Draw
+                        </label>
+                        <div className="flex items-center gap-1.5">
                           <input
                             type="number"
-                            className="form-input text-xs font-mono py-1"
+                            className="form-input text-xs font-mono py-1 w-full"
                             value={mode1Watts}
                             onChange={(e) => setMode1Watts(parseFloat(e.target.value) || 0)}
                           />
-                          <span className="text-[11px] text-[var(--text-dim)]">W</span>
+                          <span className="text-xs font-mono text-[var(--text-muted)] font-bold">W</span>
                         </div>
                       </div>
+
                       <div>
-                        <span className="text-[10px] text-[var(--text-muted)] block mb-0.5">Hours/Day:</span>
-                        <div className="flex items-center gap-1">
+                        <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
+                          Daily Usage
+                        </label>
+                        <div className="flex items-center gap-1.5">
                           <input
                             type="number"
                             step="0.5"
-                            className="form-input text-xs font-mono py-1"
+                            className="form-input text-xs font-mono py-1 w-full"
                             value={mode1Hours}
                             onChange={(e) => setMode1Hours(e.target.value)}
                           />
-                          <span className="text-[11px] text-[var(--text-dim)]">h</span>
+                          <span className="text-xs font-mono text-[var(--text-muted)] font-bold">h/d</span>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2">
-                    <span className="text-[10px] uppercase text-amber-400 font-semibold flex items-center gap-1.5">
-                      <ZapIcon size={12} className="text-amber-400 shrink-0" />
-                      <span>Setting 2: High / Turbo</span>
-                    </span>
-                    <input
-                      type="text"
-                      className="form-input text-xs w-full"
-                      placeholder="e.g. Turbo Mode / Gaming"
-                      value={mode2Name}
-                      onChange={(e) => setMode2Name(e.target.value)}
-                    />
-                    <div className="grid grid-cols-2 gap-2 pt-1">
+                  {/* Mode 2: High / Turbo Mode */}
+                  <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-amber-500/25 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                        <ZapIcon size={13} className="text-amber-500 shrink-0" />
+                        <span>Mode 2 · High / Turbo</span>
+                      </span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 font-semibold">
+                        Heavy Load
+                      </span>
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
+                        Mode Name
+                      </label>
+                      <input
+                        type="text"
+                        className="form-input text-xs w-full"
+                        placeholder="e.g. High Performance / Turbo"
+                        value={mode2Name}
+                        onChange={(e) => setMode2Name(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
                       <div>
-                        <span className="text-[10px] text-[var(--text-muted)] block mb-0.5">Rated Watts:</span>
-                        <div className="flex items-center gap-1">
+                        <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
+                          Power Draw
+                        </label>
+                        <div className="flex items-center gap-1.5">
                           <input
                             type="number"
-                            className="form-input text-xs font-mono py-1"
+                            className="form-input text-xs font-mono py-1 w-full"
                             value={mode2Watts}
                             onChange={(e) => setMode2Watts(parseFloat(e.target.value) || 0)}
                           />
-                          <span className="text-[11px] text-[var(--text-dim)]">W</span>
+                          <span className="text-xs font-mono text-[var(--text-muted)] font-bold">W</span>
                         </div>
                       </div>
+
                       <div>
-                        <span className="text-[10px] text-[var(--text-muted)] block mb-0.5">Hours/Day:</span>
-                        <div className="flex items-center gap-1">
+                        <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
+                          Daily Usage
+                        </label>
+                        <div className="flex items-center gap-1.5">
                           <input
                             type="number"
                             step="0.5"
-                            className="form-input text-xs font-mono py-1"
+                            className="form-input text-xs font-mono py-1 w-full"
                             value={mode2Hours}
                             onChange={(e) => setMode2Hours(e.target.value)}
                           />
-                          <span className="text-[11px] text-[var(--text-dim)]">h</span>
+                          <span className="text-xs font-mono text-[var(--text-muted)] font-bold">h/d</span>
                         </div>
                       </div>
                     </div>
