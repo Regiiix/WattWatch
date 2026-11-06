@@ -311,9 +311,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     };
   }, [isApplianceMenuOpen, isComboFilterOpen]);
 
-  const filteredAppliances = appliances.filter((a) =>
-    a.name.toLowerCase().includes(applianceSearchQuery.toLowerCase().trim())
-  );
+  const filteredAppliances = [...appliances]
+    .filter((a) =>
+      a.name.toLowerCase().includes(applianceSearchQuery.toLowerCase().trim())
+    )
+    .sort((a, b) => b.signatureWatts - a.signatureWatts);
 
   const netWatts = isCombined
     ? comboSummary.totalWatts
@@ -483,7 +485,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                         </div>
                       )}
 
-                      <div className="max-h-56 overflow-y-auto space-y-1 pr-0.5 custom-scrollbar">
+                      <div className="max-h-[172px] overflow-y-auto space-y-1 pr-1 custom-scrollbar">
                         {filteredAppliances.length === 0 ? (
                           <div className="py-4 text-center text-xs text-[var(--text-muted)] font-mono">
                             No matching appliances found
