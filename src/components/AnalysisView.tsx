@@ -23,6 +23,7 @@ import {
   AlertCircleIcon,
   PrinterIcon,
   FileTextIcon,
+  ChevronDownIcon,
   XIcon
 } from "@/components/ui/icons";
 
@@ -213,6 +214,51 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     }
   };
 
+  // Popover state for scalable multi-appliance switcher
+  const [isApplianceMenuOpen, setIsApplianceMenuOpen] = useState<boolean>(false);
+  const [isComboFilterOpen, setIsComboFilterOpen] = useState<boolean>(false);
+  const [applianceSearchQuery, setApplianceSearchQuery] = useState<string>("");
+  const applianceMenuRef = useRef<HTMLDivElement>(null);
+  const comboFilterRef = useRef<HTMLDivElement>(null);
+
+  // Close popovers on click outside or Escape
+  useEffect(() => {
+    if (!isApplianceMenuOpen && !isComboFilterOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        isApplianceMenuOpen &&
+        applianceMenuRef.current &&
+        !applianceMenuRef.current.contains(target)
+      ) {
+        setIsApplianceMenuOpen(false);
+      }
+      if (
+        isComboFilterOpen &&
+        comboFilterRef.current &&
+        !comboFilterRef.current.contains(target)
+      ) {
+        setIsComboFilterOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsApplianceMenuOpen(false);
+        setIsComboFilterOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isApplianceMenuOpen, isComboFilterOpen]);
+
+  const filteredAppliances = appliances.filter((a) =>
+    a.name.toLowerCase().includes(applianceSearchQuery.toLowerCase().trim())
+  );
+
   const netWatts = isCombined
     ? comboSummary.totalWatts
     : selectedAppliance
@@ -311,28 +357,124 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 <button
                   type="button"
                   aria-pressed={isCombined}
-                  onClick={() => setSelectedId("combined")}
+                  onClick={() => {
+                    setSelectedId("combined");
+                    setIsApplianceMenuOpen(false);
+                    setIsComboFilterOpen(false);
+                  }}
                   className={`horizon-tab ${isCombined ? "active" : ""} inline-flex items-center gap-1.5`}
                 >
                   <ZapIcon size={12} className="text-amber-400 shrink-0" />
                   <span>Combined ({effectiveComboAppliances.length})</span>
                 </button>
               )}
-              {appliances.map((app) => (
-                <button
-                  key={app.id}
-                  type="button"
-                  aria-pressed={selectedId === app.id}
-                  onClick={() => handleSelectAppliance(app.id)}
-                  className={`horizon-tab ${selectedId === app.id ? "active" : ""}`}
-                >
-                  {app.name} ({formatWatts(app.signatureWatts)})
-                </button>
-              ))}
+
+              {/* Scalable Single Appliance Dropdown Menu */}
+              {appliances.length > 0 && (
+                <div className="relative" ref={applianceMenuRef}>
+                  <button
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded={isApplianceMenuOpen}
+                    onClick={() => {
+                      setIsApplianceMenuOpen(!isApplianceMenuOpen);
+                      setIsComboFilterOpen(false);
+                    }}
+                    className={`horizon-tab ${!isCombined && selectedId !== "live" && selectedAppliance ? "active" : ""} inline-flex items-center gap-1.5`}
+                  >
+                    {selectedAppliance ? (
+                      <>
+                        {getApplianceIcon(selectedAppliance.name, 12)}
+                        <span className="truncate max-w-[120px] sm:max-w-[180px]">{selectedAppliance.name}</span>
+                        <span className="text-[11px] font-mono text-sky-400 font-bold hidden xs:inline">
+                          ({formatWatts(selectedAppliance.signatureWatts)})
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <SlidersIcon size={12} className="shrink-0" />
+                        <span>Single Device</span>
+                      </>
+                    )}
+                    <ChevronDownIcon
+                      size={11}
+                      className={`transition-transform duration-200 shrink-0 ${isApplianceMenuOpen ? "rotate-180 text-sky-400" : "text-[var(--text-muted)]"}`}
+                    />
+                  </button>
+
+                  {/* Appliance Popover Dropdown Menu */}
+                  {isApplianceMenuOpen && (
+                    <div className="absolute left-0 top-full mt-1.5 z-50 w-72 sm:w-80 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xl p-2 backdrop-blur-md animate-fade-in font-sans">
+                      <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--border)] px-1.5">
+                        <span className="text-xs font-semibold text-[var(--text-heading)]">
+                          Select Appliance ({appliances.length})
+                        </span>
+                        <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                          Net Signature
+                        </span>
+                      </div>
+
+                      {appliances.length > 5 && (
+                        <div className="mb-2 px-1">
+                          <input
+                            type="text"
+                            placeholder="Search calibrated appliances..."
+                            value={applianceSearchQuery}
+                            onChange={(e) => setApplianceSearchQuery(e.target.value)}
+                            className="form-input text-xs w-full py-1 px-2.5 rounded-lg"
+                            autoFocus
+                          />
+                        </div>
+                      )}
+
+                      <div className="max-h-60 overflow-y-auto space-y-1 pr-0.5">
+                        {filteredAppliances.length === 0 ? (
+                          <div className="py-4 text-center text-xs text-[var(--text-muted)] font-mono">
+                            No matching appliances found
+                          </div>
+                        ) : (
+                          filteredAppliances.map((app) => {
+                            const isSelected = selectedId === app.id;
+                            return (
+                              <button
+                                key={app.id}
+                                type="button"
+                                onClick={() => {
+                                  handleSelectAppliance(app.id);
+                                  setIsApplianceMenuOpen(false);
+                                }}
+                                className={`w-full flex items-center justify-between p-2 rounded-lg text-xs font-mono transition-colors text-left ${
+                                  isSelected
+                                    ? "bg-sky-500/15 text-sky-400 border border-sky-500/30 font-semibold"
+                                    : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-heading)] border border-transparent"
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 truncate pr-2">
+                                  {getApplianceIcon(app.name, 14)}
+                                  <span className="truncate">{app.name}</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <span className="text-[11px] font-bold">{formatWatts(app.signatureWatts)}</span>
+                                  {isSelected && <CheckIcon size={12} className="text-sky-400 ml-1" />}
+                                </div>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <button
                 type="button"
                 aria-pressed={selectedId === "live"}
-                onClick={() => handleSelectAppliance("live")}
+                onClick={() => {
+                  handleSelectAppliance("live");
+                  setIsApplianceMenuOpen(false);
+                  setIsComboFilterOpen(false);
+                }}
                 className={`horizon-tab ${selectedId === "live" ? "active" : ""}`}
               >
                 Live Smart Plug ({formatWatts(Math.max(0, averagePower - baselineWatts))})
@@ -359,46 +501,101 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           </div>
         </div>
 
-        {/* Interactive toggle chips when in Combined Mode */}
+        {/* Compact & Scalable Combo Filter Bar */}
         {isCombined && (
-          <div className="pt-2.5 border-t border-[var(--border)] w-full flex flex-wrap items-center gap-2">
-            <span className="text-xs font-mono text-[var(--text-muted)] mr-1">
-              Included in Combo:
-            </span>
-            {appliances.map((app) => {
-              const isChecked = selectedComboIds.includes(app.id);
-              return (
-                <button
-                  key={app.id}
-                  type="button"
-                  onClick={() => {
-                    if (isChecked && selectedComboIds.length <= 1) return; // Keep at least one
-                    setSelectedComboIds((prev) =>
-                      isChecked ? prev.filter((id) => id !== app.id) : [...prev, app.id]
-                    );
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono border transition-all ${
-                    isChecked
-                      ? "bg-sky-500/20 text-sky-400 border-sky-400/50 font-semibold"
-                      : "bg-[var(--surface)] text-[var(--text-dim)] border-[var(--border)] opacity-60 hover:opacity-100"
-                  }`}
-                  title={isChecked ? `Remove ${app.name} from combo` : `Add ${app.name} to combo`}
-                >
-                  {getApplianceIcon(app.name, 13)}
-                  <span>{app.name} ({formatWatts(app.signatureWatts)})</span>
-                  {isChecked && <CheckIcon size={12} className="text-sky-400" />}
-                </button>
-              );
-            })}
-            {selectedComboIds.length < appliances.length && (
+          <div className="pt-2.5 border-t border-[var(--border)] w-full flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[var(--text-muted)]">Included in Combo:</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/30 font-semibold">
+                {selectedComboIds.length} of {appliances.length} appliances active
+              </span>
+              <span className="text-[var(--text-dim)] hidden sm:inline">
+                (~{formatWatts(comboSummary.totalWatts)} total signature load)
+              </span>
+            </div>
+
+            {/* Customize Combo Dropdown */}
+            <div className="relative" ref={comboFilterRef}>
               <button
                 type="button"
-                onClick={() => setSelectedComboIds(appliances.map((a) => a.id))}
-                className="text-xs font-mono text-sky-400 hover:underline ml-1"
+                aria-haspopup="dialog"
+                aria-expanded={isComboFilterOpen}
+                onClick={() => {
+                  setIsComboFilterOpen(!isComboFilterOpen);
+                  setIsApplianceMenuOpen(false);
+                }}
+                className="btn-vercel-secondary text-xs px-2.5 py-1 inline-flex items-center gap-1.5 font-semibold"
               >
-                Select All
+                <SlidersIcon size={12} className="text-sky-400" />
+                <span>Customize Combo ({selectedComboIds.length}/{appliances.length})</span>
+                <ChevronDownIcon
+                  size={11}
+                  className={`transition-transform duration-200 ${isComboFilterOpen ? "rotate-180" : ""}`}
+                />
               </button>
-            )}
+
+              {/* Combo Filter Popover Checklist */}
+              {isComboFilterOpen && (
+                <div className="absolute right-0 top-full mt-1.5 z-50 w-72 sm:w-80 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xl p-2 backdrop-blur-md animate-fade-in font-sans">
+                  <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-[var(--border)] px-1.5">
+                    <span className="text-xs font-semibold text-[var(--text-heading)]">
+                      Active Contributing Devices
+                    </span>
+                    <div className="flex items-center gap-2 text-xs font-mono">
+                      {selectedComboIds.length < appliances.length ? (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedComboIds(appliances.map((a) => a.id))}
+                          className="text-sky-400 hover:underline"
+                        >
+                          Select All
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedComboIds(appliances.length > 0 ? [appliances[0].id] : [])}
+                          className="text-sky-400 hover:underline"
+                        >
+                          Clear (Keep 1)
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="max-h-56 overflow-y-auto space-y-1 pr-0.5">
+                    {appliances.map((app) => {
+                      const isChecked = selectedComboIds.includes(app.id);
+                      return (
+                        <button
+                          key={app.id}
+                          type="button"
+                          onClick={() => {
+                            if (isChecked && selectedComboIds.length <= 1) return; // Keep at least one
+                            setSelectedComboIds((prev) =>
+                              isChecked ? prev.filter((id) => id !== app.id) : [...prev, app.id]
+                            );
+                          }}
+                          className={`w-full flex items-center justify-between p-2 rounded-lg text-xs font-mono transition-colors text-left ${
+                            isChecked
+                              ? "bg-sky-500/10 text-sky-400 border border-sky-500/25 font-semibold"
+                              : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-heading)] border border-transparent"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 truncate pr-2">
+                            {getApplianceIcon(app.name, 14)}
+                            <span className="truncate">{app.name}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-[11px] font-bold">{formatWatts(app.signatureWatts)}</span>
+                            {isChecked && <CheckIcon size={12} className="text-sky-400 ml-1" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </section>
