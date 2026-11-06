@@ -273,6 +273,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const [isApplianceMenuOpen, setIsApplianceMenuOpen] = useState<boolean>(false);
   const [isComboFilterOpen, setIsComboFilterOpen] = useState<boolean>(false);
   const [applianceSearchQuery, setApplianceSearchQuery] = useState<string>("");
+  const [isBreakdownExpanded, setIsBreakdownExpanded] = useState<boolean>(false);
   const applianceMenuRef = useRef<HTMLDivElement>(null);
   const comboFilterRef = useRef<HTMLDivElement>(null);
 
@@ -459,8 +460,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
                   {/* Appliance Popover Dropdown Menu */}
                   {isApplianceMenuOpen && (
-                    <div className="absolute left-0 top-full mt-1.5 z-50 w-72 sm:w-80 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xl p-2 backdrop-blur-md animate-fade-in font-sans">
-                      <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[var(--border)] px-1.5">
+                    <div className="absolute left-0 top-full mt-1.5 z-50 w-80 sm:w-88 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xl p-2.5 backdrop-blur-md animate-fade-in font-sans">
+                      <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-[var(--border)] px-1">
                         <span className="text-xs font-semibold text-[var(--text-heading)]">
                           Select Appliance ({appliances.length})
                         </span>
@@ -469,20 +470,20 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                         </span>
                       </div>
 
-                      {appliances.length > 5 && (
-                        <div className="mb-2 px-1">
+                      {appliances.length > 3 && (
+                        <div className="mb-2 px-0.5">
                           <input
                             type="text"
                             placeholder="Search calibrated appliances..."
                             value={applianceSearchQuery}
                             onChange={(e) => setApplianceSearchQuery(e.target.value)}
-                            className="form-input text-xs w-full py-1 px-2.5 rounded-lg"
+                            className="form-input text-xs w-full py-1.5 px-2.5 rounded-lg font-mono"
                             autoFocus
                           />
                         </div>
                       )}
 
-                      <div className="max-h-60 overflow-y-auto space-y-1 pr-0.5">
+                      <div className="max-h-56 overflow-y-auto space-y-1 pr-0.5 custom-scrollbar">
                         {filteredAppliances.length === 0 ? (
                           <div className="py-4 text-center text-xs text-[var(--text-muted)] font-mono">
                             No matching appliances found
@@ -504,13 +505,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                                     : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-heading)] border border-transparent"
                                 }`}
                               >
-                                <div className="flex items-center gap-2 truncate pr-2">
-                                  {getApplianceIcon(app.name, 14)}
-                                  <span className="truncate">{app.name}</span>
+                                <div className="flex items-center gap-2 min-w-0 flex-1 mr-3">
+                                  <span className="shrink-0">{getApplianceIcon(app.name, 14)}</span>
+                                  <span className="truncate block font-medium">{app.name}</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <span className="text-[11px] font-bold">{formatWatts(app.signatureWatts)}</span>
-                                  {isSelected && <CheckIcon size={12} className="text-sky-400 ml-1" />}
+                                <div className="flex items-center gap-1.5 shrink-0 text-right">
+                                  <span className="text-[11px] font-bold text-[var(--text-heading)]">
+                                    {formatWatts(app.signatureWatts)}
+                                  </span>
+                                  {isSelected && <CheckIcon size={12} className="text-sky-400 ml-1 shrink-0" />}
                                 </div>
                               </button>
                             );
@@ -1157,8 +1160,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 </span>
               </div>
 
-              <div className="max-h-[360px] overflow-y-auto space-y-2 pr-1">
-                {applianceBreakdown.map((item) => {
+              <div className="space-y-2 pr-1">
+                {(isBreakdownExpanded ? applianceBreakdown : applianceBreakdown.slice(0, 5)).map((item) => {
                   const sharePct =
                     totalAppliancesMonthlyCost > 0
                       ? (item.monthlyCost / totalAppliancesMonthlyCost) * 100
@@ -1215,6 +1218,29 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                     </div>
                   );
                 })}
+
+                {/* Scalable Multi-Appliance Expand/Collapse Banner */}
+                {applianceBreakdown.length > 5 && (
+                  <button
+                    type="button"
+                    onClick={() => setIsBreakdownExpanded((prev) => !prev)}
+                    className="w-full mt-2 py-2 px-3 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] flex items-center justify-between transition-colors shadow-sm"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+                      <span>
+                        {isBreakdownExpanded
+                          ? "Showing all calibrated appliances"
+                          : `+ ${applianceBreakdown.length - 5} other appliances (${formatPhp(
+                              applianceBreakdown.slice(5).reduce((sum, item) => sum + item.monthlyCost, 0)
+                            )}/mo)`}
+                      </span>
+                    </div>
+                    <span className="text-sky-600 dark:text-sky-400 font-semibold hover:underline">
+                      {isBreakdownExpanded ? "Show Top 5 Cost Drivers ↑" : `View All (${applianceBreakdown.length}) ↓`}
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

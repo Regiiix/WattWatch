@@ -7,7 +7,20 @@ import {
   formatPhp,
   getMonthlyCostSeverity
 } from "@/lib/formatters";
-import { ZapIcon, PlusIcon, MinusIcon, TrashIcon, CheckIcon, AlertCircleIcon, XIcon, RotateCwIcon, getApplianceIcon } from "@/components/ui/icons";
+import {
+  ZapIcon,
+  PlusIcon,
+  MinusIcon,
+  TrashIcon,
+  CheckIcon,
+  AlertCircleIcon,
+  XIcon,
+  RotateCwIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  SearchIcon,
+  getApplianceIcon
+} from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
 
 interface DailyHoursInputProps {
@@ -154,6 +167,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
   } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  // Scalable Multi-Appliance Pagination & Search State
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<"all" | "active" | "high_cost">("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 5;
+
   useEffect(() => {
     if (focusTarget === "calibrate") {
       if (canCalibrate) {
@@ -236,6 +255,83 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             a.signatureWatts * (a.dailyHours ?? 4)
         )[0]
       : null;
+
+  // Real-time Net Live Power
+  const netLiveWatts = isLive ? Math.max(0, rawPower - baselineWatts) : 0;
+
+  // Sort appliances by monthly cost descending (biggest bill impact first)
+  const sortedAppliances = [...appliances].sort((a, b) => {
+    const aDaily =
+      a.modes && a.modes.length > 0
+        ? a.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0)
+        : a.signatureWatts * (a.dailyHours ?? 4);
+    const bDaily =
+      b.modes && b.modes.length > 0
+        ? b.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0)
+        : b.signatureWatts * (b.dailyHours ?? 4);
+    return bDaily - aDaily;
+  });
+
+  const activeCount = sortedAppliances.filter((app) => {
+    return (
+      isLive &&
+      netLiveWatts > 5 &&
+      (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
+        (app.modes &&
+          app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
+        (app.minWatts > 0 &&
+          app.maxWatts > 0 &&
+          netLiveWatts >= app.minWatts * 0.85 &&
+          netLiveWatts <= app.maxWatts * 1.15))
+    );
+  }).length;
+
+  const highCostCount = sortedAppliances.filter((app) => {
+    const dailyHours = app.dailyHours ?? 4;
+    const estDailyCost =
+      app.modes && app.modes.length > 0
+        ? (app.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0) * rate) / 1000
+        : (app.signatureWatts * dailyHours * rate) / 1000;
+    return estDailyCost * 30 >= 250;
+  }).length;
+
+  const filteredAppliances = sortedAppliances.filter((app) => {
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      if (!app.name.toLowerCase().includes(q)) return false;
+    }
+
+    const isAppActive =
+      isLive &&
+      netLiveWatts > 5 &&
+      (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
+        (app.modes &&
+          app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
+        (app.minWatts > 0 &&
+          app.maxWatts > 0 &&
+          netLiveWatts >= app.minWatts * 0.85 &&
+          netLiveWatts <= app.maxWatts * 1.15));
+
+    if (categoryFilter === "active") return isAppActive;
+
+    if (categoryFilter === "high_cost") {
+      const dailyHours = app.dailyHours ?? 4;
+      const estDailyCost =
+        app.modes && app.modes.length > 0
+          ? (app.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0) * rate) / 1000
+          : (app.signatureWatts * dailyHours * rate) / 1000;
+      return estDailyCost * 30 >= 250;
+    }
+
+    return true;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filteredAppliances.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedAppliances = filteredAppliances.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
 
   return (
     <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="w-full px-3.5 sm:px-6 lg:px-10 py-4 sm:py-6 flex flex-col gap-6 sm:gap-7">
@@ -456,8 +552,8 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
           </div>
         </div>
       ) : (
-        <div className="bento-card p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div className="bento-card p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
                 Calibrated Appliance Cost Table
@@ -481,7 +577,87 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             </div>
           </div>
 
-          <div className="overflow-x-auto table-responsive">
+          {/* Scalable Search & Category Filtering Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+            <div className="relative w-full sm:w-64">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
+                <SearchIcon size={14} />
+              </span>
+              <input
+                type="text"
+                placeholder="Search appliances..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="form-input text-xs w-full pl-9 pr-7 py-1.5 rounded-lg bg-[var(--surface)] font-mono"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setCurrentPage(1);
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                  title="Clear search"
+                >
+                  <XIcon size={12} />
+                </button>
+              )}
+            </div>
+
+            {/* Quick Filter Tabs */}
+            <div className="flex items-center gap-1.5 text-xs font-mono">
+              <button
+                type="button"
+                onClick={() => {
+                  setCategoryFilter("all");
+                  setCurrentPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-lg border transition-colors ${
+                  categoryFilter === "all"
+                    ? "bg-sky-500/15 text-sky-400 border-sky-500/30 font-semibold"
+                    : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                }`}
+              >
+                All ({appliances.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCategoryFilter("high_cost");
+                  setCurrentPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-lg border transition-colors ${
+                  categoryFilter === "high_cost"
+                    ? "bg-amber-500/15 text-amber-400 border-amber-500/30 font-semibold"
+                    : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                }`}
+              >
+                High Impact ({highCostCount})
+              </button>
+              {isLive && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryFilter("active");
+                    setCurrentPage(1);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg border transition-colors ${
+                    categoryFilter === "active"
+                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 font-semibold"
+                      : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                  }`}
+                >
+                  Active ({activeCount})
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="overflow-x-auto table-responsive rounded-xl border border-[var(--border)]">
             <table className="w-full min-w-[900px] text-left border-collapse table-fixed">
               <colgroup>
                 <col className="w-[26%]" />
@@ -492,7 +668,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                 <col className="w-[11%]" />
                 <col className="w-[5%]" />
               </colgroup>
-              <thead>
+              <thead className="sticky top-0 bg-[var(--surface)] z-10 shadow-sm">
                 <tr className="border-b border-[var(--border)] text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-200 font-bold">
                   <th className="py-3 px-4">Appliance</th>
                   <th className="py-3 px-4">Net Power (Baseline Deducted)</th>
@@ -504,7 +680,16 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)] text-sm font-mono">
-                {appliances.map((app) => {
+                {paginatedAppliances.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-xs font-mono text-[var(--text-muted)]">
+                      {searchQuery
+                        ? `No appliances matching "${searchQuery}"`
+                        : "No appliances found in this category filter."}
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedAppliances.map((app) => {
                   const dailyHours = app.dailyHours ?? 4;
                   const estDailyCost =
                     app.modes && app.modes.length > 0
@@ -676,10 +861,45 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                       </td>
                     </tr>
                   );
-                })}
+                }))}
               </tbody>
             </table>
           </div>
+
+          {/* Scalable Multi-Appliance Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)] text-xs font-mono">
+              <span className="text-[var(--text-muted)]">
+                Showing {(safePage - 1) * pageSize + 1}–
+                {Math.min(safePage * pageSize, filteredAppliances.length)} of {filteredAppliances.length} appliances
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage === 1}
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-30 disabled:pointer-events-none transition-colors flex items-center gap-1"
+                  aria-label="Previous page"
+                >
+                  <ChevronLeftIcon size={13} />
+                  <span>Previous</span>
+                </button>
+                <span className="px-2.5 py-1 text-[var(--text-muted)] font-medium">
+                  Page {safePage} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage === totalPages}
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-30 disabled:pointer-events-none transition-colors flex items-center gap-1"
+                  aria-label="Next page"
+                >
+                  <span>Next</span>
+                  <ChevronRightIcon size={13} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
