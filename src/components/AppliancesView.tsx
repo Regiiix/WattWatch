@@ -20,6 +20,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   SearchIcon,
+  FileTextIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
@@ -386,7 +387,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
           <button
             id="measure-baseline-btn"
             type="button"
-            className="btn-vercel-ghost text-xs"
+            className="btn-vercel-ghost text-xs border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center"
             onClick={(e) => {
               e.stopPropagation();
               handleBaselineClick();
@@ -403,11 +404,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
           {appliances.length > 0 && (
             <button
               type="button"
-              className="btn-vercel-ghost text-xs"
+              className="btn-vercel-ghost text-xs border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-1.5 transition-colors"
               onClick={handleExportCsv}
               title="Download CSV table of daily, weekly, and monthly appliance costs"
             >
-              Export CSV
+              <FileTextIcon size={13} />
+              <span>Export CSV</span>
             </button>
           )}
 
@@ -718,7 +720,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowBulkDeleteModal(true)}
-                  className="px-3 py-1 text-xs font-mono font-semibold rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-600 dark:text-red-400 border border-red-500/30 transition-colors flex items-center gap-1.5 shadow-sm"
+                  className="btn-danger text-xs font-mono !h-7 !min-h-0 !py-1 !px-3 rounded-lg flex items-center gap-1.5 shadow-sm"
                   title="Delete selected appliances"
                 >
                   <TrashIcon size={13} />
@@ -929,7 +931,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                                 onDeleteAppliance(app.id);
                                 setConfirmDeleteId(null);
                               }}
-                              className="px-2.5 py-1 rounded-md text-xs font-mono bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 font-semibold"
+                              className="btn-danger text-xs font-mono !h-6 !min-h-0 !py-0.5 !px-2.5 rounded-md shadow-sm font-semibold"
                               aria-label={`Confirm delete ${app.name}`}
                             >
                               Delete?
@@ -937,7 +939,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="px-2 py-1 rounded-md text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                              className="btn-vercel-ghost text-xs font-mono !h-6 !min-h-0 !py-0.5 !px-2 rounded-md"
                               aria-label="Cancel delete"
                             >
                               Cancel
@@ -949,7 +951,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onRetestAppliance(app)}
-                                className="p-2 rounded-md text-[var(--text-dim)] hover:text-sky-600 hover:bg-sky-500/10 transition-colors"
+                                className="p-2 rounded-md text-sky-500/80 hover:text-sky-600 hover:bg-sky-500/15 transition-colors"
                                 title={`Retest ${app.name} power`}
                                 aria-label={`Retest ${app.name}`}
                               >
@@ -959,7 +961,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(app.id)}
-                              className="p-2 rounded-md text-[var(--text-dim)] hover:text-red-600 hover:bg-red-500/10 transition-colors"
+                              className="p-2 rounded-md text-red-500/80 hover:text-red-600 hover:bg-red-500/15 transition-colors"
                               title="Remove appliance profile"
                               aria-label={`Remove ${app.name}`}
                             >

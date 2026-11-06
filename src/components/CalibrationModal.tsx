@@ -1237,10 +1237,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     <div className="flex flex-col sm:flex-row justify-center gap-2 pt-2 border-t border-[var(--border)]">
                       <button
                         type="button"
-                        className="btn-vercel-secondary text-xs px-3 py-2 flex items-center justify-center gap-1.5"
+                        className="btn-vercel-secondary text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-xs px-3 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors"
                         onClick={handleRetestStage1}
                       >
-                        <RotateCwIcon size={13} />
+                        <RotateCwIcon size={13} className="text-sky-500" />
                         <span>Retest Low Setting</span>
                       </button>
                       <button
@@ -1684,11 +1684,11 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <button
                   type="button"
-                  className="btn-vercel-secondary w-full sm:w-auto flex items-center justify-center gap-1.5"
+                  className="btn-vercel-secondary text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto flex items-center justify-center gap-1.5 font-semibold transition-colors"
                   onClick={() => handleStartCalibration(parsedTargetWatts)}
                   title="Run the test countdown again for this appliance"
                 >
-                  <RotateCwIcon size={14} />
+                  <RotateCwIcon size={14} className="text-sky-500" />
                   <span>Retest Appliance</span>
                 </button>
                 {isRetestMode && initialAppliance ? (

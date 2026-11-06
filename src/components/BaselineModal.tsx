@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { formatWatts } from "@/lib/formatters";
-import { XIcon, ZapIcon, CheckIcon, AlertCircleIcon, ClockIcon } from "@/components/ui/icons";
+import { XIcon, ZapIcon, CheckIcon, AlertCircleIcon, ClockIcon, RotateCwIcon } from "@/components/ui/icons";
 
 interface BaselineModalProps {
   isOpen: boolean;
@@ -317,10 +317,11 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             <div className="flex flex-col-reverse sm:flex-row justify-between gap-2.5 pt-2 border-t border-[var(--border)]">
               <button
                 type="button"
-                className="btn-vercel-ghost w-full sm:w-auto"
+                className="btn-vercel-ghost text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto font-semibold flex items-center justify-center gap-1.5 transition-colors"
                 onClick={handleStartMeasurement}
               >
-                Test Again (10s)
+                <RotateCwIcon size={14} className="text-sky-500" />
+                <span>Test Again (10s)</span>
               </button>
               <button
                 type="button"
