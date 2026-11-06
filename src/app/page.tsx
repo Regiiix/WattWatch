@@ -573,11 +573,17 @@ function WattWatchDashboardContent() {
     }
   };
 
-  const handleDeleteAppliance = (id: string) => {
-    const target = appliances.find((a) => a.id === id);
-    const updated = appliances.filter((a) => a.id !== id);
+  const handleDeleteMultipleAppliances = (ids: string[]) => {
+    if (!ids || ids.length === 0) return;
+    const count = ids.length;
+    const target = count === 1 ? appliances.find((a) => a.id === ids[0]) : null;
+    const updated = appliances.filter((a) => !ids.includes(a.id));
     persistAppliances(updated);
-    info(target ? `Removed "${target.name}" profile` : "Appliance removed");
+    if (count === 1 && target) {
+      info(`Removed "${target.name}" profile`);
+    } else {
+      info(`Removed ${count} appliance profiles`);
+    }
     if (user) {
       try {
         const supabase = createBrowserSupabaseClient();
@@ -585,7 +591,7 @@ function WattWatchDashboardContent() {
           .from("user_devices")
           .delete()
           .eq("user_id", user.id)
-          .eq("appliance_id", id)
+          .in("appliance_id", ids)
           .then(() => {});
 
         supabase
@@ -602,6 +608,10 @@ function WattWatchDashboardContent() {
           .then(() => {});
       } catch (_) {}
     }
+  };
+
+  const handleDeleteAppliance = (id: string) => {
+    handleDeleteMultipleAppliances([id]);
   };
 
   const handleUpdateApplianceHours = (id: string, hours: number) => {
@@ -763,6 +773,7 @@ function WattWatchDashboardContent() {
                 onOpenCalibration={handleOpenCalibration}
                 onMeasureBaseline={handleMeasureBaseline}
                 onDeleteAppliance={handleDeleteAppliance}
+                onDeleteMultipleAppliances={handleDeleteMultipleAppliances}
                 onUpdateApplianceHours={handleUpdateApplianceHours}
                 onRetestAppliance={handleRetestAppliance}
                 focusTarget={focusTarget}

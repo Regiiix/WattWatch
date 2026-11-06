@@ -14,6 +14,7 @@ import {
   TrashIcon,
   CheckIcon,
   AlertCircleIcon,
+  AlertTriangleIcon,
   XIcon,
   RotateCwIcon,
   ChevronLeftIcon,
@@ -137,6 +138,7 @@ interface AppliancesViewProps {
   onOpenCalibration: () => void;
   onMeasureBaseline: () => void;
   onDeleteAppliance: (id: string) => void;
+  onDeleteMultipleAppliances?: (ids: string[]) => void;
   onUpdateApplianceHours?: (id: string, hours: number) => void;
   onRetestAppliance?: (appliance: ApplianceRecord) => void;
   focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline" | null;
@@ -154,6 +156,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
   onOpenCalibration,
   onMeasureBaseline,
   onDeleteAppliance,
+  onDeleteMultipleAppliances,
   onUpdateApplianceHours,
   onRetestAppliance,
   focusTarget = null,
@@ -170,6 +173,21 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
   // Scalable Multi-Appliance Search & Category Filter State
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<"all" | "active" | "high_cost">("all");
+
+  // Multi-Select & Bulk Deletion State
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
+
+  useEffect(() => {
+    if (!showBulkDeleteModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowBulkDeleteModal(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showBulkDeleteModal]);
 
   useEffect(() => {
     if (focusTarget === "calibrate") {
@@ -633,12 +651,66 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             </div>
           </div>
 
+          {/* Interactive Batch Multi-Select Action Bar */}
+          {selectedIds.size > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl bg-sky-500/10 border border-sky-500/25 animate-fade-in">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
+                <span className="text-xs font-mono font-semibold text-sky-400">
+                  {selectedIds.size} {selectedIds.size === 1 ? "appliance" : "appliances"} selected
+                </span>
+                <span className="text-[var(--text-dim)] text-xs font-mono">·</span>
+                {filteredAppliances.some((a) => !selectedIds.has(a.id)) ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = new Set(selectedIds);
+                      filteredAppliances.forEach((a) => next.add(a.id));
+                      setSelectedIds(next);
+                    }}
+                    className="text-xs font-mono text-sky-400 hover:underline"
+                  >
+                    Select all {filteredAppliances.length}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIds(new Set())}
+                    className="text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:underline"
+                  >
+                    Deselect all
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds(new Set())}
+                  className="px-2.5 py-1 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowBulkDeleteModal(true)}
+                  className="px-3 py-1 text-xs font-mono font-semibold rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 border border-rose-500/30 transition-colors flex items-center gap-1.5 shadow-sm"
+                  title="Delete selected appliances"
+                >
+                  <TrashIcon size={13} />
+                  <span>Delete Selected ({selectedIds.size})</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="overflow-x-auto table-responsive rounded-xl border border-[var(--border)] max-h-[380px] overflow-y-auto custom-scrollbar">
             <table className="w-full min-w-[900px] text-left border-collapse table-fixed">
               <colgroup>
-                <col className="w-[26%]" />
-                <col className="w-[20%]" />
-                <col className="w-[18%]" />
+                <col className="w-[4%]" />
+                <col className="w-[24%]" />
+                <col className="w-[19%]" />
+                <col className="w-[17%]" />
                 <col className="w-[10%]" />
                 <col className="w-[10%]" />
                 <col className="w-[11%]" />
@@ -646,6 +718,29 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
               </colgroup>
               <thead className="sticky top-0 bg-[var(--surface)] z-10 shadow-sm">
                 <tr className="border-b border-[var(--border)] text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-200 font-bold">
+                  <th className="py-3 px-3 text-center w-[40px]">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all visible appliances"
+                      checked={
+                        filteredAppliances.length > 0 &&
+                        filteredAppliances.every((a) => selectedIds.has(a.id))
+                      }
+                      onChange={() => {
+                        const allFilteredChecked =
+                          filteredAppliances.length > 0 &&
+                          filteredAppliances.every((a) => selectedIds.has(a.id));
+                        const next = new Set(selectedIds);
+                        if (allFilteredChecked) {
+                          filteredAppliances.forEach((a) => next.delete(a.id));
+                        } else {
+                          filteredAppliances.forEach((a) => next.add(a.id));
+                        }
+                        setSelectedIds(next);
+                      }}
+                      className="w-4 h-4 rounded border-[var(--border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer align-middle"
+                    />
+                  </th>
                   <th className="py-3 px-4">Appliance</th>
                   <th className="py-3 px-4">Net Power (Baseline Deducted)</th>
                   <th className="py-3 px-4">Daily Est. Use</th>
@@ -658,7 +753,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
               <tbody className="divide-y divide-[var(--border)] text-sm font-mono">
                 {filteredAppliances.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-xs font-mono text-[var(--text-muted)]">
+                    <td colSpan={8} className="py-8 text-center text-xs font-mono text-[var(--text-muted)]">
                       {searchQuery
                         ? `No appliances matching "${searchQuery}"`
                         : "No appliances found in this category filter."}
@@ -667,6 +762,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                 ) : (
                   filteredAppliances.map((app) => {
                   const dailyHours = app.dailyHours ?? 4;
+                  const isSelected = selectedIds.has(app.id);
                   const estDailyCost =
                     app.modes && app.modes.length > 0
                       ? (app.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0) * rate) / 1000
@@ -690,11 +786,31 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                     <tr
                       key={app.id}
                       className={`transition-colors ${
-                        isApplianceActive
+                        isSelected
+                          ? "bg-sky-500/10 hover:bg-sky-500/15"
+                          : isApplianceActive
                           ? "bg-emerald-500/10 hover:bg-emerald-500/15"
                           : "hover:bg-[var(--surface-hover)]"
                       }`}
                     >
+                      {/* Row Checkbox */}
+                      <td className="py-3.5 px-3 text-center">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${app.name}`}
+                          checked={isSelected}
+                          onChange={() => {
+                            const next = new Set(selectedIds);
+                            if (next.has(app.id)) {
+                              next.delete(app.id);
+                            } else {
+                              next.add(app.id);
+                            }
+                            setSelectedIds(next);
+                          }}
+                          className="w-4 h-4 rounded border-[var(--border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer align-middle"
+                        />
+                      </td>
                       {/* Name & Dynamic Icon */}
                       <td className="py-3.5 px-4 overflow-hidden">
                         <div className="flex items-center gap-3">
@@ -840,10 +956,92 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             <span className="text-[var(--text-muted)]">
               Showing {filteredAppliances.length} of {appliances.length} calibrated {appliances.length === 1 ? "appliance" : "appliances"}
               {categoryFilter !== "all" && ` (${categoryFilter === "high_cost" ? "High Impact" : "Active Now"})`}
+              {selectedIds.size > 0 && ` · ${selectedIds.size} selected`}
             </span>
             <span className="text-[11px] text-[var(--text-dim)]">
               Sorted by monthly bill impact · Scroll table to view more
             </span>
+          </div>
+        </div>
+      )}
+
+      {/* Safety Confirmation Modal for Bulk Appliance Deletion */}
+      {showBulkDeleteModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-delete-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+          onClick={() => setShowBulkDeleteModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-5 sm:p-6 flex flex-col gap-4 text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 border border-rose-500/30 flex items-center justify-center shrink-0">
+                <AlertTriangleIcon size={20} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h2 id="bulk-delete-modal-title" className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
+                  Delete {selectedIds.size} {selectedIds.size === 1 ? "Appliance" : "Appliances"}?
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+                  This will permanently remove the calibrated profiles, baseline subtraction records, and monthly cost forecasts for the selected appliances. This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            {/* Selected Appliance Preview Badges */}
+            <div className="flex flex-col gap-1.5 pt-1">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-dim)]">
+                Appliances to be deleted:
+              </span>
+              <div className="max-h-36 overflow-y-auto custom-scrollbar flex flex-wrap gap-1.5 p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                {appliances
+                  .filter((a) => selectedIds.has(a.id))
+                  .map((app) => (
+                    <span
+                      key={app.id}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-[var(--surface)] border border-[var(--border)] text-[var(--text-heading)]"
+                    >
+                      <span className="text-sky-400">{getApplianceIcon(app.name, 12)}</span>
+                      <span className="truncate max-w-[140px] font-medium">{app.name}</span>
+                      <span className="text-[10px] text-[var(--text-dim)] font-normal">
+                        ({formatWatts(app.signatureWatts)})
+                      </span>
+                    </span>
+                  ))}
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
+              <button
+                type="button"
+                onClick={() => setShowBulkDeleteModal(false)}
+                className="px-4 py-2 rounded-xl text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] bg-[var(--surface-hover)] border border-[var(--border)] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const idsToDelete = Array.from(selectedIds);
+                  if (onDeleteMultipleAppliances) {
+                    onDeleteMultipleAppliances(idsToDelete);
+                  } else {
+                    idsToDelete.forEach((id) => onDeleteAppliance(id));
+                  }
+                  setSelectedIds(new Set());
+                  setShowBulkDeleteModal(false);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-mono font-semibold bg-rose-500 hover:bg-rose-600 text-white transition-colors flex items-center gap-1.5 shadow-sm"
+              >
+                <TrashIcon size={14} />
+                <span>Yes, Delete {selectedIds.size} {selectedIds.size === 1 ? "Appliance" : "Appliances"}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
