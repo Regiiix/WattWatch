@@ -24,6 +24,8 @@ import {
   AlertTriangleIcon,
   SlidersIcon,
   XIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
@@ -262,11 +264,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleToggleGuide(!showGuide)}
-                className="setup-toggle-btn"
-                title="Toggle 4-step setup checklist"
+                className="setup-toggle-btn group"
+                aria-expanded={showGuide}
+                aria-controls="setup-checklist-section"
+                aria-label={showGuide ? "Hide 4-step setup checklist" : "Show 4-step setup checklist"}
+                title={showGuide ? "Click to collapse setup checklist" : "Click to view 4-step setup checklist"}
               >
-                <CheckIcon size={14} className="text-emerald-600 dark:text-emerald-400" />
-                <span>Setup Checklist ({completedSteps}/4 Ready)</span>
+                <span className="w-5 h-5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <CheckIcon size={12} className="stroke-[2.5]" />
+                </span>
+                <span className="font-semibold text-slate-800 dark:text-slate-100">Setup Checklist</span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[var(--border)]">
+                  {completedSteps}/4 Ready
+                </span>
+                <span className="w-px h-3.5 bg-[var(--border)] shrink-0 mx-0.5" />
+                <span className="flex items-center gap-1 text-xs font-mono font-bold text-sky-600 dark:text-sky-400 group-hover:text-sky-500 transition-colors">
+                  <span>{showGuide ? "Hide" : "Show"}</span>
+                  {showGuide ? <ChevronUpIcon size={13} /> : <ChevronDownIcon size={13} />}
+                </span>
               </button>
             </div>
           </div>
@@ -274,7 +289,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* Optional Collapsible 4-Step Setup Checklist */}
         {showGuide && (
-          <section className="setup-checklist-card animate-fade-in" aria-label="Setup guide checklist">
+          <section
+            id="setup-checklist-section"
+            className="setup-checklist-card animate-fade-in"
+            aria-label="Setup guide checklist"
+          >
             <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border)]">
               <span className="font-extrabold text-sm text-slate-900 dark:text-white tracking-tight">
                 Setup &amp; Calibration Steps
@@ -282,9 +301,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleToggleGuide(false)}
-                className="text-xs font-mono font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white underline cursor-pointer"
+                className="text-xs font-mono font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white flex items-center gap-1 hover:underline cursor-pointer transition-colors"
+                aria-label="Hide setup checklist"
               >
-                Hide Checklist
+                <span>Hide Checklist</span>
+                <ChevronUpIcon size={13} />
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
