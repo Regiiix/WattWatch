@@ -1609,6 +1609,12 @@ html[data-theme="dark"] .step-card-beacon {
 .dialog-backdrop, .modal-backdrop {
   position: fixed;
   inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 100vh;
   background: rgba(0, 0, 0, 0.75);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -1618,6 +1624,13 @@ html[data-theme="dark"] .step-card-beacon {
   justify-content: center;
   padding: 16px;
   overscroll-behavior: contain;
+}
+
+.inset-0 {
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
 }
 
 .dialog-box, .modal-content {

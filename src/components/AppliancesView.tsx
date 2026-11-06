@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import type { ApplianceRecord } from "@/types";
 import {
   formatWatts,
@@ -180,6 +180,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
   // Multi-Select & Bulk Deletion State
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
+  const deleteModalBackdropRef = useRef(false);
 
   useEffect(() => {
     if (!showBulkDeleteModal) return;
@@ -188,8 +189,13 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
         setShowBulkDeleteModal(false);
       }
     };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [showBulkDeleteModal]);
 
   useEffect(() => {
@@ -1053,55 +1059,95 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
       {/* Safety Confirmation Modal for Bulk Appliance Deletion */}
       {showBulkDeleteModal && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="bulk-delete-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
-          onClick={() => setShowBulkDeleteModal(false)}
+          className="dialog-backdrop modal-backdrop"
+          onMouseDown={(e) => {
+            deleteModalBackdropRef.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (deleteModalBackdropRef.current && e.target === e.currentTarget) {
+              setShowBulkDeleteModal(false);
+            }
+            deleteModalBackdropRef.current = false;
+          }}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-5 sm:p-6 flex flex-col gap-4 text-left"
+            className="dialog-box modal-content max-w-lg w-full text-left"
             onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bulk-delete-modal-title"
           >
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-red-500/15 text-red-500 border border-red-500/30 flex items-center justify-center shrink-0">
-                <AlertTriangleIcon size={20} />
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3.5 border-b border-[var(--border)] mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-500/15 text-red-500 border border-red-500/30 flex items-center justify-center shrink-0 shadow-sm">
+                  <AlertTriangleIcon size={20} className="stroke-[2.2]" />
+                </div>
+                <div>
+                  <h2 id="bulk-delete-modal-title" className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
+                    Delete {selectedIds.size} {selectedIds.size === 1 ? "Appliance" : "Appliances"}?
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Permanent removal · This action cannot be undone
+                  </p>
+                </div>
               </div>
-              <div className="flex-1 min-w-0">
-                <h2 id="bulk-delete-modal-title" className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
-                  Delete {selectedIds.size} {selectedIds.size === 1 ? "Appliance" : "Appliances"}?
-                </h2>
-                <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-                  This will permanently remove the calibrated profiles, baseline subtraction records, and monthly cost forecasts for the selected appliances. This action cannot be undone.
-                </p>
+              <button
+                type="button"
+                onClick={() => setShowBulkDeleteModal(false)}
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
+                aria-label="Close dialog"
+              >
+                <XIcon size={16} />
+              </button>
+            </div>
+
+            {/* Contextual Warning Callout */}
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300 mb-4">
+              <AlertCircleIcon size={16} className="text-red-500 shrink-0 mt-0.5" />
+              <div className="leading-relaxed">
+                This will permanently remove the calibrated profiles, baseline subtraction records, and monthly cost forecasts for the selected appliances.
               </div>
             </div>
 
-            {/* Selected Appliance Preview Badges */}
-            <div className="flex flex-col gap-1.5 pt-1">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-dim)]">
-                Appliances to be deleted:
-              </span>
-              <div className="max-h-36 overflow-y-auto custom-scrollbar flex flex-wrap gap-1.5 p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            {/* Selected Appliance List with Categorized Icons */}
+            <div className="flex flex-col gap-2 mb-5">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="uppercase tracking-wider text-[var(--text-dim)] font-semibold text-[11px]">
+                  Appliances to be deleted ({selectedIds.size}):
+                </span>
+                <span className="text-red-500 dark:text-red-400 font-semibold text-[11px]">
+                  ~{formatWatts(appliances.filter((a) => selectedIds.has(a.id)).reduce((sum, a) => sum + a.signatureWatts, 0))} total signature load
+                </span>
+              </div>
+              <div className="max-h-48 overflow-y-auto custom-scrollbar space-y-1.5 p-2 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
                 {appliances
                   .filter((a) => selectedIds.has(a.id))
                   .map((app) => (
-                    <span
+                    <div
                       key={app.id}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-[var(--surface)] border border-[var(--border)] text-[var(--text-heading)]"
+                      className="flex items-center justify-between p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--border)] text-xs font-mono"
                     >
-                      <span className="text-sky-400">{getApplianceIcon(app.name, 12)}</span>
-                      <span className="truncate max-w-[140px] font-medium">{app.name}</span>
-                      <span className="text-[10px] text-[var(--text-dim)] font-normal">
-                        ({formatWatts(app.signatureWatts)})
-                      </span>
-                    </span>
+                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                        <div className="w-6 h-6 rounded-md bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+                          {getApplianceIcon(app.name, 13)}
+                        </div>
+                        <span className="font-sans font-medium text-[var(--text-heading)] truncate text-sm">
+                          {app.name}
+                        </span>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
+                          {formatWatts(app.signatureWatts)}
+                        </span>
+                      </div>
+                    </div>
                   ))}
               </div>
             </div>
 
             {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
               <button
                 type="button"
                 onClick={() => setShowBulkDeleteModal(false)}
@@ -1121,7 +1167,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                   setSelectedIds(new Set());
                   setShowBulkDeleteModal(false);
                 }}
-                className="btn-danger text-xs font-mono px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm"
+                className="btn-danger text-xs font-mono px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm font-semibold"
               >
                 <TrashIcon size={14} />
                 <span>Yes, Delete {selectedIds.size} {selectedIds.size === 1 ? "Appliance" : "Appliances"}</span>
