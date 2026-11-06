@@ -261,12 +261,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
           </button>
         </form>
 
-        {/* Clean Footer Status & Switch Action */}
+        {/* Clean Footer Switch Action */}
         <div className="auth-footer">
-          <span className="auth-footer-status">
-            <span style={{ width: 9, height: 9, borderRadius: "50%", background: isLive ? "#059669" : "#0284c7", display: "inline-block" }} />
-            <span>{isLive ? "Smart plug live (1Hz)" : "Smart plug ready"}</span>
-          </span>
           <button
             type="button"
             onClick={() => {
