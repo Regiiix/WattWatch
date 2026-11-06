@@ -34,6 +34,7 @@ interface AnalysisViewProps {
   averagePower: number;
   baselineWatts: number;
   appliances?: ApplianceRecord[];
+  onUpdateApplianceHours?: (id: string, hours: number) => void;
 }
 
 const RATE_PRESETS = [
@@ -49,7 +50,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   onBudgetChange,
   averagePower,
   baselineWatts,
-  appliances = []
+  appliances = [],
+  onUpdateApplianceHours
 }) => {
   // Editable string state for Tariff Rate so user can freely backspace, clear, and type decimals
   const [rateInput, setRateInput] = useState<string>(String(rate));
@@ -186,13 +188,28 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   // Single unified daily operating hours state
   const [hours, setHours] = useState<number>(selectedAppliance?.dailyHours ?? 8);
 
+  // Synchronize hours whenever the selected appliance changes or its calibrated hours update
+  useEffect(() => {
+    if (selectedAppliance && selectedAppliance.dailyHours != null) {
+      setHours(selectedAppliance.dailyHours);
+    }
+  }, [selectedAppliance?.id, selectedAppliance?.dailyHours]);
+
   const handleSelectAppliance = (id: string) => {
     setSelectedId(id);
     if (id !== "live" && id !== "combined") {
       const found = appliances.find((a) => a.id === id);
-      if (found?.dailyHours) {
+      if (found && found.dailyHours != null) {
         setHours(found.dailyHours);
       }
+    }
+  };
+
+  const handleHoursSliderChange = (newHours: number) => {
+    const clamped = Math.min(24, Math.max(0.5, parseFloat(newHours.toFixed(1))));
+    setHours(clamped);
+    if (selectedAppliance && onUpdateApplianceHours) {
+      onUpdateApplianceHours(selectedAppliance.id, clamped);
     }
   };
 
@@ -596,7 +613,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   max="24"
                   step="0.5"
                   value={hours}
-                  onChange={(e) => setHours(parseFloat(e.target.value) || 1)}
+                  onChange={(e) => handleHoursSliderChange(parseFloat(e.target.value) || 1)}
                   className="w-full cursor-pointer"
                   aria-label="Assumed Daily Operating Hours"
                 />

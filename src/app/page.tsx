@@ -48,8 +48,13 @@ function WattWatchDashboardContent() {
 
   // Purge legacy un-namespaced keys on mount & listen to Supabase Auth state transitions
   useEffect(() => {
-    // 1. Purge legacy global keys that previously caused cross-account data leakage
+    // 1. Purge legacy global keys that previously caused cross-account data leakage & legacy persistent auth tokens
     try {
+      Object.keys(localStorage).forEach((key) => {
+        if (key.startsWith("sb-") && key.endsWith("-auth-token")) {
+          localStorage.removeItem(key);
+        }
+      });
       localStorage.removeItem("wattwatch-rate");
       localStorage.removeItem("wattwatch-rate-confirmed");
       localStorage.removeItem("wattwatch-baseline");
@@ -720,6 +725,7 @@ function WattWatchDashboardContent() {
                 averagePower={liveReading?.power ?? 0}
                 baselineWatts={baselineWatts}
                 appliances={appliances}
+                onUpdateApplianceHours={handleUpdateApplianceHours}
               />
             )}
 

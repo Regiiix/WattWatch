@@ -75,7 +75,7 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = ({
           step="0.5"
           inputMode="decimal"
           aria-label={`Daily hours for ${applianceName}`}
-          className="w-12 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0"
+          className="w-12 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           style={{ border: "none", outline: "none", boxShadow: "none" }}
           value={val}
           onFocus={() => setIsFocused(true)}

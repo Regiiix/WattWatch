@@ -19,6 +19,7 @@ import {
   CheckIcon,
   ClockIcon,
   RotateCwIcon,
+  MinusIcon,
   PlusIcon,
   SlidersIcon,
   ActivityIcon,
@@ -282,6 +283,9 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       setStep(1);
       setMultiStage("stage1");
       setApplianceName("");
+      setDailyHoursInput("6");
+      setMode1Hours("6");
+      setMode2Hours("2");
       setSamples([]);
       setStage1Samples([]);
       setStage2Samples([]);
@@ -315,6 +319,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       }
     } else {
       setIsRetestMode(false);
+      setDailyHoursInput("6");
       if (step === 1 && isLive && livePower > 0) {
         setCustomWattsInput(String(livePower.toFixed(1)));
       }
@@ -1467,6 +1472,69 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* Single-mode daily hours review & adjustment */}
+            {!isMultiMode && (
+              <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-3 font-mono">
+                <div>
+                  <label htmlFor="review-daily-hours-input" className="text-xs text-[var(--text-heading)] font-semibold block">
+                    Daily Operating Hours
+                  </label>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    Adjust estimated daily runtime for bill forecasting
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-8 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-hover)] focus-within:border-sky-500 transition-all shadow-sm overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cur = parseFloat(dailyHoursInput) || 6;
+                        const next = Math.max(0.5, parseFloat((cur - 0.5).toFixed(1)));
+                        setDailyHoursInput(String(next));
+                      }}
+                      disabled={parsedDailyHours <= 0.5}
+                      title="Decrease daily hours by 0.5h"
+                      aria-label="Decrease daily hours"
+                      className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                    >
+                      <MinusIcon size={12} className="stroke-[2.5]" />
+                    </button>
+                    <div className="h-3.5 w-px bg-[var(--border)] shrink-0" />
+                    <input
+                      id="review-daily-hours-input"
+                      type="number"
+                      min="0.1"
+                      max="24"
+                      step="0.5"
+                      inputMode="decimal"
+                      aria-label="Daily operating hours"
+                      className="w-12 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      value={dailyHoursInput}
+                      onChange={(e) => setDailyHoursInput(e.target.value)}
+                    />
+                    <div className="h-3.5 w-px bg-[var(--border)] shrink-0" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cur = parseFloat(dailyHoursInput) || 6;
+                        const next = Math.min(24, parseFloat((cur + 0.5).toFixed(1)));
+                        setDailyHoursInput(String(next));
+                      }}
+                      disabled={parsedDailyHours >= 24}
+                      title="Increase daily hours by 0.5h"
+                      aria-label="Increase daily hours"
+                      className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                    >
+                      <PlusIcon size={12} className="stroke-[2.5]" />
+                    </button>
+                  </div>
+                  <span className="text-xs text-[var(--text-muted)] font-mono whitespace-nowrap select-none">
+                    hrs / day
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* Instant Cost Awareness Breakdown */}
             <div>

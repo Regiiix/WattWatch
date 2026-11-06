@@ -21,6 +21,7 @@ export const createBrowserSupabaseClient = (): SupabaseClient => {
   if (!browserClient) {
     browserClient = createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
+        storage: typeof window !== "undefined" ? window.sessionStorage : undefined,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true
