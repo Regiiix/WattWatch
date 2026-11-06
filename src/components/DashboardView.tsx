@@ -334,10 +334,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   {(activeStep === 2 && !isStep2Done) || highlightStep === 2 ? (
                     <span className="step-card-beacon animate-pulse">NEXT ACTION</span>
                   ) : (
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">{isPaired ? "Paired" : "Pending"}</span>
+                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                      {isPaired ? "Paired" : isLive ? "Online" : "Plug In"}
+                    </span>
                   )}
                 </div>
-                <p className="setup-step-desc">Connect ESP32 smart meter for live telemetry.</p>
+                <p className="setup-step-desc">
+                  {isPaired
+                    ? "ESP32 smart meter linked for live telemetry."
+                    : isLive
+                    ? "Smart plug detected online. Click to connect."
+                    : "Plug into wall outlet & connect to Wi-Fi before pairing."}
+                </p>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -347,7 +355,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   }}
                   className="setup-step-link"
                 >
-                  Connect Device →
+                  {isPaired ? "Manage Device →" : isLive ? "Connect Device →" : "Plug In & Connect →"}
                 </button>
               </div>
 

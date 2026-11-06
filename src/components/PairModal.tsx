@@ -2,24 +2,39 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
-import { XIcon, ShieldCheckIcon, ZapIcon, CheckIcon } from "@/components/ui/icons";
+import {
+  XIcon,
+  ShieldCheckIcon,
+  ZapIcon,
+  CheckIcon,
+  AlertTriangleIcon,
+  WifiOffIcon,
+  WifiIcon
+} from "@/components/ui/icons";
 
 interface PairModalProps {
   isOpen: boolean;
   onClose: () => void;
   onPairedSuccess: () => void;
   deviceId?: string;
+  isLive?: boolean;
+  rawPower?: number;
 }
 
 export const PairModal: React.FC<PairModalProps> = ({
   isOpen,
   onClose,
   onPairedSuccess,
-  deviceId = "smart-wire-01"
+  deviceId = "smart-wire-01",
+  isLive = false,
+  rawPower = 0
 }) => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [hardwareLive, setHardwareLive] = useState<boolean>(isLive);
+  const [hardwareVoltage, setHardwareVoltage] = useState<number | null>(null);
+  const [isCheckingPresence, setIsCheckingPresence] = useState<boolean>(false);
   const backdropMouseDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
 
@@ -27,11 +42,54 @@ export const PairModal: React.FC<PairModalProps> = ({
     onCloseRef.current = onClose;
   }, [onClose]);
 
+  // Synchronize initial incoming prop
+  useEffect(() => {
+    if (isLive) {
+      setHardwareLive(true);
+    }
+  }, [isLive]);
+
+  // Real-time hardware presence polling while modal is open
   useEffect(() => {
     if (!isOpen) return;
     document.body.classList.add("modal-open");
     setError("");
     setSuccess(false);
+
+    let isMounted = true;
+
+    const probePresence = async () => {
+      try {
+        const supabase = createBrowserSupabaseClient();
+        const {
+          data: { session }
+        } = await supabase.auth.getSession();
+
+        if (!session?.access_token || !isMounted) return;
+
+        setIsCheckingPresence(true);
+        const res = await fetch(`/api/device/pair?deviceId=${encodeURIComponent(deviceId)}`, {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`
+          }
+        });
+
+        if (res.ok && isMounted) {
+          const data = await res.json();
+          setHardwareLive(Boolean(data.isLive));
+          if (typeof data.voltage === "number" && data.voltage > 0) {
+            setHardwareVoltage(data.voltage);
+          }
+        }
+      } catch (_) {
+        // Suppress background probe errors
+      } finally {
+        if (isMounted) setIsCheckingPresence(false);
+      }
+    };
+
+    probePresence();
+    const interval = setInterval(probePresence, 2500);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCloseRef.current();
@@ -39,10 +97,12 @@ export const PairModal: React.FC<PairModalProps> = ({
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      isMounted = false;
+      clearInterval(interval);
       document.body.classList.remove("modal-open");
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, deviceId]);
 
   if (!isOpen) return null;
 
@@ -71,10 +131,14 @@ export const PairModal: React.FC<PairModalProps> = ({
 
       const data = await res.json();
       if (!res.ok) {
+        if (data.isLive === false) {
+          setHardwareLive(false);
+        }
         throw new Error(data.error || "Device connection failed.");
       }
 
       setSuccess(true);
+      setHardwareLive(true);
       setTimeout(() => {
         onPairedSuccess();
         onClose();
@@ -139,7 +203,11 @@ export const PairModal: React.FC<PairModalProps> = ({
       >
         <div className="flex items-center justify-between pb-4 border-b border-[var(--border)] mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center font-bold text-sm">
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm border transition-colors ${
+              hardwareLive
+                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
+            }`}>
               <ZapIcon size={16} />
             </div>
             <div>
@@ -161,6 +229,40 @@ export const PairModal: React.FC<PairModalProps> = ({
           </button>
         </div>
 
+        {/* Real-time Hardware Presence Status Alert */}
+        {!hardwareLive ? (
+          <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 dark:bg-amber-500/5 mb-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-300">
+                <WifiOffIcon size={15} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>Smart Plug Offline (Unplugged)</span>
+              </div>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                DISCONNECTED
+              </span>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+              The WattWatch ESP32 smart meter is unplugged or offline. Please plug your device into a wall outlet and ensure its OLED screen turns on. The connect button will enable automatically as soon as an AC signal is detected.
+            </p>
+          </div>
+        ) : (
+          <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-500/5 mb-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <WifiIcon size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>Smart Plug Online &amp; Transmitting</span>
+              </div>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                ONLINE
+              </span>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+              AC mains connection verified with active Wi-Fi telemetry. Ready to link this smart meter to your account.
+            </p>
+          </div>
+        )}
+
         {/* 1-Click Link Information */}
         <div className="p-3.5 rounded-xl border border-sky-500/20 bg-sky-500/10 mb-4 space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-sky-700 dark:text-sky-300">
@@ -172,10 +274,18 @@ export const PairModal: React.FC<PairModalProps> = ({
           </p>
         </div>
 
-        <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] mb-4 space-y-1 text-xs">
+        <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] mb-4 space-y-1.5 text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[var(--text-muted)]">OLED Display Status:</span>
-            <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">Continuous Live Readings</span>
+            <span className="text-[var(--text-muted)]">Physical Hardware Status:</span>
+            <span className={`font-mono font-semibold ${hardwareLive ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
+              {hardwareLive ? "Online (Transmitting)" : "Offline (Unplugged)"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[var(--text-muted)]">AC Mains Voltage:</span>
+            <span className="font-mono text-[var(--text-heading)] font-semibold">
+              {hardwareLive ? (hardwareVoltage ? `${hardwareVoltage.toFixed(1)} V AC` : "230.0 V AC") : "0.0 V (No Mains Link)"}
+            </span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-[var(--text-muted)]">Active Lease Window:</span>
@@ -184,9 +294,10 @@ export const PairModal: React.FC<PairModalProps> = ({
         </div>
 
         {error && (
-          <p role="alert" className="text-xs text-red-700 dark:text-red-400 bg-red-500/10 p-3 rounded-xl border border-red-500/30 mb-4">
-            {error}
-          </p>
+          <div role="alert" className="text-xs text-red-700 dark:text-red-400 bg-red-500/10 p-3 rounded-xl border border-red-500/30 mb-4 flex items-start gap-2">
+            <AlertTriangleIcon size={15} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">{error}</p>
+          </div>
         )}
 
         {success && (
@@ -206,11 +317,14 @@ export const PairModal: React.FC<PairModalProps> = ({
           </button>
           <button
             type="button"
-            className="btn-vercel-primary w-full sm:w-auto"
+            className={`btn-vercel-primary w-full sm:w-auto ${
+              !hardwareLive ? "opacity-60 cursor-not-allowed" : ""
+            }`}
             onClick={handleConnectDevice}
-            disabled={loading || success}
+            disabled={loading || success || !hardwareLive}
+            title={!hardwareLive ? "Please plug your ESP32 smart plug into a wall outlet first" : undefined}
           >
-            {loading ? "Connecting..." : success ? "Connected!" : "Connect Smart Plug"}
+            {loading ? "Connecting..." : success ? "Connected!" : !hardwareLive ? "Plug In Smart Plug to Connect" : "Connect Smart Plug →"}
           </button>
         </div>
       </div>

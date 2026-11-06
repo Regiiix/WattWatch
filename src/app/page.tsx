@@ -778,6 +778,8 @@ function WattWatchDashboardContent() {
         onClose={handleClosePair}
         onPairedSuccess={handlePairSuccess}
         deviceId="smart-wire-01"
+        isLive={hardwareIsLive}
+        rawPower={liveReading?.power ?? 0}
       />
 
       <AccountModal

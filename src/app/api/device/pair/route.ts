@@ -1,10 +1,118 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
+const HEARTBEAT_FRESHNESS_WINDOW_MS = 25000; // 25 seconds heartbeat gate for live hardware presence
+
+/**
+ * GET /api/device/pair
+ * Live hardware presence probe for the PairModal.
+ * Checks whether the physical ESP32 smart plug is plugged in, connected to Wi-Fi,
+ * and actively transmitting telemetry within the last 25 seconds.
+ */
+export async function GET(req: NextRequest) {
+  try {
+    const authHeader = req.headers.get("authorization") || "";
+    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+
+    if (!token) {
+      return NextResponse.json(
+        { error: "Please sign in with your email and password account first." },
+        { status: 401 }
+      );
+    }
+
+    const { searchParams } = new URL(req.url);
+    const deviceId = searchParams.get("deviceId") || "smart-wire-01";
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } }
+    });
+
+    const {
+      data: { user },
+      error: userErr
+    } = await supabase.auth.getUser(token);
+
+    if (userErr || !user) {
+      return NextResponse.json(
+        { error: "Please sign in with your email and password account first." },
+        { status: 401 }
+      );
+    }
+
+    // Check if user already has an active lease
+    const { data: userLease } = await supabase
+      .from("device_owners")
+      .select("paired, active_until")
+      .eq("device_id", deviceId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const hasActiveLease =
+      userLease?.paired === true &&
+      !!userLease?.active_until &&
+      new Date(userLease.active_until).getTime() > Date.now();
+
+    if (!hasActiveLease) {
+      // Temporarily insert a 5-second probe lease to query devices under RLS
+      await supabase
+        .from("device_owners")
+        .upsert(
+          {
+            device_id: deviceId,
+            user_id: user.id,
+            paired: true,
+            pairing_code: 100000,
+            paired_at: new Date().toISOString(),
+            active_until: new Date(Date.now() + 5000).toISOString()
+          },
+          { onConflict: "device_id,user_id" }
+        );
+    }
+
+    const { data: devRow } = await supabase
+      .from("devices")
+      .select("updated_at, voltage, power, frequency")
+      .eq("device_id", deviceId)
+      .maybeSingle();
+
+    if (!hasActiveLease) {
+      // Immediately revoke probe lease
+      await supabase
+        .from("device_owners")
+        .delete()
+        .eq("device_id", deviceId)
+        .eq("user_id", user.id);
+    }
+
+    const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
+    const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
+    const isLive = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
+
+    return NextResponse.json({
+      ok: true,
+      deviceId,
+      isLive,
+      ageMs: Math.round(ageMs),
+      voltage: devRow?.voltage ?? 0,
+      power: devRow?.power ?? 0,
+      frequency: devRow?.frequency ?? 60,
+      lastSeen: devRow?.updated_at || null
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Hardware status check failed";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
 /**
  * POST /api/device/pair
  * Establishes an active 24-hour ownership lease in `public.device_owners` for the authenticated user.
- * Supports direct 1-click device connection and unlocks live Supabase telemetry under RLS.
+ * Option 1 Live Hardware Presence Gate:
+ * Strictly verifies that the physical ESP32 smart plug is plugged in and transmitting
+ * telemetry within the last 25 seconds before granting the lease.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -72,7 +180,53 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Optional legacy RPC verification if a 6-digit code was supplied
+    // 2. Option 1 Live Hardware Presence Gate: Verify the physical smart meter is plugged in and transmitting
+    // Create a 10-second inspection probe under RLS
+    await supabase
+      .from("device_owners")
+      .upsert(
+        {
+          device_id: deviceId,
+          user_id: user.id,
+          paired: true,
+          pairing_code: 100000,
+          paired_at: new Date().toISOString(),
+          active_until: new Date(Date.now() + 10000).toISOString()
+        },
+        { onConflict: "device_id,user_id" }
+      );
+
+    const { data: devRow } = await supabase
+      .from("devices")
+      .select("updated_at, voltage, power")
+      .eq("device_id", deviceId)
+      .maybeSingle();
+
+    const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
+    const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
+    const isOnline = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
+
+    if (!isOnline) {
+      // Physical device is unplugged or offline: revoke probe lease immediately
+      await supabase
+        .from("device_owners")
+        .delete()
+        .eq("device_id", deviceId)
+        .eq("user_id", user.id);
+
+      return NextResponse.json(
+        {
+          error:
+            "Smart plug is offline or unplugged. Please plug your WattWatch device into a wall outlet and ensure it is connected to Wi-Fi before pairing.",
+          isLive: false,
+          ageMs: Math.round(ageMs),
+          lastSeen: devRow?.updated_at || null
+        },
+        { status: 400 }
+      );
+    }
+
+    // 3. Optional legacy RPC verification if a 6-digit code was supplied (keeps pair_device contract)
     if (pairingCode && /^\d{6}$/.test(String(pairingCode))) {
       const numericCode = Number(pairingCode);
       const { data: rpcData, error: rpcErr } = await supabase.rpc("pair_device", {
@@ -84,7 +238,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 3. Upsert the 24-hour active lease in public.device_owners directly under RLS
+    // 4. Upsert the 24-hour active lease in public.device_owners directly under RLS
     const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
     const { error: upsertErr } = await supabase
       .from("device_owners")
