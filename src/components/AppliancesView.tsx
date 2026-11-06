@@ -242,12 +242,25 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
       {/* Sleek Minimalist Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-2 border-b border-[var(--border)]">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-heading)]">
               My Tracked Appliances
             </h1>
-            <span className="text-xs font-mono text-[var(--text-muted)] px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border)]">
-              {appliances.length}
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border transition-colors ${
+                appliances.length > 0
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
+                  : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)]"
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  appliances.length > 0 ? "bg-emerald-500" : "bg-slate-400"
+                }`}
+              />
+              <span>
+                {appliances.length} {appliances.length === 1 ? "Appliance" : "Appliances"}
+              </span>
             </span>
           </div>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
