@@ -1139,166 +1139,181 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           Lower Balanced Grid: Appliance Cost Breakdown (Left) + Smart Combo Energy Tips (Right)
           ==================================================================== */}
       {applianceBreakdown.length > 0 && (
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start" aria-label="Appliance cost breakdown and energy saving recommendations">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch" aria-label="Appliance cost breakdown and energy saving recommendations">
           {/* Column 1: Cost Breakdown by Calibrated Appliance */}
           <div
-            className={`bento-card p-4 sm:p-5 flex flex-col ${
+            className={`bento-card p-4 sm:p-5 flex flex-col justify-between h-full ${
               isCombined && comboSummary.tips.length > 0 ? "col-span-1 lg:col-span-7" : "col-span-1 lg:col-span-12"
             }`}
             aria-label="Monthly bill share by appliance"
           >
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-[var(--border)] pb-2.5">
-                <div>
-                  <h2 className="text-sm sm:text-base font-semibold tracking-tight text-[var(--text-heading)]">
-                    Cost Breakdown by Calibrated Appliance
-                  </h2>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    Click any appliance below to focus its runtime and calculate savings
-                  </p>
+            <div className="flex flex-col h-full justify-between">
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-[var(--border)] pb-2.5">
+                  <div>
+                    <h2 className="text-sm sm:text-base font-semibold tracking-tight text-[var(--text-heading)]">
+                      Cost Breakdown by Calibrated Appliance
+                    </h2>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      Click any appliance below to focus its runtime and calculate savings
+                    </p>
+                  </div>
+                  <span className={`text-xs sm:text-sm font-mono font-bold ${totalSeverity.textClass}`}>
+                    Total: {formatPhp(totalAppliancesMonthlyCost)}/mo
+                  </span>
                 </div>
-                <span className={`text-xs sm:text-sm font-mono font-bold ${totalSeverity.textClass}`}>
-                  Total: {formatPhp(totalAppliancesMonthlyCost)}/mo
-                </span>
+
+                <div className="space-y-2 pr-1">
+                  {(isBreakdownExpanded ? applianceBreakdown : applianceBreakdown.slice(0, 4)).map((item) => {
+                    const sharePct =
+                      totalAppliancesMonthlyCost > 0
+                        ? (item.monthlyCost / totalAppliancesMonthlyCost) * 100
+                        : 0;
+                    const isSelected = selectedId === item.id;
+                    const itemSeverity = getMonthlyCostSeverity(item.monthlyCost);
+                    return (
+                      <div
+                        key={item.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={isSelected}
+                        aria-label={`Select ${item.name}, ${formatPhp(item.monthlyCost)} per month (${sharePct.toFixed(0)}% of bill)`}
+                        onClick={() => handleSelectAppliance(item.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleSelectAppliance(item.id);
+                          }
+                        }}
+                        className={`p-2.5 sm:p-3 rounded-xl bg-[var(--surface)] border cursor-pointer transition-colors ${
+                          isSelected
+                            ? "border-[var(--border-active)] bg-[var(--surface-hover)]"
+                            : "border-[var(--border)] hover:border-[var(--border-hover)]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <div className="flex items-center gap-2 truncate">
+                            {getApplianceIcon(item.name, 14, itemSeverity.textClass)}
+                            <strong className="text-xs sm:text-sm font-semibold text-[var(--text-heading)] truncate">
+                              {item.name}
+                            </strong>
+                            <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
+                              ({formatWatts(item.signatureWatts)} · {item.appHours}h/d)
+                            </span>
+                            <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${itemSeverity.badgeClass} hidden xs:inline`}>
+                              {itemSeverity.label}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs font-mono shrink-0">
+                            <span className="text-[var(--text-muted)] hidden md:inline">{formatPhp(item.appDailyCost)}/d ·</span>
+                            <strong className={`text-xs sm:text-sm ${itemSeverity.textClass}`}>{formatPhp(item.monthlyCost)}/mo</strong>
+                          </div>
+                        </div>
+                        <div className="progress-track h-1.5">
+                          <div
+                            className="progress-fill"
+                            style={{
+                              width: `${Math.max(4, sharePct)}%`,
+                              backgroundColor: itemSeverity.color
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="space-y-2 pr-1">
-                {(isBreakdownExpanded ? applianceBreakdown : applianceBreakdown.slice(0, 5)).map((item) => {
-                  const sharePct =
-                    totalAppliancesMonthlyCost > 0
-                      ? (item.monthlyCost / totalAppliancesMonthlyCost) * 100
-                      : 0;
-                  const isSelected = selectedId === item.id;
-                  const itemSeverity = getMonthlyCostSeverity(item.monthlyCost);
-                  return (
-                    <div
-                      key={item.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-pressed={isSelected}
-                      aria-label={`Select ${item.name}, ${formatPhp(item.monthlyCost)} per month (${sharePct.toFixed(0)}% of bill)`}
-                      onClick={() => handleSelectAppliance(item.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          handleSelectAppliance(item.id);
-                        }
-                      }}
-                      className={`p-2.5 sm:p-3 rounded-xl bg-[var(--surface)] border cursor-pointer transition-colors ${
-                        isSelected
-                          ? "border-[var(--border-active)] bg-[var(--surface-hover)]"
-                          : "border-[var(--border)] hover:border-[var(--border-hover)]"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <div className="flex items-center gap-2 truncate">
-                          {getApplianceIcon(item.name, 14, itemSeverity.textClass)}
-                          <strong className="text-xs sm:text-sm font-semibold text-[var(--text-heading)] truncate">
-                            {item.name}
-                          </strong>
-                          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
-                            ({formatWatts(item.signatureWatts)} · {item.appHours}h/d)
-                          </span>
-                          <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${itemSeverity.badgeClass} hidden xs:inline`}>
-                            {itemSeverity.label}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs font-mono shrink-0">
-                          <span className="text-[var(--text-muted)] hidden md:inline">{formatPhp(item.appDailyCost)}/d ·</span>
-                          <strong className={`text-xs sm:text-sm ${itemSeverity.textClass}`}>{formatPhp(item.monthlyCost)}/mo</strong>
-                        </div>
-                      </div>
-                      <div className="progress-track h-1.5">
-                        <div
-                          className="progress-fill"
-                          style={{
-                            width: `${Math.max(4, sharePct)}%`,
-                            backgroundColor: itemSeverity.color
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* Scalable Multi-Appliance Expand/Collapse Banner */}
-                {applianceBreakdown.length > 5 && (
-                  <button
-                    type="button"
-                    onClick={() => setIsBreakdownExpanded((prev) => !prev)}
-                    className="w-full mt-2 py-2 px-3 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] flex items-center justify-between transition-colors shadow-sm"
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
-                      <span>
-                        {isBreakdownExpanded
-                          ? "Showing all calibrated appliances"
-                          : `+ ${applianceBreakdown.length - 5} other appliances (${formatPhp(
-                              applianceBreakdown.slice(5).reduce((sum, item) => sum + item.monthlyCost, 0)
-                            )}/mo)`}
-                      </span>
-                    </div>
-                    <span className="text-sky-600 dark:text-sky-400 font-semibold hover:underline">
-                      {isBreakdownExpanded ? "Show Top 5 Cost Drivers ↑" : `View All (${applianceBreakdown.length}) ↓`}
+              {/* Scalable Multi-Appliance Expand/Collapse Banner */}
+              {applianceBreakdown.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => setIsBreakdownExpanded((prev) => !prev)}
+                  className="w-full mt-3 py-2 px-3 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] flex items-center justify-between transition-colors shadow-sm"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+                    <span>
+                      {isBreakdownExpanded
+                        ? "Showing all calibrated appliances"
+                        : `+ ${applianceBreakdown.length - 4} other ${applianceBreakdown.length - 4 === 1 ? "appliance" : "appliances"} (${formatPhp(
+                            applianceBreakdown.slice(4).reduce((sum, item) => sum + item.monthlyCost, 0)
+                          )}/mo)`}
                     </span>
-                  </button>
-                )}
-              </div>
+                  </div>
+                  <span className="text-sky-600 dark:text-sky-400 font-semibold hover:underline">
+                    {isBreakdownExpanded ? "Show Top 4 Cost Drivers ↑" : `View All (${applianceBreakdown.length}) ↓`}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
 
           {/* Column 2: Smart Combo Energy-Saving Tips (rendered in combined mode) */}
           {isCombined && comboSummary.tips.length > 0 && (
             <div
-              className="bento-card card-accent-cyan col-span-1 lg:col-span-5 p-4 sm:p-5 flex flex-col"
+              className="bento-card card-accent-cyan col-span-1 lg:col-span-5 p-4 sm:p-5 flex flex-col justify-between h-full"
               aria-label="Smart combo energy-saving tips"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3 border-b border-[var(--border)] pb-2.5">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
-                      <SlidersIcon size={14} />
-                    </div>
-                    <div>
-                      <h2 className="text-sm sm:text-base font-semibold tracking-tight text-[var(--text-heading)]">
-                        Smart Combo Energy-Saving Tips
-                      </h2>
-                      <span className="text-[11px] text-[var(--text-muted)] block">
-                        Actionable recommendations for active combination
-                      </span>
-                    </div>
-                  </div>
-                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold shrink-0">
-                    {comboSummary.tips.length} Tips
-                  </span>
-                </div>
-
-                <div className="max-h-[360px] overflow-y-auto space-y-2 pr-1">
-                  {comboSummary.tips.map((tip) => (
-                    <div
-                      key={tip.id}
-                      className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-1.5 hover:border-[var(--border-hover)] transition-colors"
-                    >
-                      <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
-                        <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold">
-                          {tip.categoryBadge}
-                        </span>
-                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                          {tip.impactBadge}
+              <div className="flex flex-col h-full justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3 border-b border-[var(--border)] pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
+                        <SlidersIcon size={14} />
+                      </div>
+                      <div>
+                        <h2 className="text-sm sm:text-base font-semibold tracking-tight text-[var(--text-heading)]">
+                          Smart Combo Energy-Saving Tips
+                        </h2>
+                        <span className="text-[11px] text-[var(--text-muted)] block">
+                          Actionable recommendations for active combination
                         </span>
                       </div>
-                      <h3 className="text-xs sm:text-sm font-semibold text-[var(--text-heading)]">
-                        {tip.title}
-                      </h3>
-                      <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                        {tip.description}
-                      </p>
-                      <p className="text-xs text-[var(--text-heading)] leading-relaxed pt-1.5 border-t border-[var(--border-subtle)]">
-                        <strong className="text-sky-600 dark:text-sky-400 font-semibold">Action: </strong>
-                        {tip.actionableStep}
-                      </p>
                     </div>
-                  ))}
+                    <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold shrink-0">
+                      {comboSummary.tips.length} Tips
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 pr-1">
+                    {comboSummary.tips.map((tip) => (
+                      <div
+                        key={tip.id}
+                        className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-1.5 hover:border-[var(--border-hover)] transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
+                          <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold">
+                            {tip.categoryBadge}
+                          </span>
+                          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                            {tip.impactBadge}
+                          </span>
+                        </div>
+                        <h3 className="text-xs sm:text-sm font-semibold text-[var(--text-heading)]">
+                          {tip.title}
+                        </h3>
+                        <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                          {tip.description}
+                        </p>
+                        <p className="text-xs text-[var(--text-heading)] leading-relaxed pt-1.5 border-t border-[var(--border-subtle)]">
+                          <strong className="text-sky-600 dark:text-sky-400 font-semibold">Action: </strong>
+                          {tip.actionableStep}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Symmetrical Bottom Summary Strip */}
+                <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-xs font-mono text-[var(--text-muted)]">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                    <span>Active Appliance Synergy</span>
+                  </span>
+                  <span className="text-cyan-600 dark:text-cyan-400 font-semibold">
+                    Tailored to {effectiveComboAppliances.length} active devices
+                  </span>
                 </div>
               </div>
             </div>
