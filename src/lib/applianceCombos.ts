@@ -303,9 +303,9 @@ export function generateComboSavingTips(
       category: "phantom_vampire_load",
       categoryBadge: "Dual Standby & Vampire Draw",
       title: "Eliminate Dual Charger 'Vampire Electricity'",
-      description: `Both your ${compApp.name} (${formatWatts(compApp.signatureWatts)}) and ${chgApp.name} (${formatWatts(chgApp.signatureWatts)}) continue drawing 0.5 W to 3 W of trickle power even when disconnected from your device or fully charged at 100%. Left plugged in 24/7, empty charging bricks waste electricity continuously.`,
-      actionableStep: `Plug both chargers into a single switched extension strip or turn off the wall outlet once your devices reach 80%–100%. Unplugging empty charger bricks extends battery lifespan and prevents excess heat.`,
-      impactBadge: `Saves ~${formatPhp(annualPhantomCost)}/year in idle wall draw`,
+      description: `Both ${compApp.name} and ${chgApp.name} draw 1–3 W of idle power even after devices finish charging or are unplugged.`,
+      actionableStep: `Turn off the wall switch or use a switched power strip when not actively charging.`,
+      impactBadge: `Saves ~${formatPhp(annualPhantomCost)}/yr idle draw`,
       involvedAppliances: [compApp.name, chgApp.name]
     });
   }
@@ -328,9 +328,9 @@ export function generateComboSavingTips(
       category: "airflow_thermostat_convection",
       categoryBadge: "Thermostat & Airflow Synergy",
       title: "Boost Cooling with Fan Airflow & Raise AC by 2°C",
-      description: `Your ${fanApp.name} draws only ${formatWatts(fanApp.signatureWatts)}, whereas your ${acApp.name} consumes ${formatWatts(acApp.signatureWatts)}. Running an electric fan on low alongside your aircon circulates cold air evenly across the room, creating an instant wind-chill effect.`,
-      actionableStep: `Set your air conditioner thermostat to 24°C–25°C instead of 20°C–22°C with your ${fanApp.name} circulating the air. The room stays just as cool, while your aircon compressor works significantly less!`,
-      impactBadge: `Saves ~${formatPhp(estimatedMonthlySavings)}/month on aircon bills`,
+      description: `Running ${fanApp.name} on low circulates cool air evenly, creating a natural wind-chill effect.`,
+      actionableStep: `Set your AC to 24°C–25°C with the fan running to stay cool while easing compressor load.`,
+      impactBadge: `Saves ~${formatPhp(estimatedMonthlySavings)}/mo on cooling`,
       involvedAppliances: [acApp.name, fanApp.name]
     });
   }
@@ -352,9 +352,9 @@ export function generateComboSavingTips(
       category: "heat_buffer_compressor",
       categoryBadge: "Thermal Buffer & Compressor Life",
       title: "Cool Down Cooked Food Before Refrigerating",
-      description: `Putting warm food or boiling liquid from your ${cookApp.name} directly into your ${fridgeApp.name} instantly heats up the interior air. This forces the refrigerator compressor into overdrive for 2 to 3 straight hours trying to restore its chilling temperature.`,
-      actionableStep: `Always allow freshly prepared food from your ${cookApp.name} to cool down to room temperature on the counter before placing it inside the fridge. Also keep boiling appliances at least 1 meter away from the fridge exterior.`,
-      impactBadge: `Saves ~${formatPhp(potentialWaste)}/month in compressor overdrive`,
+      description: `Placing hot food directly from ${cookApp.name} into ${fridgeApp.name} forces the compressor into overdrive.`,
+      actionableStep: `Let warm meals cool to room temperature on the counter before placing them in the fridge.`,
+      impactBadge: `Saves ~${formatPhp(potentialWaste)}/mo compressor load`,
       involvedAppliances: [fridgeApp.name, cookApp.name]
     });
   }
@@ -372,9 +372,9 @@ export function generateComboSavingTips(
       category: "entertainment_standby",
       categoryBadge: "Media & Workspace Master Switch",
       title: "Master Switch for Screen & Workspace Standby",
-      description: `Your ${tvApp.name} (${formatWatts(tvApp.signatureWatts)}) and ${partnerApp.name} maintain active standby sensors, power converter warmth, and instant-on circuitry even when switched off with the remote control.`,
-      actionableStep: `Plug your entertainment unit and computer desk into a dedicated power strip with a master rocker switch. Turn off the master switch before sleeping to bring resting draw down to absolute zero Watts.`,
-      impactBadge: `Saves ~${formatPhp(tvYearlyStandbyCost * 1.5)}/year in entertainment sleep draw`,
+      description: `Your ${tvApp.name} and ${partnerApp.name} stay in active standby even when turned off with a remote.`,
+      actionableStep: `Plug entertainment and desk gear into a switched extension strip and flip it off before sleep.`,
+      impactBadge: `Saves ~${formatPhp(tvYearlyStandbyCost * 1.5)}/yr sleep draw`,
       involvedAppliances: [tvApp.name, partnerApp.name]
     });
   }
@@ -393,9 +393,9 @@ export function generateComboSavingTips(
       category: "stagger_high_heat",
       categoryBadge: "Peak Load & Circuit Staggering",
       title: "Stagger High-Wattage Heating & Cooling Cycles",
-      description: `Running ${appA.name} (${formatWatts(appA.signatureWatts)}) and ${appB.name} (${formatWatts(appB.signatureWatts)}) simultaneously pulls a combined ${formatWatts(combinedSpike)} from your household wiring. Simultaneous high draw heats up wires, raises room temperature, and can trip circuit breakers.`,
-      actionableStep: `Avoid running heavy appliances at the exact same minute. For example, finish boiling water or rice cooking before running heavy laundry or high cooling modes.`,
-      impactBadge: "Prevents circuit breaker trips & minimizes thermal heatup",
+      description: `Running ${appA.name} and ${appB.name} together pulls a heavy combined load of ${formatWatts(combinedSpike)}.`,
+      actionableStep: `Avoid running heavy heating and cooling appliances at the same time to prevent circuit strain.`,
+      impactBadge: "Prevents circuit overloads & wire heating",
       involvedAppliances: [appA.name, appB.name]
     });
   }
@@ -412,9 +412,9 @@ export function generateComboSavingTips(
       category: "gan_charger_consolidation",
       categoryBadge: "Multi-Port USB Efficiency",
       title: "Consolidate Multiple USB Wall Bricks",
-      description: `You have multiple chargers (${chgA.name} and ${chgB.name}) plugged into separate wall outlets. Each individual transformer brick has internal power loss and heats up your wall sockets.`,
-      actionableStep: `Consider upgrading to a single multi-port GaN (Gallium Nitride) wall charger. One compact brick charges all your phones and tablets simultaneously at 90%+ energy efficiency while taking up only one outlet.`,
-      impactBadge: "Cuts transformer energy loss & declutters extension cords",
+      description: `Multiple separate charger bricks plugged into the wall cause idle transformer power loss.`,
+      actionableStep: `Use a single multi-port USB charger to charge your devices efficiently from one outlet.`,
+      impactBadge: "Cuts transformer loss & cord clutter",
       involvedAppliances: [chgA.name, chgB.name]
     });
   }
@@ -446,9 +446,9 @@ export function generateComboSavingTips(
         category: "dominant_power_hog",
         categoryBadge: "Highest-Impact Appliance Priority",
         title: `Focus on ${highest.app.name} for 80% of Your Savings`,
-        description: `Among your selected appliances, ${highest.app.name} accounts for ${highestPct}% of your combined electricity cost (${formatPhp(highest.cost)}/mo vs ${formatPhp(lowest.cost)}/mo for ${lowest.app.name}). Energy habits applied to ${highest.app.name} yield drastically higher Peso savings.`,
-        actionableStep: `Prioritize managing ${highest.app.name}'s daily runtime. Cutting just 1 hour of use per day from ${highest.app.name} alone saves ${formatPhp(oneHourCutSavings)} every month (${formatPhp(oneHourCutSavings * 12)}/year).`,
-        impactBadge: `Saves ~${formatPhp(oneHourCutSavings)}/month by trimming 1 hour`,
+        description: `${highest.app.name} accounts for ${highestPct}% of this combo's monthly electricity cost.`,
+        actionableStep: `Cutting just 1 hour of daily use saves ${formatPhp(oneHourCutSavings)}/month (${formatPhp(oneHourCutSavings * 12)}/year).`,
+        impactBadge: `Saves ~${formatPhp(oneHourCutSavings)}/mo (cut 1 hr)`,
         involvedAppliances: [highest.app.name]
       });
     }
@@ -466,9 +466,9 @@ export function generateComboSavingTips(
       category: "group_reduction",
       categoryBadge: "Combined Daily Savings",
       title: "Turn Off This Combined Group 1 Hour Earlier",
-      description: `Your combined group draws ${formatWatts(totalWatts)} in total. If you turn off or unplug these appliances just 60 minutes earlier every day, the combined savings add up rapidly across the month.`,
-      actionableStep: `Set an evening reminder or smart timer plug to shut off these devices when your active hours wrap up.`,
-      impactBadge: `Saves +${formatPhp(oneHourAllSavings)}/month (${formatPhp(oneHourAllSavings * 12)}/year)`,
+      description: `This active group draws ${formatWatts(totalWatts)} in total during regular daily operation.`,
+      actionableStep: `Powering down or unplugging 1 hour earlier saves ${formatPhp(oneHourAllSavings)}/month (${formatPhp(oneHourAllSavings * 12)}/year).`,
+      impactBadge: `Saves +${formatPhp(oneHourAllSavings)}/mo`,
       involvedAppliances: appliances.map((a) => a.name)
     });
   }

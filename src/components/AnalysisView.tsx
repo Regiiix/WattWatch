@@ -1019,18 +1019,18 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           Lower Balanced Grid: Appliance Cost Breakdown (Left) + Smart Combo Energy Tips (Right)
           ==================================================================== */}
       {applianceBreakdown.length > 0 && (
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6" aria-label="Appliance cost breakdown and energy saving recommendations">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start" aria-label="Appliance cost breakdown and energy saving recommendations">
           {/* Column 1: Cost Breakdown by Calibrated Appliance */}
           <div
-            className={`bento-card p-5 sm:p-6 flex flex-col justify-between ${
+            className={`bento-card p-4 sm:p-5 flex flex-col ${
               isCombined && comboSummary.tips.length > 0 ? "col-span-1 lg:col-span-7" : "col-span-1 lg:col-span-12"
             }`}
             aria-label="Monthly bill share by appliance"
           >
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 border-b border-[var(--border)] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-[var(--border)] pb-2.5">
                 <div>
-                  <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
+                  <h2 className="text-sm sm:text-base font-semibold tracking-tight text-[var(--text-heading)]">
                     Cost Breakdown by Calibrated Appliance
                   </h2>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -1042,7 +1042,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 </span>
               </div>
 
-              <div className="max-h-[380px] overflow-y-auto space-y-2 pr-1">
+              <div className="max-h-[360px] overflow-y-auto space-y-2 pr-1">
                 {applianceBreakdown.map((item) => {
                   const sharePct =
                     totalAppliancesMonthlyCost > 0
@@ -1107,17 +1107,17 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           {/* Column 2: Smart Combo Energy-Saving Tips (rendered in combined mode) */}
           {isCombined && comboSummary.tips.length > 0 && (
             <div
-              className="bento-card card-accent-cyan col-span-1 lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between"
+              className="bento-card card-accent-cyan col-span-1 lg:col-span-5 p-4 sm:p-5 flex flex-col"
               aria-label="Smart combo energy-saving tips"
             >
               <div>
-                <div className="flex items-center justify-between gap-2 mb-3.5 border-b border-[var(--border)] pb-3">
+                <div className="flex items-center justify-between gap-2 mb-3 border-b border-[var(--border)] pb-2.5">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
                       <SlidersIcon size={14} />
                     </div>
                     <div>
-                      <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
+                      <h2 className="text-sm sm:text-base font-semibold tracking-tight text-[var(--text-heading)]">
                         Smart Combo Energy-Saving Tips
                       </h2>
                       <span className="text-[11px] text-[var(--text-muted)] block">
@@ -1125,16 +1125,16 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                       </span>
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold">
+                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold shrink-0">
                     {comboSummary.tips.length} Tips
                   </span>
                 </div>
 
-                <div className="max-h-[380px] overflow-y-auto space-y-2.5 pr-1">
+                <div className="max-h-[360px] overflow-y-auto space-y-2 pr-1">
                   {comboSummary.tips.map((tip) => (
                     <div
                       key={tip.id}
-                      className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2 hover:border-[var(--border-hover)] transition-colors"
+                      className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-1.5 hover:border-[var(--border-hover)] transition-colors"
                     >
                       <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
                         <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold">
@@ -1144,18 +1144,16 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                           {tip.impactBadge}
                         </span>
                       </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)]">
+                      <h3 className="text-xs sm:text-sm font-semibold text-[var(--text-heading)]">
                         {tip.title}
                       </h3>
                       <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                         {tip.description}
                       </p>
-                      <div className="pt-2 border-t border-[var(--border-subtle)] text-[11px] text-sky-700 dark:text-sky-300 bg-sky-500/10 p-2 rounded-lg border border-sky-500/20">
-                        <strong className="text-[var(--text-heading)] font-semibold block mb-0.5">
-                          How to do this:
-                        </strong>
-                        <span className="text-[var(--text-muted)] leading-relaxed">{tip.actionableStep}</span>
-                      </div>
+                      <p className="text-xs text-[var(--text-heading)] leading-relaxed pt-1.5 border-t border-[var(--border-subtle)]">
+                        <strong className="text-sky-600 dark:text-sky-400 font-semibold">Action: </strong>
+                        {tip.actionableStep}
+                      </p>
                     </div>
                   ))}
                 </div>
