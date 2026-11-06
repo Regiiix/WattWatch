@@ -730,7 +730,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             </div>
           )}
 
-          <div className="overflow-x-auto table-responsive rounded-xl border border-[var(--border)] min-h-[330px]">
+          <div
+            className="overflow-x-auto table-responsive rounded-xl border border-[var(--border)] calibrated-table-container min-h-[385px]"
+            style={{ minHeight: 385 }}
+          >
             <table className="w-full min-w-[900px] text-left border-collapse table-fixed">
               <colgroup>
                 <col className="w-[4%]" />
@@ -778,7 +781,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
               </thead>
               <tbody className="divide-y divide-[var(--border)] text-sm font-mono">
                 {paginatedAppliances.length === 0 ? (
-                  <tr>
+                  <tr style={{ height: 340 }}>
                     <td colSpan={8} className="py-20 text-center text-xs font-mono text-[var(--text-muted)]">
                       {searchQuery
                         ? `No appliances matching "${searchQuery}"`
@@ -786,193 +789,215 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  paginatedAppliances.map((app) => {
-                  const dailyHours = app.dailyHours ?? 4;
-                  const isSelected = selectedIds.has(app.id);
-                  const estDailyCost =
-                    app.modes && app.modes.length > 0
-                      ? (app.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0) * rate) / 1000
-                      : (app.signatureWatts * dailyHours * rate) / 1000;
-                  const estWeeklyCost = estDailyCost * 7;
-                  const estMonthlyCost = estDailyCost * 30;
-                  const costSeverity = getMonthlyCostSeverity(estMonthlyCost);
-                  const netLiveWatts = isLive ? Math.max(0, rawPower - baselineWatts) : 0;
-                  const isApplianceActive =
-                    isLive &&
-                    netLiveWatts > 5 &&
-                    (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
-                      (app.modes &&
-                        app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
-                      (app.minWatts > 0 &&
-                        app.maxWatts > 0 &&
-                        netLiveWatts >= app.minWatts * 0.85 &&
-                        netLiveWatts <= app.maxWatts * 1.15));
+                  <>
+                    {paginatedAppliances.map((app) => {
+                      const dailyHours = app.dailyHours ?? 4;
+                      const isSelected = selectedIds.has(app.id);
+                      const estDailyCost =
+                        app.modes && app.modes.length > 0
+                          ? (app.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0) * rate) / 1000
+                          : (app.signatureWatts * dailyHours * rate) / 1000;
+                      const estWeeklyCost = estDailyCost * 7;
+                      const estMonthlyCost = estDailyCost * 30;
+                      const costSeverity = getMonthlyCostSeverity(estMonthlyCost);
+                      const netLiveWatts = isLive ? Math.max(0, rawPower - baselineWatts) : 0;
+                      const isApplianceActive =
+                        isLive &&
+                        netLiveWatts > 5 &&
+                        (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
+                          (app.modes &&
+                            app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
+                          (app.minWatts > 0 &&
+                            app.maxWatts > 0 &&
+                            netLiveWatts >= app.minWatts * 0.85 &&
+                            netLiveWatts <= app.maxWatts * 1.15));
 
-                  return (
-                    <tr
-                      key={app.id}
-                      className={`transition-colors ${
-                        isSelected
-                          ? "bg-sky-500/10 hover:bg-sky-500/15"
-                          : isApplianceActive
-                          ? "bg-emerald-500/10 hover:bg-emerald-500/15"
-                          : "hover:bg-[var(--surface-hover)]"
-                      }`}
-                    >
-                      {/* Row Checkbox */}
-                      <td className="py-3.5 px-3 text-center">
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${app.name}`}
-                          checked={isSelected}
-                          onChange={() => {
-                            const next = new Set(selectedIds);
-                            if (next.has(app.id)) {
-                              next.delete(app.id);
-                            } else {
-                              next.add(app.id);
-                            }
-                            setSelectedIds(next);
-                          }}
-                          className="w-4 h-4 rounded border-[var(--border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer align-middle"
-                        />
-                      </td>
-                      {/* Name & Dynamic Icon */}
-                      <td className="py-3.5 px-4 overflow-hidden">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`w-8 h-8 rounded-lg flex items-center justify-center relative shrink-0 ${
-                              isApplianceActive
-                                ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40 shadow-sm"
-                                : "bg-[var(--surface)] border border-[var(--border)] text-sky-400"
-                            }`}
-                          >
-                            {getApplianceIcon(app.name, 16)}
-                            {isApplianceActive && (
-                              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-sans font-medium text-[var(--text-heading)] text-base truncate">
-                                {app.name}
-                              </span>
-                              {isApplianceActive && (
-                                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0 animate-fade-in">
-                                  ACTIVE NOW
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-xs text-[var(--text-muted)] truncate">
-                              Calibrated: {new Date(app.calibratedAt).toLocaleDateString()}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Net Power Draw */}
-                      <td className="py-3.5 px-4 tabular-nums">
-                        <div className="text-base font-bold text-[var(--text-heading)]">
-                          {formatWatts(app.signatureWatts)}
-                        </div>
-                        {app.minWatts > 0 && app.maxWatts > 0 && app.maxWatts - app.minWatts > app.signatureWatts * 0.25 ? (
-                          <div className="text-[11px] font-mono text-sky-400 flex items-center gap-1.5 flex-wrap">
-                            <span>Range: {formatWatts(app.minWatts)} – {formatWatts(app.maxWatts)}</span>
-                            {app.modes && app.modes.length > 0 && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">
-                                {app.modes.length} Modes
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="text-xs text-[var(--text-dim)]">
-                            ESP32 deducted (-{formatWatts(app.baselineWatts)})
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Editable Daily Usage Hours */}
-                      <td className="py-3.5 px-4 tabular-nums">
-                        <DailyHoursInput
-                          applianceId={app.id}
-                          applianceName={app.name}
-                          currentHours={dailyHours}
-                          onUpdate={onUpdateApplianceHours}
-                        />
-                      </td>
-
-                      {/* Cost / Day */}
-                      <td className="py-3.5 px-4 tabular-nums text-[var(--text-heading)] font-semibold">
-                        {formatPhp(estDailyCost)}
-                      </td>
-
-                      {/* Cost / Week */}
-                      <td className="py-3.5 px-4 tabular-nums text-[var(--text-heading)] font-semibold">
-                        {formatPhp(estWeeklyCost)}
-                      </td>
-
-                      {/* Cost / Month (Semantic Color Tier) */}
-                      <td className="py-3.5 px-4 tabular-nums">
-                        <div className={`text-base font-bold ${costSeverity.textClass}`}>
-                          {formatPhp(estMonthlyCost)}
-                        </div>
-                        <span className={`inline-block mt-0.5 text-[11px] px-2 py-0.5 rounded-full border ${costSeverity.badgeClass}`}>
-                          {costSeverity.label}
-                        </span>
-                      </td>
-
-                      {/* Actions with Retest & 2-step Confirm Delete */}
-                      <td className="py-3.5 px-4 text-right">
-                        {confirmDeleteId === app.id ? (
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onDeleteAppliance(app.id);
-                                setConfirmDeleteId(null);
+                      return (
+                        <tr
+                          key={app.id}
+                          className={`table-row-fixed transition-colors ${
+                            isSelected
+                              ? "bg-sky-500/10 hover:bg-sky-500/15"
+                              : isApplianceActive
+                              ? "bg-emerald-500/10 hover:bg-emerald-500/15"
+                              : "hover:bg-[var(--surface-hover)]"
+                          }`}
+                          style={{ height: 68 }}
+                        >
+                          {/* Row Checkbox */}
+                          <td className="py-3.5 px-3 text-center">
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${app.name}`}
+                              checked={isSelected}
+                              onChange={() => {
+                                const next = new Set(selectedIds);
+                                if (next.has(app.id)) {
+                                  next.delete(app.id);
+                                } else {
+                                  next.add(app.id);
+                                }
+                                setSelectedIds(next);
                               }}
-                              className="btn-danger text-xs font-mono !h-6 !min-h-0 !py-0.5 !px-2.5 rounded-md shadow-sm font-semibold"
-                              aria-label={`Confirm delete ${app.name}`}
-                            >
-                              Delete?
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(null)}
-                              className="btn-vercel-ghost text-xs font-mono !h-6 !min-h-0 !py-0.5 !px-2 rounded-md"
-                              aria-label="Cancel delete"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="inline-flex items-center gap-1">
-                            {onRetestAppliance && (
-                              <button
-                                type="button"
-                                onClick={() => onRetestAppliance(app)}
-                                className="p-2 rounded-md text-sky-500/80 hover:text-sky-600 hover:bg-sky-500/15 transition-colors"
-                                title={`Retest ${app.name} power`}
-                                aria-label={`Retest ${app.name}`}
+                              className="w-4 h-4 rounded border-[var(--border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer align-middle"
+                            />
+                          </td>
+                          {/* Name & Dynamic Icon */}
+                          <td className="py-3.5 px-4 overflow-hidden">
+                            <div className="flex items-center gap-3">
+                              <div
+                                className={`w-8 h-8 rounded-lg flex items-center justify-center relative shrink-0 ${
+                                  isApplianceActive
+                                    ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40 shadow-sm"
+                                    : "bg-[var(--surface)] border border-[var(--border)] text-sky-400"
+                                }`}
                               >
-                                <RotateCwIcon size={14} />
-                              </button>
+                                {getApplianceIcon(app.name, 16)}
+                                {isApplianceActive && (
+                                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-sans font-medium text-[var(--text-heading)] text-base truncate">
+                                    {app.name}
+                                  </span>
+                                  {isApplianceActive && (
+                                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0 animate-fade-in">
+                                      ACTIVE NOW
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-xs text-[var(--text-muted)] truncate">
+                                  Calibrated: {new Date(app.calibratedAt).toLocaleDateString()}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Net Power Draw */}
+                          <td className="py-3.5 px-4 tabular-nums">
+                            <div className="text-base font-bold text-[var(--text-heading)]">
+                              {formatWatts(app.signatureWatts)}
+                            </div>
+                            {app.minWatts > 0 && app.maxWatts > 0 && app.maxWatts - app.minWatts > app.signatureWatts * 0.25 ? (
+                              <div className="text-[11px] font-mono text-sky-400 flex items-center gap-1.5 flex-wrap">
+                                <span>Range: {formatWatts(app.minWatts)} – {formatWatts(app.maxWatts)}</span>
+                                {app.modes && app.modes.length > 0 && (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                                    {app.modes.length} Modes
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="text-xs text-[var(--text-dim)]">
+                                ESP32 deducted (-{formatWatts(app.baselineWatts)})
+                              </div>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(app.id)}
-                              className="p-2 rounded-md text-red-500/80 hover:text-red-600 hover:bg-red-500/15 transition-colors"
-                              title="Remove appliance profile"
-                              aria-label={`Remove ${app.name}`}
-                            >
-                              <TrashIcon size={15} />
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                }))}
+                          </td>
+
+                          {/* Editable Daily Usage Hours */}
+                          <td className="py-3.5 px-4 tabular-nums">
+                            <DailyHoursInput
+                              applianceId={app.id}
+                              applianceName={app.name}
+                              currentHours={dailyHours}
+                              onUpdate={onUpdateApplianceHours}
+                            />
+                          </td>
+
+                          {/* Cost / Day */}
+                          <td className="py-3.5 px-4 tabular-nums text-[var(--text-heading)] font-semibold">
+                            {formatPhp(estDailyCost)}
+                          </td>
+
+                          {/* Cost / Week */}
+                          <td className="py-3.5 px-4 tabular-nums text-[var(--text-heading)] font-semibold">
+                            {formatPhp(estWeeklyCost)}
+                          </td>
+
+                          {/* Cost / Month (Semantic Color Tier) */}
+                          <td className="py-3.5 px-4 tabular-nums">
+                            <div className={`text-base font-bold ${costSeverity.textClass}`}>
+                              {formatPhp(estMonthlyCost)}
+                            </div>
+                            <span className={`inline-block mt-0.5 text-[11px] px-2 py-0.5 rounded-full border ${costSeverity.badgeClass}`}>
+                              {costSeverity.label}
+                            </span>
+                          </td>
+
+                          {/* Actions with Retest & 2-step Confirm Delete */}
+                          <td className="py-3.5 px-4 text-right">
+                            {confirmDeleteId === app.id ? (
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onDeleteAppliance(app.id);
+                                    setConfirmDeleteId(null);
+                                  }}
+                                  className="btn-danger text-xs font-mono !h-6 !min-h-0 !py-0.5 !px-2.5 rounded-md shadow-sm font-semibold"
+                                  aria-label={`Confirm delete ${app.name}`}
+                                >
+                                  Delete?
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="btn-vercel-ghost text-xs font-mono !h-6 !min-h-0 !py-0.5 !px-2 rounded-md"
+                                  aria-label="Cancel delete"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="inline-flex items-center gap-1">
+                                {onRetestAppliance && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onRetestAppliance(app)}
+                                    className="p-2 rounded-md text-sky-500/80 hover:text-sky-600 hover:bg-sky-500/15 transition-colors"
+                                    title={`Retest ${app.name} power`}
+                                    aria-label={`Retest ${app.name}`}
+                                  >
+                                    <RotateCwIcon size={14} />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(app.id)}
+                                  className="p-2 rounded-md text-red-500/80 hover:text-red-600 hover:bg-red-500/15 transition-colors"
+                                  title="Remove appliance profile"
+                                  aria-label={`Remove ${app.name}`}
+                                >
+                                  <TrashIcon size={15} />
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {paginatedAppliances.length < pageSize &&
+                      Array.from({ length: pageSize - paginatedAppliances.length }).map((_, idx) => (
+                        <tr
+                          key={`empty-filler-${idx}`}
+                          className="table-row-fixed table-row-filler select-none pointer-events-none"
+                          style={{ height: 68 }}
+                          aria-hidden="true"
+                        >
+                          <td className="py-3.5 px-3 text-center opacity-0">&nbsp;</td>
+                          <td className="py-3.5 px-4 opacity-0">&nbsp;</td>
+                          <td className="py-3.5 px-4 opacity-0">&nbsp;</td>
+                          <td className="py-3.5 px-4 opacity-0">&nbsp;</td>
+                          <td className="py-3.5 px-4 opacity-0">&nbsp;</td>
+                          <td className="py-3.5 px-4 opacity-0">&nbsp;</td>
+                          <td className="py-3.5 px-4 opacity-0">&nbsp;</td>
+                          <td className="py-3.5 px-4 opacity-0">&nbsp;</td>
+                        </tr>
+                      ))}
+                  </>
+                )}
               </tbody>
             </table>
           </div>

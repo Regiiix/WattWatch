@@ -2250,6 +2250,37 @@ td {
   padding: 14px 16px;
 }
 
+/* Calibrated Appliance Table Invariant Height & Zero-CLS Pagination */
+.calibrated-table-container {
+  min-height: 385px;
+  overflow-x: auto;
+}
+
+.table-row-fixed {
+  height: 68px;
+  min-height: 68px;
+  max-height: 68px;
+}
+
+.table-row-filler {
+  height: 68px;
+  min-height: 68px;
+  max-height: 68px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.table-row-filler td {
+  border-top-color: transparent !important;
+  color: transparent !important;
+  user-select: none;
+}
+
+.min-h-\[330px\],
+.min-h-\[385px\] {
+  min-height: 385px;
+}
+
 /* ==========================================================================
    Comprehensive Flex & Grid Layout Utilities (Native CSS)
    ========================================================================== */
