@@ -86,7 +86,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
   return (
     <div className="auth-view-container animate-fade-in">
       {/* Modern Authenticated Setup Badge */}
-      <div style={{ textAlign: "center", marginBottom: 6 }}>
+      <div style={{ display: "flex", justifyContent: "center", marginBottom: 10, minHeight: 32 }}>
         <div className="auth-badge">
           <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#059669", display: "inline-block" }} />
           <span>{isRegister ? "WattWatch Account Setup · Step 1" : "WattWatch Smart IoT Energy Monitor"}</span>
@@ -166,7 +166,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
           </div>
 
           <div className="form-group">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, minHeight: 20 }}>
               <label htmlFor="auth-password-input" className="form-label" style={{ marginBottom: 0 }}>
                 Password
               </label>
@@ -202,7 +202,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
           {/* Recheck / Confirm Password field (shown during account creation) */}
           {isRegister && (
             <div className="form-group animate-fade-in">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, minHeight: 20 }}>
                 <label htmlFor="auth-confirm-password-input" className="form-label" style={{ marginBottom: 0 }}>
                   Confirm Password
                 </label>

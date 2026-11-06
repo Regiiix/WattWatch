@@ -1660,20 +1660,20 @@ html[data-theme="dark"] .step-card-beacon {
    ========================================================================== */
 
 .auth-page-root {
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-y: auto;
 }
 
 .auth-main-container {
   flex: 1;
+  width: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 8px 16px;
+  padding: 20px 16px;
   min-height: 0;
-  overflow: hidden;
 }
 
 @media (max-height: 620px) {
@@ -1694,7 +1694,6 @@ html[data-theme="dark"] .step-card-beacon {
   margin: auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
   padding: 12px 14px;
   position: relative;
@@ -1703,9 +1702,9 @@ html[data-theme="dark"] .step-card-beacon {
 .auth-scenic-stage {
   position: relative;
   width: 100%;
-  min-height: min(600px, calc(100dvh - 140px));
+  min-height: 680px;
   border-radius: 32px;
-  padding: 28px 18px;
+  padding: 38px 24px 44px 24px;
   overflow: hidden;
   background-color: #f0fdf4;
   background-image:
@@ -1715,8 +1714,9 @@ html[data-theme="dark"] .step-card-beacon {
   background-position: center center, center bottom;
   box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.1), 0 2px 8px rgba(0, 0, 0, 0.04);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   border: 1px solid rgba(226, 232, 240, 0.85);
 }
 
@@ -1797,16 +1797,23 @@ html[data-theme="dark"] .auth-card {
 }
 
 @media (max-width: 480px) {
+  .auth-scenic-stage {
+    min-height: auto;
+    padding: 24px 14px 28px 14px;
+    border-radius: 20px;
+  }
   .auth-card {
     padding: 22px 18px 20px 18px;
     border-radius: 20px;
   }
   .auth-title {
     font-size: 22px;
+    min-height: 28px;
   }
   .auth-subtitle {
     font-size: 13.5px;
     margin-bottom: 14px;
+    min-height: auto;
   }
   .auth-footer {
     font-size: 12.5px;
@@ -1867,6 +1874,7 @@ html[data-theme="dark"] .auth-brand-icon {
   text-align: center;
   margin-bottom: 6px;
   line-height: 1.25;
+  min-height: 32px;
 }
 
 .auth-subtitle {
@@ -1875,6 +1883,10 @@ html[data-theme="dark"] .auth-brand-icon {
   text-align: center;
   line-height: 1.5;
   margin-bottom: 18px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .auth-mode-switch {
