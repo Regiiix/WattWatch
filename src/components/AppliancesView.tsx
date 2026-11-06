@@ -173,6 +173,8 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
   // Scalable Multi-Appliance Search & Category Filter State
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<"all" | "active" | "high_cost">("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 5;
 
   // Multi-Select & Bulk Deletion State
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -341,6 +343,13 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
 
     return true;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredAppliances.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedAppliances = filteredAppliances.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
 
   return (
     <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="w-full px-3.5 sm:px-6 lg:px-10 py-4 sm:py-6 flex flex-col gap-6 sm:gap-7">
@@ -596,13 +605,19 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                 type="text"
                 placeholder="Search appliances..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="form-input text-xs w-full pl-9 pr-7 py-1.5 rounded-lg bg-[var(--surface)] font-mono"
               />
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => {
+                    setSearchQuery("");
+                    setCurrentPage(1);
+                  }}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   title="Clear search"
                 >
@@ -615,7 +630,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             <div className="flex items-center gap-1.5 text-xs font-mono">
               <button
                 type="button"
-                onClick={() => setCategoryFilter("all")}
+                onClick={() => {
+                  setCategoryFilter("all");
+                  setCurrentPage(1);
+                }}
                 className={`px-2.5 py-1 rounded-lg border transition-colors ${
                   categoryFilter === "all"
                     ? "bg-sky-500/15 text-sky-400 border-sky-500/30 font-semibold"
@@ -626,7 +644,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setCategoryFilter("high_cost")}
+                onClick={() => {
+                  setCategoryFilter("high_cost");
+                  setCurrentPage(1);
+                }}
                 className={`px-2.5 py-1 rounded-lg border transition-colors ${
                   categoryFilter === "high_cost"
                     ? "bg-amber-500/15 text-amber-400 border-amber-500/30 font-semibold"
@@ -638,7 +659,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
               {isLive && (
                 <button
                   type="button"
-                  onClick={() => setCategoryFilter("active")}
+                  onClick={() => {
+                    setCategoryFilter("active");
+                    setCurrentPage(1);
+                  }}
                   className={`px-2.5 py-1 rounded-lg border transition-colors ${
                     categoryFilter === "active"
                       ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 font-semibold"
@@ -704,7 +728,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             </div>
           )}
 
-          <div className="overflow-x-auto table-responsive rounded-xl border border-[var(--border)] max-h-[380px] overflow-y-auto custom-scrollbar">
+          <div className="overflow-x-auto table-responsive rounded-xl border border-[var(--border)] min-h-[330px]">
             <table className="w-full min-w-[900px] text-left border-collapse table-fixed">
               <colgroup>
                 <col className="w-[4%]" />
@@ -716,25 +740,25 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                 <col className="w-[11%]" />
                 <col className="w-[5%]" />
               </colgroup>
-              <thead className="sticky top-0 bg-[var(--surface)] z-10 shadow-sm">
-                <tr className="border-b border-[var(--border)] text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-200 font-bold">
+              <thead className="bg-[var(--surface)] border-b border-[var(--border)]">
+                <tr className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-200 font-bold">
                   <th className="py-3 px-3 text-center w-[40px]">
                     <input
                       type="checkbox"
-                      aria-label="Select all visible appliances"
+                      aria-label="Select all appliances on this page"
                       checked={
-                        filteredAppliances.length > 0 &&
-                        filteredAppliances.every((a) => selectedIds.has(a.id))
+                        paginatedAppliances.length > 0 &&
+                        paginatedAppliances.every((a) => selectedIds.has(a.id))
                       }
                       onChange={() => {
-                        const allFilteredChecked =
-                          filteredAppliances.length > 0 &&
-                          filteredAppliances.every((a) => selectedIds.has(a.id));
+                        const isAllPageSelected =
+                          paginatedAppliances.length > 0 &&
+                          paginatedAppliances.every((a) => selectedIds.has(a.id));
                         const next = new Set(selectedIds);
-                        if (allFilteredChecked) {
-                          filteredAppliances.forEach((a) => next.delete(a.id));
+                        if (isAllPageSelected) {
+                          paginatedAppliances.forEach((a) => next.delete(a.id));
                         } else {
-                          filteredAppliances.forEach((a) => next.add(a.id));
+                          paginatedAppliances.forEach((a) => next.add(a.id));
                         }
                         setSelectedIds(next);
                       }}
@@ -751,16 +775,16 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)] text-sm font-mono">
-                {filteredAppliances.length === 0 ? (
+                {paginatedAppliances.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-xs font-mono text-[var(--text-muted)]">
+                    <td colSpan={8} className="py-20 text-center text-xs font-mono text-[var(--text-muted)]">
                       {searchQuery
                         ? `No appliances matching "${searchQuery}"`
                         : "No appliances found in this category filter."}
                     </td>
                   </tr>
                 ) : (
-                  filteredAppliances.map((app) => {
+                  paginatedAppliances.map((app) => {
                   const dailyHours = app.dailyHours ?? 4;
                   const isSelected = selectedIds.has(app.id);
                   const estDailyCost =
@@ -951,16 +975,50 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             </table>
           </div>
 
-          {/* Stable Fixed-Height Bottom Summary Bar (Zero Movement / Zero CLS) */}
+          {/* Stable Locked-Height Pagination Bar (Zero Movement / Zero CLS) */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)] text-xs font-mono">
-            <span className="text-[var(--text-muted)]">
-              Showing {filteredAppliances.length} of {appliances.length} calibrated {appliances.length === 1 ? "appliance" : "appliances"}
-              {categoryFilter !== "all" && ` (${categoryFilter === "high_cost" ? "High Impact" : "Active Now"})`}
-              {selectedIds.size > 0 && ` · ${selectedIds.size} selected`}
-            </span>
-            <span className="text-[11px] text-[var(--text-dim)]">
-              Sorted by monthly bill impact · Scroll table to view more
-            </span>
+            <div className="flex items-center gap-2 flex-wrap text-[var(--text-muted)]">
+              <span>
+                Showing {filteredAppliances.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–
+                {Math.min(safePage * pageSize, filteredAppliances.length)} of {filteredAppliances.length} {filteredAppliances.length === 1 ? "appliance" : "appliances"}
+              </span>
+              {categoryFilter !== "all" && (
+                <span className="text-[var(--text-dim)]">
+                  ({categoryFilter === "high_cost" ? "High Impact" : "Active Now"})
+                </span>
+              )}
+              {selectedIds.size > 0 && (
+                <span className="text-sky-400 font-semibold">
+                  · {selectedIds.size} selected
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={safePage <= 1}
+                className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-30 disabled:pointer-events-none transition-colors flex items-center gap-1"
+                aria-label="Previous page"
+              >
+                <ChevronLeftIcon size={13} />
+                <span>Previous</span>
+              </button>
+              <span className="px-2.5 py-1 text-[var(--text-muted)] font-medium">
+                Page {safePage} of {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={safePage >= totalPages}
+                className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-30 disabled:pointer-events-none transition-colors flex items-center gap-1"
+                aria-label="Next page"
+              >
+                <span>Next</span>
+                <ChevronRightIcon size={13} />
+              </button>
+            </div>
           </div>
         </div>
       )}
