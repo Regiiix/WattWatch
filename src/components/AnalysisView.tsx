@@ -612,7 +612,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 Household Monthly Electricity Budget Progress
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
-                Compare your projected bill against your monthly ceiling target
+                Compare your projected bill against your monthly electricity budget
               </p>
             </div>
           </div>
@@ -652,7 +652,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             ) : (
               <div className="flex items-center gap-2">
                 <span className="text-xs font-mono text-[var(--text-muted)]">
-                  Target: <strong className="text-[var(--text-heading)]">₱{targetBudget.toFixed(2)}</strong>
+                  Budget: <strong className="text-[var(--text-heading)]">₱{targetBudget.toFixed(2)}</strong>
                 </span>
                 <button
                   type="button"
@@ -660,7 +660,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   className="text-xs font-mono text-sky-400 hover:underline flex items-center gap-1"
                 >
                   <SlidersIcon size={12} />
-                  <span>Change Target</span>
+                  <span>Set Budget</span>
                 </button>
               </div>
             )}
@@ -692,7 +692,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               Projected Total: <strong className={isBudgetExceeded ? "text-red-400 font-bold" : budgetPct > 80 ? "text-amber-400 font-bold" : "text-emerald-400 font-bold"}>₱{currentTotalMonthly.toFixed(2)}</strong> / mo
             </span>
             <span className={`font-semibold ${isBudgetExceeded ? "text-red-400" : budgetPct > 80 ? "text-amber-400" : "text-emerald-400"}`}>
-              {budgetPct}% of Budget {isBudgetExceeded ? `· ₱${budgetDiff.toFixed(2)} Over Target` : `· ₱${budgetDiff.toFixed(2)} Under Target`}
+              {budgetPct}% of Budget {isBudgetExceeded ? `· ₱${budgetDiff.toFixed(2)} Over Budget` : `· ₱${budgetDiff.toFixed(2)} Under Budget`}
             </span>
           </div>
 
@@ -715,7 +715,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               <div>
                 <strong className="text-red-400 block font-semibold">Budget Exceeded Alert</strong>
                 <span>
-                  Your projected monthly electric bill (₱{currentTotalMonthly.toFixed(2)}) is ₱{budgetDiff.toFixed(2)} over your ₱{targetBudget.toFixed(2)} target. Use the savings simulator below to reduce hours on high-load appliances.
+                  Your projected monthly electric bill (₱{currentTotalMonthly.toFixed(2)}) is ₱{budgetDiff.toFixed(2)} over your ₱{targetBudget.toFixed(2)} monthly budget. Use the savings simulator below to reduce hours on high-load appliances.
                 </span>
               </div>
             </div>
@@ -773,28 +773,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               </span>
             </div>
 
-            {/* If Combined: Show list of contributing appliances. If Single: Show daily hours slider */}
-            {isCombined ? (
-              <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] mb-4 space-y-1.5">
-                <span className="text-[11px] font-mono uppercase text-[var(--text-muted)] block">
-                  Contributing Appliances in this Combo:
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {effectiveComboAppliances.map((app) => (
-                    <span
-                      key={app.id}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface-card)] border border-[var(--border)] text-xs font-mono text-[var(--text-heading)]"
-                    >
-                      {getApplianceIcon(app.name, 13)}
-                      <span>{app.name}</span>
-                      <span className="text-sky-400 font-bold">{formatWatts(app.signatureWatts)}</span>
-                      <span className="text-[var(--text-muted)]">({app.dailyHours ?? 4}h/d)</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] mb-4">
+            {/* If Single: Show daily hours slider */}
+            {!isCombined && (
+              <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] mb-3.5">
                 <div className="flex justify-between items-center mb-2">
                   <label htmlFor="daily-hours-slider" className="text-xs font-mono uppercase text-[var(--text-muted)]">
                     Assumed Daily Operating Hours
@@ -818,103 +799,103 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             )}
 
             {/* 4 Clear Forecast Boxes (Day, Week, Month, Year) */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4 font-mono">
-              <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3.5 font-mono">
+              <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-0.5">
                   Per Day
                 </div>
-                <div className="text-lg font-bold text-[var(--text-heading)]">
+                <div className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
                   {formatPhp(dailyCost)}
                 </div>
-                <div className="text-[10px] text-[var(--text-dim)] mt-0.5">
+                <div className="text-[10px] text-[var(--text-dim)]">
                   {formatKwh(dailyKwh, 1)}/d
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-1">
+              <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-0.5">
                   Per Week
                 </div>
-                <div className="text-lg font-bold text-[var(--text-heading)]">
+                <div className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
                   {formatPhp(weeklyCost)}
                 </div>
-                <div className="text-[10px] text-[var(--text-dim)] mt-0.5">
+                <div className="text-[10px] text-[var(--text-dim)]">
                   {formatKwh(weeklyKwh, 1)}/wk
                 </div>
               </div>
 
-              <div className={`p-3 rounded-xl border ${monthlySeverity.boxClass}`}>
-                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-1">
+              <div className={`p-2.5 rounded-xl border ${monthlySeverity.boxClass}`}>
+                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-0.5">
                   Per Month
                 </div>
-                <div className={`text-lg font-bold ${monthlySeverity.textClass}`}>
+                <div className={`text-base sm:text-lg font-bold ${monthlySeverity.textClass}`}>
                   {formatPhp(projectedMonthlyCost)}
                 </div>
-                <div className="text-[10px] text-[var(--text-dim)] mt-0.5">
+                <div className="text-[10px] text-[var(--text-dim)]">
                   {formatKwh(projectedMonthlyKwh, 1)}/mo
                 </div>
               </div>
 
-              <div className={`p-3 rounded-xl border ${monthlySeverity.boxClass}`}>
-                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-1">
+              <div className={`p-2.5 rounded-xl border ${monthlySeverity.boxClass}`}>
+                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-0.5">
                   Per Year
                 </div>
-                <div className={`text-lg font-bold ${monthlySeverity.textClass}`}>
+                <div className={`text-base sm:text-lg font-bold ${monthlySeverity.textClass}`}>
                   {formatPhp(annualCost)}
                 </div>
-                <div className="text-[10px] text-[var(--text-dim)] mt-0.5">
+                <div className="text-[10px] text-[var(--text-dim)]">
                   {formatKwh(projectedMonthlyKwh * 12, 0)}/yr
                 </div>
               </div>
             </div>
 
-            {/* 3. Compact Tariff Rate Input + Regional Quick-Presets */}
-            <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Compact Tariff Rate Input + Regional Quick-Presets */}
+            <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <label htmlFor="tariff-rate-input" className="text-xs font-mono uppercase text-[var(--text-muted)] block">
                     Tariff Rate (₱/kWh)
                   </label>
-                  <span className="text-xs text-[var(--text-dim)]">
-                    Type your exact rate or pick a regional preset below
-                  </span>
                 </div>
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <input
-                    id="tariff-rate-input"
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="14.83"
-                    className="form-input text-sm font-mono w-full sm:w-32"
-                    value={rateInput}
-                    onChange={handleRateInputChange}
-                    onBlur={handleRateInputBlur}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleSaveRate();
-                      }
-                    }}
-                  />
+                <div className="flex items-center gap-1.5 w-full sm:w-auto">
+                  <div className="relative flex items-center">
+                    <span className="absolute left-2.5 text-xs font-mono text-[var(--text-muted)] select-none">₱</span>
+                    <input
+                      id="tariff-rate-input"
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="14.83"
+                      className="form-input text-xs font-mono w-28 pl-6 pr-2 py-1 h-8 rounded-lg"
+                      value={rateInput}
+                      onChange={handleRateInputChange}
+                      onBlur={handleRateInputBlur}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleSaveRate();
+                        }
+                      }}
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={handleSaveRate}
-                    className="btn-vercel-primary text-xs px-3.5 h-[42px] shrink-0"
+                    className="btn-vercel-primary text-xs px-2.5 h-8 shrink-0 font-semibold"
                   >
                     Save Rate →
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border)]">
-                <span className="text-xs font-mono text-[var(--text-dim)]">Quick presets:</span>
+              <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-[var(--border)]">
+                <span className="text-[11px] font-mono text-[var(--text-dim)] mr-0.5">Presets:</span>
                 {RATE_PRESETS.map((preset) => (
                   <button
                     key={preset.label}
                     type="button"
                     onClick={() => handlePresetRate(preset.value)}
                     aria-pressed={Math.abs(rate - preset.value) < 0.01}
-                    className={`px-2.5 py-1 rounded-md text-xs font-mono border transition-colors ${
+                    className={`px-2 py-0.5 rounded text-[11px] font-mono border transition-colors ${
                       Math.abs(rate - preset.value) < 0.01
                         ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30 font-semibold"
                         : "bg-[var(--surface-card)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
@@ -927,7 +908,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)]">
+          <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)]">
             <span>ESP32 baseline ignored: -{formatWatts(baselineWatts)}</span>
             <span>Active rate: ₱{rate.toFixed(2)}/kWh</span>
           </div>
@@ -937,7 +918,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         <div className="bento-card card-accent-emerald col-span-1 lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div className="flex items-center gap-2 text-emerald-400 font-semibold text-base sm:text-lg">
+              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold text-base sm:text-lg">
                 <TrendingDownIcon size={18} />
                 <span>{isCombined ? "Lower Your Combined Bill" : "Lower Your Bill"}</span>
               </div>
@@ -947,7 +928,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             </div>
 
             {/* 1. Turn Off Earlier Slider */}
-            <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] mb-4">
+            <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] mb-3">
               <div className="flex items-center justify-between text-xs font-mono mb-2">
                 <label htmlFor="savings-cut-slider" className="text-[var(--text-muted)] uppercase">
                   {isCombined ? "Turn off this combo earlier by:" : "Turn off earlier by:"}
@@ -969,43 +950,47 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               />
             </div>
 
-            {/* 2. Clear Before/After Breakdown */}
-            <div className="space-y-3">
-              <div className="flex justify-between items-center p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                <span className="text-sm text-[var(--text-muted)]">
-                  {isCombined ? "Daily Hours Reduced" : "New Daily Usage"}
-                </span>
-                <span className="text-base font-mono font-bold text-[var(--text-heading)]">
-                  {isCombined ? `-${effectiveCut.toFixed(1)} hrs / day` : `${newDailyHours.toFixed(1)} hrs / day`}
-                </span>
-              </div>
-
-              <div className="flex justify-between items-center p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                <span className="text-sm text-[var(--text-muted)]">
-                  {isCombined ? "New Combined Monthly Bill" : "New Monthly Bill"}
-                </span>
-                <span className="text-base font-mono font-bold text-[var(--text-heading)]">
-                  {formatPhp(newMonthlyCost)} / mo
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+            {/* 2. Before -> After Financial Comparison */}
+            <div className="space-y-2.5">
+              <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between font-mono text-xs">
                 <div>
-                  <span className="text-xs font-mono uppercase text-emerald-400 font-semibold block">
+                  <span className="text-[11px] text-[var(--text-muted)] uppercase block">
+                    {isCombined ? "Current Combined Bill" : "Current Monthly Bill"}
+                  </span>
+                  <span className="text-sm font-semibold text-[var(--text-dim)] line-through">
+                    {formatPhp(projectedMonthlyCost)}
+                  </span>
+                </div>
+                <div className="text-center px-2">
+                  <span className="text-xs text-sky-400 font-bold">→</span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[11px] text-[var(--text-muted)] uppercase block">
+                    {isCombined ? "New Combined Bill" : "New Monthly Bill"}
+                  </span>
+                  <span className="text-base font-bold text-[var(--text-heading)]">
+                    {formatPhp(newMonthlyCost)} / mo
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                <div>
+                  <span className="text-[11px] font-mono uppercase text-emerald-700 dark:text-emerald-400 font-semibold block">
                     You Save Every Month
                   </span>
-                  <span className="text-2xl font-mono font-bold text-emerald-400 block mt-1">
+                  <span className="text-2xl font-mono font-bold text-emerald-600 dark:text-emerald-400 block mt-0.5">
                     +{formatPhp(savedMonthlyCost)}
                   </span>
-                  <span className="text-xs font-mono text-emerald-300/80 block mt-0.5">
+                  <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300/80 block mt-0.5">
                     +{formatPhp(savedMonthlyCost * 12)} / year
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-mono uppercase text-[var(--text-muted)] block">
+                  <span className="text-[11px] font-mono uppercase text-[var(--text-muted)] block">
                     Saved Electricity
                   </span>
-                  <span className="text-base font-mono font-bold text-[var(--text-heading)] block mt-1">
+                  <span className="text-base font-mono font-bold text-[var(--text-heading)] block mt-0.5">
                     {formatKwh(savedMonthlyKwh, 1)}
                   </span>
                 </div>
@@ -1018,12 +1003,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             {isCombined ? (
               <>
                 Cutting runtime on this combination of {effectiveComboAppliances.length} appliances by {effectiveCut} hrs saves{" "}
-                <strong className="text-emerald-400 font-mono">{formatPhp(savedMonthlyCost * 12)}</strong> per year.
+                <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{formatPhp(savedMonthlyCost * 12)}</strong> per year.
               </>
             ) : (
               <>
                 Turning off high-draw appliances (aircon, water heater, flat iron) just {effectiveCut} hours earlier each day saves{" "}
-                <strong className="text-emerald-400 font-mono">{formatPhp(savedMonthlyCost * 12)}</strong> per year.
+                <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{formatPhp(savedMonthlyCost * 12)}</strong> per year.
               </>
             )}
           </p>
@@ -1031,148 +1016,152 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       </section>
 
       {/* ====================================================================
-          Smart Combo Energy-Saving Tips (Dynamic Synergy Advisor)
-          ==================================================================== */}
-      {isCombined && comboSummary.tips.length > 0 && (
-        <section className="bento-card card-accent-cyan p-5 sm:p-6 flex flex-col gap-5" aria-label="Smart combo energy-saving tips">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
-                  <SlidersIcon size={16} />
-                </div>
-                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-[var(--text-heading)]">
-                  Smart Combo Energy-Saving Tips
-                </h2>
-              </div>
-              <p className="text-xs text-[var(--text-muted)] mt-1">
-                Unique, actionable tips based specifically on your combination of{" "}
-                <strong className="text-[var(--text-heading)]">
-                  {effectiveComboAppliances.map((a) => a.name).join(", ")}
-                </strong>
-              </p>
-            </div>
-            <span className="text-xs font-mono px-3 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold">
-              {comboSummary.tips.length} Custom Tips Generated
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {comboSummary.tips.map((tip) => (
-              <div
-                key={tip.id}
-                className="p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex flex-col justify-between space-y-3 hover:border-[var(--border-hover)] transition-colors"
-              >
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold">
-                      {tip.categoryBadge}
-                    </span>
-                    <span className="text-xs font-mono text-emerald-400 font-semibold">
-                      {tip.impactBadge}
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-bold text-[var(--text-heading)]">
-                    {tip.title}
-                  </h3>
-                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                    {tip.description}
-                  </p>
-                </div>
-
-                <div className="pt-2.5 border-t border-[var(--border-subtle)] text-xs text-sky-700 dark:text-sky-300 bg-sky-500/10 p-3 rounded-lg border border-sky-500/20">
-                  <strong className="text-[var(--text-heading)] font-semibold block mb-1">
-                    How to do this:
-                  </strong>
-                  <span className="text-xs text-[var(--text-muted)] leading-relaxed">{tip.actionableStep}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ====================================================================
-          Visual Appliance Cost Comparison Breakdown Bar (Semantic Cost Colors)
+          Lower Balanced Grid: Appliance Cost Breakdown (Left) + Smart Combo Energy Tips (Right)
           ==================================================================== */}
       {applianceBreakdown.length > 0 && (
-        <section className="bento-card p-5 sm:p-6" aria-label="Monthly bill share by appliance">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6" aria-label="Appliance cost breakdown and energy saving recommendations">
+          {/* Column 1: Cost Breakdown by Calibrated Appliance */}
+          <div
+            className={`bento-card p-5 sm:p-6 flex flex-col justify-between ${
+              isCombined && comboSummary.tips.length > 0 ? "col-span-1 lg:col-span-7" : "col-span-1 lg:col-span-12"
+            }`}
+            aria-label="Monthly bill share by appliance"
+          >
             <div>
-              <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
-                Cost Breakdown by Calibrated Appliance (Day · Week · Month)
-              </h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Click or press Enter on any calibrated appliance below to simulate its runtime savings
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 border-b border-[var(--border)] pb-3">
+                <div>
+                  <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
+                    Cost Breakdown by Calibrated Appliance
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Click any appliance below to focus its runtime and calculate savings
+                  </p>
+                </div>
+                <span className={`text-xs sm:text-sm font-mono font-bold ${totalSeverity.textClass}`}>
+                  Total: {formatPhp(totalAppliancesMonthlyCost)}/mo
+                </span>
+              </div>
+
+              <div className="max-h-[380px] overflow-y-auto space-y-2 pr-1">
+                {applianceBreakdown.map((item) => {
+                  const sharePct =
+                    totalAppliancesMonthlyCost > 0
+                      ? (item.monthlyCost / totalAppliancesMonthlyCost) * 100
+                      : 0;
+                  const isSelected = selectedId === item.id;
+                  const itemSeverity = getMonthlyCostSeverity(item.monthlyCost);
+                  return (
+                    <div
+                      key={item.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={isSelected}
+                      aria-label={`Select ${item.name}, ${formatPhp(item.monthlyCost)} per month (${sharePct.toFixed(0)}% of bill)`}
+                      onClick={() => handleSelectAppliance(item.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleSelectAppliance(item.id);
+                        }
+                      }}
+                      className={`p-2.5 sm:p-3 rounded-xl bg-[var(--surface)] border cursor-pointer transition-colors ${
+                        isSelected
+                          ? "border-[var(--border-active)] bg-[var(--surface-hover)]"
+                          : "border-[var(--border)] hover:border-[var(--border-hover)]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-2 truncate">
+                          {getApplianceIcon(item.name, 14, itemSeverity.textClass)}
+                          <strong className="text-xs sm:text-sm font-semibold text-[var(--text-heading)] truncate">
+                            {item.name}
+                          </strong>
+                          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
+                            ({formatWatts(item.signatureWatts)} · {item.appHours}h/d)
+                          </span>
+                          <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${itemSeverity.badgeClass} hidden xs:inline`}>
+                            {itemSeverity.label}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs font-mono shrink-0">
+                          <span className="text-[var(--text-muted)] hidden md:inline">{formatPhp(item.appDailyCost)}/d ·</span>
+                          <strong className={`text-xs sm:text-sm ${itemSeverity.textClass}`}>{formatPhp(item.monthlyCost)}/mo</strong>
+                        </div>
+                      </div>
+                      <div className="progress-track h-1.5">
+                        <div
+                          className="progress-fill"
+                          style={{
+                            width: `${Math.max(4, sharePct)}%`,
+                            backgroundColor: itemSeverity.color
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <span className={`text-sm font-mono font-bold ${totalSeverity.textClass}`}>
-              Combined Monthly Total: {formatPhp(totalAppliancesMonthlyCost)} / mo
-            </span>
           </div>
 
-          <div className="space-y-3">
-            {applianceBreakdown.map((item) => {
-              const sharePct =
-                totalAppliancesMonthlyCost > 0
-                  ? (item.monthlyCost / totalAppliancesMonthlyCost) * 100
-                  : 0;
-              const isSelected = selectedId === item.id;
-              const itemSeverity = getMonthlyCostSeverity(item.monthlyCost);
-              return (
-                <div
-                  key={item.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={isSelected}
-                  aria-label={`Select ${item.name}, ${formatPhp(item.monthlyCost)} per month (${sharePct.toFixed(0)}% of bill)`}
-                  onClick={() => handleSelectAppliance(item.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      handleSelectAppliance(item.id);
-                    }
-                  }}
-                  className={`p-3.5 rounded-xl bg-[var(--surface)] border cursor-pointer transition-colors ${
-                    isSelected
-                      ? "border-[var(--border-active)] bg-[var(--surface-hover)]"
-                      : "border-[var(--border)] hover:border-[var(--border-hover)]"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2">
-                      {getApplianceIcon(item.name, 14, itemSeverity.textClass)}
-                      <strong className="text-sm font-semibold text-[var(--text-heading)]">
-                        {item.name}
-                      </strong>
-                      <span className="text-xs font-mono text-[var(--text-muted)]">
-                        ({formatWatts(item.signatureWatts)} · {item.appHours}h/day)
-                      </span>
-                      <span className={`text-[11px] font-mono px-2 py-0.5 rounded-full border ${itemSeverity.badgeClass}`}>
-                        {itemSeverity.label}
+          {/* Column 2: Smart Combo Energy-Saving Tips (rendered in combined mode) */}
+          {isCombined && comboSummary.tips.length > 0 && (
+            <div
+              className="bento-card card-accent-cyan col-span-1 lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between"
+              aria-label="Smart combo energy-saving tips"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3.5 border-b border-[var(--border)] pb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
+                      <SlidersIcon size={14} />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
+                        Smart Combo Energy-Saving Tips
+                      </h2>
+                      <span className="text-[11px] text-[var(--text-muted)] block">
+                        Actionable recommendations for active combination
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
-                      <span className="text-[var(--text-muted)]">{formatPhp(item.appDailyCost)}/day</span>
-                      <span>·</span>
-                      <span className="text-[var(--text-muted)]">{formatPhp(item.appWeeklyCost)}/wk</span>
-                      <span>·</span>
-                      <strong className={`text-sm ${itemSeverity.textClass}`}>{formatPhp(item.monthlyCost)}/mo</strong>
-                    </div>
                   </div>
-                  <div className="progress-track">
-                    <div
-                      className="progress-fill"
-                      style={{
-                        width: `${Math.max(4, sharePct)}%`,
-                        backgroundColor: itemSeverity.color
-                      }}
-                    />
-                  </div>
+                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold">
+                    {comboSummary.tips.length} Tips
+                  </span>
                 </div>
-              );
-            })}
-          </div>
+
+                <div className="max-h-[380px] overflow-y-auto space-y-2.5 pr-1">
+                  {comboSummary.tips.map((tip) => (
+                    <div
+                      key={tip.id}
+                      className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2 hover:border-[var(--border-hover)] transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
+                        <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold">
+                          {tip.categoryBadge}
+                        </span>
+                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                          {tip.impactBadge}
+                        </span>
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)]">
+                        {tip.title}
+                      </h3>
+                      <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                        {tip.description}
+                      </p>
+                      <div className="pt-2 border-t border-[var(--border-subtle)] text-[11px] text-sky-700 dark:text-sky-300 bg-sky-500/10 p-2 rounded-lg border border-sky-500/20">
+                        <strong className="text-[var(--text-heading)] font-semibold block mb-0.5">
+                          How to do this:
+                        </strong>
+                        <span className="text-[var(--text-muted)] leading-relaxed">{tip.actionableStep}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </section>
       )}
       </div>

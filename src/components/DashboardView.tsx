@@ -447,10 +447,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       type="button"
                       onClick={() => setIsEditingBudget(true)}
                       className="text-[11px] font-mono text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 z-10"
-                      title="Edit Monthly Budget Target"
+                      title="Set Monthly Electricity Budget"
                     >
                       <SlidersIcon size={11} />
-                      <span>Edit Target</span>
+                      <span>Set Budget</span>
                     </button>
                   )}
                 </div>
@@ -500,7 +500,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </span>
                   )}
                   <span className="luminora-metric-sub block" title="Percentage of monthly ceiling budget utilized">
-                    {isOverBudget ? `Exceeded ₱${monthlyBudget.toFixed(0)} Target` : `Target ₱${monthlyBudget.toFixed(0)} Ceiling`}
+                    {isOverBudget ? `Exceeded ₱${monthlyBudget.toFixed(0)} Budget` : `₱${monthlyBudget.toFixed(0)} Monthly Budget`}
                   </span>
                 </div>
               </div>
