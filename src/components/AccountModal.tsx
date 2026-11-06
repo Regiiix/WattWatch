@@ -224,7 +224,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   Password
                 </label>
                 {isRegister && (
-                  <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
+                  <span style={{ fontSize: 12.5, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
                     Min. 6 characters
                   </span>
                 )}
@@ -248,7 +248,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   title={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                  {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
                 </button>
               </div>
             </div>
@@ -263,7 +263,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   {confirmPassword && password && (
                     <span
                       style={{
-                        fontSize: 11,
+                        fontSize: 12.5,
                         fontFamily: "var(--font-mono)",
                         fontWeight: 600,
                         color: password === confirmPassword ? "#059669" : "#dc2626"
@@ -292,7 +292,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                     title={showConfirmPassword ? "Hide password" : "Show password"}
                   >
-                    {showConfirmPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                    {showConfirmPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
                   </button>
                 </div>
               </div>
@@ -300,7 +300,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
             {error && (
               <div role="alert" className="auth-alert-error animate-fade-in" style={{ marginBottom: 0 }}>
-                <AlertCircleIcon size={16} style={{ marginTop: 2, flexShrink: 0 }} />
+                <AlertCircleIcon size={18} style={{ marginTop: 2, flexShrink: 0 }} />
                 <span>{error}</span>
               </div>
             )}

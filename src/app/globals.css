@@ -1752,7 +1752,7 @@ html[data-theme="dark"] .auth-scenic-stage {
 
 .auth-view-container {
   width: 100%;
-  max-width: 440px;
+  max-width: 490px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -1781,8 +1781,8 @@ html[data-theme="dark"] .auth-card-halo {
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(226, 232, 240, 0.95);
-  border-radius: 24px;
-  padding: 24px 24px 22px 24px;
+  border-radius: 26px;
+  padding: 32px 30px 28px 30px;
   box-shadow: 0 20px 48px -10px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.8);
   position: relative;
   width: 100%;
@@ -1798,37 +1798,41 @@ html[data-theme="dark"] .auth-card {
 
 @media (max-width: 480px) {
   .auth-card {
-    padding: 16px 14px;
-    border-radius: 16px;
+    padding: 22px 18px 20px 18px;
+    border-radius: 20px;
   }
   .auth-title {
-    font-size: 19px;
+    font-size: 22px;
   }
   .auth-subtitle {
-    font-size: 11.5px;
-    margin-bottom: 10px;
+    font-size: 13.5px;
+    margin-bottom: 14px;
   }
   .auth-footer {
-    font-size: 10.5px;
+    font-size: 12px;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+  }
+  .auth-card .form-input {
+    height: 44px;
+    font-size: 15px;
   }
 }
 
 .auth-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
+  gap: 8px;
+  padding: 5px 14px;
   border-radius: 9999px;
-  font-size: 11.5px;
+  font-size: 13px;
   font-family: var(--font-sans);
   font-weight: 600;
   background: rgba(5, 150, 105, 0.1);
   color: #047857;
   border: 1px solid rgba(5, 150, 105, 0.25);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   white-space: nowrap;
 }
 
@@ -1839,16 +1843,16 @@ html[data-theme="dark"] .auth-badge {
 }
 
 .auth-brand-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   background: rgba(5, 150, 105, 0.1);
   border: 1px solid rgba(5, 150, 105, 0.25);
   color: #059669;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 8px auto;
+  margin: 0 auto 12px auto;
 }
 
 html[data-theme="dark"] .auth-brand-icon {
@@ -1858,39 +1862,39 @@ html[data-theme="dark"] .auth-brand-icon {
 }
 
 .auth-title {
-  font-size: 20px;
+  font-size: 25px;
   font-weight: 800;
   color: var(--text-heading);
   letter-spacing: -0.025em;
   text-align: center;
-  margin-bottom: 3px;
-  line-height: 1.2;
+  margin-bottom: 6px;
+  line-height: 1.25;
 }
 
 .auth-subtitle {
-  font-size: 12px;
+  font-size: 14.5px;
   color: var(--text-muted);
   text-align: center;
-  line-height: 1.35;
-  margin-bottom: 12px;
+  line-height: 1.5;
+  margin-bottom: 18px;
 }
 
 .auth-mode-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  padding: 3px;
-  border-radius: 9px;
+  padding: 4px;
+  border-radius: 12px;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
-  margin-bottom: 12px;
-  gap: 3px;
+  margin-bottom: 18px;
+  gap: 4px;
 }
 
 .auth-mode-btn {
-  height: 32px;
-  font-size: 12px;
+  height: 38px;
+  font-size: 14px;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1923,16 +1927,16 @@ html[data-theme="dark"] .auth-mode-btn.active {
 .auth-alert-error {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
   border: 1px solid rgba(220, 38, 38, 0.35);
   background: rgba(220, 38, 38, 0.08);
   color: #991b1b;
-  font-size: 11.5px;
+  font-size: 13.5px;
   font-weight: 500;
-  line-height: 1.35;
-  margin-bottom: 12px;
+  line-height: 1.45;
+  margin-bottom: 16px;
 }
 
 html[data-theme="dark"] .auth-alert-error {
@@ -1942,17 +1946,21 @@ html[data-theme="dark"] .auth-alert-error {
 }
 
 .auth-card .form-group {
-  margin-bottom: 10px;
+  margin-bottom: 16px;
 }
 
 .auth-card .form-label {
-  font-size: 11px;
-  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  margin-bottom: 7px;
 }
 
 .auth-card .form-input {
-  height: 38px;
-  font-size: 14px;
+  height: 46px;
+  font-size: 15px;
+  padding: 0 16px;
+  border-radius: 10px;
 }
 
 .password-input-wrap {
@@ -1961,20 +1969,20 @@ html[data-theme="dark"] .auth-alert-error {
 }
 
 .password-input-wrap .form-input {
-  padding-right: 48px;
+  padding-right: 50px;
 }
 
 .password-toggle-btn {
   position: absolute;
-  right: 6px;
+  right: 5px;
   top: 50%;
   transform: translateY(-50%);
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--text-muted);
   cursor: pointer;
   background: transparent;
@@ -1989,10 +1997,10 @@ html[data-theme="dark"] .auth-alert-error {
 
 .auth-submit-btn {
   width: 100%;
-  height: 40px;
-  font-size: 13.5px;
+  height: 48px;
+  font-size: 15px;
   font-weight: 700;
-  border-radius: 9px;
+  border-radius: 11px;
   background: var(--btn-primary-bg);
   color: #ffffff !important;
   display: flex;
@@ -2003,7 +2011,7 @@ html[data-theme="dark"] .auth-alert-error {
   border: none;
   box-shadow: 0 4px 14px rgba(5, 150, 105, 0.25);
   transition: opacity 0.15s ease, transform 0.05s ease;
-  margin-top: 12px;
+  margin-top: 18px;
   touch-action: manipulation;
 }
 
@@ -2026,28 +2034,30 @@ html[data-theme="dark"] .auth-submit-btn {
 }
 
 .auth-footer {
-  margin-top: 12px;
-  padding-top: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
   border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .auth-footer-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   color: var(--text-muted);
   font-weight: 500;
+  font-size: 13px;
 }
 
 .auth-footer-switch {
   color: var(--accent-live);
   font-weight: 600;
+  font-size: 13px;
   cursor: pointer;
   background: transparent;
   border: none;

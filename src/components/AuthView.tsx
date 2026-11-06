@@ -88,7 +88,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
       {/* Modern Authenticated Setup Badge */}
       <div style={{ textAlign: "center", marginBottom: 6 }}>
         <div className="auth-badge">
-          <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#059669", display: "inline-block" }} />
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#059669", display: "inline-block" }} />
           <span>{isRegister ? "WattWatch Account Setup · Step 1" : "WattWatch Smart IoT Energy Monitor"}</span>
         </div>
       </div>
@@ -100,7 +100,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
         {/* Brand & Header */}
         <div style={{ textAlign: "center" }}>
           <div className="auth-brand-icon">
-            <ZapIcon size={20} />
+            <ZapIcon size={24} />
           </div>
           <h1 className="auth-title">
             {isRegister ? "Create Your Account" : "Sign In to WattWatch"}
@@ -141,7 +141,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
         {/* High-Contrast Semantic Error Alert */}
         {error && (
           <div role="alert" className="auth-alert-error animate-fade-in">
-            <AlertCircleIcon size={16} style={{ marginTop: 2, flexShrink: 0 }} />
+            <AlertCircleIcon size={18} style={{ marginTop: 2, flexShrink: 0 }} />
             <span>{error}</span>
           </div>
         )}
@@ -171,7 +171,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                 Password
               </label>
               {isRegister && (
-                <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
+                <span style={{ fontSize: 12.5, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
                   Min. 6 characters
                 </span>
               )}
@@ -194,7 +194,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 title={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
               </button>
             </div>
           </div>
@@ -209,7 +209,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                 {confirmPassword && password && (
                   <span
                     style={{
-                      fontSize: 11,
+                      fontSize: 12.5,
                       fontFamily: "var(--font-mono)",
                       fontWeight: 600,
                       color: password === confirmPassword ? "#059669" : "#dc2626"
@@ -237,7 +237,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                   aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                   title={showConfirmPassword ? "Hide password" : "Show password"}
                 >
-                  {showConfirmPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                  {showConfirmPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
                 </button>
               </div>
             </div>
@@ -250,7 +250,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
           >
             {loading ? (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                <span style={{ width: 14, height: 14, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.35)", borderTopColor: "#fff", display: "inline-block" }} className="animate-spin" />
+                <span style={{ width: 16, height: 16, borderRadius: "50%", border: "2.5px solid rgba(255,255,255,0.35)", borderTopColor: "#fff", display: "inline-block" }} className="animate-spin" />
                 <span>{isRegister ? "Creating account..." : "Signing in..."}</span>
               </span>
             ) : isRegister ? (
@@ -264,7 +264,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
         {/* Clean Footer Status & Switch Action */}
         <div className="auth-footer">
           <span className="auth-footer-status">
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: isLive ? "#059669" : "#0284c7", display: "inline-block" }} />
+            <span style={{ width: 9, height: 9, borderRadius: "50%", background: isLive ? "#059669" : "#0284c7", display: "inline-block" }} />
             <span>{isLive ? "Smart plug live (1Hz)" : "Smart plug ready"}</span>
           </span>
           <button
