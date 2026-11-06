@@ -21,11 +21,13 @@ import {
   CheckIcon,
   SlidersIcon,
   AlertCircleIcon,
+  AlertTriangleIcon,
   PrinterIcon,
   FileTextIcon,
   ChevronDownIcon,
   XIcon
 } from "@/components/ui/icons";
+import { useToast } from "@/components/ui/Toast";
 
 interface AnalysisViewProps {
   rate: number;
@@ -38,6 +40,7 @@ interface AnalysisViewProps {
   onUpdateApplianceHours?: (id: string, hours: number) => void;
   focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline" | null;
   onClearFocusTarget?: () => void;
+  isLive?: boolean;
 }
 
 const RATE_PRESETS = [
@@ -56,8 +59,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   appliances = [],
   onUpdateApplianceHours,
   focusTarget = null,
-  onClearFocusTarget
+  onClearFocusTarget,
+  isLive = false
 }) => {
+  const { error: toastError } = useToast();
   // Editable string state for Tariff Rate so user can freely backspace, clear, and type decimals
   const [rateInput, setRateInput] = useState<string>(String(rate));
   const [isTariffFocused, setIsTariffFocused] = useState(false);
@@ -218,14 +223,17 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       : appliances[0]?.id || "live"
   );
 
+  const isPlugOffline = !isLive || (averagePower - baselineWatts <= 0.05 && averagePower <= 0.05);
+
+  // Fall back safely if the currently selected appliance was removed from the database
   useEffect(() => {
-    if (selectedId === "live" && averagePower === 0 && appliances.length > 0) {
-      setSelectedId(appliances.length >= 2 ? "combined" : appliances[0].id);
-      if (appliances[0].dailyHours) {
-        setHours(appliances[0].dailyHours);
+    if (selectedId !== "live" && selectedId !== "combined") {
+      const exists = appliances.some((a) => a.id === selectedId);
+      if (!exists && appliances.length > 0) {
+        setSelectedId(appliances.length >= 2 ? "combined" : appliances[0].id);
       }
     }
-  }, [appliances, averagePower, selectedId]);
+  }, [appliances, selectedId]);
 
   const isCombined = selectedId === "combined" && appliances.length >= 2;
   const activeComboAppliances = appliances.filter((a) =>
@@ -253,6 +261,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
   const handleSelectAppliance = (id: string) => {
     setSelectedId(id);
+    if (id === "live" && isPlugOffline) {
+      toastError(
+        "Smart plug is offline or not plugged in (0.0 W). Connect it to an active AC outlet to stream live load telemetry.",
+        "Smart Plug Offline"
+      );
+    }
     if (id !== "live" && id !== "combined") {
       const found = appliances.find((a) => a.id === id);
       if (found && found.dailyHours != null) {
@@ -534,10 +548,27 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   handleSelectAppliance("live");
                   setIsApplianceMenuOpen(false);
                   setIsComboFilterOpen(false);
+                  if (selectedId === "live" && isPlugOffline) {
+                    toastError(
+                      "Smart plug is offline or not plugged in (0.0 W). Connect it to an active AC outlet to stream live load telemetry.",
+                      "Smart Plug Offline"
+                    );
+                  }
                 }}
-                className={`horizon-tab ${selectedId === "live" ? "active" : ""}`}
+                className={`horizon-tab flex items-center gap-1.5 ${selectedId === "live" ? "active" : ""}`}
+                title={isPlugOffline ? "Smart plug is currently offline or unplugged" : "Stream live telemetry from smart plug"}
               >
-                Live Smart Plug ({formatWatts(Math.max(0, averagePower - baselineWatts))})
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    !isPlugOffline ? "bg-emerald-500 animate-pulse" : "bg-amber-500/70 dark:bg-amber-400/70"
+                  }`}
+                />
+                <span>Live Smart Plug ({formatWatts(Math.max(0, averagePower - baselineWatts))})</span>
+                {isPlugOffline && (
+                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-bold ml-0.5">
+                    Offline
+                  </span>
+                )}
               </button>
             </div>
           </div>
@@ -832,6 +863,21 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 {isCombined ? `Combined: ${netWatts.toFixed(1)} Watts` : `Net Load: ${netWatts.toFixed(1)} Watts`}
               </span>
             </div>
+
+            {/* Contextual Warning Banner if Live Smart Plug is selected while unplugged/offline */}
+            {selectedId === "live" && isPlugOffline && (
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-700 dark:text-amber-300 animate-fade-in mb-3.5">
+                <AlertTriangleIcon size={15} className="text-amber-500 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block font-semibold text-amber-600 dark:text-amber-400">
+                    Smart Plug Offline or Unplugged (0.0 W)
+                  </strong>
+                  <span className="text-[var(--text-muted)] mt-0.5 block">
+                    WattWatch is not receiving live power telemetry. Plug your smart meter into a powered AC outlet to stream real-time appliance consumption.
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* If Single: Show daily hours slider */}
             {!isCombined && (

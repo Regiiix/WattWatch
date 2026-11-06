@@ -758,6 +758,7 @@ function WattWatchDashboardContent() {
                 onUpdateApplianceHours={handleUpdateApplianceHours}
                 focusTarget={focusTarget}
                 onClearFocusTarget={() => setFocusTarget(null)}
+                isLive={hardwareIsLive}
               />
             )}
 
