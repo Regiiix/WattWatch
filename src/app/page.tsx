@@ -25,6 +25,8 @@ function getUserStorageKey(key: string, userId?: string | null): string {
 function WattWatchDashboardContent() {
   const { success, info } = useToast();
   const [activeTab, setActiveTab] = useState<"dashboard" | "analysis" | "appliances">("dashboard");
+  const [focusTarget, setFocusTarget] = useState<"tariff" | "simulator" | "calibrate" | "baseline" | null>(null);
+  const [highlightStep, setHighlightStep] = useState<number | null>(null);
   const [isPairOpen, setIsPairOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
@@ -317,6 +319,17 @@ function WattWatchDashboardContent() {
     };
   }, [user?.id]);
 
+  const handleNavigateTab = (
+    tab: "dashboard" | "analysis" | "appliances",
+    target?: "tariff" | "simulator" | "calibrate" | "baseline"
+  ) => {
+    setActiveTab(tab);
+    setFocusTarget(target ?? null);
+    if (tab !== "dashboard") {
+      setHighlightStep(null);
+    }
+  };
+
   const handleRateChange = (newRate: number) => {
     setRate(newRate);
     setIsRateConfirmed(true);
@@ -340,6 +353,8 @@ function WattWatchDashboardContent() {
       } catch (_) {}
     }
     success(`Electricity rate set to ₱${newRate.toFixed(2)}/kWh. Step 1 complete!`, "Tariff Rate Confirmed");
+    // Direct focus to the next incomplete setup step (Step 2: Smart Plug)
+    setHighlightStep(2);
     setActiveTab("dashboard");
   };
 
@@ -479,10 +494,11 @@ function WattWatchDashboardContent() {
       updated = [safeApp, ...appliances];
       if (isFirstAppliance) {
         success(`Calibrated "${safeApp.name}" (${safeApp.signatureWatts.toFixed(0)}W net signature). Step 3 complete! Check Step 4 to simulate bill savings.`, "Appliance Calibrated");
-        setActiveTab("dashboard");
       } else {
         success(`Saved "${safeApp.name}" (${safeApp.signatureWatts.toFixed(0)}W net signature).`, "Appliance Added");
       }
+      setHighlightStep(4);
+      setActiveTab("dashboard");
       newApp = safeApp;
     }
 
@@ -540,6 +556,8 @@ function WattWatchDashboardContent() {
     setIsPaired(true);
     setIsReturningUser(true);
     success("Smart plug connected! Step 2 complete. Proceed to Step 3 to calibrate an appliance.", "Smart Plug Paired");
+    // Direct focus to next step (Step 3: Calibrate)
+    setHighlightStep(3);
     setActiveTab("dashboard");
     if (user) {
       try {
@@ -712,7 +730,9 @@ function WattWatchDashboardContent() {
                 userAccumulatedKwh={userAccumulatedKwh}
                 onOpenPairModal={handleOpenPair}
                 onOpenCalibration={handleOpenCalibration}
-                onNavigateTab={setActiveTab}
+                onNavigateTab={handleNavigateTab}
+                highlightStep={highlightStep}
+                onClearHighlightStep={() => setHighlightStep(null)}
               />
             )}
 
@@ -726,6 +746,8 @@ function WattWatchDashboardContent() {
                 baselineWatts={baselineWatts}
                 appliances={appliances}
                 onUpdateApplianceHours={handleUpdateApplianceHours}
+                focusTarget={focusTarget}
+                onClearFocusTarget={() => setFocusTarget(null)}
               />
             )}
 
@@ -743,6 +765,8 @@ function WattWatchDashboardContent() {
                 onDeleteAppliance={handleDeleteAppliance}
                 onUpdateApplianceHours={handleUpdateApplianceHours}
                 onRetestAppliance={handleRetestAppliance}
+                focusTarget={focusTarget}
+                onClearFocusTarget={() => setFocusTarget(null)}
               />
             )}
           </div>

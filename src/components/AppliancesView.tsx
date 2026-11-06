@@ -126,6 +126,8 @@ interface AppliancesViewProps {
   onDeleteAppliance: (id: string) => void;
   onUpdateApplianceHours?: (id: string, hours: number) => void;
   onRetestAppliance?: (appliance: ApplianceRecord) => void;
+  focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline" | null;
+  onClearFocusTarget?: () => void;
 }
 
 export const AppliancesView: React.FC<AppliancesViewProps> = ({
@@ -140,7 +142,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
   onMeasureBaseline,
   onDeleteAppliance,
   onUpdateApplianceHours,
-  onRetestAppliance
+  onRetestAppliance,
+  focusTarget = null,
+  onClearFocusTarget
 }) => {
   const { success: toastSuccess, info: toastInfo } = useToast();
   const canCalibrate = isBaselineMeasured || appliances.length > 0;
@@ -149,6 +153,23 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
     message: string;
   } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (focusTarget === "calibrate") {
+      if (canCalibrate) {
+        onOpenCalibration();
+      } else {
+        const el = document.getElementById("zero-out-plug-btn") || document.getElementById("measure-baseline-btn");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+      onClearFocusTarget?.();
+    } else if (focusTarget === "baseline") {
+      onMeasureBaseline();
+      onClearFocusTarget?.();
+    }
+  }, [focusTarget, canCalibrate, onOpenCalibration, onMeasureBaseline, onClearFocusTarget]);
 
   // Launch 10-Second High-Precision ESP32 Idle Baseline Calibration Modal
   const handleBaselineClick = () => {
@@ -236,6 +257,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button
+            id="measure-baseline-btn"
             type="button"
             className="btn-vercel-ghost text-xs"
             onClick={(e) => {
@@ -263,6 +285,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
           )}
 
           <button
+            id="calibrate-appliance-btn"
             type="button"
             disabled={!canCalibrate}
             className={`btn-vercel-primary text-xs ${
@@ -390,6 +413,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
           </p>
           <div className="flex flex-col items-center gap-2">
             <button
+              id={canCalibrate ? "calibrate-appliance-empty-btn" : "zero-out-plug-btn"}
               type="button"
               onClick={(e) => {
                 e.stopPropagation();

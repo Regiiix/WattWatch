@@ -46,7 +46,12 @@ interface DashboardViewProps {
   userAccumulatedKwh?: number;
   onOpenPairModal?: () => void;
   onOpenCalibration: () => void;
-  onNavigateTab?: (tab: "dashboard" | "analysis" | "appliances") => void;
+  onNavigateTab?: (
+    tab: "dashboard" | "analysis" | "appliances",
+    focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline"
+  ) => void;
+  highlightStep?: number | null;
+  onClearHighlightStep?: () => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -67,7 +72,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   userAccumulatedKwh = 0,
   onOpenPairModal,
   onOpenCalibration,
-  onNavigateTab
+  onNavigateTab,
+  highlightStep = null,
+  onClearHighlightStep
 }) => {
   const { success: toastSuccess } = useToast();
   const canCalibrate = isBaselineMeasured || appliancesCount > 0;
@@ -125,6 +132,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       // Ignore storage access errors
     }
   }, [isFirstTime]);
+
+  // Reactive guidance: automatically reveal checklist and scroll into view when a step is highlighted
+  useEffect(() => {
+    if (highlightStep) {
+      setShowGuide(true);
+      const timer = setTimeout(() => {
+        const el = document.getElementById(`setup-step-${highlightStep}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [highlightStep]);
 
   const handleToggleGuide = (visible: boolean) => {
     setShowGuide(visible);
@@ -268,13 +289,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
               {/* Step 1 */}
-              <div className={`setup-step-card ${isStep1Done ? "setup-step-done" : activeStep === 1 ? "setup-step-active step-card-active" : "setup-step-pending"}`}>
+              <div
+                id="setup-step-1"
+                className={`setup-step-card ${isStep1Done ? "setup-step-done" : activeStep === 1 ? "setup-step-active step-card-active" : "setup-step-pending"} ${
+                  highlightStep === 1 ? "step-card-highlighted" : ""
+                }`}
+              >
                 <div className="flex items-center justify-between">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep1Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 1 ? "text-sky-800 dark:text-sky-300" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep1Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : null}
                     <span>Step 1 · Tariff Rate</span>
                   </span>
-                  {activeStep === 1 && !isStep1Done ? (
+                  {(activeStep === 1 && !isStep1Done) || highlightStep === 1 ? (
                     <span className="step-card-beacon animate-pulse">NEXT ACTION</span>
                   ) : (
                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">₱{rate.toFixed(2)}/kWh</span>
@@ -283,7 +309,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <p className="setup-step-desc">Confirm local utility price for monetary conversion.</p>
                 <button
                   type="button"
-                  onClick={() => onNavigateTab && onNavigateTab("analysis")}
+                  onClick={() => {
+                    onClearHighlightStep?.();
+                    onNavigateTab && onNavigateTab("analysis", "tariff");
+                  }}
                   className="setup-step-link"
                 >
                   Configure Rate →
@@ -291,13 +320,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
 
               {/* Step 2 */}
-              <div className={`setup-step-card ${isStep2Done ? "setup-step-done" : activeStep === 2 ? "setup-step-active step-card-active" : "setup-step-pending"}`}>
+              <div
+                id="setup-step-2"
+                className={`setup-step-card ${isStep2Done ? "setup-step-done" : activeStep === 2 ? "setup-step-active step-card-active" : "setup-step-pending"} ${
+                  highlightStep === 2 ? "step-card-highlighted" : ""
+                }`}
+              >
                 <div className="flex items-center justify-between">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep2Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 2 ? "text-sky-800 dark:text-sky-300" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep2Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : null}
                     <span>Step 2 · Smart Plug</span>
                   </span>
-                  {activeStep === 2 && !isStep2Done ? (
+                  {(activeStep === 2 && !isStep2Done) || highlightStep === 2 ? (
                     <span className="step-card-beacon animate-pulse">NEXT ACTION</span>
                   ) : (
                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">{isPaired ? "Paired" : "Pending"}</span>
@@ -308,6 +342,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
+                    onClearHighlightStep?.();
                     onOpenPairModal && onOpenPairModal();
                   }}
                   className="setup-step-link"
@@ -317,13 +352,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
 
               {/* Step 3 */}
-              <div className={`setup-step-card ${isStep3Done ? "setup-step-done" : activeStep === 3 ? "setup-step-active step-card-active" : "setup-step-pending"}`}>
+              <div
+                id="setup-step-3"
+                className={`setup-step-card ${isStep3Done ? "setup-step-done" : activeStep === 3 ? "setup-step-active step-card-active" : "setup-step-pending"} ${
+                  highlightStep === 3 ? "step-card-highlighted" : ""
+                }`}
+              >
                 <div className="flex items-center justify-between">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep3Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 3 ? "text-sky-800 dark:text-sky-300" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep3Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : null}
                     <span>Step 3 · Calibrate</span>
                   </span>
-                  {activeStep === 3 && !isStep3Done ? (
+                  {(activeStep === 3 && !isStep3Done) || highlightStep === 3 ? (
                     <span className="step-card-beacon animate-pulse">NEXT ACTION</span>
                   ) : (
                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">{appliancesCount} Saved</span>
@@ -334,7 +374,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onNavigateTab ? onNavigateTab("appliances") : onOpenCalibration();
+                    onClearHighlightStep?.();
+                    onNavigateTab ? onNavigateTab("appliances", "calibrate") : onOpenCalibration();
                   }}
                   className="setup-step-link"
                 >
@@ -343,13 +384,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
 
               {/* Step 4 */}
-              <div className={`setup-step-card ${activeStep === 4 ? "setup-step-active step-card-active" : "setup-step-done"}`}>
+              <div
+                id="setup-step-4"
+                className={`setup-step-card ${activeStep === 4 ? "setup-step-active step-card-active" : "setup-step-done"} ${
+                  highlightStep === 4 ? "step-card-highlighted" : ""
+                }`}
+              >
                 <div className="flex items-center justify-between">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${activeStep === 4 ? "text-sky-800 dark:text-sky-300" : "text-emerald-700 dark:text-emerald-300"}`}>
                     <TrendingDownIcon size={13} />
                     <span>Step 4 · Lower Bill</span>
                   </span>
-                  {activeStep === 4 ? (
+                  {activeStep === 4 || highlightStep === 4 ? (
                     <span className="step-card-beacon animate-pulse">FINAL STEP</span>
                   ) : (
                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">Simulate</span>
@@ -359,7 +405,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    if (onNavigateTab) onNavigateTab("analysis");
+                    onClearHighlightStep?.();
+                    if (onNavigateTab) onNavigateTab("analysis", "simulator");
                     if (isStep1Done && isStep2Done && isStep3Done) {
                       toastSuccess("All 4 setup steps completed! Explore what-if appliance reductions below.", "Setup Complete");
                     }

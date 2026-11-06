@@ -1401,11 +1401,31 @@ html[data-theme="dark"] .setup-step-card.setup-step-done {
   box-shadow: 0 0 0 1px #0284c7, 0 4px 14px rgba(2, 132, 199, 0.18) !important;
 }
 
+.setup-step-card.step-card-highlighted {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.4), 0 8px 24px rgba(2, 132, 199, 0.3) !important;
+  animation: stepCardGlow 2s ease-in-out infinite alternate;
+}
+
 html[data-theme="dark"] .setup-step-card.setup-step-active,
 html[data-theme="dark"] .step-card-active {
   background: #0c2338 !important;
   border-color: #38bdf8 !important;
   box-shadow: 0 0 0 1px #38bdf8, 0 4px 18px rgba(14, 165, 233, 0.28) !important;
+}
+
+html[data-theme="dark"] .setup-step-card.step-card-highlighted {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45), 0 8px 26px rgba(56, 189, 248, 0.35) !important;
+}
+
+@keyframes stepCardGlow {
+  0% {
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.3), 0 4px 12px rgba(2, 132, 199, 0.15);
+  }
+  100% {
+    box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.6), 0 8px 28px rgba(2, 132, 199, 0.4);
+  }
 }
 
 .setup-step-desc {

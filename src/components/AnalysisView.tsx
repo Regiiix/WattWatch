@@ -36,6 +36,8 @@ interface AnalysisViewProps {
   baselineWatts: number;
   appliances?: ApplianceRecord[];
   onUpdateApplianceHours?: (id: string, hours: number) => void;
+  focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline" | null;
+  onClearFocusTarget?: () => void;
 }
 
 const RATE_PRESETS = [
@@ -52,10 +54,59 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   averagePower,
   baselineWatts,
   appliances = [],
-  onUpdateApplianceHours
+  onUpdateApplianceHours,
+  focusTarget = null,
+  onClearFocusTarget
 }) => {
   // Editable string state for Tariff Rate so user can freely backspace, clear, and type decimals
   const [rateInput, setRateInput] = useState<string>(String(rate));
+  const [isTariffFocused, setIsTariffFocused] = useState(false);
+  const [isSimulatorFocused, setIsSimulatorFocused] = useState(false);
+
+  useEffect(() => {
+    if (focusTarget === "tariff") {
+      setIsTariffFocused(true);
+      const timer = setTimeout(() => {
+        const container = document.getElementById("tariff-rate-container");
+        if (container) {
+          container.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        const input = document.getElementById("tariff-rate-input") as HTMLInputElement;
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }, 150);
+      const timeout = setTimeout(() => {
+        setIsTariffFocused(false);
+        onClearFocusTarget?.();
+      }, 12000);
+      return () => {
+        clearTimeout(timer);
+        clearTimeout(timeout);
+      };
+    } else if (focusTarget === "simulator") {
+      setIsSimulatorFocused(true);
+      const timer = setTimeout(() => {
+        const container = document.getElementById("savings-simulator-card");
+        if (container) {
+          container.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        const slider = document.getElementById("savings-cut-slider") as HTMLInputElement;
+        if (slider) {
+          slider.focus();
+        }
+      }, 150);
+      const timeout = setTimeout(() => {
+        setIsSimulatorFocused(false);
+        onClearFocusTarget?.();
+      }, 12000);
+      return () => {
+        clearTimeout(timer);
+        clearTimeout(timeout);
+      };
+    }
+  }, [focusTarget, onClearFocusTarget]);
 
   // Executive Report Modal state & Body scroll lock + ESC listener
   const [showPrintReport, setShowPrintReport] = useState<boolean>(false);
@@ -134,6 +185,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   };
 
   const handleSaveRate = () => {
+    setIsTariffFocused(false);
+    onClearFocusTarget?.();
     const parsed = parseFloat(rateInput);
     const finalVal = !Number.isNaN(parsed) && parsed > 0 ? parsed : rate;
     setRateInput(finalVal.toString());
@@ -141,6 +194,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   };
 
   const handlePresetRate = (presetVal: number) => {
+    setIsTariffFocused(false);
+    onClearFocusTarget?.();
     setRateInput(String(presetVal));
     onRateChange(presetVal);
   };
@@ -850,7 +905,37 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             </div>
 
             {/* Compact Tariff Rate Input + Regional Quick-Presets */}
-            <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2">
+            <div
+              id="tariff-rate-container"
+              className={`p-3 rounded-xl bg-[var(--surface)] border transition-all duration-300 space-y-2 ${
+                isTariffFocused
+                  ? "border-sky-500 ring-4 ring-sky-500/30 shadow-xl shadow-sky-500/20"
+                  : "border-[var(--border)]"
+              }`}
+            >
+              {isTariffFocused && (
+                <div className="p-2 sm:p-2.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-800 dark:text-sky-200 text-xs flex items-center justify-between gap-2 animate-fade-in font-medium">
+                  <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-[10px] shrink-0">
+                      1
+                    </div>
+                    <span>
+                      <strong>Step 1:</strong> Type your local rate or choose a preset below, then click <strong>Save Rate</strong>.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsTariffFocused(false);
+                      onClearFocusTarget?.();
+                    }}
+                    className="text-sky-600 dark:text-sky-300 hover:opacity-80 p-0.5"
+                    aria-label="Dismiss guide"
+                  >
+                    <XIcon size={13} />
+                  </button>
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <label htmlFor="tariff-rate-input" className="text-xs font-mono uppercase text-[var(--text-muted)] block">
@@ -915,8 +1000,38 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         </div>
 
         {/* Card 2 (Right): Lower Your Bill · Savings Simulator (Green = True Savings!) */}
-        <div className="bento-card card-accent-emerald col-span-1 lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between">
+        <div
+          id="savings-simulator-card"
+          className={`bento-card card-accent-emerald col-span-1 lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between transition-all duration-300 ${
+            isSimulatorFocused
+              ? "border-emerald-500 ring-4 ring-emerald-500/30 shadow-xl shadow-emerald-500/20"
+              : ""
+          }`}
+        >
           <div>
+            {isSimulatorFocused && (
+              <div className="mb-3.5 p-2 sm:p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs flex items-center justify-between gap-2 animate-fade-in font-medium">
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0">
+                    4
+                  </div>
+                  <span>
+                    <strong>Step 4:</strong> Drag the slider below to simulate how reducing operating hours lowers your monthly bill.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSimulatorFocused(false);
+                    onClearFocusTarget?.();
+                  }}
+                  className="text-emerald-600 dark:text-emerald-300 hover:opacity-80 p-0.5"
+                  aria-label="Dismiss guide"
+                >
+                  <XIcon size={13} />
+                </button>
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold text-base sm:text-lg">
                 <TrendingDownIcon size={18} />
