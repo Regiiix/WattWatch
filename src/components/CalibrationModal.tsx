@@ -109,15 +109,15 @@ interface VariablePreset {
 
 const VARIABLE_PRESETS: VariablePreset[] = [
   {
-    name: "Predator / Gaming Laptop",
+    name: "Gaming Laptop / PC",
     badge: "Laptop",
     mode1: "Standby / Web Browsing",
     w1: 25,
     h1: 6,
-    mode2: "Turbo Mode / Gaming",
+    mode2: "High Performance / Gaming",
     w2: 95,
     h2: 2,
-    tip: "Test with laptop idle on desktop first (Low). Then turn on Turbo mode or run a game (High)."
+    tip: "Test with laptop idle or web browsing first (Low). Then run a heavy task or game (High)."
   },
   {
     name: "Electric Fan",
@@ -670,7 +670,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-bold flex items-center gap-1.5 text-[var(--text-heading)]">
                     <ZapIcon size={14} className={!isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
-                    <span>Normal Calibration</span>
+                    <span>Single Power (Standard)</span>
                   </span>
                   {!isMultiMode && (
                     <span className="w-4 h-4 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center shrink-0">
@@ -679,10 +679,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   )}
                 </div>
                 <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                  For steady, single-speed appliances. Measures continuously in one quick 10s check.
+                  For devices running at one steady speed or power level.
                 </p>
                 <span className="text-[10px] font-mono text-sky-400 dark:text-sky-300 block mt-1.5 pt-1 border-t border-[var(--border-subtle)]">
-                  e.g. Phone charger, kettle, microwave, TV, rice cooker
+                  e.g. Kettle, TV, microwave, phone charger, rice cooker
                 </span>
               </button>
 
@@ -701,7 +701,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-bold flex items-center gap-1.5 text-[var(--text-heading)]">
                     <SlidersIcon size={14} className={isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
-                    <span>Multi-Setting / Variable</span>
+                    <span>Multi-Setting (Variable)</span>
                   </span>
                   {isMultiMode && (
                     <span className="w-4 h-4 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center shrink-0">
@@ -710,10 +710,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   )}
                 </div>
                 <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                  For devices with multiple speeds or modes. Guided 2-stage test: 10s Low, then 10s High.
+                  For devices with multiple speeds, settings, or modes (Low vs High).
                 </p>
                 <span className="text-[10px] font-mono text-sky-400 dark:text-sky-300 block mt-1.5 pt-1 border-t border-[var(--border-subtle)]">
-                  e.g. Predator laptop, fan, inverter aircon, fridge
+                  e.g. Electric fan, laptop, inverter aircon, fridge
                 </span>
               </button>
             </div>
@@ -814,7 +814,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <input
                 id="appliance-name-input"
                 type="text"
-                placeholder={isMultiMode ? "e.g. Acer Predator Laptop, Living Room Fan" : "e.g. Electric Kettle, Desk Lamp"}
+                placeholder={isMultiMode ? "e.g. Gaming Laptop, Living Room Fan" : "e.g. Electric Kettle, Desk Lamp"}
                 className="form-input text-sm w-full"
                 value={applianceName}
                 onChange={(e) => setApplianceName(e.target.value)}
@@ -958,11 +958,39 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   </div>
                 </div>
 
+                {/* Weighted average power indicator */}
+                {(() => {
+                  const h1 = parseFloat(mode1Hours) || 0;
+                  const h2 = parseFloat(mode2Hours) || 0;
+                  const totalH = h1 + h2;
+                  const weightedW = totalH > 0
+                    ? Math.round(((mode1Watts * h1) + (mode2Watts * h2)) / totalH)
+                    : Math.round((mode1Watts + mode2Watts) / 2);
+                  return (
+                    <div className="px-3 py-2 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <ZapIcon size={13} className="text-sky-400 shrink-0" />
+                        <span>Weighted Daily Average Power:</span>
+                      </span>
+                      <span className="font-mono font-bold text-[var(--text-heading)]">
+                        ~{weightedW} W ({totalH}h / day total)
+                      </span>
+                    </div>
+                  );
+                })()}
+
                 <div className="text-[11px] text-[var(--text-muted)] flex items-center justify-between pt-1">
-                  <span className="flex items-center gap-1.5">
-                    <ZapIcon size={12} className="text-amber-400 shrink-0 inline" />
-                    <span>2-Stage Plan: <strong>10s Low</strong>, pause &amp; switch, then <strong>10s High</strong></span>
-                  </span>
+                  {isLive ? (
+                    <span className="flex items-center gap-1.5">
+                      <ClockIcon size={12} className="text-sky-400 shrink-0 inline" />
+                      <span>2-Stage Test Plan: <strong>10s Low</strong>, pause &amp; switch, then <strong>10s High</strong></span>
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-1.5">
+                      <CheckIcon size={12} className="text-emerald-500 shrink-0 inline" />
+                      <span>Manual Estimate: Both modes will be blended based on daily hours.</span>
+                    </span>
+                  )}
                 </div>
               </div>
             )}
@@ -1018,11 +1046,11 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
             ) : (
               <div className="px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-[11px] flex items-center justify-between">
                 <span className="flex items-center gap-1.5 font-semibold">
-                  <ShieldCheckIcon size={14} className="text-emerald-400 shrink-0" />
-                  <span>Safe Prototype Load (&lt;800W)</span>
+                  <ShieldCheckIcon size={14} className="text-emerald-500 dark:text-emerald-400 shrink-0" />
+                  <span>Safe Operating Load (&lt;800W)</span>
                 </span>
                 <span className="text-[10px] text-[var(--text-muted)]">
-                  Splice and 18 AWG cord will remain cool
+                  Appliance power is well within smart plug safety limits
                 </span>
               </div>
             )}
@@ -1044,11 +1072,11 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               >
                 <ClockIcon size={14} />
                 <span>
-                  {isMultiMode
+                  {!isLive
+                    ? "Save & Review Cost Breakdown →"
+                    : isMultiMode
                     ? "Start 2-Stage Test (10s Low + 10s High) →"
-                    : isLive
-                    ? "Start 10s Test →"
-                    : "Review Cost Breakdown →"}
+                    : "Start 10s Test →"}
                 </span>
               </button>
             </div>

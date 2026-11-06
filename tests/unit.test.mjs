@@ -165,7 +165,7 @@ assert.equal(HARDWARE_CAUTION_LIMIT_WATTS, 800);
 assert.equal(HARDWARE_CRITICAL_LIMIT_WATTS, 1000);
 assert.equal(HARDWARE_PROHIBITED_LIMIT_WATTS, 1200);
 
-const safeLaptop = getApplianceSafetyRisk(65, "Predator Gaming Laptop");
+const safeLaptop = getApplianceSafetyRisk(65, "Gaming Laptop");
 assert.equal(safeLaptop.tier, "safe");
 assert.equal(safeLaptop.requiresAcknowledgment, false);
 
