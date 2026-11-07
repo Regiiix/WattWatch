@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" width="960" height="720">
+  <defs>
+    <style>
+      .title { font-family: 'Times New Roman', serif; font-size: 20px; font-weight: bold; fill: #000000; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 14px; font-style: italic; fill: #444444; }
+      .entity-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
+      .entity-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; rx: 12px; ry: 12px; }
+      .process-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-divider { stroke: #000000; stroke-width: 1.5; }
+      .datastore-line { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .datastore-id { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .datastore-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: start; }
+      .flow-line { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .flow-text { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: middle; }
+      .flow-text-start { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: start; }
+      .flow-text-end { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: end; }
+      .table-hdr { fill: #e6e6e6; stroke: #000000; stroke-width: 1.5; }
+      .table-box { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
+      .hdr-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .cell-text { font-family: Arial, sans-serif; font-size: 12px; fill: #000000; }
+      .cell-type { font-family: Arial, sans-serif; font-size: 12px; fill: #444444; }
+      .cell-key { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; }
+      .grid-line { stroke: #e0e0e0; stroke-width: 1; }
+      .marker-crow { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .marker-circle { stroke: #000000; stroke-width: 1.5; fill: #ffffff; }
+      .marker-bar { stroke: #000000; stroke-width: 1.5; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+    </marker>
+    
+  </defs>
+  
+  <!-- Title -->
+  <text x="40" y="40" class="title">9. DFD Level 1 - Process 6.0 (Dashboard UI &amp; Reporting)</text>
+  <text x="40" y="65" class="sub-title">Gane and Sarson Notation: SVG Arc Gauges, 5-Row Locked Pagination, Bulk Deletion &amp; Print</text>
+
+  <g transform="translate(360, 100)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">6.1</text>
+    <text x="130" y="58" class="process-name">Render Real-Time Arc Gauges</text>
+    <text x="130" y="76" class="process-name">(W, VA, VAR, PF, Frequency)</text>
+  </g>
+
+  <g transform="translate(360, 260)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">6.2</text>
+    <text x="130" y="58" class="process-name">Manage 5-Row Locked Table,</text>
+    <text x="130" y="76" class="process-name">0.5h Steppers &amp; Bulk Deletion</text>
+  </g>
+
+  <g transform="translate(40, 290)">
+    <path d="M 220,0 L 0,0 L 0,40 L 220,40" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="25" class="datastore-id">D5</text>
+    <text x="65" y="25" class="datastore-name">USER DEVICES (Inventory)</text>
+  </g>
+
+  <path d="M 260, 305 L 358, 305" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 360, 320 L 262, 320" class="flow-line" marker-end="url(#arrow)" />
+  <text x="310" y="297" class="flow-text">Read Profiles</text>
+  <text x="310" y="337" class="flow-text">Bulk Delete / Save</text>
+
+  <g transform="translate(360, 420)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">6.3</text>
+    <text x="130" y="58" class="process-name">Display Offline Alert Banners,</text>
+    <text x="130" y="76" class="process-name">Lease Timers &amp; Energy Tips</text>
+  </g>
+
+  <g transform="translate(360, 570)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">6.4</text>
+    <text x="130" y="58" class="process-name">Ingest User Configuration &amp;</text>
+    <text x="130" y="76" class="process-name">Compile Executive Print Reports</text>
+  </g>
+
+  <g transform="translate(40, 600)">
+    <path d="M 220,0 L 0,0 L 0,40 L 220,40" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="25" class="datastore-id">D3</text>
+    <text x="65" y="25" class="datastore-name">USER SETTINGS (Tariff/Budget)</text>
+  </g>
+
+  <path d="M 360, 615 L 262, 615" class="flow-line" marker-end="url(#arrow)" />
+  <text x="310" y="607" class="flow-text">Update Settings</text>
+
+  <g transform="translate(710, 240)">
+    <rect x="0" y="0" width="200" height="260" class="entity-rect" />
+    <text x="100" y="130" class="entity-text">Homeowner / Admin</text>
+  </g>
+
+  <path d="M 620, 145 L 810, 145 L 810, 238" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 620, 305 L 708, 305" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 620, 465 L 708, 465" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 620, 615 L 810, 615 L 810, 502" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 710, 340 L 622, 340" class="flow-line" marker-end="url(#arrow)" />
+  <text x="665" y="332" class="flow-text">User Actions</text>
+
+</svg>

@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 700" width="940" height="700">
+  <defs>
+    <style>
+      .title { font-family: 'Times New Roman', serif; font-size: 20px; font-weight: bold; fill: #000000; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 14px; font-style: italic; fill: #444444; }
+      .entity-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
+      .entity-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; rx: 12px; ry: 12px; }
+      .process-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-divider { stroke: #000000; stroke-width: 1.5; }
+      .datastore-line { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .datastore-id { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .datastore-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: start; }
+      .flow-line { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .flow-text { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: middle; }
+      .flow-text-start { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: start; }
+      .flow-text-end { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: end; }
+      .table-hdr { fill: #e6e6e6; stroke: #000000; stroke-width: 1.5; }
+      .table-box { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
+      .hdr-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .cell-text { font-family: Arial, sans-serif; font-size: 12px; fill: #000000; }
+      .cell-type { font-family: Arial, sans-serif; font-size: 12px; fill: #444444; }
+      .cell-key { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; }
+      .grid-line { stroke: #e0e0e0; stroke-width: 1; }
+      .marker-crow { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .marker-circle { stroke: #000000; stroke-width: 1.5; fill: #ffffff; }
+      .marker-bar { stroke: #000000; stroke-width: 1.5; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+    </marker>
+    
+  </defs>
+  
+  <!-- Title -->
+  <text x="40" y="40" class="title">8. DFD Level 1 - Process 5.0 (Safety, Budget &amp; Combo Analytics)</text>
+  <text x="40" y="65" class="sub-title">Gane and Sarson Notation: 1500W/2000W Overload, 3-Tier Budget Banners &amp; Vampire Detection</text>
+
+  <g transform="translate(40, 120)">
+    <path d="M 220,0 L 0,0 L 0,40 L 220,40" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="25" class="datastore-id">D1</text>
+    <text x="65" y="25" class="datastore-name">DEVICES (Live Wattage)</text>
+  </g>
+
+  <g transform="translate(360, 100)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">5.1</text>
+    <text x="130" y="58" class="process-name">Monitor Hardware Overload Limits</text>
+    <text x="130" y="76" class="process-name">(1500W Caution / 2000W Critical)</text>
+  </g>
+
+  <path d="M 260, 145 L 358, 145" class="flow-line" marker-end="url(#arrow)" />
+  <text x="310" y="138" class="flow-text">Active Power (W)</text>
+
+  <g transform="translate(40, 270)">
+    <path d="M 220,0 L 0,0 L 0,40 L 220,40" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="25" class="datastore-id">D3</text>
+    <text x="65" y="25" class="datastore-name">USER SETTINGS (Budget ₱)</text>
+  </g>
+
+  <g transform="translate(360, 250)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">5.2</text>
+    <text x="130" y="58" class="process-name">Evaluate 3-Tier Monthly Budget</text>
+    <text x="130" y="76" class="process-name">(Emerald &lt;80%, Amber, Red &gt;100%)</text>
+  </g>
+
+  <path d="M 260, 290 L 358, 290" class="flow-line" marker-end="url(#arrow)" />
+  <text x="310" y="282" class="flow-text">Budget Cap</text>
+
+  <g transform="translate(40, 420)">
+    <path d="M 220,0 L 0,0 L 0,40 L 220,40" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="25" class="datastore-id">D5</text>
+    <text x="65" y="25" class="datastore-name">USER DEVICES (Signatures)</text>
+  </g>
+
+  <g transform="translate(360, 400)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">5.3</text>
+    <text x="130" y="58" class="process-name">Synthesize Vampire Standby Draw</text>
+    <text x="130" y="76" class="process-name">&amp; Smart Combo Energy Tips</text>
+  </g>
+
+  <path d="M 260, 440 L 358, 440" class="flow-line" marker-end="url(#arrow)" />
+  <text x="310" y="432" class="flow-text">Saved Profiles</text>
+
+  <g transform="translate(360, 560)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">5.4</text>
+    <text x="130" y="58" class="process-name">Detect Offline Status &amp; Lease</text>
+    <text x="130" y="76" class="process-name">(&gt;60s Heartbeat / Lease Expiry)</text>
+  </g>
+
+  <g transform="translate(680, 330)">
+    <rect x="0" y="0" width="200" height="90" class="process-rect" stroke-dasharray="4 3" />
+    <line x1="0" y1="30" x2="200" y2="30" class="process-divider" />
+    <text x="100" y="20" class="process-id">6.0</text>
+    <text x="100" y="55" class="process-name">Manage Dashboard UI</text>
+  </g>
+
+  <path d="M 620, 145 L 780, 145 L 780, 328" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 620, 295 L 678, 350" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 620, 445 L 678, 390" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 620, 605 L 780, 605 L 780, 422" class="flow-line" marker-end="url(#arrow)" />
+  <text x="700" y="240" class="flow-text">Breach Flags, Tips, Offline Banners</text>
+
+</svg>

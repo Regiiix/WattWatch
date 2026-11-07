@@ -1,21 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 1130" width="940" height="1130">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 1280" width="1020" height="1280">
   <defs>
     <style>
       .title { font-family: 'Times New Roman', serif; font-size: 20px; font-weight: bold; fill: #000000; }
-      .sub-title { font-family: 'Times New Roman', serif; font-size: 15px; font-style: italic; fill: #444444; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 14px; font-style: italic; fill: #444444; }
       .entity-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
       .entity-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
       .process-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; rx: 12px; ry: 12px; }
       .process-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .process-name { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: middle; }
       .process-divider { stroke: #000000; stroke-width: 1.5; }
       .datastore-line { stroke: #000000; stroke-width: 1.5; fill: none; }
-      .datastore-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .datastore-name { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: start; }
+      .datastore-id { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .datastore-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: start; }
       .flow-line { stroke: #000000; stroke-width: 1.5; fill: none; }
       .flow-text { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: middle; }
       .flow-text-start { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: start; }
       .flow-text-end { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: end; }
+      .table-hdr { fill: #e6e6e6; stroke: #000000; stroke-width: 1.5; }
+      .table-box { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
+      .hdr-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .cell-text { font-family: Arial, sans-serif; font-size: 12px; fill: #000000; }
+      .cell-type { font-family: Arial, sans-serif; font-size: 12px; fill: #444444; }
+      .cell-key { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; }
+      .grid-line { stroke: #e0e0e0; stroke-width: 1; }
+      .marker-crow { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .marker-circle { stroke: #000000; stroke-width: 1.5; fill: #ffffff; }
+      .marker-bar { stroke: #000000; stroke-width: 1.5; }
     </style>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
@@ -24,127 +34,174 @@
   </defs>
   
   <!-- Title -->
-  <text x="50" y="45" class="title">3. Data Flow Diagram (DFD) Level 0</text>
-  <text x="50" y="70" class="sub-title">Gane and Sarson Notation: Core Processes, Data Stores, and Flows</text>
+  <text x="40" y="40" class="title">3. Data Flow Diagram (DFD) Level 0 - Production Architecture</text>
+  <text x="40" y="65" class="sub-title">Gane and Sarson Notation: 6 Core Operational Processes and 7 PostgreSQL Data Stores</text>
 
-  <!-- External Entity 1: Local Electrical Load / Appliance -->
-  <g transform="translate(60, 110)">
+  <!-- External Entity 1: Local Electrical Load -->
+  <g transform="translate(40, 110)">
     <rect x="0" y="0" width="180" height="90" class="entity-rect" />
     <text x="90" y="42" class="entity-text">Local Electrical</text>
     <text x="90" y="60" class="entity-text">Load / Appliance</text>
   </g>
 
-  <!-- Process 1.0: Ingest & Process Current Signals -->
-  <g transform="translate(490, 110)">
+  <!-- Process 1.0: Edge Sensing & Telemetry Ingestion -->
+  <g transform="translate(380, 110)">
     <rect x="0" y="0" width="220" height="95" class="process-rect" />
     <line x1="0" y1="32" x2="220" y2="32" class="process-divider" />
     <text x="110" y="22" class="process-id">1.0</text>
-    <text x="110" y="58" class="process-name">Ingest &amp; Process</text>
-    <text x="110" y="76" class="process-name">Current Signals</text>
+    <text x="110" y="58" class="process-name">Edge Sensing &amp;</text>
+    <text x="110" y="76" class="process-name">Telemetry Ingestion</text>
   </g>
 
-  <!-- Flow: Raw Current Signal (Entity -> 1.0) -->
-  <path d="M 240,155 L 488,155" class="flow-line" marker-end="url(#arrow)" />
-  <text x="360" y="148" class="flow-text">Raw Current Signal</text>
+  <!-- Flow: Raw AC Signals (Entity -> 1.0) -->
+  <path d="M 220, 155 L 378, 155" class="flow-line" marker-end="url(#arrow)" />
+  <text x="299" y="148" class="flow-text">Physical AC Waveforms</text>
 
-  <!-- Process 2.0: Compute Cumulative Consumption and Costs -->
-  <g transform="translate(490, 290)">
+  <!-- Data Store D1: DEVICES -->
+  <g transform="translate(740, 135)">
+    <path d="M 220,0 L 0,0 L 0,40 L 220,40" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="25" class="datastore-id">D1</text>
+    <text x="65" y="25" class="datastore-name">DEVICES (Hardware State)</text>
+  </g>
+
+  <!-- Flow: 1.0 -> D1 (ingest RPC) -->
+  <path d="M 600, 155 L 738, 155" class="flow-line" marker-end="url(#arrow)" />
+  <text x="669" y="148" class="flow-text">Telemetry via RPC</text>
+
+  <!-- Process 2.0: Manage Auth, Pairing & 24h Lease -->
+  <g transform="translate(380, 270)">
     <rect x="0" y="0" width="220" height="95" class="process-rect" />
     <line x1="0" y1="32" x2="220" y2="32" class="process-divider" />
     <text x="110" y="22" class="process-id">2.0</text>
-    <text x="110" y="58" class="process-name">Compute Cumulative</text>
-    <text x="110" y="76" class="process-name">Consumption and Costs</text>
+    <text x="110" y="58" class="process-name">Manage Auth, Pairing</text>
+    <text x="110" y="76" class="process-name">&amp; 24h Hardware Lease</text>
   </g>
 
-  <!-- Flow: 1.0 -> 2.0 Processed Amperage and Wattage Stream -->
-  <path d="M 600,205 L 600,288" class="flow-line" marker-end="url(#arrow)" />
-  <text x="605" y="240" class="flow-text-start">Processed Amperage</text>
-  <text x="605" y="255" class="flow-text-start">and Wattage Stream</text>
-
-  <!-- Data Store D1: SETTINGS -->
-  <!-- Gane & Sarson open-ended rectangle: top, left, bottom lines, vertical partition -->
-  <g transform="translate(60, 325)">
-    <path d="M 230,0 L 0,0 L 0,40 L 230,40" class="datastore-line" />
-    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
-    <text x="22" y="25" class="datastore-id">D1</text>
-    <text x="65" y="25" class="datastore-name">SETTINGS</text>
-  </g>
-
-  <!-- Flow: D1 -> Process 2.0 (Read Configured Utility Rates) -->
-  <path d="M 230,345 L 488,345" class="flow-line" marker-end="url(#arrow)" />
-  <text x="360" y="338" class="flow-text">Read Configured Utility Rates</text>
-
-  <!-- Data Store D2: CONSUMPTION LOG -->
-  <g transform="translate(470, 480)">
-    <path d="M 260,0 L 0,0 L 0,40 L 260,40" class="datastore-line" />
+  <!-- Data Store D2: DEVICE OWNERS -->
+  <g transform="translate(740, 295)">
+    <path d="M 220,0 L 0,0 L 0,40 L 220,40" class="datastore-line" />
     <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
     <text x="22" y="25" class="datastore-id">D2</text>
-    <text x="65" y="25" class="datastore-name">CONSUMPTION LOG</text>
+    <text x="65" y="25" class="datastore-name">DEVICE OWNERS (Lease)</text>
   </g>
 
-  <!-- Flow: Process 2.0 -> D2 (Calculated kWh & Estimated Costs) -->
-  <path d="M 600,385 L 600,478" class="flow-line" marker-end="url(#arrow)" />
-  <text x="605" y="425" class="flow-text-start">Calculated kWh &amp;</text>
-  <text x="605" y="440" class="flow-text-start">Estimated Costs</text>
+  <!-- Flow: D1 <-> 2.0 (Dynamic PIN) -->
+  <path d="M 760, 175 L 760, 250 L 580, 250 L 580, 268" class="flow-line" marker-end="url(#arrow)" />
+  <text x="680" y="242" class="flow-text">OLED 6-Digit PIN</text>
 
-  <!-- Process 3.0: Evaluate Threshold Alerts -->
-  <g transform="translate(490, 600)">
+  <!-- Flow: 2.0 -> D2 (Record Lease) -->
+  <path d="M 600, 315 L 738, 315" class="flow-line" marker-end="url(#arrow)" />
+  <text x="669" y="308" class="flow-text">Active 24h Lease</text>
+
+  <!-- Process 3.0: Execute Baseline Calibration & Fingerprinting -->
+  <g transform="translate(380, 440)">
     <rect x="0" y="0" width="220" height="95" class="process-rect" />
     <line x1="0" y1="32" x2="220" y2="32" class="process-divider" />
     <text x="110" y="22" class="process-id">3.0</text>
-    <text x="110" y="65" class="process-name">Evaluate Threshold Alerts</text>
+    <text x="110" y="58" class="process-name">Execute Calibration &amp;</text>
+    <text x="110" y="76" class="process-name">Baseline Subtraction (~0.8W)</text>
   </g>
 
-  <!-- Flow: D2 -> Process 3.0 (Live Usage Telemetry Data) -->
-  <path d="M 600,520 L 600,598" class="flow-line" marker-end="url(#arrow)" />
-  <text x="605" y="560" class="flow-text-start">Live Usage Telemetry Data</text>
+  <!-- Data Store D3: USER SETTINGS -->
+  <g transform="translate(40, 470)">
+    <path d="M 230,0 L 0,0 L 0,40 L 230,40" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="25" class="datastore-id">D3</text>
+    <text x="65" y="25" class="datastore-name">USER SETTINGS (Tariff/Budget)</text>
+  </g>
 
-  <!-- Flow: D1 -> Process 3.0 (Read Active Alert Limits) -->
-  <path d="M 195,365 L 195,650 L 488,650" class="flow-line" marker-end="url(#arrow)" />
-  <text x="205" y="470" class="flow-text-start">Read Active Alert Limits</text>
+  <!-- Data Store D4: USER CALIBRATIONS -->
+  <g transform="translate(740, 440)">
+    <path d="M 220,0 L 0,0 L 0,35 L 220,35" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="35" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="22" class="datastore-id">D4</text>
+    <text x="65" y="22" class="datastore-name">USER CALIBRATIONS (Samples)</text>
+  </g>
 
-  <!-- Process 4.0: Manage Dashboard & Analytics -->
-  <g transform="translate(490, 780)">
+  <!-- Data Store D5: USER DEVICES -->
+  <g transform="translate(740, 500)">
+    <path d="M 220,0 L 0,0 L 0,35 L 220,35" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="35" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="22" class="datastore-id">D5</text>
+    <text x="65" y="22" class="datastore-name">USER DEVICES (Inventory)</text>
+  </g>
+
+  <!-- Flow: 3.0 -> D3 (Save Baseline) -->
+  <path d="M 380, 485 L 272, 485" class="flow-line" marker-end="url(#arrow)" />
+  <text x="325" y="478" class="flow-text">Save Baseline</text>
+
+  <!-- Flow: 3.0 -> D4 & D5 -->
+  <path d="M 600, 455 L 738, 455" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 600, 515 L 738, 515" class="flow-line" marker-end="url(#arrow)" />
+  <text x="669" y="450" class="flow-text">Raw Samples</text>
+  <text x="669" y="510" class="flow-text">Net Signatures</text>
+
+  <!-- Process 4.0: Compute Energy Integration, Tariffs & Cost Modeling -->
+  <g transform="translate(380, 610)">
     <rect x="0" y="0" width="220" height="95" class="process-rect" />
     <line x1="0" y1="32" x2="220" y2="32" class="process-divider" />
     <text x="110" y="22" class="process-id">4.0</text>
-    <text x="110" y="58" class="process-name">Manage Dashboard</text>
-    <text x="110" y="76" class="process-name">&amp; Analytics</text>
+    <text x="110" y="58" class="process-name">Compute Energy, Costs</text>
+    <text x="110" y="76" class="process-name">&amp; 30-Day Projections</text>
   </g>
 
-  <!-- Flow: Process 3.0 -> Process 4.0 (Breach Alert Flags) -->
-  <path d="M 600,695 L 600,778" class="flow-line" marker-end="url(#arrow)" />
-  <text x="605" y="740" class="flow-text-start">Breach Alert Flags</text>
+  <!-- Data Store D6: USER HISTORY & D7: SESSIONS -->
+  <g transform="translate(740, 610)">
+    <path d="M 220,0 L 0,0 L 0,35 L 220,35" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="35" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="22" class="datastore-id">D6</text>
+    <text x="65" y="22" class="datastore-name">USER HISTORY (Daily kWh)</text>
+  </g>
+  <g transform="translate(740, 665)">
+    <path d="M 220,0 L 0,0 L 0,35 L 220,35" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="35" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="22" class="datastore-id">D7</text>
+    <text x="65" y="22" class="datastore-name">USER SESSIONS (Live Usage)</text>
+  </g>
 
-  <!-- Flow: D2 -> Process 4.0 (Historical Consumption Stream) -->
-  <path d="M 730,500 L 890,500 L 890,820 L 712,820" class="flow-line" marker-end="url(#arrow)" />
-  <text x="880" y="640" class="flow-text-end">Historical Consumption</text>
-  <text x="880" y="655" class="flow-text-end">Stream</text>
+  <!-- Flow: D3 -> 4.0 (Tariff) -->
+  <path d="M 155, 510 L 155, 640 L 378, 640" class="flow-line" marker-end="url(#arrow)" />
+  <text x="260" y="632" class="flow-text">Active Tariff (₱/kWh)</text>
 
-  <!-- Flow: Process 4.0 -> D1 (Update Settings Parameters) -->
-  <path d="M 490,835 L 75,835 L 75,370" class="flow-line" marker-end="url(#arrow)" />
-  <text x="220" y="828" class="flow-text">Update Settings Parameters</text>
+  <!-- Flow: 4.0 -> D6 & D7 -->
+  <path d="M 600, 625 L 738, 625" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 600, 680 L 738, 680" class="flow-line" marker-end="url(#arrow)" />
+
+  <!-- Process 5.0: Evaluate Safety Overload, Monthly Budget & Combo Synergy -->
+  <g transform="translate(380, 780)">
+    <rect x="0" y="0" width="220" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="220" y2="32" class="process-divider" />
+    <text x="110" y="22" class="process-id">5.0</text>
+    <text x="110" y="58" class="process-name">Evaluate Safety, Budget</text>
+    <text x="110" y="76" class="process-name">&amp; Combo Synergy Tips</text>
+  </g>
+
+  <!-- Process 6.0: Present Dashboard UI, 5-Row Pagination & Reports -->
+  <g transform="translate(380, 960)">
+    <rect x="0" y="0" width="220" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="220" y2="32" class="process-divider" />
+    <text x="110" y="22" class="process-id">6.0</text>
+    <text x="110" y="58" class="process-name">Present Dashboard UI,</text>
+    <text x="110" y="76" class="process-name">5-Row Table &amp; Reports</text>
+  </g>
+
+  <!-- Flow 5.0 -> 6.0 (Breach Flags & Combo Tips) -->
+  <path d="M 490, 875 L 490, 958" class="flow-line" marker-end="url(#arrow)" />
+  <text x="495" y="920" class="flow-text-start">Alert Flags &amp; Combo Tips</text>
 
   <!-- External Entity 2: Homeowner / Admin -->
-  <g transform="translate(490, 975)">
+  <g transform="translate(380, 1140)">
     <rect x="0" y="0" width="220" height="110" class="entity-rect" />
     <text x="110" y="60" class="entity-text">Homeowner / Admin</text>
   </g>
 
-  <!-- Flow: Process 4.0 -> Homeowner / Admin (Automated Threshold Alerts) -->
-  <path d="M 545,875 L 545,973" class="flow-line" marker-end="url(#arrow)" />
-  <text x="540" y="925" class="flow-text-end">Automated</text>
-  <text x="540" y="938" class="flow-text-end">Threshold Alerts</text>
+  <!-- Flow 6.0 -> User (Visual Output) -->
+  <path d="M 440, 1055 L 440, 1138" class="flow-line" marker-end="url(#arrow)" />
+  <text x="435" y="1090" class="flow-text-end">SVG Gauges, Alerts, Reports</text>
 
-  <!-- Flow: Process 4.0 -> Homeowner / Admin (Real-Time Cost Analytics and Cost Reports) -->
-  <path d="M 655,875 L 655,973" class="flow-line" marker-end="url(#arrow)" />
-  <text x="660" y="920" class="flow-text-start">Real-Time Cost</text>
-  <text x="660" y="934" class="flow-text-start">Analytics and</text>
-  <text x="660" y="948" class="flow-text-start">Cost Reports</text>
-
-  <!-- Flow: Homeowner / Admin -> Process 4.0 (Manual Rates & Threshold Inputs) -->
-  <path d="M 710,1030 L 840,1030 L 840,855 L 712,855" class="flow-line" marker-end="url(#arrow)" />
-  <text x="830" y="960" class="flow-text-end">Manual Rates &amp;</text>
-  <text x="830" y="975" class="flow-text-end">Threshold Inputs</text>
+  <!-- Flow User -> 6.0 (Inputs) -->
+  <path d="M 540, 1140 L 540, 1057" class="flow-line" marker-end="url(#arrow)" />
+  <text x="545" y="1090" class="flow-text-start">0.5h Steppers, Bulk Delete, Tariffs</text>
 
 </svg>
