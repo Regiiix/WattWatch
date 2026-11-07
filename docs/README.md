@@ -23,7 +23,7 @@ All architectural, data flow, entity-relationship, and hardware diagrams are con
 
 | Diagram File | Notation / Standard | Description |
 |---|---|---|
-| **[entity-relationship-diagram.svg](Capstone%20Diagrams/entity-relationship-diagram.svg)** | Crow's Foot Notation | Full production relational database schema (8 tables: `USERS`, `DEVICES`, `DEVICE_OWNERS`, `USER_DEVICES`, `USER_CALIBRATIONS`, `USER_SETTINGS`, `USER_HISTORY`, and `USER_SESSIONS`) with primary keys, foreign keys, and cardinalities. |
+| **[entity-relationship-diagram.svg](Capstone%20Diagrams/entity-relationship-diagram.svg)** | Crow's Foot Notation | Live Supabase PostgreSQL schema (8 tables: `devices`, `device_owners`, `user_devices`, `user_calibrations`, `user_history`, `user_sessions`, `user_settings`, and `auth.users`) with exact columns, types (`float8`, `int4`, `int8`, `bool`, `jsonb`, `timestamptz`), constraints, and 7 RLS policies. |
 | **[context-diagram-0-0.svg](Capstone%20Diagrams/context-diagram-0-0.svg)** | Gane and Sarson Style | Context Diagram (Process 0.0) establishing system boundary, external entities (`Local Electrical Load / Monitored Appliance`, `User: Homeowner / Admin`), and physical/cloud data flows. |
 | **[dfd-level-0.svg](Capstone%20Diagrams/dfd-level-0.svg)** | Gane and Sarson Style | Core Level 0 DFD featuring all 6 operational processes (1.0 to 6.0) and 7 PostgreSQL data stores (`D1` through `D7`). |
 | **[dfd-level-1-process-1-ingest.svg](Capstone%20Diagrams/dfd-level-1-process-1-ingest.svg)** | Gane and Sarson Style | Explosion of Process 1.0 into 1.1 (PZEM-004T CT Sampling), 1.2 (ESP32 8s Fast Boot Timeout & UART Acquisition), and 1.3 (RPC Telemetry Ingestion). |

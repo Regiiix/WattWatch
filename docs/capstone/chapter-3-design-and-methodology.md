@@ -108,107 +108,101 @@ Households rely on the existing utility metering setup because:
 
 ## 3.5 Design of Software Systems, Products, or Process
 
-### 3.5.1 Entity Relationship Diagram (ERD) - Production Relational Schema
-The database architecture of WattWatch is modeled in **Crow's Foot Notation**, governing relational integrity and multi-tenant security under Supabase PostgreSQL 15+ with Row-Level Security (RLS) policies:
+### 3.5.1 Entity Relationship Diagram (ERD) - Live Supabase PostgreSQL Schema
+The database architecture of WattWatch is modeled in **Crow's Foot Notation**, governing relational integrity and multi-tenant security under Supabase PostgreSQL 15+ with strict Row-Level Security (RLS) policies:
 
 ```mermaid
 erDiagram
     USERS ||--o{ DEVICE_OWNERS : "leases"
     DEVICES ||--o{ DEVICE_OWNERS : "is_leased_by"
-    DEVICES ||--o| USERS : "pairing_requested_by"
-    USERS ||--o{ USER_DEVICES : "owns_calibrated"
-    USERS ||--o{ USER_CALIBRATIONS : "logs_trials"
+    USERS ||--o{ USER_DEVICES : "owns"
+    USERS ||--o{ USER_CALIBRATIONS : "logs"
     USERS ||--o{ USER_SETTINGS : "configures"
     USERS ||--o{ USER_HISTORY : "accumulates"
-    USERS ||--o{ USER_SESSIONS : "tracks_live"
+    USERS ||--o{ USER_SESSIONS : "tracks"
+    USER_DEVICES ||--o| USER_CALIBRATIONS : "calibrated_via"
+    USER_DEVICES ||--o{ USER_SESSIONS : "monitored_in"
 
     USERS {
         uuid id PK
-        string email
-        string encrypted_password
+        text email
+        text encrypted_password
         timestamptz created_at
     }
 
     DEVICES {
-        string device_id PK
-        string device_key_hash
-        integer pairing_code
-        boolean pairing_requested
-        timestamptz pairing_requested_at
-        uuid pairing_requested_by FK
-        float voltage
-        float current
-        float power
-        float energy
-        float frequency
-        float pf
-        bigint updated_at_ms
+        text device_id PK
+        text device_key_hash
+        int4 pairing_code
+        float8 voltage
+        float8 current
+        float8 power
+        float8 energy
+        float8 frequency
+        float8 pf
+        text timestamp_source
+        int8 updated_at_ms
         timestamptz updated_at
     }
 
     DEVICE_OWNERS {
-        string device_id PK,FK
+        text device_id PK,FK
         uuid user_id PK,FK
-        boolean paired
-        integer pairing_code
-        float initial_energy
-        float accumulated_kwh
+        bool paired
+        int4 pairing_code
         timestamptz paired_at
         timestamptz active_until
     }
 
     USER_DEVICES {
         uuid user_id PK,FK
-        string appliance_id PK
-        string name
-        string category
-        float signature_watts
-        float baseline_watts
-        float min_watts
-        float max_watts
-        float monthly_cap
-        float daily_hours
-        float tolerance_pct
-        jsonb modes
+        text appliance_id PK
+        text name
+        float8 signature_watts
+        float8 baseline_watts
+        float8 min_watts
+        float8 max_watts
+        float8 monthly_cap
+        float8 tolerance_pct
         timestamptz calibrated_at
         timestamptz updated_at
     }
 
     USER_CALIBRATIONS {
         uuid user_id PK,FK
-        string appliance_id PK
-        string name
-        float signature_watts
-        float baseline_watts
-        float min_watts
-        float max_watts
+        text appliance_id PK
+        text name
+        float8 signature_watts
+        float8 baseline_watts
+        float8 min_watts
+        float8 max_watts
         jsonb samples
         timestamptz calibrated_at
     }
 
     USER_SETTINGS {
         uuid user_id PK,FK
-        string setting_key PK
+        text setting_key PK
         jsonb setting_value
         timestamptz updated_at
     }
 
     USER_HISTORY {
         uuid user_id PK,FK
-        string date_key PK
-        float kwh
-        string mode
+        text date_key PK
+        float8 kwh
+        text mode
         timestamptz updated_at
     }
 
     USER_SESSIONS {
         uuid user_id PK,FK
-        string session_id PK
-        string appliance_id
-        string appliance_name
-        string status
-        float usage_kwh
-        float cost
+        text session_id PK
+        text appliance_id
+        text appliance_name
+        text status
+        float8 usage_kwh
+        float8 cost
         timestamptz started_at
         timestamptz ended_at
         timestamptz updated_at
@@ -218,74 +212,88 @@ erDiagram
 *Figure 3.12: Entity Relationship Diagram (ERD) using Crow's Foot Notation.*  
 *(High-resolution vector diagram: [entity-relationship-diagram.svg](../Capstone%20Diagrams/entity-relationship-diagram.svg))*
 
-#### Production Data Dictionary
+#### Production Data Dictionary (Live Supabase Schema)
 
-| Table / Entity | Field Name | Data Type | Constraint | Description |
+| Table / Entity | Column Name | PostgreSQL Type | Constraints | Description |
 |---|---|---|---|---|
 | **`USERS`** (`auth.users`) | `id` | `uuid` | Primary Key | Unique user identifier managed by Supabase Authentication. |
 | | `email` | `text` | Unique, Not Null | Homeowner authentication and notification email address. |
 | | `encrypted_password` | `text` | Not Null | Cryptographically hashed password string (bcrypt). |
-| | `created_at` | `timestamptz` | Not Null | Account creation timestamp. |
-| **`DEVICES`** | `device_id` | `text` | Primary Key | Unique hardware identifier (e.g., `'smart-wire-01'`). |
+| | `created_at` | `timestamptz` | Not Null | Account registration timestamp. |
+| **`devices`** | `device_id` | `text` | Primary Key | Unique hardware UUID (e.g., `'smart-wire-01'`). |
 | | `device_key_hash` | `text` | Not Null | SHA-256 hash of permanent device API key. |
-| | `pairing_code` | `integer` | 100000–999999 | Dynamic 6-digit PIN displayed on local LCD / OLED. |
-| | `pairing_requested` | `boolean` | Default False | Flag indicating an active user pairing request. |
-| | `pairing_requested_at` | `timestamptz` | Optional | Expiration watchdog timestamp for pairing requests (5m). |
-| | `pairing_requested_by` | `uuid` | Foreign Key | References `USERS.id` initiating the pairing session. |
-| | `voltage` | `float` | $\ge 0$, Default 0 | Instantaneous True-RMS line voltage in Volts ($V$). |
-| | `current` | `float` | $\ge 0$, Default 0 | Instantaneous True-RMS load current in Amperes ($A$). |
-| | `power` | `float` | $\ge 0$, Default 0 | Instantaneous active power in Watts ($W$). |
-| | `energy` | `float` | $\ge 0$, Default 0 | Gross cumulative energy in kilowatt-hours ($kWh$) from PZEM. |
-| | `frequency` | `float` | Default 60 | AC line frequency in Hertz ($Hz$). |
-| | `pf` | `float` | $0.00\text{--}1.00$ | True power factor of the monitored load. |
-| | `updated_at` | `timestamptz` | Not Null | Timestamp of most recent telemetry ingestion. |
-| **`DEVICE_OWNERS`** | `device_id` | `text` | Primary Key, FK | References `DEVICES.device_id` (on delete cascade). |
-| | `user_id` | `uuid` | Primary Key, FK | References `USERS.id` (on delete cascade). |
-| | `paired` | `boolean` | Default True | Active pairing status flag. |
-| | `pairing_code` | `integer` | Not Null | Verified dynamic pairing code. |
-| | `initial_energy` | `float` | Default 0 | Baseline meter kWh at lease start for per-user isolation. |
-| | `accumulated_kwh` | `float` | Default 0 | Isolated user kilowatt-hours accumulated during leases. |
+| | `pairing_code` | `int4` | Default 100000 | Dynamic 6-digit PIN (100000–999999) shown on local display. |
+| | `voltage` | `float8` | Default 0 | Instantaneous True-RMS line voltage in Volts ($V$). |
+| | `current` | `float8` | Default 0 | Instantaneous True-RMS load current in Amperes ($A$). |
+| | `power` | `float8` | Default 0 | Instantaneous active power in Watts ($W$). |
+| | `energy` | `float8` | Default 0 | Cumulative active energy in kilowatt-hours ($kWh$) from PZEM. |
+| | `frequency` | `float8` | Default 60 | AC line frequency in Hertz ($Hz$). |
+| | `pf` | `float8` | Default 0 | True power factor ($0.00\text{--}1.00$). |
+| | `timestamp_source` | `text` | Default 'ntp' | Clock source identifier (`'ntp'` or `'millis'`). |
+| | `updated_at_ms` | `int8` | Default 0 | Unix millisecond epoch timestamp from edge hardware. |
+| | `updated_at` | `timestamptz` | Not Null | Cloud server timestamp of most recent telemetry ingestion. |
+| **`device_owners`** | `device_id` | `text` | Primary Key, FK | References `devices.device_id` (on delete cascade). |
+| | `user_id` | `uuid` | Primary Key, FK | References `auth.users.id` (on delete cascade). |
+| | `paired` | `bool` | Default true | Active hardware pairing status flag. |
+| | `pairing_code` | `int4` | Not Null | Verified dynamic pairing code. |
 | | `paired_at` | `timestamptz` | Not Null | Lease initiation timestamp. |
 | | `active_until` | `timestamptz` | Default now()+24h | Renewable 24-hour hardware lease expiration timestamp. |
-| **`USER_DEVICES`** | `user_id` | `uuid` | Primary Key, FK | References `USERS.id` (on delete cascade). |
+| **`user_devices`** | `user_id` | `uuid` | Primary Key, FK | References `auth.users.id` (on delete cascade). |
 | | `appliance_id` | `text` | Primary Key | Unique appliance profile identifier. |
 | | `name` | `text` | Not Null | Calibrated appliance name (e.g., "Stand Fan Speed 2"). |
-| | `category` | `text` | Default 'general' | Category ("Cooling", "Kitchen", "Computing", etc.). |
-| | `signature_watts` | `float` | $\ge 0$ | Calibrated net active wattage ($P_{\text{corrected}}$). |
-| | `baseline_watts` | `float` | $\ge 0$ | Measured idle hardware baseline subtracted (~0.8W). |
-| | `min_watts` | `float` | Default 0 | Minimum active threshold for NILM matching. |
-| | `max_watts` | `float` | Default 0 | Maximum active threshold for NILM matching. |
-| | `monthly_cap` | `float` | Default 0 | Energy budget cap in kilowatt-hours. |
-| | `daily_hours` | `float` | Default 4.0 | Assumed daily runtime hours (adjusted via 0.5h stepper). |
-| | `tolerance_pct` | `float` | Default 0.20 | NILM tolerance band ($\pm 15\text{--}20\%$). |
-| | `modes` | `jsonb` | Default '[]' | Multi-setting operating mode parameters (variable power). |
+| | `signature_watts` | `float8` | Default 0 | Calibrated net active wattage ($P_{\text{corrected}}$). |
+| | `baseline_watts` | `float8` | Default 0 | Measured idle hardware baseline subtracted (~0.8W). |
+| | `min_watts` | `float8` | Default 0 | Minimum active threshold for NILM signature matching. |
+| | `max_watts` | `float8` | Default 0 | Maximum active threshold for NILM signature matching. |
+| | `monthly_cap` | `float8` | Default 0 | Energy budget cap in kilowatt-hours. |
+| | `tolerance_pct` | `float8` | Default 0.20 | Tolerance band for NILM load matching ($\pm 15\text{--}20\%$). |
 | | `calibrated_at` | `timestamptz` | Not Null | Timestamp of calibration trial. |
 | | `updated_at` | `timestamptz` | Not Null | Timestamp of most recent profile modification. |
-| **`USER_CALIBRATIONS`** | `user_id` | `uuid` | Primary Key, FK | References `USERS.id` (on delete cascade). |
+| **`user_calibrations`** | `user_id` | `uuid` | Primary Key, FK | References `auth.users.id` (on delete cascade). |
 | | `appliance_id` | `text` | Primary Key | Unique calibration trial identifier. |
 | | `name` | `text` | Not Null | Tested appliance name. |
-| | `signature_watts` | `float` | Not Null | Net average active wattage. |
-| | `baseline_watts` | `float` | Not Null | Quiescent baseline subtracted during trial. |
+| | `signature_watts` | `float8` | Not Null | Net average active wattage during calibration run. |
+| | `baseline_watts` | `float8` | Not Null | Quiescent baseline subtracted during trial. |
+| | `min_watts` | `float8` | Not Null | Minimum sample wattage observed. |
+| | `max_watts` | `float8` | Not Null | Maximum sample wattage observed. |
 | | `samples` | `jsonb` | Default '[]' | Raw time-series wattage samples captured during 30s run. |
 | | `calibrated_at` | `timestamptz` | Not Null | Timestamp of calibration session. |
-| **`USER_SETTINGS`** | `user_id` | `uuid` | Primary Key, FK | References `USERS.id` (on delete cascade). |
-| | `setting_key` | `text` | Primary Key | Key identifier (`'rate'`, `'monthly_budget'`, `'baseline_watts'`). |
-| | `setting_value` | `jsonb` | Not Null | Value payload (e.g. `14.83`, `500.00`, `0.80`). |
-| | `updated_at` | `timestamptz` | Not Null | Timestamp of settings persistence. |
-| **`USER_HISTORY`** | `user_id` | `uuid` | Primary Key, FK | References `USERS.id` (on delete cascade). |
+| **`user_history`** | `user_id` | `uuid` | Primary Key, FK | References `auth.users.id` (on delete cascade). |
 | | `date_key` | `text` | Primary Key | Date identifier formatted as Asia/Manila `YYYY-MM-DD`. |
-| | `kwh` | `float` | $\ge 0$ | Total kilowatt-hours consumed on this date. |
-| | `mode` | `text` | `'live'`/`'estimated'` | Attribution methodology for historical energy record. |
+| | `kwh` | `float8` | Default 0 | Total kilowatt-hours consumed on this date. |
+| | `mode` | `text` | Default 'live' | Attribution methodology (`'live'` or `'estimated'`). |
 | | `updated_at` | `timestamptz` | Not Null | Last update timestamp. |
-| **`USER_SESSIONS`** | `user_id` | `uuid` | Primary Key, FK | References `USERS.id` (on delete cascade). |
+| **`user_sessions`** | `user_id` | `uuid` | Primary Key, FK | References `auth.users.id` (on delete cascade). |
 | | `session_id` | `text` | Primary Key | Unique monitoring session UUID. |
-| | `appliance_id` | `text` | Optional | Associated appliance profile identifier. |
-| | `appliance_name` | `text` | Optional | Name of active appliance monitored during session. |
-| | `status` | `text` | `'active'`/`'completed'` | Operational status of the monitoring session. |
-| | `usage_kwh` | `float` | $\ge 0$ | Net kilowatt-hours consumed during session. |
-| | `cost` | `float` | $\ge 0$ | Accrued monetary cost in Philippine Pesos (₱). |
+| | `appliance_id` | `text` | Nullable | Associated appliance profile identifier. |
+| | `appliance_name` | `text` | Nullable | Name of active appliance monitored during session. |
+| | `status` | `text` | Default 'active' | Operational status (`'active'` or `'completed'`). |
+| | `usage_kwh` | `float8` | Default 0 | Net kilowatt-hours consumed during session. |
+| | `cost` | `float8` | Default 0 | Accrued monetary cost in Philippine Pesos (₱). |
 | | `started_at` | `timestamptz` | Not Null | Session start timestamp. |
-| | `ended_at` | `timestamptz` | Optional | Session completion timestamp. |
+| | `ended_at` | `timestamptz` | Nullable | Session completion timestamp. |
+| | `updated_at` | `timestamptz` | Not Null | Timestamp of most recent session update. |
+| **`user_settings`** | `user_id` | `uuid` | Primary Key, FK | References `auth.users.id` (on delete cascade). |
+| | `setting_key` | `text` | Primary Key | Key identifier (`'rate'`, `'monthly_budget'`, `'baseline_watts'`). |
+| | `setting_value` | `jsonb` | Nullable | Value payload (e.g. `14.83`, `500.00`, `0.80`). |
+| | `updated_at` | `timestamptz` | Not Null | Timestamp of settings persistence. |
+
+---
+
+#### Row-Level Security (RLS) Policy Specifications
+Database access control in WattWatch is enforced at the PostgreSQL engine level using Supabase Row-Level Security. Every table is protected by a declarative security policy that strictly verifies the requesting user's authenticated session:
+
+| Target Table | Policy Name | Command | Roles | Action | Evaluated Expression (`USING` / `WITH CHECK`) |
+|---|---|---|---|---|---|
+| **`device_owners`** | `Users manage own device leases` | ALL | public | PERMISSIVE | `(is_verified_user() AND (user_id = auth.uid()))` |
+| **`user_devices`** | `Users manage own appliances` | ALL | public | PERMISSIVE | `(is_verified_user() AND (user_id = auth.uid()))` |
+| **`user_calibrations`** | `Users manage own calibrations` | ALL | public | PERMISSIVE | `(is_verified_user() AND (user_id = auth.uid()))` |
+| **`user_history`** | `Users manage own history` | ALL | public | PERMISSIVE | `(is_verified_user() AND (user_id = auth.uid()))` |
+| **`user_sessions`** | `Users manage own sessions` | ALL | public | PERMISSIVE | `(is_verified_user() AND (user_id = auth.uid()))` |
+| **`user_settings`** | `Users manage own settings` | ALL | public | PERMISSIVE | `(is_verified_user() AND (user_id = auth.uid()))` |
+| **`devices`** | `Paired users can read live device telemetry` | SELECT | public | PERMISSIVE | `(is_verified_user() AND (EXISTS (SELECT 1 FROM device_owners o WHERE ((o.device_id = devices.device_id) AND (o.user_id = auth.uid()) AND (o.paired = true) AND (o.active_until > now())))))` |
+
+> *Note on Security Architecture*: The helper function `public.is_verified_user()` enforces that requests originate from authenticated email/password sessions rather than unauthenticated anonymous tokens (`auth.uid() IS NOT NULL AND NOT is_anonymous`). The `devices` table prevents eavesdropping by only granting `SELECT` access if an active, unexpired lease exists in `device_owners` for that specific user.
 
 ---
 
