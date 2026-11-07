@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 720" width="840" height="720">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 740" width="980" height="740">
   <defs>
     <style>
       .title { font-family: 'Times New Roman', serif; font-size: 22px; font-weight: bold; fill: #000000; }
       .sub-title { font-family: 'Times New Roman', serif; font-size: 14px; font-style: italic; fill: #555555; }
+      .entity-rect { fill: #f9fafb; stroke: #111827; stroke-width: 1.5; }
+      .entity-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #111827; text-anchor: middle; }
       .process-rect { fill: #ffffff; stroke: #111827; stroke-width: 1.5; rx: 12px; ry: 12px; }
       .process-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #111827; text-anchor: middle; }
       .process-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #111827; text-anchor: middle; }
@@ -12,7 +14,7 @@
       .datastore-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #111827; text-anchor: start; }
       .flow-line { stroke: #1f2937; stroke-width: 1.5; fill: none; }
       .flow-badge { fill: #ffffff; stroke: #9ca3af; stroke-width: 1; rx: 4px; ry: 4px; }
-      .flow-text { font-family: Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #1f2937; text-anchor: middle; }
+      .flow-text { font-family: Arial, sans-serif; font-size: 10.5px; font-weight: 600; fill: #1f2937; text-anchor: middle; }
     </style>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1f2937" />
@@ -21,18 +23,18 @@
   
   <!-- Title & Legend -->
   <text x="40" y="42" class="title">5. DFD Level 1 - Process 2.0 (Device Pairing &amp; 24h Lease)</text>
-  <text x="40" y="66" class="sub-title">Gane and Sarson Notation: Dynamic 6-Digit PIN, 24h Hardware Lease Binding &amp; kWh Isolation</text>
+  <text x="40" y="66" class="sub-title">Gane and Sarson Notation: Dynamic 6-Digit PIN, 24h Hardware Lease Binding &amp; User kWh Isolation</text>
 
-  <!-- Data Store D1 -->
-  <g transform="translate(40, 125)">
-    <path d="M 240,0 L 0,0 L 0,44 L 240,44" class="datastore-line" />
+  <!-- Data Store D1: DEVICES (Left, y=115) -->
+  <g transform="translate(40, 115)">
+    <path d="M 230,0 L 0,0 L 0,44 L 230,44" class="datastore-line" />
     <line x1="45" y1="0" x2="45" y2="44" stroke="#111827" stroke-width="1.5" />
     <text x="22" y="27" class="datastore-id">D1</text>
     <text x="58" y="27" class="datastore-name">DEVICES (Hardware State)</text>
   </g>
 
-  <!-- Process 2.1 -->
-  <g transform="translate(380, 100)">
+  <!-- Process 2.1: Request Dynamic 6-Digit PIN -->
+  <g transform="translate(350, 100)">
     <rect x="0" y="0" width="280" height="95" class="process-rect" />
     <line x1="0" y1="32" x2="280" y2="32" class="process-divider" />
     <text x="140" y="22" class="process-id">2.1</text>
@@ -40,13 +42,25 @@
     <text x="140" y="76" class="process-name">(request_pairing_code)</text>
   </g>
 
-  <!-- Flow: D1 -> 2.1 -->
-  <path d="M 280, 145 L 372, 145" class="flow-line" marker-end="url(#arrow)" />
-  <rect x="290" y="133" width="80" height="22" class="flow-badge" />
-  <text x="330" y="148" class="flow-text">Trigger Code</text>
+  <!-- Flow: D1 -> 2.1 (Trigger Code) -->
+  <path d="M 270, 137 L 342, 137" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="260" y="125" width="85" height="22" class="flow-badge" />
+  <text x="302" y="140" class="flow-text">Trigger Code</text>
 
-  <!-- Process 2.2 -->
-  <g transform="translate(380, 270)">
+  <!-- External Entity: User: Homeowner / Admin (Right side) -->
+  <g transform="translate(720, 210)">
+    <rect x="0" y="0" width="220" height="240" class="entity-rect" />
+    <text x="110" y="115" class="entity-text">User: Homeowner /</text>
+    <text x="110" y="135" class="entity-text">Admin</text>
+  </g>
+
+  <!-- Flow: 2.1 -> User (PIN on OLED) -->
+  <path d="M 630, 147 L 830, 147 L 830, 202" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="670" y="135" width="150" height="22" class="flow-badge" />
+  <text x="745" y="150" class="flow-text">PIN Displayed on OLED</text>
+
+  <!-- Process 2.2: Verify PIN & Bind 24h Lease -->
+  <g transform="translate(350, 270)">
     <rect x="0" y="0" width="280" height="95" class="process-rect" />
     <line x1="0" y1="32" x2="280" y2="32" class="process-divider" />
     <text x="140" y="22" class="process-id">2.2</text>
@@ -54,26 +68,29 @@
     <text x="140" y="76" class="process-name">(pair_device + initial_energy)</text>
   </g>
 
-  <!-- Flow: 2.1 -> 2.2 -->
-  <path d="M 520, 195 L 520, 262" class="flow-line" marker-end="url(#arrow)" />
-  <rect x="440" y="218" width="160" height="22" class="flow-badge" />
-  <text x="520" y="233" class="flow-text">PIN Displayed on OLED</text>
+  <!-- Flow: User -> 2.2 (Submit PIN) -->
+  <path d="M 720, 317 L 638, 317" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="645" y="305" width="125" height="22" class="flow-badge" />
+  <text x="707" y="320" class="flow-text">Submit 6-Digit PIN</text>
 
-  <!-- Data Store D2 -->
-  <g transform="translate(380, 440)">
+  <!-- Flow: 2.1 -> 2.2 (Internal Telemetry) -->
+  <path d="M 490, 195 L 490, 262" class="flow-line" marker-end="url(#arrow)" />
+
+  <!-- Data Store D2: DEVICE OWNERS -->
+  <g transform="translate(350, 440)">
     <path d="M 280,0 L 0,0 L 0,44 L 280,44" class="datastore-line" />
     <line x1="45" y1="0" x2="45" y2="44" stroke="#111827" stroke-width="1.5" />
     <text x="22" y="27" class="datastore-id">D2</text>
     <text x="58" y="27" class="datastore-name">DEVICE OWNERS (Lease Registry)</text>
   </g>
 
-  <!-- Flow: 2.2 -> D2 -->
-  <path d="M 520, 365 L 520, 432" class="flow-line" marker-end="url(#arrow)" />
-  <rect x="430" y="388" width="180" height="22" class="flow-badge" />
-  <text x="520" y="403" class="flow-text">active_until (now + 24h)</text>
+  <!-- Flow: 2.2 -> D2 (Active 24h Lease) -->
+  <path d="M 490, 365 L 490, 432" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="405" y="388" width="170" height="22" class="flow-badge" />
+  <text x="490" y="403" class="flow-text">active_until (now + 24h)</text>
 
-  <!-- Process 2.3 -->
-  <g transform="translate(380, 560)">
+  <!-- Process 2.3: Revoke Lease & Burn PIN -->
+  <g transform="translate(350, 560)">
     <rect x="0" y="0" width="280" height="95" class="process-rect" />
     <line x1="0" y1="32" x2="280" y2="32" class="process-divider" />
     <text x="140" y="22" class="process-id">2.3</text>
@@ -81,9 +98,19 @@
     <text x="140" y="76" class="process-name">(unpair_device on logout)</text>
   </g>
 
-  <!-- Flow: D2 -> 2.3 -->
-  <path d="M 520, 484 L 520, 552" class="flow-line" marker-end="url(#arrow)" />
-  <rect x="435" y="508" width="170" height="22" class="flow-badge" />
-  <text x="520" y="523" class="flow-text">Finalize Accumulated kWh</text>
+  <!-- Flow: User -> 2.3 (Logout / Unpair) -->
+  <path d="M 830, 450 L 830, 607 L 638, 607" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="685" y="595" width="135" height="22" class="flow-badge" />
+  <text x="752" y="610" class="flow-text">Unpair / Logout Action</text>
+
+  <!-- Flow: D2 -> 2.3 (Finalize Accumulated kWh) -->
+  <path d="M 490, 484 L 490, 552" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="405" y="508" width="170" height="22" class="flow-badge" />
+  <text x="490" y="523" class="flow-text">Finalize Accumulated kWh</text>
+
+  <!-- Flow: 2.3 -> D1 (Burn PIN in Hardware) -->
+  <path d="M 350, 607 L 150, 607 L 150, 167" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="80" y="380" width="140" height="22" class="flow-badge" />
+  <text x="150" y="395" class="flow-text">Burn PIN (Reset to null)</text>
 
 </svg>

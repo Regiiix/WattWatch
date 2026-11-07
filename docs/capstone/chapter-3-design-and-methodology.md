@@ -209,7 +209,7 @@ erDiagram
     }
 ```
 
-*Figure 3.12: Entity Relationship Diagram (ERD) using Crow's Foot Notation.*  
+*Figure 3.2: Entity Relationship Diagram (ERD) using Crow's Foot Notation.*  
 *(High-resolution vector diagram: [entity-relationship-diagram.svg](../Capstone%20Diagrams/entity-relationship-diagram.svg))*
 
 #### Production Data Dictionary (Live Supabase Schema)
@@ -329,7 +329,7 @@ flowchart TD
     SYS -- "Print-Ready Executive Energy Audit & Cost Summaries" --> USER
 ```
 
-*Figure 3.13: Context Diagram (Process 0.0) in Gane and Sarson Notation.*  
+*Figure 3.3: Context Diagram (Process 0.0) in Gane and Sarson Notation.*  
 *(High-resolution vector diagram: [context-diagram-0-0.svg](../Capstone%20Diagrams/context-diagram-0-0.svg))*
 
 * **External Entity: Local Electrical Load / Monitored Appliance**: Physical residential appliances connected to the monitored extension receptacle, generating electromagnetic AC current signals.
@@ -401,7 +401,7 @@ flowchart TD
     P6 -- "Persist User Settings" --> D3
 ```
 
-*Figure 3.14: Data Flow Diagram (DFD) Level 0 in Gane and Sarson Notation.*  
+*Figure 3.4: Data Flow Diagram (DFD) Level 0 in Gane and Sarson Notation.*  
 *(High-resolution vector diagram: [dfd-level-0.svg](../Capstone%20Diagrams/dfd-level-0.svg))*
 
 ---
@@ -425,7 +425,7 @@ flowchart TD
     P13 -- "Committed Row & Realtime Publication" --> D1
 ```
 
-*Figure 3.15: DFD Level 1 - Decomposition of Process 1.0 (Edge Sensing & Ingestion).*  
+*Figure 3.5: DFD Level 1 - Decomposition of Process 1.0 (Edge Sensing & Ingestion).*  
 *(High-resolution vector diagram: [dfd-level-1-process-1-ingest.svg](../Capstone%20Diagrams/dfd-level-1-process-1-ingest.svg))*
 
 * **Process 1.1 (Sample True-RMS Line Voltage & CT Current)**: Continuously queries the PZEM-004T dedicated analog front-end over optocoupler-isolated serial at 1 Hz intervals.
@@ -441,17 +441,22 @@ Process 2.0 is exploded into three sub-processes managing dynamic 6-digit PIN pa
 flowchart TD
     D1[("D1 | DEVICES (Hardware State)")]
     P21["2.1<br>Request Dynamic 6-Digit PIN (request_pairing_code)"]
+    USER["User: Homeowner / Admin"]
     P22["2.2<br>Verify PIN & Bind 24h Lease (pair_device + initial_energy)"]
     D2[("D2 | DEVICE OWNERS (Lease Registry)")]
     P23["2.3<br>Revoke Lease & Burn PIN (unpair_device on logout)"]
 
     D1 -- "Trigger Code" --> P21
-    P21 -- "PIN Displayed on OLED" --> P22
+    P21 -- "PIN Displayed on OLED" --> USER
+    USER -- "Submit 6-Digit PIN" --> P22
+    P21 --> P22
     P22 -- "active_until (now + 24h)" --> D2
+    USER -- "Unpair / Logout Action" --> P23
     D2 -- "Finalize Accumulated kWh" --> P23
+    P23 -- "Burn PIN" --> D1
 ```
 
-*Figure 3.16: DFD Level 1 - Decomposition of Process 2.0 (Device Pairing & 24h Lease).*  
+*Figure 3.6: DFD Level 1 - Decomposition of Process 2.0 (Device Pairing & 24h Lease).*  
 *(High-resolution vector diagram: [dfd-level-1-process-2-pairing.svg](../Capstone%20Diagrams/dfd-level-1-process-2-pairing.svg))*
 
 * **Process 2.1 (Request Dynamic 6-Digit PIN)**: User requests device pairing; `public.request_pairing_code` generates a fresh single-use code (100000–999999) stored in `D1: DEVICES` and rendered on the hardware screen.
@@ -466,6 +471,7 @@ Process 3.0 is exploded into three sub-processes governing zero-load baseline su
 ```mermaid
 flowchart TD
     D1[("D1 | DEVICES (Hardware State)")]
+    USER["User: Homeowner / Admin"]
     P31["3.1<br>Preflight Zero-Load Calibration (Measure ~0.8W Idle Baseline)"]
     D3[("D3 | USER SETTINGS (baseline_watts)")]
     P32["3.2<br>30-Second Appliance Run & Raw Trial Sample Logging"]
@@ -473,16 +479,17 @@ flowchart TD
     P33["3.3<br>Subtract Baseline & Save Profile (P_corrected = P_raw - P_base)"]
     D5[("D5 | USER DEVICES (Inventory)")]
 
+    USER -- "Start Zero-Load Test" --> P31
     D1 -- "10 Zero Samples" --> P31
-    P31 -- "P_baseline Saved" --> D3
-    D1 -- "Raw Sensor Feed" --> P32
-    P32 -- "Raw Samples Array" --> D4
-    D3 -- "Read Baseline" --> P33
-    P32 -- "P_raw Stream" --> P33
-    P33 -- "Signature, Hours, Category" --> D5
+    P31 -- "P_baseline Saved (~0.8W)" --> D3
+    USER -- "Name, Category, Hours" --> P32
+    P32 -- "Raw 30s Samples" --> D4
+    P32 -- "Raw Power & Baseline Offset" --> P33
+    P33 -- "Net Appliance Profile" --> D5
+    P33 -- "Calibration Confirmed Pill" --> USER
 ```
 
-*Figure 3.17: DFD Level 1 - Decomposition of Process 3.0 (Baseline & Appliance Fingerprinting).*  
+*Figure 3.7: DFD Level 1 - Decomposition of Process 3.0 (Baseline & Appliance Fingerprinting).*  
 *(High-resolution vector diagram: [dfd-level-1-process-3-calibration.svg](../Capstone%20Diagrams/dfd-level-1-process-3-calibration.svg))*
 
 * **Process 3.1 (Preflight Zero-Load Calibration)**: Captures 10 zero-load samples with no appliance connected, calculating the ~0.8W idle draw of the ESP32 and saving it to `D3: USER SETTINGS`.
@@ -499,11 +506,12 @@ flowchart TD
     D1[("D1 | DEVICES (Hardware State)")]
     D2[("D2 | DEVICE OWNERS (Initial kWh)")]
     P41["4.1<br>Integrate Isolated Net Energy (ΔE = max(0, E_raw - E_init))"]
-    D3[("D3 | USER SETTINGS (Tariff ₱/kWh)")]
-    P42["4.2<br>Apply Tariff Rate & Calculate Real-Time Burn Rate (₱/hr)"]
+    D3[("D3 | USER SETTINGS (Tariff PHP/kWh)")]
+    P42["4.2<br>Apply Tariff Rate & Calculate Real-Time Burn Rate (PHP/hr)"]
     P43["4.3<br>Compute 30-Day Projections & Log Daily Historical Usage"]
     D6[("D6 | USER HISTORY (Daily kWh)")]
     D7[("D7 | USER SESSIONS (Live Usage)")]
+    P50["5.0<br>Evaluate Safety Limits, Budget & Combo Synergy"]
 
     D1 -- "Energy Telemetry" --> P41
     D2 -- "Initial Baseline kWh" --> P41
@@ -512,9 +520,10 @@ flowchart TD
     P42 -- "Running Costs & Burn Rate" --> P43
     P43 -- "Log Daily Usage" --> D6
     P43 -- "Log Live Session" --> D7
+    P43 -- "Computed Burn Rate & kWh" --> P50
 ```
 
-*Figure 3.18: DFD Level 1 - Decomposition of Process 4.0 (Energy, Costs & Projections).*  
+*Figure 3.8: DFD Level 1 - Decomposition of Process 4.0 (Energy, Costs & Projections).*  
 *(High-resolution vector diagram: [dfd-level-1-process-4-energy-costs.svg](../Capstone%20Diagrams/dfd-level-1-process-4-energy-costs.svg))*
 
 * **Process 4.1 (Integrate Isolated Net Energy)**: Calculates net user kilowatt-hours by subtracting the starting meter energy snapshot ($\Delta E = \max(0, E_{\text{pzem}} - E_{\text{initial}})$).
@@ -547,7 +556,7 @@ flowchart TD
     P54 -- "Offline & Lease Banners" --> P60
 ```
 
-*Figure 3.19: DFD Level 1 - Decomposition of Process 5.0 (Safety, Budget & Combo Analytics).*  
+*Figure 3.9: DFD Level 1 - Decomposition of Process 5.0 (Safety, Budget & Combo Analytics).*  
 *(High-resolution vector diagram: [dfd-level-1-process-5-alerts-combos.svg](../Capstone%20Diagrams/dfd-level-1-process-5-alerts-combos.svg))*
 
 * **Process 5.1 (Monitor Hardware Overload Limits)**: Checks instantaneous power against 1500W (Yellow Caution) and 2000W (Red Critical Circuit Rating).
@@ -580,7 +589,7 @@ flowchart TD
     USER -- "Tariff & Budget Updates" --> P64
 ```
 
-*Figure 3.20: DFD Level 1 - Decomposition of Process 6.0 (Dashboard UI & Reporting).*  
+*Figure 3.10: DFD Level 1 - Decomposition of Process 6.0 (Dashboard UI & Reporting).*  
 *(High-resolution vector diagram: [dfd-level-1-process-6-dashboard.svg](../Capstone%20Diagrams/dfd-level-1-process-6-dashboard.svg))*
 
 * **Process 6.1 (Render Real-Time Arc Gauges)**: Renders SVG arc gauges (Active, Apparent, Reactive Power), live power sparklines, and telemetry freshness watchdogs.

@@ -1,107 +1,166 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 960" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 1080" width="860" height="1080">
   <defs>
-    <!-- Arrowhead Marker -->
-    <marker id="arrowhead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+    <style>
+      .title { font-family: 'Times New Roman', serif; font-size: 22px; font-weight: bold; fill: #000000; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 14px; font-style: italic; fill: #555555; }
+      .container-box { fill: #ffffff; stroke: #111827; stroke-width: 1.5; }
+      .header-box { fill: #f3f4f6; stroke: #111827; stroke-width: 1.5; }
+      .header-text { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #111827; text-anchor: middle; letter-spacing: 2px; }
+      .card-box { fill: #ffffff; stroke: #d1d5db; stroke-width: 1; rx: 6px; ry: 6px; }
+      .card-bullet { fill: #1f2937; }
+      .card-title { font-family: Arial, sans-serif; font-size: 11.5px; font-weight: bold; fill: #111827; }
+      .card-desc { font-family: Arial, sans-serif; font-size: 11px; fill: #4b5563; }
+      .theory-box { fill: #f9fafb; stroke: #9ca3af; stroke-dasharray: 4 3; stroke-width: 1; rx: 4px; ry: 4px; }
+      .theory-text { font-family: Arial, sans-serif; font-size: 10px; font-style: italic; fill: #374151; text-anchor: middle; }
+      .flow-arrow { stroke: #111827; stroke-width: 3; fill: none; }
+      .flow-badge { fill: #ffffff; stroke: #9ca3af; stroke-width: 1; rx: 4px; ry: 4px; }
+      .flow-badge-text { font-family: Arial, sans-serif; font-size: 10.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#111827" />
     </marker>
   </defs>
 
-  <!-- Background Canvas -->
-  <rect width="720" height="960" fill="#ffffff"/>
+  <!-- Title & Manuscript Subtitle -->
+  <text x="50" y="40" class="title">Conceptual Framework (IPO Model)</text>
+  <text x="50" y="62" class="sub-title">Systematic Transformation of Physical Electrical Signals into Actionable Economic Awareness</text>
 
-  <!-- Manuscript Title -->
-  <text x="50" y="42" font-family="'Times New Roman', Times, serif, system-ui, sans-serif" font-size="22" font-weight="700" fill="#000000">Conceptual Framework</text>
+  <!-- ========================================================================= -->
+  <!-- 1. INPUT BLOCK (y = 85 to 345)                                            -->
+  <!-- ========================================================================= -->
+  <g transform="translate(50, 85)">
+    <!-- Container -->
+    <rect x="0" y="0" width="760" height="260" class="container-box" />
+    <!-- Header -->
+    <rect x="0" y="0" width="760" height="32" class="header-box" />
+    <text x="380" y="21" class="header-text">INPUT</text>
 
-  <!-- ========================================== -->
-  <!-- 1. INPUT BOX                               -->
-  <!-- ========================================== -->
-  <g id="input-box">
-    <!-- Outer Container -->
-    <rect x="90" y="65" width="540" height="230" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
-    
-    <!-- Header Bar -->
-    <line x1="90" y1="95" x2="630" y2="95" stroke="#000000" stroke-width="1.3"/>
-    <text x="360" y="86" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="800" fill="#000000" text-anchor="middle" letter-spacing="1.5">INPUT</text>
+    <!-- Card 1: AC Signals -->
+    <rect x="25" y="44" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="62" r="3.5" class="card-bullet" />
+    <text x="60" y="60" class="card-title">Physical AC Waveforms:</text>
+    <text x="215" y="60" class="card-desc">True-RMS Voltage (220V), Line Current, Active Power (W), Cumulative kWh, Power Factor &amp; Mains Hz</text>
 
-    <!-- Card 1: Raw Current Signals (From Electrical Load) -->
-    <rect x="120" y="108" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="130" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Raw Current Signals (From Electrical Load)</text>
+    <!-- Card 2: Baseline Idle -->
+    <rect x="25" y="86" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="104" r="3.5" class="card-bullet" />
+    <text x="60" y="102" class="card-title">Hardware Baseline Draw:</text>
+    <text x="225" y="102" class="card-desc">Quiescent idle self-consumption of ESP32, power supply, and OLED display (P_baseline ~0.8W)</text>
 
-    <!-- Card 2: Manual Utility Rates -->
-    <rect x="120" y="152" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="174" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Manual Utility Rates</text>
+    <!-- Card 3: Security & Auth -->
+    <rect x="25" y="128" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="146" r="3.5" class="card-bullet" />
+    <text x="60" y="144" class="card-title">Security &amp; Credentials:</text>
+    <text x="205" y="144" class="card-desc">Dynamic 6-digit OLED pairing code, hardware API key hashes, and Supabase JWT authentication tokens</text>
 
-    <!-- Card 3: Alert Thresholds -->
-    <rect x="120" y="196" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="218" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Alert Thresholds</text>
+    <!-- Card 4: Economic & Safety Parameters -->
+    <rect x="25" y="170" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="188" r="3.5" class="card-bullet" />
+    <text x="60" y="186" class="card-title">User Tariffs &amp; Limits:</text>
+    <text x="200" y="186" class="card-desc">Configurable retail utility rate (PHP/kWh), monthly budget ceiling, and hardware safety limits (1500W / 2000W)</text>
 
-    <!-- Card 4: Supported by -->
-    <rect x="120" y="240" width="480" height="42" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="258" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Supported by: Internet of Things (IoT), Embedded Systems</text>
-    <text x="360" y="273" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Integration, Electric Power Measurement</text>
+    <!-- Underpinning Theories -->
+    <rect x="25" y="214" width="710" height="34" class="theory-box" />
+    <text x="380" y="235" class="theory-text">Theoretical Foundations: AC Power Triangle Theory, Electromagnetic Induction &amp; Sensor Physics (PZEM-004T v3.0)</text>
   </g>
 
-  <!-- Flow Arrow: INPUT -> PROCESS -->
-  <line x1="360" y1="295" x2="360" y2="355" stroke="#000000" stroke-width="4.5" marker-end="url(#arrowhead)"/>
+  <!-- Flow Connector 1: INPUT -> PROCESS -->
+  <line x1="430" y1="345" x2="430" y2="400" class="flow-arrow" marker-end="url(#arrow)" />
+  <rect x="305" y="360" width="250" height="22" class="flow-badge" />
+  <text x="430" y="375" class="flow-badge-text">Raw Telemetry &amp; User Configuration</text>
 
-  <!-- ========================================== -->
-  <!-- 2. PROCESS BOX                             -->
-  <!-- ========================================== -->
-  <g id="process-box">
-    <!-- Outer Container -->
-    <rect x="90" y="360" width="540" height="230" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
-    
-    <!-- Header Bar -->
-    <line x1="90" y1="390" x2="630" y2="390" stroke="#000000" stroke-width="1.3"/>
-    <text x="360" y="381" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="800" fill="#000000" text-anchor="middle" letter-spacing="1.5">PROCESS</text>
+  <!-- ========================================================================= -->
+  <!-- 2. PROCESS BLOCK (y = 405 to 705)                                         -->
+  <!-- ========================================================================= -->
+  <g transform="translate(50, 405)">
+    <!-- Container -->
+    <rect x="0" y="0" width="760" height="300" class="container-box" />
+    <!-- Header -->
+    <rect x="0" y="0" width="760" height="32" class="header-box" />
+    <text x="380" y="21" class="header-text">PROCESS</text>
 
-    <!-- Card 1: Ingestion and Processing of Current Signals -->
-    <rect x="120" y="403" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="425" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Ingestion and Processing of Current Signals</text>
+    <!-- Card 1: Edge Sampling -->
+    <rect x="25" y="44" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="62" r="3.5" class="card-bullet" />
+    <text x="60" y="60" class="card-title">Edge Sampling &amp; Ingestion:</text>
+    <text x="240" y="60" class="card-desc">1 Hz non-blocking UART polling, fast Wi-Fi boot (8s fallback), and atomic PostgreSQL RPC ingest</text>
 
-    <!-- Card 2: Computation of Cumulative Consumption & Costs -->
-    <rect x="120" y="447" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="469" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Computation of Cumulative Consumption &amp; Costs</text>
+    <!-- Card 2: Baseline Subtraction -->
+    <rect x="25" y="86" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="104" r="3.5" class="card-bullet" />
+    <text x="60" y="102" class="card-title">Baseline Subtraction:</text>
+    <text x="200" y="102" class="card-desc">Dynamic noise-floor offset: P_corrected = max(0, P_raw - P_base) isolating pure appliance wattage</text>
 
-    <!-- Card 3: Evaluation of Alert Thresholds -->
-    <rect x="120" y="491" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="513" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Evaluation of Alert Thresholds</text>
+    <!-- Card 3: 24h Lease Control -->
+    <rect x="25" y="128" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="146" r="3.5" class="card-bullet" />
+    <text x="60" y="144" class="card-title">Hardware Lease Control:</text>
+    <text x="215" y="144" class="card-desc">24-hour dynamic lease binding, auto-expiration, PIN burning, and multi-tenant user kWh isolation</text>
 
-    <!-- Card 4: Supported by -->
-    <rect x="120" y="535" width="480" height="42" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="553" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Supported by: Real-Time Monitoring Systems, Automation</text>
-    <text x="360" y="568" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Theory, Technology Acceptance Model (TAM)</text>
+    <!-- Card 4: Energy Integration & Forecasting -->
+    <rect x="25" y="170" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="188" r="3.5" class="card-bullet" />
+    <text x="60" y="186" class="card-title">Cost Modeling &amp; Combos:</text>
+    <text x="220" y="186" class="card-desc">Continuous energy integration (kWh), 30-day bill projection, and multi-appliance combo synergy analysis</text>
+
+    <!-- Card 5: Threshold & Safety Evaluation -->
+    <rect x="25" y="212" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="230" r="3.5" class="card-bullet" />
+    <text x="60" y="228" class="card-title">Multi-Tier Alerts Evaluation:</text>
+    <text x="245" y="228" class="card-desc">1500W caution &amp; 2000W critical overload flags, 3-tier budget tiers (Emerald/Amber/Red), and offline detection</text>
+
+    <!-- Underpinning Theories -->
+    <rect x="25" y="256" width="710" height="34" class="theory-box" />
+    <text x="380" y="277" class="theory-text">Methodological Foundations: Technology Acceptance Model (TAM), Incremental Development Model &amp; Edge Computing</text>
   </g>
 
-  <!-- Flow Arrow: PROCESS -> OUTPUT -->
-  <line x1="360" y1="590" x2="360" y2="650" stroke="#000000" stroke-width="4.5" marker-end="url(#arrowhead)"/>
+  <!-- Flow Connector 2: PROCESS -> OUTPUT -->
+  <line x1="430" y1="705" x2="430" y2="760" class="flow-arrow" marker-end="url(#arrow)" />
+  <rect x="295" y="720" width="270" height="22" class="flow-badge" />
+  <text x="430" y="735" class="flow-badge-text">Processed Analytics, Visualizations &amp; Alerts</text>
 
-  <!-- ========================================== -->
-  <!-- 3. OUTPUT BOX                              -->
-  <!-- ========================================== -->
-  <g id="output-box">
-    <!-- Outer Container -->
-    <rect x="90" y="655" width="540" height="230" fill="#ffffff" stroke="#000000" stroke-width="1.3"/>
-    
-    <!-- Header Bar -->
-    <line x1="90" y1="685" x2="630" y2="685" stroke="#000000" stroke-width="1.3"/>
-    <text x="360" y="676" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="800" fill="#000000" text-anchor="middle" letter-spacing="1.5">OUTPUT</text>
+  <!-- ========================================================================= -->
+  <!-- 3. OUTPUT BLOCK (y = 765 to 1055)                                         -->
+  <!-- ========================================================================= -->
+  <g transform="translate(50, 765)">
+    <!-- Container -->
+    <rect x="0" y="0" width="760" height="290" class="container-box" />
+    <!-- Header -->
+    <rect x="0" y="0" width="760" height="32" class="header-box" />
+    <text x="380" y="21" class="header-text">OUTPUT</text>
 
-    <!-- Card 1: Real-Time Usage Analytics -->
-    <rect x="120" y="698" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="720" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Real-Time Usage Analytics</text>
+    <!-- Card 1: Visual Gauges -->
+    <rect x="25" y="44" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="62" r="3.5" class="card-bullet" />
+    <text x="60" y="60" class="card-title">Real-Time Visualizations:</text>
+    <text x="220" y="60" class="card-desc">Responsive SVG arc gauges (W, VA, VAR, PF, Hz), telemetry sparklines, and active 24h lease timers</text>
 
-    <!-- Card 2: Estimated Cost Reports -->
-    <rect x="120" y="742" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="764" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Estimated Cost Reports</text>
+    <!-- Card 2: Bento Grid Table -->
+    <rect x="25" y="86" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="104" r="3.5" class="card-bullet" />
+    <text x="60" y="102" class="card-title">Zero-CLS Locked Table:</text>
+    <text x="220" y="102" class="card-desc">Stable 5-row paginated appliance inventory, inline 0.5h operating steppers, and multi-select bulk deletion</text>
 
-    <!-- Card 3: Automated Threshold Alerts -->
-    <rect x="120" y="786" width="480" height="34" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="808" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#000000" text-anchor="middle">Automated Threshold Alerts</text>
+    <!-- Card 3: Actionable Safety Alerts -->
+    <rect x="25" y="128" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="146" r="3.5" class="card-bullet" />
+    <text x="60" y="144" class="card-title">Automated Safety Alerts:</text>
+    <text x="220" y="144" class="card-desc">1500W caution banner, 2000W critical overload warning, and Smart Plug Offline notification banner</text>
 
-    <!-- Card 4: Supported by -->
-    <rect x="120" y="830" width="480" height="42" rx="6" fill="#ffffff" stroke="#000000" stroke-width="1"/>
-    <text x="360" y="848" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Supported by: Energy Consumption Awareness Theory,</text>
-    <text x="360" y="863" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#000000" text-anchor="middle">Smart Energy Management Systems</text>
+    <!-- Card 4: Budget & Energy Tips -->
+    <rect x="25" y="170" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="188" r="3.5" class="card-bullet" />
+    <text x="60" y="186" class="card-title">3-Tier Budget &amp; Energy Tips:</text>
+    <text x="245" y="186" class="card-desc">Emerald (&lt;80%), Amber (80-99%), Red Alert (&gt;100%) banners, standby vampire draw advice, and combo tips</text>
+
+    <!-- Card 5: Audit Reports -->
+    <rect x="25" y="212" width="710" height="36" class="card-box" />
+    <circle cx="45" cy="230" r="3.5" class="card-bullet" />
+    <text x="60" y="228" class="card-title">Executive Energy Reports:</text>
+    <text x="225" y="228" class="card-desc">Print-ready, formatted residential cost audit summaries breaking down per-appliance monthly expense</text>
+
+    <!-- Practical Outcome -->
+    <rect x="25" y="254" width="710" height="28" class="theory-box" />
+    <text x="380" y="272" class="theory-text">Practical Outcome: Actionable Energy Consumption Awareness, Tariff Literacy &amp; Proactive Bill Reduction</text>
   </g>
 </svg>
