@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+  <defs>
+    <style>
+      .title { font-family: 'Times New Roman', serif; font-size: 26px; font-weight: bold; fill: #111827; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 15px; font-style: italic; fill: #4b5563; }
+      .entity-box { fill: #f9fafb; stroke: #111827; stroke-width: 2.0; }
+      .entity-hdr { font-family: Arial, sans-serif; font-size: 15px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .entity-sub { font-family: Arial, sans-serif; font-size: 12px; fill: #4b5563; text-anchor: middle; }
+      .proc-box { fill: #ffffff; stroke: #111827; stroke-width: 2.2; rx: 18px; ry: 18px; }
+      .proc-hdr-band { fill: #f3f4f6; stroke: #111827; stroke-width: 1.8; }
+      .proc-id { font-family: Arial, sans-serif; font-size: 18px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .proc-title { font-family: Arial, sans-serif; font-size: 16px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .proc-desc { font-family: Arial, sans-serif; font-size: 12.5px; fill: #374151; text-anchor: middle; }
+      .flow-line { stroke: #1f2937; stroke-width: 2.0; fill: none; }
+      .arrow { fill: #1f2937; }
+      .flow-badge { fill: #ffffff; stroke: #6b7280; stroke-width: 1.2; rx: 4px; ry: 4px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.06)); }
+      .flow-label { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #111827; text-anchor: middle; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1f2937" />
+    </marker>
+  </defs>
+
+  <rect width="100%" height="100%" fill="#ffffff" />
+
+  <!-- Diagram Title -->
+  <text x="70" y="50" class="title">System Architecture: Context Diagram (Process 0.0)</text>
+  <text x="70" y="78" class="sub-title">Gane and Sarson Notation: Boundary Interfaces, Edge Sensing &amp; Telemetry Flows</text>
+
+  <!-- ========================================================================= -->
+  <!-- CENTRAL PROCESS 0.0: WATTWATCH SMART ELECTRICITY MONITORING SYSTEM         -->
+  <!-- ========================================================================= -->
+  <g transform="translate(560, 360)">
+    <rect x="0" y="0" width="480" height="260" class="proc-box" />
+    <path d="M 0,44 L 480,44" stroke="#111827" stroke-width="1.8" />
+    <text x="240" y="30" class="proc-id">0.0</text>
+    <text x="240" y="80" class="proc-title">WATTWATCH SMART ELECTRICITY</text>
+    <text x="240" y="105" class="proc-title">MONITORING SYSTEM</text>
+    <text x="240" y="145" class="proc-desc">• ESP32 Dual-Core Edge Controller &amp; PZEM-004T v3.0</text>
+    <text x="240" y="170" class="proc-desc">• WAGO 221-413 Splicing &amp; 18 AWG Mains Wiring (Red/Black)</text>
+    <text x="240" y="195" class="proc-desc">• I2C LCD 1602 Display Board (16x2) in IP65 Waterproof Enclosure</text>
+    <text x="240" y="220" class="proc-desc">• Single Power &amp; Multi-Setting (Variable) Calibration</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- EXTERNAL ENTITY 1: ELECTRICAL LOAD / MONITORED APPLIANCE (Top-Left)       -->
+  <!-- ========================================================================= -->
+  <g transform="translate(80, 160)">
+    <rect x="0" y="0" width="340" height="130" class="entity-box" />
+    <text x="170" y="35" class="entity-hdr">ELECTRICAL LOAD /</text>
+    <text x="170" y="58" class="entity-hdr">MONITORED APPLIANCE</text>
+    <text x="170" y="90" class="entity-sub">• 230V 60Hz Single-Phase AC Load</text>
+    <text x="170" y="112" class="entity-sub">• Single Power &amp; Multi-Setting Loads</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- EXTERNAL ENTITY 2: HOUSEHOLD USER / CONSUMER (Bottom-Left)                -->
+  <!-- ========================================================================= -->
+  <g transform="translate(80, 680)">
+    <rect x="0" y="0" width="340" height="150" class="entity-box" />
+    <text x="170" y="35" class="entity-hdr">HOUSEHOLD USER /</text>
+    <text x="170" y="58" class="entity-hdr">RESIDENTIAL CONSUMER</text>
+    <text x="170" y="90" class="entity-sub">• Views LCD 1602 Real-Time Metrics</text>
+    <text x="170" y="112" class="entity-sub">• 1-Click Cloud Pairing &amp; Budget Setup</text>
+    <text x="170" y="134" class="entity-sub">• Single &amp; Variable Appliance Calibration</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- EXTERNAL ENTITY 3: SUPABASE CLOUD INFRASTRUCTURE (Right)                  -->
+  <!-- ========================================================================= -->
+  <g transform="translate(1180, 390)">
+    <rect x="0" y="0" width="340" height="180" class="entity-box" />
+    <text x="170" y="35" class="entity-hdr">SUPABASE CLOUD</text>
+    <text x="170" y="58" class="entity-hdr">INFRASTRUCTURE</text>
+    <text x="170" y="90" class="entity-sub">• PostgreSQL Multi-Tenant Schema</text>
+    <text x="170" y="112" class="entity-sub">• Row-Level Security (RLS) Policies</text>
+    <text x="170" y="134" class="entity-sub">• Authenticated Telemetry RPC Endpoint</text>
+    <text x="170" y="156" class="entity-sub">• Realtime WebSocket Telemetry Feed</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- DATA FLOWS & ARROWS                                                       -->
+  <!-- ========================================================================= -->
+
+  <!-- Flow 1: Appliance -> System [AC Current & Voltage Waveform] -->
+  <path d="M 420,225 L 700,225 L 700,360" class="flow-line" marker-end="url(#arr)" />
+  <rect x="470" y="212" width="220" height="26" class="flow-badge" />
+  <text x="580" y="229" class="flow-label">230V AC Current Waveform via CT</text>
+
+  <!-- Flow 2: User -> System [Pairing, Calibration & Budgets] -->
+  <path d="M 420,720 L 700,720 L 700,620" class="flow-line" marker-end="url(#arr)" />
+  <rect x="450" y="707" width="240" height="26" class="flow-badge" />
+  <text x="570" y="724" class="flow-label">1-Click Pair, Calibrate &amp; Budget Config</text>
+
+  <!-- Flow 3: System -> User [LCD 1602 Status & Overload Alarm] -->
+  <path d="M 640,620 L 640,780 L 420,780" class="flow-line" marker-end="url(#arr)" />
+  <rect x="450" y="767" width="240" height="26" class="flow-badge" />
+  <text x="570" y="784" class="flow-label">LCD 1602 V/A/W &amp; Overload Buzzer Alert</text>
+
+  <!-- Flow 4: System -> Supabase [Signed Telemetry Batch] -->
+  <path d="M 1040,450 L 1180,450" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1055" y="437" width="110" height="26" class="flow-badge" />
+  <text x="1110" y="454" class="flow-label">HTTPS RPC Telemetry</text>
+
+  <!-- Flow 5: Supabase -> System [Device Ownership & Active Lease] -->
+  <path d="M 1180,520 L 1040,520" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1055" y="507" width="110" height="26" class="flow-badge" />
+  <text x="1110" y="524" class="flow-label">Active Lease Status</text>
+
+  <!-- Flow 6: Supabase -> User [Web Dashboard Live Telemetry, Historical Charts & Reports] -->
+  <path d="M 1350,570 L 1350,880 L 250,880 L 250,830" class="flow-line" marker-end="url(#arr)" />
+  <rect x="660" y="867" width="280" height="26" class="flow-badge" />
+  <text x="800" y="884" class="flow-label">Realtime Web Analytics, Cost &amp; CSV Export</text>
+
+</svg>

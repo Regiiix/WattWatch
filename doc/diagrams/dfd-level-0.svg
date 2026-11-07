@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1300" width="2000" height="1300">
+  <defs>
+    <style>
+      .title { font-family: 'Times New Roman', serif; font-size: 26px; font-weight: bold; fill: #111827; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 15px; font-style: italic; fill: #4b5563; }
+      .entity-box { fill: #f9fafb; stroke: #111827; stroke-width: 2.0; }
+      .entity-hdr { font-family: Arial, sans-serif; font-size: 14.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .entity-sub { font-family: Arial, sans-serif; font-size: 11.5px; fill: #4b5563; text-anchor: middle; }
+      .proc-box { fill: #ffffff; stroke: #111827; stroke-width: 2.0; rx: 12px; ry: 12px; }
+      .proc-num { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .proc-title { font-family: Arial, sans-serif; font-size: 13.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .proc-sub { font-family: Arial, sans-serif; font-size: 11px; fill: #4b5563; text-anchor: middle; }
+      .store-id-box { fill: #f3f4f6; stroke: #111827; stroke-width: 1.8; }
+      .store-text { font-family: Arial, sans-serif; font-size: 12.5px; font-weight: bold; fill: #111827; }
+      .flow-line { stroke: #1f2937; stroke-width: 1.8; fill: none; }
+      .flow-badge { fill: #ffffff; stroke: #6b7280; stroke-width: 1.1; rx: 4px; ry: 4px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.06)); }
+      .flow-label { font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; fill: #111827; text-anchor: middle; }
+    </style>
+    <marker id="arr0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1f2937" />
+    </marker>
+  </defs>
+
+  <rect width="100%" height="100%" fill="#ffffff" />
+
+  <!-- Diagram Title -->
+  <text x="60" y="46" class="title">System Architecture: Data Flow Diagram (DFD) Level 0</text>
+  <text x="60" y="72" class="sub-title">Gane &amp; Sarson Notation: 6 Core Functional Subsystems, Real Supabase Stores &amp; Production Telemetry Pipeline</text>
+
+  <!-- ========================================================================= -->
+  <!-- EXTERNAL ENTITIES                                                         -->
+  <!-- ========================================================================= -->
+  <!-- Entity E1: Monitored Appliance -->
+  <g transform="translate(60, 150)">
+    <rect x="0" y="0" width="260" height="90" class="entity-box" />
+    <text x="130" y="32" class="entity-hdr">MONITORED APPLIANCE</text>
+    <text x="130" y="55" class="entity-sub">230V 60Hz Single-Phase AC Load</text>
+    <text x="130" y="73" class="entity-sub">Single &amp; Variable Profile Types</text>
+  </g>
+
+  <!-- Entity E2: Household Consumer -->
+  <g transform="translate(60, 720)">
+    <rect x="0" y="0" width="260" height="110" class="entity-box" />
+    <text x="130" y="32" class="entity-hdr">HOUSEHOLD CONSUMER</text>
+    <text x="130" y="55" class="entity-sub">Local LCD 1602 Observation</text>
+    <text x="130" y="75" class="entity-sub">1-Click Pair, Calibrate &amp; Budget</text>
+    <text x="130" y="95" class="entity-sub">Web Dashboard Live Analytics</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- 6 CORE PROCESSES (GANE & SARSON: SPLIT HEADER WITH NUMBER)                -->
+  <!-- ========================================================================= -->
+
+  <!-- Process 1.0: Ingestion -->
+  <g transform="translate(420, 140)">
+    <rect x="0" y="0" width="280" height="110" class="proc-box" />
+    <path d="M 0,28 L 280,28" stroke="#111827" stroke-width="1.6" />
+    <text x="140" y="20" class="proc-num">1.0</text>
+    <text x="140" y="52" class="proc-title">Edge Metrology Sensing &amp;</text>
+    <text x="140" y="72" class="proc-title">Telemetry Ingestion</text>
+    <text x="140" y="94" class="proc-sub">PZEM-004T, 18 AWG, LCD 1602, RPC</text>
+  </g>
+
+  <!-- Process 2.0: Pairing -->
+  <g transform="translate(420, 360)">
+    <rect x="0" y="0" width="280" height="110" class="proc-box" />
+    <path d="M 0,28 L 280,28" stroke="#111827" stroke-width="1.6" />
+    <text x="140" y="20" class="proc-num">2.0</text>
+    <text x="140" y="52" class="proc-title">Hardware Pairing &amp;</text>
+    <text x="140" y="72" class="proc-title">24-Hour Lease Control</text>
+    <text x="140" y="94" class="proc-sub">25s Presence Gate, 1-Click Handshake</text>
+  </g>
+
+  <!-- Process 3.0: Calibration -->
+  <g transform="translate(420, 580)">
+    <rect x="0" y="0" width="280" height="110" class="proc-box" />
+    <path d="M 0,28 L 280,28" stroke="#111827" stroke-width="1.6" />
+    <text x="140" y="20" class="proc-num">3.0</text>
+    <text x="140" y="52" class="proc-title">Appliance Calibration &amp;</text>
+    <text x="140" y="72" class="proc-title">Baseline Subtraction</text>
+    <text x="140" y="94" class="proc-sub">10s Baseline, Single &amp; Variable Modes</text>
+  </g>
+
+  <!-- Process 4.0: Energy & Costs -->
+  <g transform="translate(1080, 140)">
+    <rect x="0" y="0" width="280" height="110" class="proc-box" />
+    <path d="M 0,28 L 280,28" stroke="#111827" stroke-width="1.6" />
+    <text x="140" y="20" class="proc-num">4.0</text>
+    <text x="140" y="52" class="proc-title">Energy Consumption &amp;</text>
+    <text x="140" y="72" class="proc-title">Utility Cost Computation</text>
+    <text x="140" y="94" class="proc-sub">kWh Net Delta, PHP Tariff, 30d Burn</text>
+  </g>
+
+  <!-- Process 5.0: Alerting -->
+  <g transform="translate(1080, 360)">
+    <rect x="0" y="0" width="280" height="110" class="proc-box" />
+    <path d="M 0,28 L 280,28" stroke="#111827" stroke-width="1.6" />
+    <text x="140" y="20" class="proc-num">5.0</text>
+    <text x="140" y="52" class="proc-title">Autonomous Alerting &amp;</text>
+    <text x="140" y="72" class="proc-title">Safety Threshold Monitor</text>
+    <text x="140" y="94" class="proc-sub">800W Caution, 1000W Critical Alarm</text>
+  </g>
+
+  <!-- Process 6.0: Web Dashboard -->
+  <g transform="translate(1080, 580)">
+    <rect x="0" y="0" width="280" height="110" class="proc-box" />
+    <path d="M 0,28 L 280,28" stroke="#111827" stroke-width="1.6" />
+    <text x="140" y="20" class="proc-num">6.0</text>
+    <text x="140" y="52" class="proc-title">Real-Time Web Dashboard</text>
+    <text x="140" y="72" class="proc-title">&amp; Analytics Reporting</text>
+    <text x="140" y="94" class="proc-sub">Next.js 15, Live Gauges, CSV/PDF Export</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- DATA STORES (GANE & SARSON: OPEN-ENDED RECTANGLE WITH PARTITION)          -->
+  <!-- ========================================================================= -->
+  <!-- D1: devices -->
+  <g transform="translate(800, 160)">
+    <path d="M 230,0 L 0,0 L 0,44 L 230,44" fill="none" stroke="#111827" stroke-width="1.8" />
+    <rect x="0" y="0" width="45" height="44" class="store-id-box" />
+    <text x="22" y="27" class="proc-num">D1</text>
+    <text x="58" y="27" class="store-text">devices</text>
+  </g>
+
+  <!-- D2: device_owners -->
+  <g transform="translate(800, 380)">
+    <path d="M 230,0 L 0,0 L 0,44 L 230,44" fill="none" stroke="#111827" stroke-width="1.8" />
+    <rect x="0" y="0" width="45" height="44" class="store-id-box" />
+    <text x="22" y="27" class="proc-num">D2</text>
+    <text x="58" y="27" class="store-text">device_owners</text>
+  </g>
+
+  <!-- D3: user_devices & user_calibrations -->
+  <g transform="translate(800, 600)">
+    <path d="M 230,0 L 0,0 L 0,44 L 230,44" fill="none" stroke="#111827" stroke-width="1.8" />
+    <rect x="0" y="0" width="45" height="44" class="store-id-box" />
+    <text x="22" y="27" class="proc-num">D3</text>
+    <text x="58" y="27" class="store-text">user_devices</text>
+  </g>
+
+  <!-- D4: user_history & user_sessions -->
+  <g transform="translate(1480, 260)">
+    <path d="M 230,0 L 0,0 L 0,44 L 230,44" fill="none" stroke="#111827" stroke-width="1.8" />
+    <rect x="0" y="0" width="45" height="44" class="store-id-box" />
+    <text x="22" y="27" class="proc-num">D4</text>
+    <text x="58" y="27" class="store-text">user_history</text>
+  </g>
+
+  <!-- D5: user_settings -->
+  <g transform="translate(1480, 480)">
+    <path d="M 230,0 L 0,0 L 0,44 L 230,44" fill="none" stroke="#111827" stroke-width="1.8" />
+    <rect x="0" y="0" width="45" height="44" class="store-id-box" />
+    <text x="22" y="27" class="proc-num">D5</text>
+    <text x="58" y="27" class="store-text">user_settings</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- FLOW LINES (CLEAR ORTHOGONAL ROUTING)                                     -->
+  <!-- ========================================================================= -->
+
+  <!-- E1 -> P1.0 -->
+  <path d="M 320,195 L 420,195" class="flow-line" marker-end="url(#arr0)" />
+  <rect x="330" y="182" width="80" height="22" class="flow-badge" />
+  <text x="370" y="197" class="flow-label">AC Signals</text>
+
+  <!-- P1.0 -> D1 (Write Telemetry) -->
+  <path d="M 700,182 L 800,182" class="flow-line" marker-end="url(#arr0)" />
+  <rect x="715" y="170" width="70" height="22" class="flow-badge" />
+  <text x="750" y="185" class="flow-label">V, A, W, kWh</text>
+
+  <!-- E2 -> P2.0 (1-Click Pairing) -->
+  <path d="M 320,740 L 370,740 L 370,415 L 420,415" class="flow-line" marker-end="url(#arr0)" />
+  <rect x="335" y="560" width="70" height="22" class="flow-badge" />
+  <text x="370" y="575" class="flow-label">Pair Request</text>
+
+  <!-- P2.0 -> D2 (Commit Lease) -->
+  <path d="M 700,402 L 800,402" class="flow-line" marker-end="url(#arr0)" />
+  <rect x="715" y="390" width="70" height="22" class="flow-badge" />
+  <text x="750" y="405" class="flow-label">Bind Lease</text>
+
+  <!-- E2 -> P3.0 (Calibrate Appliance) -->
+  <path d="M 320,760 L 390,760 L 390,635 L 420,635" class="flow-line" marker-end="url(#arr0)" />
+  <rect x="355" y="685" width="70" height="22" class="flow-badge" />
+  <text x="390" y="700" class="flow-label">Calibration</text>
+
+  <!-- P3.0 -> D3 (Save Profile) -->
+  <path d="M 700,622 L 800,622" class="flow-line" marker-end="url(#arr0)" />
+  <rect x="715" y="610" width="70" height="22" class="flow-badge" />
+  <text x="750" y="625" class="flow-label">Profile Net W</text>
+
+  <!-- D1 -> P4.0 (Read Raw kWh) -->
+  <path d="M 1030,182 L 1080,182" class="flow-line" marker-end="url(#arr0)" />
+  <rect x="1035" y="170" width="40" height="22" class="flow-badge" />
+  <text x="1055" y="185" class="flow-label">kWh</text>
+
+  <!-- P4.0 -> D4 (Log Cost & Sessions) -->
+  <path d="M 1360,195 L 1480,195 L 1480,260" class="flow-line" marker-end="url(#arr0)" />
+  <rect x="1380" y="182" width="80" height="22" class="flow-badge" />
+  <text x="1420" y="197" class="flow-label">Daily Cost PHP</text>
+
+  <!-- D1 -> P5.0 (Stream Active Power) -->
+  <path d="M 1030,195 L 1055,195 L 1055,415 L 1080,415" class="flow-line" marker-end="url(#arr0)" />
+  <rect x="1040" y="295" width="30" height="22" class="flow-badge" />
+  <text x="1055" y="310" class="flow-label">Watts</text>
+
+  <!-- P5.0 -> E2 (Buzzer & UI Alert) -->
+  <path d="M 1080,440 L 750,440 L 750,540 L 250,540 L 250,720" class="flow-line" marker-end="url(#arr0)" />
+  <rect x="470" y="528" width="160" height="22" class="flow-badge" />
+  <text x="550" y="543" class="flow-label">800W / 1000W Overload Alert</text>
+
+  <!-- P6.0 -> E2 (Web Dashboard Feed) -->
+  <path d="M 1080,635 L 750,635 L 750,790 L 320,790" class="flow-line" marker-end="url(#arr0)" />
+  <rect x="500" y="778" width="180" height="22" class="flow-badge" />
+  <text x="590" y="793" class="flow-label">Realtime Web UI &amp; CSV Reports</text>
+
+</svg>
