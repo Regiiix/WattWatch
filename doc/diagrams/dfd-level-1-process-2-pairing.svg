@@ -1,99 +1,109 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 850" width="1500" height="850">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1550 900" width="1550" height="900">
   <defs>
     <style>
       .title { font-family: 'Times New Roman', serif; font-size: 24px; font-weight: bold; fill: #111827; }
-      .sub-title { font-family: 'Times New Roman', serif; font-size: 14.5px; font-style: italic; fill: #4b5563; }
-      .entity-box { fill: #f9fafb; stroke: #111827; stroke-width: 1.8; }
-      .entity-hdr { font-family: Arial, sans-serif; font-size: 13.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
-      .entity-sub { font-family: Arial, sans-serif; font-size: 11px; fill: #4b5563; text-anchor: middle; }
-      .proc-box { fill: #ffffff; stroke: #111827; stroke-width: 1.8; rx: 10px; ry: 10px; }
-      .proc-num { font-family: Arial, sans-serif; font-size: 13.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
-      .proc-title { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #111827; text-anchor: middle; }
-      .proc-sub { font-family: Arial, sans-serif; font-size: 10.5px; fill: #4b5563; text-anchor: middle; }
-      .store-id-box { fill: #f3f4f6; stroke: #111827; stroke-width: 1.6; }
-      .store-text { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #111827; }
-      .flow-line { stroke: #1f2937; stroke-width: 1.8; fill: none; }
-      .flow-badge { fill: #ffffff; stroke: #6b7280; stroke-width: 1.1; rx: 4px; ry: 4px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.06)); }
-      .flow-label { font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 15px; font-style: italic; fill: #4b5563; }
+      .entity-box { fill: #f9fafb; stroke: #111827; stroke-width: 2.0; }
+      .entity-hdr { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .entity-sub { font-family: Arial, sans-serif; font-size: 11.5px; fill: #4b5563; text-anchor: middle; }
+      .proc-box { fill: #ffffff; stroke: #111827; stroke-width: 2.0; rx: 12px; ry: 12px; }
+      .proc-num { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .proc-title { font-family: Arial, sans-serif; font-size: 13.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .proc-sub { font-family: Arial, sans-serif; font-size: 11px; fill: #4b5563; text-anchor: middle; }
+      .store-id-box { fill: #f3f4f6; stroke: #111827; stroke-width: 1.8; }
+      .store-text { font-family: Arial, sans-serif; font-size: 12.5px; font-weight: bold; fill: #111827; }
+      .flow-line { stroke: #1f2937; stroke-width: 2.0; fill: none; }
+      .flow-badge { fill: #ffffff; stroke: #4b5563; stroke-width: 1.2; rx: 4px; ry: 4px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.06)); }
+      .flow-label { font-family: Arial, sans-serif; font-size: 11.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
     </style>
     <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#1f2937" />
     </marker>
 </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
-  <text x="60" y="44" class="title">DFD Level 1: Process 2.0 - Hardware Pairing &amp; 24-Hour Lease Control</text>
-  <text x="60" y="70" class="sub-title">Gane &amp; Sarson Notation: 25-Second Freshness Window, 1-Click Handshake, Lease Revocation</text>
+  <text x="60" y="46" class="title">DFD Level 1: Process 2.0 - Connect Meter to Account</text>
+  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: Checking Meter Signal, Pairing to User Account &amp; Keeping Connection Active</text>
 
-  <!-- External Entity E2: Consumer -->
+  <!-- External Entity E2: Household Consumer -->
   <g transform="translate(60, 160)">
-    <rect x="0" y="0" width="220" height="100" class="entity-box" />
-    <text x="110" y="32" class="entity-hdr">HOUSEHOLD CONSUMER</text>
-    <text x="110" y="55" class="entity-sub">Web App Device Manager</text>
-    <text x="110" y="75" class="entity-sub">1-Click Pair / Unpair Buttons</text>
+    <rect x="0" y="0" width="240" height="110" class="entity-box" />
+    <text x="120" y="38" class="entity-hdr">HOUSEHOLD CONSUMER</text>
+    <text x="120" y="65" class="entity-sub">Opens Web App Settings</text>
+    <text x="120" y="85" class="entity-sub">Clicks 1-Click Pair Button</text>
   </g>
 
-  <!-- Process 2.1: Probe Hardware Freshness -->
-  <g transform="translate(360, 150)">
-    <rect x="0" y="0" width="240" height="100" class="proc-box" />
-    <path d="M 0,26 L 240,26" stroke="#111827" stroke-width="1.6" />
-    <text x="120" y="19" class="proc-num">2.1</text>
-    <text x="120" y="50" class="proc-title">Probe Freshness Window</text>
-    <text x="120" y="70" class="proc-sub">GET /api/device/pair</text>
-    <text x="120" y="88" class="proc-sub">25s Telemetry Presence Gate</text>
+  <!-- Process 2.1: Check If Meter Is Turned On -->
+  <g transform="translate(380, 150)">
+    <rect x="0" y="0" width="270" height="120" class="proc-box" />
+    <path d="M 0,28 L 270,28" stroke="#111827" stroke-width="1.6" />
+    <text x="135" y="20" class="proc-num">2.1</text>
+    <text x="135" y="55" class="proc-title">Check If Meter Is Turned On</text>
+    <text x="135" y="80" class="proc-sub">Checks for Fresh Signals in Cloud</text>
+    <text x="135" y="102" class="proc-sub">Must Have Sent Data within 25 Sec</text>
   </g>
 
-  <!-- Data Store D1: devices -->
-  <g transform="translate(380, 360)">
-    <path d="M 200,0 L 0,0 L 0,44 L 200,44" fill="none" stroke="#111827" stroke-width="1.8" />
-    <rect x="0" y="0" width="45" height="44" class="store-id-box" />
-    <text x="22" y="27" class="proc-num">D1</text>
-    <text x="58" y="27" class="store-text">devices</text>
+  <!-- Data Store D1: devices (Meter Readings) -->
+  <g transform="translate(400, 420)">
+    <path d="M 250,0 L 0,0 L 0,48 L 250,48" fill="none" stroke="#111827" stroke-width="2.0" />
+    <rect x="0" y="0" width="48" height="48" class="store-id-box" />
+    <text x="24" y="30" class="proc-num">D1</text>
+    <text x="60" y="30" class="store-text">devices (Meter Readings)</text>
   </g>
 
-  <!-- Process 2.2: 1-Click Handshake & Lease Bind -->
-  <g transform="translate(700, 150)">
-    <rect x="0" y="0" width="240" height="100" class="proc-box" />
-    <path d="M 0,26 L 240,26" stroke="#111827" stroke-width="1.6" />
-    <text x="120" y="19" class="proc-num">2.2</text>
-    <text x="120" y="50" class="proc-title">Bind Renewable Lease</text>
-    <text x="120" y="70" class="proc-sub">POST /api/device/pair</text>
-    <text x="120" y="88" class="proc-sub">active_until = now() + 24h</text>
+  <!-- Process 2.2: Connect Meter to Account -->
+  <g transform="translate(740, 150)">
+    <rect x="0" y="0" width="270" height="120" class="proc-box" />
+    <path d="M 0,28 L 270,28" stroke="#111827" stroke-width="1.6" />
+    <text x="135" y="20" class="proc-num">2.2</text>
+    <text x="135" y="55" class="proc-title">Connect Meter to Account</text>
+    <text x="135" y="80" class="proc-sub">Links Meter to Current User</text>
+    <text x="135" y="102" class="proc-sub">Locks Connection for 24 Hours</text>
   </g>
 
-  <!-- Data Store D2: device_owners -->
-  <g transform="translate(720, 360)">
-    <path d="M 200,0 L 0,0 L 0,44 L 200,44" fill="none" stroke="#111827" stroke-width="1.8" />
-    <rect x="0" y="0" width="45" height="44" class="store-id-box" />
-    <text x="22" y="27" class="proc-num">D2</text>
-    <text x="58" y="27" class="store-text">device_owners</text>
+  <!-- Data Store D2: device_owners (Connected User) -->
+  <g transform="translate(760, 420)">
+    <path d="M 250,0 L 0,0 L 0,48 L 250,48" fill="none" stroke="#111827" stroke-width="2.0" />
+    <rect x="0" y="0" width="48" height="48" class="store-id-box" />
+    <text x="24" y="30" class="proc-num">D2</text>
+    <text x="60" y="30" class="store-text">device_owners (Connected User)</text>
   </g>
 
-  <!-- Process 2.3: Heartbeat & Revocation -->
-  <g transform="translate(1040, 150)">
-    <rect x="0" y="0" width="240" height="100" class="proc-box" />
-    <path d="M 0,26 L 240,26" stroke="#111827" stroke-width="1.6" />
-    <text x="120" y="19" class="proc-num">2.3</text>
-    <text x="120" y="50" class="proc-title">Lease Renewal &amp; Revocation</text>
-    <text x="120" y="70" class="proc-sub">15-Min Heartbeat / Unpair RPC</text>
-    <text x="120" y="88" class="proc-sub">public.unpair_device()</text>
+  <!-- Process 2.3: Keep Connection Active -->
+  <g transform="translate(1100, 150)">
+    <rect x="0" y="0" width="270" height="120" class="proc-box" />
+    <path d="M 0,28 L 270,28" stroke="#111827" stroke-width="1.6" />
+    <text x="135" y="20" class="proc-num">2.3</text>
+    <text x="135" y="55" class="proc-title">Keep Connection Active</text>
+    <text x="135" y="80" class="proc-sub">Renews Connection Every 15 Min</text>
+    <text x="135" y="102" class="proc-sub">Disconnects When User Clicks Unpair</text>
   </g>
 
   <!-- Flow Lines -->
-  <path d="M 280,200 L 360,200" class="flow-line" marker-end="url(#arr)" />
-  <rect x="290" y="188" width="60" height="22" class="flow-badge" /><text x="320" y="203" class="flow-label">Probe</text>
+  <!-- E2 -> P2.1 -->
+  <path d="M 300,210 L 380,210" class="flow-line" marker-end="url(#arr)" />
+  <rect x="305" y="197" width="70" height="26" class="flow-badge" /><text x="340" y="214" class="flow-label">Click Pair</text>
 
-  <path d="M 480,360 L 480,250" class="flow-line" marker-end="url(#arr)" />
-  <rect x="430" y="295" width="100" height="22" class="flow-badge" /><text x="480" y="310" class="flow-label">Check updated_at</text>
+  <!-- D1 -> P2.1 -->
+  <path d="M 515,420 L 515,270" class="flow-line" marker-end="url(#arr)" />
+  <rect x="445" y="330" width="140" height="26" class="flow-badge" /><text x="515" y="347" class="flow-label">Recent Signal (25s)</text>
 
-  <path d="M 600,200 L 700,200" class="flow-line" marker-end="url(#arr)" />
-  <rect x="615" y="188" width="70" height="22" class="flow-badge" /><text x="650" y="203" class="flow-label">Online OK</text>
+  <!-- P2.1 -> P2.2 -->
+  <path d="M 650,210 L 740,210" class="flow-line" marker-end="url(#arr)" />
+  <rect x="660" y="197" width="70" height="26" class="flow-badge" /><text x="695" y="214" class="flow-label">Meter Ready</text>
 
-  <path d="M 820,250 L 820,360" class="flow-line" marker-end="url(#arr)" />
-  <rect x="770" y="295" width="100" height="22" class="flow-badge" /><text x="820" y="310" class="flow-label">Write Lease</text>
+  <!-- P2.2 -> D2 -->
+  <path d="M 875,270 L 875,420" class="flow-line" marker-end="url(#arr)" />
+  <rect x="805" y="330" width="140" height="26" class="flow-badge" /><text x="875" y="347" class="flow-label">Save Connected User</text>
 
-  <path d="M 940,200 L 1040,200" class="flow-line" marker-end="url(#arr)" />
-  <rect x="955" y="188" width="70" height="22" class="flow-badge" /><text x="990" y="203" class="flow-label">Heartbeat</text>
+  <!-- P2.2 -> E2 (Success Notice) -->
+  <path d="M 875,150 L 875,100 L 180,100 L 180,160" class="flow-line" marker-end="url(#arr)" />
+  <rect x="440" y="87" width="160" height="26" class="flow-badge" /><text x="520" y="104" class="flow-label">Pairing Success Message</text>
 
-  <path d="M 1160,250 L 1160,380 L 920,380" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1000" y="368" width="100" height="22" class="flow-badge" /><text x="1050" y="383" class="flow-label">Update Lease</text>
+  <!-- P2.2 -> P2.3 -->
+  <path d="M 1010,210 L 1100,210" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1015" y="197" width="80" height="26" class="flow-badge" /><text x="1055" y="214" class="flow-label">Connected</text>
+
+  <!-- P2.3 -> D2 -->
+  <path d="M 1235,270 L 1235,444 L 1010,444" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1070" y="431" width="140" height="26" class="flow-badge" /><text x="1140" y="448" class="flow-label">Renew / Unpair Link</text>
 </svg>

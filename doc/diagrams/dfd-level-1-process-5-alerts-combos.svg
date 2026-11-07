@@ -1,88 +1,93 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 850" width="1500" height="850">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1550 900" width="1550" height="900">
   <defs>
     <style>
       .title { font-family: 'Times New Roman', serif; font-size: 24px; font-weight: bold; fill: #111827; }
-      .sub-title { font-family: 'Times New Roman', serif; font-size: 14.5px; font-style: italic; fill: #4b5563; }
-      .entity-box { fill: #f9fafb; stroke: #111827; stroke-width: 1.8; }
-      .entity-hdr { font-family: Arial, sans-serif; font-size: 13.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
-      .entity-sub { font-family: Arial, sans-serif; font-size: 11px; fill: #4b5563; text-anchor: middle; }
-      .proc-box { fill: #ffffff; stroke: #111827; stroke-width: 1.8; rx: 10px; ry: 10px; }
-      .proc-num { font-family: Arial, sans-serif; font-size: 13.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
-      .proc-title { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #111827; text-anchor: middle; }
-      .proc-sub { font-family: Arial, sans-serif; font-size: 10.5px; fill: #4b5563; text-anchor: middle; }
-      .store-id-box { fill: #f3f4f6; stroke: #111827; stroke-width: 1.6; }
-      .store-text { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #111827; }
-      .flow-line { stroke: #1f2937; stroke-width: 1.8; fill: none; }
-      .flow-badge { fill: #ffffff; stroke: #6b7280; stroke-width: 1.1; rx: 4px; ry: 4px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.06)); }
-      .flow-label { font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 15px; font-style: italic; fill: #4b5563; }
+      .entity-box { fill: #f9fafb; stroke: #111827; stroke-width: 2.0; }
+      .entity-hdr { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .entity-sub { font-family: Arial, sans-serif; font-size: 11.5px; fill: #4b5563; text-anchor: middle; }
+      .proc-box { fill: #ffffff; stroke: #111827; stroke-width: 2.0; rx: 12px; ry: 12px; }
+      .proc-num { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .proc-title { font-family: Arial, sans-serif; font-size: 13.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .proc-sub { font-family: Arial, sans-serif; font-size: 11px; fill: #4b5563; text-anchor: middle; }
+      .store-id-box { fill: #f3f4f6; stroke: #111827; stroke-width: 1.8; }
+      .store-text { font-family: Arial, sans-serif; font-size: 12.5px; font-weight: bold; fill: #111827; }
+      .flow-line { stroke: #1f2937; stroke-width: 2.0; fill: none; }
+      .flow-badge { fill: #ffffff; stroke: #4b5563; stroke-width: 1.2; rx: 4px; ry: 4px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.06)); }
+      .flow-label { font-family: Arial, sans-serif; font-size: 11.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
     </style>
     <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#1f2937" />
     </marker>
 </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
-  <text x="60" y="44" class="title">DFD Level 1: Process 5.0 - Autonomous Alerting &amp; Safety Threshold Monitor</text>
-  <text x="60" y="70" class="sub-title">Gane &amp; Sarson Notation: 800W Caution, 1000W Critical Overload, Local Buzzer &amp; Web Alarm</text>
+  <text x="60" y="46" class="title">DFD Level 1: Process 5.0 - Overload Warning &amp; Safety Alarm</text>
+  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: Checking Safety Levels, Sounding Meter Buzzer &amp; Flashing Screen Warning</text>
 
   <!-- Data Store D1: devices -->
-  <g transform="translate(60, 160)">
-    <path d="M 200,0 L 0,0 L 0,44 L 200,44" fill="none" stroke="#111827" stroke-width="1.8" />
-    <rect x="0" y="0" width="45" height="44" class="store-id-box" />
-    <text x="22" y="27" class="proc-num">D1</text>
-    <text x="58" y="27" class="store-text">devices</text>
+  <g transform="translate(60, 170)">
+    <path d="M 250,0 L 0,0 L 0,48 L 250,48" fill="none" stroke="#111827" stroke-width="2.0" />
+    <rect x="0" y="0" width="48" height="48" class="store-id-box" />
+    <text x="24" y="30" class="proc-num">D1</text>
+    <text x="60" y="30" class="store-text">devices (Meter Readings)</text>
   </g>
 
-  <!-- Process 5.1: Threshold Comparator -->
-  <g transform="translate(360, 140)">
-    <rect x="0" y="0" width="240" height="100" class="proc-box" />
-    <path d="M 0,26 L 240,26" stroke="#111827" stroke-width="1.6" />
-    <text x="120" y="19" class="proc-num">5.1</text>
-    <text x="120" y="50" class="proc-title">Power Threshold Compare</text>
-    <text x="120" y="70" class="proc-sub">800W Caution Threshold</text>
-    <text x="120" y="88" class="proc-sub">1000W Critical Overload</text>
+  <!-- Process 5.1: Check for Dangerous Overload -->
+  <g transform="translate(380, 150)">
+    <rect x="0" y="0" width="280" height="120" class="proc-box" />
+    <path d="M 0,28 L 280,28" stroke="#111827" stroke-width="1.6" />
+    <text x="140" y="20" class="proc-num">5.1</text>
+    <text x="140" y="55" class="proc-title">Check for Dangerous Overload</text>
+    <text x="140" y="80" class="proc-sub">Caution Warning at 800 Watts</text>
+    <text x="140" y="102" class="proc-sub">Danger Emergency Alarm at 1000 Watts</text>
   </g>
 
-  <!-- Process 5.2: Local Buzzer Modulation -->
-  <g transform="translate(700, 140)">
-    <rect x="0" y="0" width="240" height="100" class="proc-box" />
-    <path d="M 0,26 L 240,26" stroke="#111827" stroke-width="1.6" />
-    <text x="120" y="19" class="proc-num">5.2</text>
-    <text x="120" y="50" class="proc-title">Local Acoustic Alarm</text>
-    <text x="120" y="70" class="proc-sub">ESP32 GPIO Passive Buzzer</text>
-    <text x="120" y="88" class="proc-sub">Pulsed Alert Frequency</text>
+  <!-- Process 5.2: Sound Alarm on Meter -->
+  <g transform="translate(750, 150)">
+    <rect x="0" y="0" width="270" height="120" class="proc-box" />
+    <path d="M 0,28 L 270,28" stroke="#111827" stroke-width="1.6" />
+    <text x="135" y="20" class="proc-num">5.2</text>
+    <text x="135" y="55" class="proc-title">Sound Alarm on Meter</text>
+    <text x="135" y="80" class="proc-sub">Plays Pulsed Beep for Caution</text>
+    <text x="135" y="102" class="proc-sub">Plays Continuous Beep for Danger</text>
   </g>
 
-  <!-- Process 5.3: Web Dashboard Alert Dispatch -->
-  <g transform="translate(1040, 140)">
-    <rect x="0" y="0" width="240" height="100" class="proc-box" />
-    <path d="M 0,26 L 240,26" stroke="#111827" stroke-width="1.6" />
-    <text x="120" y="19" class="proc-num">5.3</text>
-    <text x="120" y="50" class="proc-title">Web Emergency Dispatch</text>
-    <text x="120" y="70" class="proc-sub">Realtime Alert Badge</text>
-    <text x="120" y="88" class="proc-sub">Audio Notification in Browser</text>
+  <!-- Process 5.3: Show Warning on Web App -->
+  <g transform="translate(1110, 150)">
+    <rect x="0" y="0" width="270" height="120" class="proc-box" />
+    <path d="M 0,28 L 270,28" stroke="#111827" stroke-width="1.6" />
+    <text x="135" y="20" class="proc-num">5.3</text>
+    <text x="135" y="55" class="proc-title">Show Warning on Web App</text>
+    <text x="135" y="80" class="proc-sub">Flashes Yellow Caution Message</text>
+    <text x="135" y="102" class="proc-sub">Flashes Red Emergency Banner</text>
   </g>
 
   <!-- External Entity E2: Household Consumer -->
-  <g transform="translate(710, 360)">
-    <rect x="0" y="0" width="220" height="90" class="entity-box" />
-    <text x="110" y="32" class="entity-hdr">HOUSEHOLD CONSUMER</text>
-    <text x="110" y="55" class="entity-sub">Hears Buzzer Alarm</text>
-    <text x="110" y="73" class="entity-sub">Views Visual Overload Badge</text>
+  <g transform="translate(750, 420)">
+    <rect x="0" y="0" width="270" height="100" class="entity-box" />
+    <text x="135" y="38" class="entity-hdr">HOUSEHOLD CONSUMER</text>
+    <text x="135" y="65" class="entity-sub">Hears Loud Beeping on Meter</text>
+    <text x="135" y="85" class="entity-sub">Sees Flashing Warning on Phone/PC</text>
   </g>
 
   <!-- Flow Lines -->
-  <path d="M 260,182 L 360,182" class="flow-line" marker-end="url(#arr)" />
-  <rect x="280" y="170" width="60" height="22" class="flow-badge" /><text x="310" y="185" class="flow-label">Active W</text>
+  <!-- D1 -> P5.1 -->
+  <path d="M 310,195 L 380,195" class="flow-line" marker-end="url(#arr)" />
+  <rect x="315" y="181" width="60" height="26" class="flow-badge" /><text x="345" y="198" class="flow-label">Live Watts</text>
 
-  <path d="M 600,190 L 700,190" class="flow-line" marker-end="url(#arr)" />
-  <rect x="620" y="178" width="60" height="22" class="flow-badge" /><text x="650" y="193" class="flow-label">Trigger</text>
+  <!-- P5.1 -> P5.2 -->
+  <path d="M 660,210 L 750,210" class="flow-line" marker-end="url(#arr)" />
+  <rect x="670" y="197" width="70" height="26" class="flow-badge" /><text x="705" y="214" class="flow-label">Overload</text>
 
-  <path d="M 940,190 L 1040,190" class="flow-line" marker-end="url(#arr)" />
-  <rect x="955" y="178" width="70" height="22" class="flow-badge" /><text x="990" y="193" class="flow-label">Realtime</text>
+  <!-- P5.2 -> E2 (Sound) -->
+  <path d="M 885,270 L 885,420" class="flow-line" marker-end="url(#arr)" />
+  <rect x="805" y="330" width="160" height="26" class="flow-badge" /><text x="885" y="347" class="flow-label">Loud Beeping Sound</text>
 
-  <path d="M 820,240 L 820,360" class="flow-line" marker-end="url(#arr)" />
-  <rect x="760" y="290" width="120" height="22" class="flow-badge" /><text x="820" y="305" class="flow-label">Acoustic Beep</text>
+  <!-- P5.2 -> P5.3 -->
+  <path d="M 1020,210 L 1110,210" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1030" y="197" width="70" height="26" class="flow-badge" /><text x="1065" y="214" class="flow-label">Alert Signal</text>
 
-  <path d="M 1160,240 L 1160,390 L 930,390" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1000" y="378" width="100" height="22" class="flow-badge" /><text x="1050" y="393" class="flow-label">Visual Warning</text>
+  <!-- P5.3 -> E2 (Screen Banner) -->
+  <path d="M 1245,270 L 1245,470 L 1020,470" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1070" y="457" width="160" height="26" class="flow-badge" /><text x="1150" y="474" class="flow-label">Screen Warning Banner</text>
 </svg>

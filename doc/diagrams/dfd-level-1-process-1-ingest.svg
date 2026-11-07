@@ -1,96 +1,101 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 850" width="1500" height="850">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1550 900" width="1550" height="900">
   <defs>
     <style>
       .title { font-family: 'Times New Roman', serif; font-size: 24px; font-weight: bold; fill: #111827; }
-      .sub-title { font-family: 'Times New Roman', serif; font-size: 14.5px; font-style: italic; fill: #4b5563; }
-      .entity-box { fill: #f9fafb; stroke: #111827; stroke-width: 1.8; }
-      .entity-hdr { font-family: Arial, sans-serif; font-size: 13.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
-      .entity-sub { font-family: Arial, sans-serif; font-size: 11px; fill: #4b5563; text-anchor: middle; }
-      .proc-box { fill: #ffffff; stroke: #111827; stroke-width: 1.8; rx: 10px; ry: 10px; }
-      .proc-num { font-family: Arial, sans-serif; font-size: 13.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
-      .proc-title { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #111827; text-anchor: middle; }
-      .proc-sub { font-family: Arial, sans-serif; font-size: 10.5px; fill: #4b5563; text-anchor: middle; }
-      .store-id-box { fill: #f3f4f6; stroke: #111827; stroke-width: 1.6; }
-      .store-text { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #111827; }
-      .flow-line { stroke: #1f2937; stroke-width: 1.8; fill: none; }
-      .flow-badge { fill: #ffffff; stroke: #6b7280; stroke-width: 1.1; rx: 4px; ry: 4px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.06)); }
-      .flow-label { font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 15px; font-style: italic; fill: #4b5563; }
+      .entity-box { fill: #f9fafb; stroke: #111827; stroke-width: 2.0; }
+      .entity-hdr { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .entity-sub { font-family: Arial, sans-serif; font-size: 11.5px; fill: #4b5563; text-anchor: middle; }
+      .proc-box { fill: #ffffff; stroke: #111827; stroke-width: 2.0; rx: 12px; ry: 12px; }
+      .proc-num { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .proc-title { font-family: Arial, sans-serif; font-size: 13.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .proc-sub { font-family: Arial, sans-serif; font-size: 11px; fill: #4b5563; text-anchor: middle; }
+      .store-id-box { fill: #f3f4f6; stroke: #111827; stroke-width: 1.8; }
+      .store-text { font-family: Arial, sans-serif; font-size: 12.5px; font-weight: bold; fill: #111827; }
+      .flow-line { stroke: #1f2937; stroke-width: 2.0; fill: none; }
+      .flow-badge { fill: #ffffff; stroke: #4b5563; stroke-width: 1.2; rx: 4px; ry: 4px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.06)); }
+      .flow-label { font-family: Arial, sans-serif; font-size: 11.5px; font-weight: bold; fill: #111827; text-anchor: middle; }
     </style>
     <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#1f2937" />
     </marker>
 </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
-  <text x="60" y="44" class="title">DFD Level 1: Process 1.0 - Edge Metrology Sensing &amp; Telemetry Ingestion</text>
-  <text x="60" y="70" class="sub-title">Gane &amp; Sarson Notation: PZEM-004T Sampling, 18 AWG Mains Tapping, I2C LCD 1602 Display &amp; RPC Ingestion</text>
+  <text x="60" y="46" class="title">DFD Level 1: Process 1.0 - Measure Power &amp; Send to Cloud</text>
+  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: Reading Electricity, Updating the Screen, and Saving to the Cloud Database</text>
 
-  <!-- External Entity E1: Monitored Appliance -->
-  <g transform="translate(60, 150)">
-    <rect x="0" y="0" width="220" height="90" class="entity-box" />
-    <text x="110" y="32" class="entity-hdr">MONITORED APPLIANCE</text>
-    <text x="110" y="55" class="entity-sub">230V 60Hz Single-Phase AC</text>
-    <text x="110" y="73" class="entity-sub">18 AWG WAGO 221 Spliced</text>
+  <!-- External Entity E1: Electrical Appliance -->
+  <g transform="translate(60, 160)">
+    <rect x="0" y="0" width="240" height="100" class="entity-box" />
+    <text x="120" y="38" class="entity-hdr">ELECTRICAL APPLIANCE</text>
+    <text x="120" y="65" class="entity-sub">Plugged Into Wall Socket</text>
+    <text x="120" y="85" class="entity-sub">Draws 230V Home Electricity</text>
   </g>
 
-  <!-- Process 1.1: Analog Metrology -->
-  <g transform="translate(360, 140)">
-    <rect x="0" y="0" width="240" height="100" class="proc-box" />
-    <path d="M 0,26 L 240,26" stroke="#111827" stroke-width="1.6" />
-    <text x="120" y="19" class="proc-num">1.1</text>
-    <text x="120" y="50" class="proc-title">True-RMS Analog Sampling</text>
-    <text x="120" y="70" class="proc-sub">PZEM-004T Optical AFE</text>
-    <text x="120" y="88" class="proc-sub">V, I, Active P, f, PF, Energy</text>
+  <!-- Process 1.1: Read Power Signals -->
+  <g transform="translate(380, 150)">
+    <rect x="0" y="0" width="260" height="120" class="proc-box" />
+    <path d="M 0,28 L 260,28" stroke="#111827" stroke-width="1.6" />
+    <text x="130" y="20" class="proc-num">1.1</text>
+    <text x="130" y="55" class="proc-title">Read Electric Power Signals</text>
+    <text x="130" y="80" class="proc-sub">Measures Voltage and Current</text>
+    <text x="130" y="102" class="proc-sub">Calculates Real Running Watts</text>
   </g>
 
-  <!-- Process 1.2: UART Reading & LCD Display -->
-  <g transform="translate(680, 140)">
-    <rect x="0" y="0" width="240" height="100" class="proc-box" />
-    <path d="M 0,26 L 240,26" stroke="#111827" stroke-width="1.6" />
-    <text x="120" y="19" class="proc-num">1.2</text>
-    <text x="120" y="50" class="proc-title">UART Read &amp; LCD Refresh</text>
-    <text x="120" y="70" class="proc-sub">ESP32 UART2 (9600 Baud)</text>
-    <text x="120" y="88" class="proc-sub">I2C LCD 1602 Real-Time Output</text>
+  <!-- Process 1.2: Show on Meter Screen -->
+  <g transform="translate(730, 150)">
+    <rect x="0" y="0" width="260" height="120" class="proc-box" />
+    <path d="M 0,28 L 260,28" stroke="#111827" stroke-width="1.6" />
+    <text x="130" y="20" class="proc-num">1.2</text>
+    <text x="130" y="55" class="proc-title">Show Readings on Screen</text>
+    <text x="130" y="80" class="proc-sub">Updates 16x2 Character Display</text>
+    <text x="130" y="102" class="proc-sub">Shows Volts, Amps &amp; Watts Every Sec</text>
   </g>
 
-  <!-- Process 1.3: HTTPS RPC Ingestion -->
-  <g transform="translate(1000, 140)">
-    <rect x="0" y="0" width="240" height="100" class="proc-box" />
-    <path d="M 0,26 L 240,26" stroke="#111827" stroke-width="1.6" />
-    <text x="120" y="19" class="proc-num">1.3</text>
-    <text x="120" y="50" class="proc-title">Secure Telemetry Dispatch</text>
-    <text x="120" y="70" class="proc-sub">PostgreSQL RPC Function</text>
-    <text x="120" y="88" class="proc-sub">ingest_device_telemetry</text>
+  <!-- Process 1.3: Send to Online Database -->
+  <g transform="translate(1080, 150)">
+    <rect x="0" y="0" width="260" height="120" class="proc-box" />
+    <path d="M 0,28 L 260,28" stroke="#111827" stroke-width="1.6" />
+    <text x="130" y="20" class="proc-num">1.3</text>
+    <text x="130" y="55" class="proc-title">Send Measurements to Cloud</text>
+    <text x="130" y="80" class="proc-sub">Packs Reading Data Securely</text>
+    <text x="130" y="102" class="proc-sub">Sends Over Home Wi-Fi Network</text>
   </g>
 
-  <!-- Data Store D1: devices -->
-  <g transform="translate(1020, 360)">
-    <path d="M 200,0 L 0,0 L 0,44 L 200,44" fill="none" stroke="#111827" stroke-width="1.8" />
-    <rect x="0" y="0" width="45" height="44" class="store-id-box" />
-    <text x="22" y="27" class="proc-num">D1</text>
-    <text x="58" y="27" class="store-text">devices</text>
+  <!-- External Entity E2: Household Consumer -->
+  <g transform="translate(730, 420)">
+    <rect x="0" y="0" width="260" height="90" class="entity-box" />
+    <text x="130" y="35" class="entity-hdr">HOUSEHOLD CONSUMER</text>
+    <text x="130" y="60" class="entity-sub">Looks at Physical Meter Screen</text>
+    <text x="130" y="78" class="entity-sub">Sees Live Numbers in Real Time</text>
   </g>
 
-  <!-- External Entity E2: Household Consumer (Observing LCD) -->
-  <g transform="translate(690, 360)">
-    <rect x="0" y="0" width="220" height="90" class="entity-box" />
-    <text x="110" y="32" class="entity-hdr">HOUSEHOLD CONSUMER</text>
-    <text x="110" y="55" class="entity-sub">Observes LCD 1602 Display</text>
-    <text x="110" y="73" class="entity-sub">16x2 Characters: V, A, W, Wi-Fi</text>
+  <!-- Data Store D1: devices (Meter Readings) -->
+  <g transform="translate(1080, 420)">
+    <path d="M 260,0 L 0,0 L 0,48 L 260,48" fill="none" stroke="#111827" stroke-width="2.0" />
+    <rect x="0" y="0" width="48" height="48" class="store-id-box" />
+    <text x="24" y="30" class="proc-num">D1</text>
+    <text x="62" y="30" class="store-text">devices (Meter Readings)</text>
   </g>
 
   <!-- Flow Lines -->
-  <path d="M 280,190 L 360,190" class="flow-line" marker-end="url(#arr)" />
-  <rect x="290" y="178" width="60" height="22" class="flow-badge" /><text x="320" y="193" class="flow-label">AC Line</text>
+  <!-- E1 -> P1.1 -->
+  <path d="M 300,210 L 380,210" class="flow-line" marker-end="url(#arr)" />
+  <rect x="305" y="197" width="70" height="26" class="flow-badge" /><text x="340" y="214" class="flow-label">Electricity</text>
 
-  <path d="M 600,190 L 680,190" class="flow-line" marker-end="url(#arr)" />
-  <rect x="610" y="178" width="60" height="22" class="flow-badge" /><text x="640" y="193" class="flow-label">Registers</text>
+  <!-- P1.1 -> P1.2 -->
+  <path d="M 640,210 L 730,210" class="flow-line" marker-end="url(#arr)" />
+  <rect x="645" y="197" width="80" height="26" class="flow-badge" /><text x="685" y="214" class="flow-label">Live Volts/W</text>
 
-  <path d="M 920,190 L 1000,190" class="flow-line" marker-end="url(#arr)" />
-  <rect x="930" y="178" width="60" height="22" class="flow-badge" /><text x="960" y="193" class="flow-label">JSON Telemetry</text>
+  <!-- P1.2 -> E2 -->
+  <path d="M 860,270 L 860,420" class="flow-line" marker-end="url(#arr)" />
+  <rect x="790" y="330" width="140" height="26" class="flow-badge" /><text x="860" y="347" class="flow-label">Live Screen Numbers</text>
 
-  <path d="M 1120,240 L 1120,360" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1070" y="290" width="100" height="22" class="flow-badge" /><text x="1120" y="305" class="flow-label">Store Telemetry</text>
+  <!-- P1.2 -> P1.3 -->
+  <path d="M 990,210 L 1080,210" class="flow-line" marker-end="url(#arr)" />
+  <rect x="995" y="197" width="80" height="26" class="flow-badge" /><text x="1035" y="214" class="flow-label">Live Volts/W</text>
 
-  <path d="M 800,240 L 800,360" class="flow-line" marker-end="url(#arr)" />
-  <rect x="740" y="290" width="120" height="22" class="flow-badge" /><text x="800" y="305" class="flow-label">LCD 1602 Display</text>
+  <!-- P1.3 -> D1 -->
+  <path d="M 1210,270 L 1210,420" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1135" y="330" width="150" height="26" class="flow-badge" /><text x="1210" y="347" class="flow-label">Save Meter Readings</text>
 </svg>

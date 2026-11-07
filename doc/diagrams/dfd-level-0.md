@@ -1,4 +1,4 @@
-# Data Flow Diagram (DFD) Level 0 - WattWatch Core Processes
+# Data Flow Diagram (DFD) Level 0 - Core System Architecture
 
 ## 1. Visual Diagram
 - High-Resolution PNG: [dfd-level-0.png](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-0.png)
@@ -6,45 +6,64 @@
 
 ---
 
-## 2. Architecture & Notation Standard
-This diagram uses strict **Gane & Sarson notation**:
-- **Processes (1.0 to 6.0)**: Rounded rectangles with partitioned top header band displaying process number.
-- **External Entities**: Sharp-cornered rectangular boxes.
-- **Data Stores (D1 to D5)**: Open-ended rectangles with a vertical partition separating store ID from name.
-- **Data Flows**: Solid directed lines with descriptive noun labels.
+## 2. Overview in Plain Language
+The Data Flow Diagram (DFD) Level 0 shows the entire **WattWatch** system broken down into 6 main functional steps. Each step has clear inputs (incoming data) and outputs (outgoing data), showing exactly how electricity information travels from the appliance to the user's phone or computer screen.
+
+### External Entities
+- **ELECTRICAL APPLIANCE**: The physical appliance (electric fan, kettle, iron, refrigerator) plugged into the WattWatch socket.
+- **HOUSEHOLD CONSUMER**: The homeowner, student, or tenant who views the meter screen, pairs the device, and uses the web app to manage electricity costs.
 
 ---
 
-## 3. Core Functional Subsystems
+## 3. The 6 Core Processes
 
-### Process 1.0: Edge Metrology Sensing & Telemetry Ingestion
-- Reads true-RMS measurements from PZEM-004T v3.0 via ESP32 UART2 (9600 baud).
-- Updates the local 16x2 character I2C LCD 1602 display board in real time.
-- Dispatches signed telemetry JSON packets over HTTPS to Supabase RPC `public.ingest_device_telemetry`, updating data store `D1: devices`.
+### Process 1.0: Measure Power & Send to Cloud
+- **What it does**: Reads live electricity from the wall outlet every second (Volts, Amps, Watts, and Kilowatt-Hours), updates the local meter screen, and sends measurements over home Wi-Fi to the online database.
+- **Incoming Data**:
+  - `Electricity Draw`: AC power signals from the monitored appliance.
+- **Outgoing Data**:
+  - `Meter Screen Numbers (W/V)`: Sent to the household consumer on the physical 16x2 character screen.
+  - `Save Live Readings`: Sent to store **D1: devices** in the cloud database.
 
-### Process 2.0: Hardware Pairing & 24-Hour Lease Control
-- Verifies physical device presence within a 25-second telemetry freshness window.
-- Performs 1-Click pairing handshake from the Web App, binding a renewable 24-hour lease in `D2: device_owners`.
-- Maintains lease via 15-minute background heartbeat or revokes lease upon unpair.
+### Process 2.0: Connect Meter to Account
+- **What it does**: Allows the user to pair their smart meter to their personal account with one click in the web app, after checking that the meter has sent a fresh signal in the last 25 seconds.
+- **Incoming Data**:
+  - `Click Pair`: User request from the web application.
+  - `Recent Meter Signal (25s)`: Read from store **D1: devices** to verify the meter is online.
+- **Outgoing Data**:
+  - `Save User Link`: Written to store **D2: device_owners** to lock the meter to the user for 24 hours.
+  - `Pair Success`: Confirmation message sent back to the user.
 
-### Process 3.0: Appliance Calibration & Baseline Subtraction
-- Captures 10-second quiescent zero-load baseline ($P_{\text{baseline}} \approx 0.8\text{W}$).
-- Samples active appliance load under two distinct options:
-  - **Single Power Appliance Option**: For constant-wattage loads (kettles, irons, heaters), calculating single signature wattage.
-  - **Multi-Setting (Variable) Appliance Option**: For variable/multi-step loads (electric fans speeds 1–3, inverter units), capturing the operational min/max wattage envelope.
-- Subtracts baseline ($P_{\text{net}} = \max(0, P_{\text{raw}} - P_{\text{baseline}})$) and saves to `D3: user_devices` and `user_calibrations`.
+### Process 3.0: Learn Appliance Power Use
+- **What it does**: Measures how much electricity the meter itself uses when idle (~0.8 Watts), tests the running appliance (using Single Power mode for steady loads or Variable mode for multi-speed loads), and subtracts the idle draw to find true appliance power.
+- **Incoming Data**:
+  - `Calibrate Appliance`: User command selecting appliance name and mode.
+  - `Live Power Samples`: Active wattage readings streamed from store **D1: devices**.
+- **Outgoing Data**:
+  - `Save Appliance Profile`: Written to store **D3: user_devices** (saving real appliance wattage).
+  - `Calibration Done`: Notice sent to the user when calibration is complete.
 
-### Process 4.0: Energy Consumption & Utility Cost Computation
-- Integrates net cumulative kilowatt-hours ($\Delta E = \max(0, E_{\text{pzem}} - E_{\text{init}})$).
-- Calculates hourly burn rate and projected 30-day billing cost based on local Philippine utility tariffs (PHP/kWh).
-- Logs daily aggregated records to `D4: user_history` and `user_sessions`.
+### Process 4.0: Calculate Electric Bill & Usage
+- **What it does**: Tracks daily kilowatt-hours used and multiplies by the user's local electricity rate (e.g. PHP 11.50/kWh) to show daily cost and estimate the full 30-day electric bill.
+- **Incoming Data**:
+  - `Total Kilowatt-Hours`: Read from store **D1: devices**.
+  - `Electricity Price (Pesos/kWh)`: Read from store **D5: user_settings**.
+- **Outgoing Data**:
+  - `Save Daily History`: Logged into store **D4: user_history** for charts and budgeting.
 
-### Process 5.0: Autonomous Threshold Alerting & Safety Monitoring
-- Compares live active power against two safety thresholds: **800W Caution** and **1000W Critical Overload**.
-- Drives local acoustic alarm via ESP32 GPIO connected to passive buzzer.
-- Dispatches visual emergency alert banner and audio chime to the user's Web Dashboard.
+### Process 5.0: Overload Warning & Safety Alarm
+- **What it does**: Continuously checks running watts against two safety thresholds: **800 Watts for Caution** and **1000 Watts for Critical Danger**.
+- **Incoming Data**:
+  - `Live Active Watts`: Streamed continuously from store **D1: devices**.
+- **Outgoing Data**:
+  - `Loud Buzzer Alarm & Screen Warning`: Immediate acoustic beeping on the physical meter and yellow/red warning message on the user's web app.
 
-### Process 6.0: Real-Time Web Dashboard & Analytics Reporting
-- Subscribes to Supabase Realtime WebSocket feed for sub-second UI updates.
-- Matches active load against calibrated appliance profiles in `D3: user_devices`.
-- Provides interactive daily/weekly consumption bar charts, appliance breakdowns, and CSV/PDF report export.
+### Process 6.0: Show Web Dashboard & Reports
+- **What it does**: Updates the live power dial in the web app, matches running watts to saved appliance names, and creates daily usage charts and PDF reports.
+- **Incoming Data**:
+  - `Live Volts & Watts`: Streamed from store **D1: devices**.
+  - `Saved Appliance List`: Loaded from store **D3: user_devices**.
+  - `Daily History Log`: Loaded from store **D4: user_history**.
+  - `Monthly Peso Budget`: Loaded from store **D5: user_settings**.
+- **Outgoing Data**:
+  - `Live Web Dashboard, Daily Usage Charts & PDF Report`: Delivered interactively to the household consumer.
