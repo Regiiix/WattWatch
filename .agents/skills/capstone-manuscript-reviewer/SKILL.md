@@ -2,7 +2,7 @@
 name: capstone-manuscript-reviewer
 description: >-
   Editorial and academic guidelines for drafting, revising, and defending the WattWatch capstone manuscript.
-  Use when editing docs/capstone/chapters-1-3-draft.md, updating test reports, or preparing panel defense answers.
+  Use when editing docs/capstone/chapter-*.md, updating test reports, or preparing panel defense answers.
 ---
 
 # Capstone Manuscript & Defense Editorial Guidelines
@@ -122,7 +122,7 @@ When preparing answers for panel defense (refer to [docs/defense/defense-questio
 
 ## Document Maintenance Rules
 
-- When editing [docs/capstone/chapters-1-3-draft.md](../../docs/capstone/chapters-1-3-draft.md) or authoring future chapters:
+- When editing [docs/capstone/chapter-1-introduction.md](../../docs/capstone/chapter-1-introduction.md), [docs/capstone/chapter-2-review-of-related-literature.md](../../docs/capstone/chapter-2-review-of-related-literature.md), or [docs/capstone/chapter-3-design-and-methodology.md](../../docs/capstone/chapter-3-design-and-methodology.md):
   - Follow the approved Saint Joseph College BSIT chapter headings and sub-headings exactly.
   - Retain all bracketed placeholders `[...]` until final university-specific data (dates, advisors, panel members) are finalized.
   - Use the Incremental Development Model for methodology and ISO 9126 for software quality evaluation.

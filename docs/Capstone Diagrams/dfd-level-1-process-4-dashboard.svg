@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 680" width="920" height="680">
+  <defs>
+    <style>
+      .title { font-family: 'Times New Roman', serif; font-size: 20px; font-weight: bold; fill: #000000; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 15px; font-style: italic; fill: #444444; }
+      .entity-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
+      .entity-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; rx: 12px; ry: 12px; }
+      .process-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-name { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-divider { stroke: #000000; stroke-width: 1.5; }
+      .datastore-line { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .datastore-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .datastore-name { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: start; }
+      .flow-line { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .flow-text { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: middle; }
+      .flow-text-start { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: start; }
+      .flow-text-end { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: end; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+    </marker>
+    
+  </defs>
+  
+  <!-- Title -->
+  <text x="50" y="45" class="title">7. Data Flow Diagram (DFD) Level 1 - Process 4.0</text>
+  <text x="50" y="70" class="sub-title">Decomposition of Manage Dashboard &amp; Analytics (UI Views, Energy Tips, Pagination &amp; Reports)</text>
+
+  <!-- Inputs from previous processes / stores -->
+  <g transform="translate(60, 110)">
+    <rect x="0" y="0" width="180" height="60" class="process-rect" stroke-dasharray="4 3" />
+    <line x1="0" y1="24" x2="180" y2="24" class="process-divider" />
+    <text x="90" y="16" class="process-id">3.0</text>
+    <text x="90" y="45" class="process-name">Breach Alert Flags</text>
+  </g>
+
+  <g transform="translate(60, 200)">
+    <path d="M 180,0 L 0,0 L 0,35 L 180,35" class="datastore-line" />
+    <line x1="35" y1="0" x2="35" y2="35" stroke="#000" stroke-width="1.5" />
+    <text x="17" y="22" class="datastore-id">D2</text>
+    <text x="45" y="22" class="datastore-name">CONSUMPTION LOG</text>
+  </g>
+
+  <!-- Process 4.1: Render Real-Time Gauges & Waveforms -->
+  <g transform="translate(320, 100)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">4.1</text>
+    <text x="130" y="58" class="process-name">Render Real-Time Gauges,</text>
+    <text x="130" y="76" class="process-name">Waveforms &amp; Status Badges</text>
+  </g>
+
+  <!-- Flow: 3.0 -> 4.1 -->
+  <path d="M 240,140 L 318,140" class="flow-line" marker-end="url(#arrow)" />
+  <text x="279" y="132" class="flow-text">Alert Flags</text>
+
+  <!-- Flow: D2 -> 4.1 -->
+  <path d="M 240,215 L 280,215 L 280,175 L 318,175" class="flow-line" marker-end="url(#arrow)" />
+  <text x="270" y="205" class="flow-text-end">Telemetry Stream</text>
+
+  <!-- Process 4.2: Synthesize Synergy Combos & Energy Tips -->
+  <g transform="translate(320, 240)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">4.2</text>
+    <text x="130" y="58" class="process-name">Synthesize Synergy Combos</text>
+    <text x="130" y="76" class="process-name">&amp; Energy-Saving Tips</text>
+  </g>
+
+  <!-- Flow: D2 -> 4.2 -->
+  <path d="M 240,225 L 318,270" class="flow-line" marker-end="url(#arrow)" />
+
+  <!-- Process 4.3: Manage Calibrated Appliances & Zero-CLS Pagination -->
+  <g transform="translate(320, 380)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">4.3</text>
+    <text x="130" y="58" class="process-name">Manage Appliance Profiles,</text>
+    <text x="130" y="76" class="process-name">5-Row Pagination &amp; Bulk Deletion</text>
+  </g>
+
+  <!-- Data Store D3: CALIBRATED APPLIANCE PROFILES -->
+  <g transform="translate(60, 410)">
+    <path d="M 180,0 L 0,0 L 0,35 L 180,35" class="datastore-line" />
+    <line x1="35" y1="0" x2="35" y2="35" stroke="#000" stroke-width="1.5" />
+    <text x="17" y="22" class="datastore-id">D3</text>
+    <text x="45" y="22" class="datastore-name">APPLIANCE PROFILES</text>
+  </g>
+
+  <!-- Flow between D3 and 4.3 (bi-directional) -->
+  <path d="M 180,420 L 318,420" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 320,435 L 182,435" class="flow-line" marker-end="url(#arrow)" />
+  <text x="250" y="412" class="flow-text">Read Profiles</text>
+  <text x="250" y="450" class="flow-text">Save / Bulk Delete</text>
+
+  <!-- Process 4.4: Ingest Settings & Compile Executive Reports -->
+  <g transform="translate(320, 520)">
+    <rect x="0" y="0" width="260" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
+    <text x="130" y="22" class="process-id">4.4</text>
+    <text x="130" y="58" class="process-name">Ingest User Settings &amp;</text>
+    <text x="130" y="76" class="process-name">Compile Executive Reports</text>
+  </g>
+
+  <!-- Data Store D1: SETTINGS -->
+  <g transform="translate(60, 550)">
+    <path d="M 180,0 L 0,0 L 0,35 L 180,35" class="datastore-line" />
+    <line x1="35" y1="0" x2="35" y2="35" stroke="#000" stroke-width="1.5" />
+    <text x="17" y="22" class="datastore-id">D1</text>
+    <text x="45" y="22" class="datastore-name">SETTINGS</text>
+  </g>
+
+  <!-- Flow 4.4 -> D1 (Update Settings) -->
+  <path d="M 320,565 L 182,565" class="flow-line" marker-end="url(#arrow)" />
+  <text x="250" y="557" class="flow-text">Update Settings</text>
+
+  <!-- External Entity: Homeowner / Admin -->
+  <g transform="translate(670, 270)">
+    <rect x="0" y="0" width="200" height="230" class="entity-rect" />
+    <text x="100" y="115" class="entity-text">Homeowner / Admin</text>
+  </g>
+
+  <!-- Flow: 4.1 -> Homeowner (Live Telemetry & Alerts) -->
+  <path d="M 580,145 L 770,145 L 770,268" class="flow-line" marker-end="url(#arrow)" />
+  <text x="675" y="137" class="flow-text">Live Gauges &amp; Threshold Alerts</text>
+
+  <!-- Flow: 4.2 -> Homeowner (Tips) -->
+  <path d="M 580,285 L 668,285" class="flow-line" marker-end="url(#arrow)" />
+  <text x="625" y="278" class="flow-text">Energy Tips</text>
+
+  <!-- Flow: 4.4 -> Homeowner (Reports) -->
+  <path d="M 580,565 L 770,565 L 770,502" class="flow-line" marker-end="url(#arrow)" />
+  <text x="675" y="580" class="flow-text">Executive Cost &amp; Analytics Reports</text>
+
+  <!-- Flow: Homeowner -> 4.4 & 4.3 (Inputs) -->
+  <path d="M 670,380 L 582,380" class="flow-line" marker-end="url(#arrow)" />
+  <text x="625" y="372" class="flow-text">User Actions</text>
+
+</svg>

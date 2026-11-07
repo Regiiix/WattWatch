@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 760" width="800" height="760">
+  <defs>
+    <style>
+      .title { font-family: 'Times New Roman', serif; font-size: 20px; font-weight: bold; fill: #000000; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 15px; font-style: italic; fill: #444444; }
+      .entity-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
+      .entity-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; rx: 12px; ry: 12px; }
+      .process-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-name { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-divider { stroke: #000000; stroke-width: 1.5; }
+      .datastore-line { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .datastore-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .datastore-name { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: start; }
+      .flow-line { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .flow-text { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: middle; }
+      .flow-text-start { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: start; }
+      .flow-text-end { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: end; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+    </marker>
+    
+  </defs>
+  
+  <!-- Title -->
+  <text x="50" y="45" class="title">1. Entity Relationship Diagram (ERD)</text>
+  <text x="50" y="70" class="sub-title">Crow's Foot Notation: Data Model for Appliance-Level Consumption &amp; Settings</text>
+
+  <!-- USER ENTITY -->
+  <g transform="translate(280, 100)">
+    <rect x="0" y="0" width="240" height="30" fill="#e6e6e6" stroke="#000" stroke-width="1.5" />
+    <text x="120" y="20" class="entity-text">USER</text>
+    <rect x="0" y="30" width="240" height="120" fill="#ffffff" stroke="#000" stroke-width="1.5" />
+    <line x1="65" y1="30" x2="65" y2="150" stroke="#ccc" stroke-width="1" />
+    <line x1="205" y1="30" x2="205" y2="150" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="60" x2="240" y2="60" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="90" x2="240" y2="90" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="120" x2="240" y2="120" stroke="#ccc" stroke-width="1" />
+    <!-- Row 1 -->
+    <text x="10" y="50" font-family="Arial" font-size="13" fill="#333">string</text>
+    <text x="75" y="50" font-family="Arial" font-size="13" fill="#000">userID</text>
+    <text x="215" y="50" font-family="Arial" font-size="13" font-weight="bold" fill="#000">PK</text>
+    <!-- Row 2 -->
+    <text x="10" y="80" font-family="Arial" font-size="13" fill="#333">string</text>
+    <text x="75" y="80" font-family="Arial" font-size="13" fill="#000">name</text>
+    <!-- Row 3 -->
+    <text x="10" y="110" font-family="Arial" font-size="13" fill="#333">string</text>
+    <text x="75" y="110" font-family="Arial" font-size="13" fill="#000">email</text>
+    <!-- Row 4 -->
+    <text x="10" y="140" font-family="Arial" font-size="13" fill="#333">string</text>
+    <text x="75" y="140" font-family="Arial" font-size="13" fill="#000">password</text>
+  </g>
+
+  <!-- USER to DEVICE (manages) -->
+  <path d="M 400,250 L 400,340" stroke="#000" stroke-width="1.5" fill="none" />
+  <text x="400" y="295" font-family="Arial" font-size="12" fill="#000" text-anchor="middle">manages</text>
+  <line x1="393" y1="258" x2="407" y2="258" stroke="#000" stroke-width="1.5" />
+  <line x1="393" y1="264" x2="407" y2="264" stroke="#000" stroke-width="1.5" />
+  <circle cx="400" cy="324" r="4.5" fill="#fff" stroke="#000" stroke-width="1.5" />
+  <path d="M 392,338 L 400,330 L 408,338" stroke="#000" stroke-width="1.5" fill="none" />
+
+  <!-- DEVICE ENTITY -->
+  <g transform="translate(280, 340)">
+    <rect x="0" y="0" width="240" height="30" fill="#e6e6e6" stroke="#000" stroke-width="1.5" />
+    <text x="120" y="20" class="entity-text">DEVICE</text>
+    <rect x="0" y="30" width="240" height="90" fill="#ffffff" stroke="#000" stroke-width="1.5" />
+    <line x1="65" y1="30" x2="65" y2="120" stroke="#ccc" stroke-width="1" />
+    <line x1="205" y1="30" x2="205" y2="120" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="60" x2="240" y2="60" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="90" x2="240" y2="90" stroke="#ccc" stroke-width="1" />
+    <!-- Row 1 -->
+    <text x="10" y="50" font-family="Arial" font-size="13" fill="#333">string</text>
+    <text x="75" y="50" font-family="Arial" font-size="13" fill="#000">deviceID</text>
+    <text x="215" y="50" font-family="Arial" font-size="13" font-weight="bold" fill="#000">PK</text>
+    <!-- Row 2 -->
+    <text x="10" y="80" font-family="Arial" font-size="13" fill="#333">string</text>
+    <text x="75" y="80" font-family="Arial" font-size="13" fill="#000">location</text>
+    <!-- Row 3 -->
+    <text x="10" y="110" font-family="Arial" font-size="13" fill="#333">string</text>
+    <text x="75" y="110" font-family="Arial" font-size="13" fill="#000">status</text>
+  </g>
+
+  <!-- DEVICE to CONSUMPTION_LOG (records) -->
+  <path d="M 330,460 L 210,550" stroke="#000" stroke-width="1.5" fill="none" />
+  <text x="250" y="495" font-family="Arial" font-size="12" fill="#000" text-anchor="middle">records</text>
+  <g transform="translate(322,466) rotate(37)">
+    <line x1="-7" y1="0" x2="7" y2="0" stroke="#000" stroke-width="1.5" />
+    <line x1="-7" y1="6" x2="7" y2="6" stroke="#000" stroke-width="1.5" />
+  </g>
+  <g transform="translate(216,545) rotate(37)">
+    <circle cx="0" cy="-10" r="4.5" fill="#fff" stroke="#000" stroke-width="1.5" />
+    <path d="M -7,0 L 0,-6 L 7,0" stroke="#000" stroke-width="1.5" fill="none" />
+  </g>
+
+  <!-- CONSUMPTION_LOG ENTITY -->
+  <g transform="translate(60, 550)">
+    <rect x="0" y="0" width="280" height="30" fill="#e6e6e6" stroke="#000" stroke-width="1.5" />
+    <text x="140" y="20" class="entity-text">CONSUMPTION_LOG</text>
+    <rect x="0" y="30" width="280" height="180" fill="#ffffff" stroke="#000" stroke-width="1.5" />
+    <line x1="75" y1="30" x2="75" y2="210" stroke="#ccc" stroke-width="1" />
+    <line x1="245" y1="30" x2="245" y2="210" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="60" x2="280" y2="60" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="90" x2="280" y2="90" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="120" x2="280" y2="120" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="150" x2="280" y2="150" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="180" x2="280" y2="180" stroke="#ccc" stroke-width="1" />
+    <!-- Rows -->
+    <text x="10" y="50" font-family="Arial" font-size="13" fill="#333">string</text>
+    <text x="85" y="50" font-family="Arial" font-size="13" fill="#000">logID</text>
+    <text x="255" y="50" font-family="Arial" font-size="13" font-weight="bold" fill="#000">PK</text>
+    <text x="10" y="80" font-family="Arial" font-size="13" fill="#333">datetime</text>
+    <text x="85" y="80" font-family="Arial" font-size="13" fill="#000">timestamp</text>
+    <text x="10" y="110" font-family="Arial" font-size="13" fill="#333">float</text>
+    <text x="85" y="110" font-family="Arial" font-size="13" fill="#000">wattage</text>
+    <text x="10" y="140" font-family="Arial" font-size="13" fill="#333">float</text>
+    <text x="85" y="140" font-family="Arial" font-size="13" fill="#000">current</text>
+    <text x="10" y="170" font-family="Arial" font-size="13" fill="#333">float</text>
+    <text x="85" y="170" font-family="Arial" font-size="13" fill="#000">accumulatedKWh</text>
+    <text x="10" y="200" font-family="Arial" font-size="13" fill="#333">string</text>
+    <text x="85" y="200" font-family="Arial" font-size="13" fill="#000">deviceID</text>
+    <text x="255" y="200" font-family="Arial" font-size="13" font-weight="bold" fill="#000">FK</text>
+  </g>
+
+  <!-- DEVICE to SETTINGS (configures) -->
+  <path d="M 470,460 Q 560,510 590,580" stroke="#000" stroke-width="1.5" fill="none" />
+  <text x="560" y="505" font-family="Arial" font-size="12" fill="#000" text-anchor="middle">configures</text>
+  <g transform="translate(476,466) rotate(-35)">
+    <line x1="-7" y1="0" x2="7" y2="0" stroke="#000" stroke-width="1.5" />
+    <line x1="-7" y1="6" x2="7" y2="6" stroke="#000" stroke-width="1.5" />
+  </g>
+  <g transform="translate(588,572)">
+    <line x1="-7" y1="-6" x2="7" y2="-6" stroke="#000" stroke-width="1.5" />
+    <line x1="-7" y1="0" x2="7" y2="0" stroke="#000" stroke-width="1.5" />
+  </g>
+
+  <!-- SETTINGS ENTITY -->
+  <g transform="translate(470, 580)">
+    <rect x="0" y="0" width="270" height="30" fill="#e6e6e6" stroke="#000" stroke-width="1.5" />
+    <text x="135" y="20" class="entity-text">SETTINGS</text>
+    <rect x="0" y="30" width="270" height="120" fill="#ffffff" stroke="#000" stroke-width="1.5" />
+    <line x1="75" y1="30" x2="75" y2="150" stroke="#ccc" stroke-width="1" />
+    <line x1="235" y1="30" x2="235" y2="150" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="60" x2="270" y2="60" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="90" x2="270" y2="90" stroke="#ccc" stroke-width="1" />
+    <line x1="0" y1="120" x2="270" y2="120" stroke="#ccc" stroke-width="1" />
+    <!-- Rows -->
+    <text x="10" y="50" font-family="Arial" font-size="13" fill="#333">string</text>
+    <text x="85" y="50" font-family="Arial" font-size="13" fill="#000">settingsID</text>
+    <text x="245" y="50" font-family="Arial" font-size="13" font-weight="bold" fill="#000">PK</text>
+    <text x="10" y="80" font-family="Arial" font-size="13" fill="#333">float</text>
+    <text x="85" y="80" font-family="Arial" font-size="13" fill="#000">utilityRate</text>
+    <text x="10" y="110" font-family="Arial" font-size="13" fill="#333">float</text>
+    <text x="85" y="110" font-family="Arial" font-size="13" fill="#000">alertThreshold</text>
+    <text x="10" y="140" font-family="Arial" font-size="13" fill="#333">string</text>
+    <text x="85" y="140" font-family="Arial" font-size="13" fill="#000">deviceID</text>
+    <text x="245" y="140" font-family="Arial" font-size="13" font-weight="bold" fill="#000">FK</text>
+  </g>
+
+</svg>

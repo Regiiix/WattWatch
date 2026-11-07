@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 740" width="800" height="740">
+  <defs>
+    <style>
+      .title { font-family: 'Times New Roman', serif; font-size: 20px; font-weight: bold; fill: #000000; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 15px; font-style: italic; fill: #444444; }
+      .entity-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
+      .entity-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; rx: 12px; ry: 12px; }
+      .process-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-name { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .process-divider { stroke: #000000; stroke-width: 1.5; }
+      .datastore-line { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .datastore-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .datastore-name { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: start; }
+      .flow-line { stroke: #000000; stroke-width: 1.5; fill: none; }
+      .flow-text { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: middle; }
+      .flow-text-start { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: start; }
+      .flow-text-end { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: end; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+    </marker>
+    
+  </defs>
+  
+  <!-- Title -->
+  <text x="50" y="45" class="title">5. Data Flow Diagram (DFD) Level 1 - Process 2.0</text>
+  <text x="50" y="70" class="sub-title">Decomposition of Compute Cumulative Consumption and Costs (Integration &amp; Tariff Application)</text>
+
+  <!-- Incoming Source: Process 1.0 -->
+  <g transform="translate(60, 130)">
+    <rect x="0" y="0" width="200" height="80" class="process-rect" stroke-dasharray="4 3" />
+    <line x1="0" y1="30" x2="200" y2="30" class="process-divider" />
+    <text x="100" y="20" class="process-id">1.0</text>
+    <text x="100" y="55" class="process-name">Ingest &amp; Process Signals</text>
+  </g>
+
+  <!-- Process 2.1: Integrate Cumulative Energy (kWh) -->
+  <g transform="translate(360, 120)">
+    <rect x="0" y="0" width="250" height="100" class="process-rect" />
+    <line x1="0" y1="32" x2="250" y2="32" class="process-divider" />
+    <text x="125" y="22" class="process-id">2.1</text>
+    <text x="125" y="58" class="process-name">Integrate Active Energy</text>
+    <text x="125" y="76" class="process-name">Over Time (kWh Integral)</text>
+  </g>
+
+  <!-- Flow: 1.0 -> 2.1 Processed Stream -->
+  <path d="M 260,170 L 358,170" class="flow-line" marker-end="url(#arrow)" />
+  <text x="310" y="162" class="flow-text">Amperage/Wattage</text>
+
+  <!-- Data Store D1: SETTINGS -->
+  <g transform="translate(60, 310)">
+    <path d="M 220,0 L 0,0 L 0,40 L 220,40" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="25" class="datastore-id">D1</text>
+    <text x="65" y="25" class="datastore-name">SETTINGS</text>
+  </g>
+
+  <!-- Process 2.2: Apply Active Utility Tariff Rate -->
+  <g transform="translate(360, 280)">
+    <rect x="0" y="0" width="250" height="100" class="process-rect" />
+    <line x1="0" y1="32" x2="250" y2="32" class="process-divider" />
+    <text x="125" y="22" class="process-id">2.2</text>
+    <text x="125" y="58" class="process-name">Apply Configured Tariff Rate</text>
+    <text x="125" y="76" class="process-name">&amp; Calculate Running Costs</text>
+  </g>
+
+  <!-- Flow: Accumulated kWh (2.1 -> 2.2) -->
+  <path d="M 485,220 L 485,278" class="flow-line" marker-end="url(#arrow)" />
+  <text x="490" y="250" class="flow-text-start">Accumulated kWh</text>
+
+  <!-- Flow: D1 -> 2.2 (Read Configured Utility Rates) -->
+  <path d="M 220,330 L 358,330" class="flow-line" marker-end="url(#arrow)" />
+  <text x="289" y="322" class="flow-text">Active Utility Rate</text>
+
+  <!-- Process 2.3: Commit Consumption Records -->
+  <g transform="translate(360, 460)">
+    <rect x="0" y="0" width="250" height="100" class="process-rect" />
+    <line x1="0" y1="32" x2="250" y2="32" class="process-divider" />
+    <text x="125" y="22" class="process-id">2.3</text>
+    <text x="125" y="58" class="process-name">Record Realtime Metric &amp;</text>
+    <text x="125" y="76" class="process-name">Cost Projections</text>
+  </g>
+
+  <!-- Flow: Costed Metrics (2.2 -> 2.3) -->
+  <path d="M 485,380 L 485,458" class="flow-line" marker-end="url(#arrow)" />
+  <text x="490" y="420" class="flow-text-start">Cost Projections (Daily/Mo)</text>
+
+  <!-- Data Store D2: CONSUMPTION LOG -->
+  <g transform="translate(360, 640)">
+    <path d="M 250,0 L 0,0 L 0,40 L 250,40" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
+    <text x="22" y="25" class="datastore-id">D2</text>
+    <text x="65" y="25" class="datastore-name">CONSUMPTION LOG</text>
+  </g>
+
+  <!-- Flow: 2.3 -> D2 (Calculated kWh & Estimated Costs) -->
+  <path d="M 485,560 L 485,638" class="flow-line" marker-end="url(#arrow)" />
+  <text x="490" y="600" class="flow-text-start">Calculated kWh &amp; Estimated Costs</text>
+
+</svg>
