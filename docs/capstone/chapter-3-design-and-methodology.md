@@ -376,7 +376,7 @@ flowchart TD
 
     D1 -- "Realtime Energy Telemetry Stream" --> P4
     D2 -- "Verify Active Lease & Baseline Energy" --> P4
-    D3 -- "Read Active Utility Tariff (₱/kWh)" --> P4
+    D3 -- "Read Active Utility Tariff (PHP/kWh)" --> P4
     P4 -- "Log Daily Usage History" --> D6
     P4 -- "Log Live Appliance Session" --> D7
 

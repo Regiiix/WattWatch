@@ -1,87 +1,72 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 890" width="980" height="890">
   <defs>
     <style>
-      .title { font-family: 'Times New Roman', serif; font-size: 20px; font-weight: bold; fill: #000000; }
-      .sub-title { font-family: 'Times New Roman', serif; font-size: 14px; font-style: italic; fill: #444444; }
-      .entity-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
-      .entity-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .process-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; rx: 12px; ry: 12px; }
-      .process-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .process-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .process-divider { stroke: #000000; stroke-width: 1.5; }
-      .datastore-line { stroke: #000000; stroke-width: 1.5; fill: none; }
-      .datastore-id { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .datastore-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: start; }
-      .flow-line { stroke: #000000; stroke-width: 1.5; fill: none; }
-      .flow-text { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: middle; }
-      .flow-text-start { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: start; }
-      .flow-text-end { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: end; }
-      .table-hdr { fill: #e6e6e6; stroke: #000000; stroke-width: 1.5; }
-      .table-box { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
-      .hdr-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .cell-text { font-family: Arial, sans-serif; font-size: 12px; fill: #000000; }
-      .cell-type { font-family: Arial, sans-serif; font-size: 12px; fill: #444444; }
-      .cell-key { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; }
-      .grid-line { stroke: #e0e0e0; stroke-width: 1; }
-      .marker-crow { stroke: #000000; stroke-width: 1.5; fill: none; }
-      .marker-circle { stroke: #000000; stroke-width: 1.5; fill: #ffffff; }
-      .marker-bar { stroke: #000000; stroke-width: 1.5; }
+      .title { font-family: 'Times New Roman', serif; font-size: 22px; font-weight: bold; fill: #000000; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 14px; font-style: italic; fill: #555555; }
+      .entity-rect { fill: #f9fafb; stroke: #111827; stroke-width: 1.5; }
+      .entity-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .process-rect { fill: #ffffff; stroke: #111827; stroke-width: 1.5; rx: 12px; ry: 12px; }
+      .process-id { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .process-name { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .process-divider { stroke: #111827; stroke-width: 1.5; }
+      .flow-line { stroke: #1f2937; stroke-width: 1.5; fill: none; }
+      .flow-badge { fill: #ffffff; stroke: #9ca3af; stroke-width: 1; rx: 4px; ry: 4px; }
+      .flow-text { font-family: Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #1f2937; text-anchor: middle; }
     </style>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1f2937" />
     </marker>
-    
   </defs>
   
-  <!-- Title -->
-  <text x="40" y="40" class="title">2. Context Diagram (Process 0.0) - Production Flow</text>
-  <text x="40" y="65" class="sub-title">Gane and Sarson Notation: Physical Hardware Boundary, External User, and Cloud Interfaces</text>
+  <!-- Title & Legend -->
+  <text x="50" y="42" class="title">2. Context Diagram (Process 0.0) - Production Architecture</text>
+  <text x="50" y="66" class="sub-title">Gane and Sarson Notation: Physical Hardware Boundary, External User &amp; Cloud Database Interfaces</text>
 
   <!-- External Entity 1: Local Electrical Load / Monitored Appliance -->
   <g transform="translate(50, 110)">
-    <rect x="0" y="0" width="250" height="130" class="entity-rect" />
-    <text x="125" y="60" class="entity-text">Local Electrical Load /</text>
-    <text x="125" y="80" class="entity-text">Monitored Appliance</text>
+    <rect x="0" y="0" width="260" height="120" class="entity-rect" />
+    <text x="130" y="55" class="entity-text">Local Electrical Load /</text>
+    <text x="130" y="75" class="entity-text">Monitored Appliance</text>
   </g>
 
   <!-- Process 0: WattWatch System -->
   <g transform="translate(340, 360)">
-    <rect x="0" y="0" width="340" height="200" class="process-rect" />
+    <rect x="0" y="0" width="340" height="190" class="process-rect" />
     <line x1="0" y1="42" x2="340" y2="42" class="process-divider" />
     <text x="170" y="28" class="process-id">0</text>
-    <text x="170" y="105" class="process-name">WattWatch IoT Appliance Energy Monitor</text>
-    <text x="170" y="125" class="process-name">&amp; Consumption Awareness System</text>
+    <text x="170" y="100" class="process-name">WattWatch IoT Appliance Energy Monitor</text>
+    <text x="170" y="122" class="process-name">&amp; Consumption Awareness System</text>
   </g>
 
   <!-- External Entity 2: User: Homeowner / Admin -->
   <g transform="translate(680, 710)">
-    <rect x="0" y="0" width="250" height="150" class="entity-rect" />
-    <text x="125" y="70" class="entity-text">User: Homeowner / Admin</text>
-    <text x="125" y="90" font-family="Arial" font-size="11" fill="#444" text-anchor="middle">(Web App &amp; Hardware Client)</text>
+    <rect x="0" y="0" width="260" height="140" class="entity-rect" />
+    <text x="130" y="65" class="entity-text">User: Homeowner / Admin</text>
+    <text x="130" y="85" font-family="Arial" font-size="11.5" fill="#4b5563" text-anchor="middle">(Web App &amp; Hardware Client)</text>
   </g>
 
   <!-- Flow 1: Physical AC Signals (Load -> Process 0) -->
-  <path d="M 300, 175 L 510, 175 L 510, 358" class="flow-line" marker-end="url(#arrow)" />
-  <text x="515" y="255" class="flow-text-start">AC Voltage &amp; Current Waveforms</text>
-  <text x="515" y="270" class="flow-text-start">(220V/60Hz via PZEM-004T CT Sensor)</text>
+  <path d="M 310, 170 L 510, 170 L 510, 352" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="360" y="158" width="230" height="24" class="flow-badge" />
+  <text x="475" y="174" class="flow-text">Physical AC Voltage &amp; Current (220V/60Hz)</text>
 
   <!-- Flow 2: User Inputs to Process 0 -->
-  <path d="M 680, 770 L 510, 770 L 510, 562" class="flow-line" marker-end="url(#arrow)" />
-  <text x="500" y="650" class="flow-text-end">1. Credentials &amp; 6-Digit OLED PIN</text>
-  <text x="500" y="665" class="flow-text-end">2. Baseline (~0.8W) &amp; Appliance Tests</text>
-  <text x="500" y="680" class="flow-text-end">3. Utility Tariffs (₱/kWh) &amp; Monthly Budget</text>
-  <text x="500" y="695" class="flow-text-end">4. 5-Row Table Edits (0.5h &amp; Bulk Delete)</text>
+  <path d="M 680, 760 L 510, 760 L 510, 558" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="330" y="640" width="260" height="70" class="flow-badge" />
+  <text x="460" y="660" class="flow-text">1. 6-Digit OLED PIN &amp; Credentials</text>
+  <text x="460" y="678" class="flow-text">2. Baseline (~0.8W) &amp; Calibration Runs</text>
+  <text x="460" y="696" class="flow-text">3. 0.5h Steppers, Bulk Deletion &amp; Tariffs</text>
 
   <!-- Flow 3: Real-Time Telemetry & Reports to User -->
-  <path d="M 680, 420 L 890, 420 L 890, 708" class="flow-line" marker-end="url(#arrow)" />
-  <text x="785" y="405" class="flow-text">Real-Time Telemetry Gauges (W, VA, VAR, PF, Hz)</text>
-  <text x="785" y="418" class="flow-text">&amp; Print-Ready Executive Cost Reports</text>
+  <path d="M 680, 420 L 880, 420 L 880, 702" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="690" y="408" width="250" height="24" class="flow-badge" />
+  <text x="815" y="424" class="flow-text">SVG Telemetry Gauges &amp; PDF Reports</text>
 
   <!-- Flow 4: Automated Alerts & Energy Tips to User -->
-  <path d="M 680, 510 L 750, 510 L 750, 708" class="flow-line" marker-end="url(#arrow)" />
-  <text x="740" y="605" class="flow-text-end">1. Standby Vampire Draw &amp; Combo Tips</text>
-  <text x="740" y="620" class="flow-text-end">2. Overload Warnings (1500W/2000W)</text>
-  <text x="740" y="635" class="flow-text-end">3. 3-Tier Budget Banners (Emerald/Amber/Red)</text>
-  <text x="740" y="650" class="flow-text-end">4. Live Smart Plug Offline &amp; Lease Alerts</text>
+  <path d="M 680, 500 L 760, 500 L 760, 702" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="660" y="540" width="230" height="70" class="flow-badge" />
+  <text x="775" y="560" class="flow-text">1. Overload Alerts (1500W/2000W)</text>
+  <text x="775" y="578" class="flow-text">2. 3-Tier Budget Banners (Emerald/Amber/Red)</text>
+  <text x="775" y="596" class="flow-text">3. Vampire Draw &amp; Combo Synergy Tips</text>
 
 </svg>

@@ -1,112 +1,112 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 600" width="940" height="600">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" width="960" height="620">
   <defs>
     <style>
-      .title { font-family: 'Times New Roman', serif; font-size: 20px; font-weight: bold; fill: #000000; }
-      .sub-title { font-family: 'Times New Roman', serif; font-size: 14px; font-style: italic; fill: #444444; }
-      .entity-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
-      .entity-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .process-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.5; rx: 12px; ry: 12px; }
-      .process-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .process-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .process-divider { stroke: #000000; stroke-width: 1.5; }
-      .datastore-line { stroke: #000000; stroke-width: 1.5; fill: none; }
-      .datastore-id { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .datastore-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; text-anchor: start; }
-      .flow-line { stroke: #000000; stroke-width: 1.5; fill: none; }
-      .flow-text { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: middle; }
-      .flow-text-start { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: start; }
-      .flow-text-end { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: end; }
-      .table-hdr { fill: #e6e6e6; stroke: #000000; stroke-width: 1.5; }
-      .table-box { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
-      .hdr-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .cell-text { font-family: Arial, sans-serif; font-size: 12px; fill: #000000; }
-      .cell-type { font-family: Arial, sans-serif; font-size: 12px; fill: #444444; }
-      .cell-key { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #000000; }
-      .grid-line { stroke: #e0e0e0; stroke-width: 1; }
-      .marker-crow { stroke: #000000; stroke-width: 1.5; fill: none; }
-      .marker-circle { stroke: #000000; stroke-width: 1.5; fill: #ffffff; }
-      .marker-bar { stroke: #000000; stroke-width: 1.5; }
+      .title { font-family: 'Times New Roman', serif; font-size: 22px; font-weight: bold; fill: #000000; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 14px; font-style: italic; fill: #555555; }
+      .process-rect { fill: #ffffff; stroke: #111827; stroke-width: 1.5; rx: 12px; ry: 12px; }
+      .process-id { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .process-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .process-divider { stroke: #111827; stroke-width: 1.5; }
+      .datastore-line { stroke: #111827; stroke-width: 1.5; fill: #ffffff; }
+      .datastore-id { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .datastore-name { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #111827; text-anchor: start; }
+      .flow-line { stroke: #1f2937; stroke-width: 1.5; fill: none; }
+      .flow-badge { fill: #ffffff; stroke: #9ca3af; stroke-width: 1; rx: 4px; ry: 4px; }
+      .flow-text { font-family: Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #1f2937; text-anchor: middle; }
     </style>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1f2937" />
     </marker>
-    
   </defs>
   
-  <!-- Title -->
-  <text x="40" y="40" class="title">7. DFD Level 1 - Process 4.0 (Energy, Costs &amp; Projections)</text>
-  <text x="40" y="65" class="sub-title">Gane and Sarson Notation: Isolated Net kWh, Real-Time Burn Rates (₱/hr) &amp; 30-Day Forecasting</text>
+  <!-- Title & Legend -->
+  <text x="40" y="42" class="title">7. DFD Level 1 - Process 4.0 (Energy, Costs &amp; Projections)</text>
+  <text x="40" y="66" class="sub-title">Gane and Sarson Notation: Isolated Net kWh, Real-Time Burn Rates (₱/hr) &amp; 30-Day Forecasting</text>
 
-  <g transform="translate(40, 120)">
-    <path d="M 220,0 L 0,0 L 0,40 L 220,40" class="datastore-line" />
-    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
-    <text x="22" y="25" class="datastore-id">D1</text>
-    <text x="65" y="25" class="datastore-name">DEVICES (Hardware State)</text>
+  <!-- Data Store D1 -->
+  <g transform="translate(40, 115)">
+    <path d="M 240,0 L 0,0 L 0,44 L 240,44" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="44" stroke="#111827" stroke-width="1.5" />
+    <text x="22" y="27" class="datastore-id">D1</text>
+    <text x="58" y="27" class="datastore-name">DEVICES (Hardware State)</text>
   </g>
 
-  <g transform="translate(40, 230)">
-    <path d="M 220,0 L 0,0 L 0,40 L 220,40" class="datastore-line" />
-    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
-    <text x="22" y="25" class="datastore-id">D2</text>
-    <text x="65" y="25" class="datastore-name">DEVICE OWNERS (Initial kWh)</text>
+  <!-- Data Store D2 -->
+  <g transform="translate(40, 225)">
+    <path d="M 240,0 L 0,0 L 0,44 L 240,44" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="44" stroke="#111827" stroke-width="1.5" />
+    <text x="22" y="27" class="datastore-id">D2</text>
+    <text x="58" y="27" class="datastore-name">DEVICE OWNERS (Initial kWh)</text>
   </g>
 
+  <!-- Process 4.1 -->
   <g transform="translate(360, 110)">
-    <rect x="0" y="0" width="260" height="95" class="process-rect" />
-    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
-    <text x="130" y="22" class="process-id">4.1</text>
-    <text x="130" y="58" class="process-name">Integrate Isolated Net Energy</text>
-    <text x="130" y="76" class="process-name">(ΔE = max(0, E_raw - E_init))</text>
+    <rect x="0" y="0" width="280" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="280" y2="32" class="process-divider" />
+    <text x="140" y="22" class="process-id">4.1</text>
+    <text x="140" y="58" class="process-name">Integrate Isolated Net Energy</text>
+    <text x="140" y="76" class="process-name">(ΔE = max(0, E_raw - E_init))</text>
   </g>
 
-  <path d="M 260, 145 L 358, 145" class="flow-line" marker-end="url(#arrow)" />
-  <path d="M 260, 245 L 310, 245 L 310, 175 L 358, 175" class="flow-line" marker-end="url(#arrow)" />
-  <text x="310" y="137" class="flow-text">Energy Telemetry</text>
+  <!-- Flows to 4.1 -->
+  <path d="M 280, 137 L 352, 137" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 280, 247 L 320, 247 L 320, 175 L 352, 175" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="270" y="125" width="110" height="22" class="flow-badge" />
+  <text x="325" y="140" class="flow-text">Energy Telemetry</text>
 
-  <g transform="translate(40, 350)">
-    <path d="M 220,0 L 0,0 L 0,40 L 220,40" class="datastore-line" />
-    <line x1="45" y1="0" x2="45" y2="40" stroke="#000" stroke-width="1.5" />
-    <text x="22" y="25" class="datastore-id">D3</text>
-    <text x="65" y="25" class="datastore-name">USER SETTINGS (Tariff ₱/kWh)</text>
+  <!-- Data Store D3 -->
+  <g transform="translate(40, 345)">
+    <path d="M 240,0 L 0,0 L 0,44 L 240,44" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="44" stroke="#111827" stroke-width="1.5" />
+    <text x="22" y="27" class="datastore-id">D3</text>
+    <text x="58" y="27" class="datastore-name">USER SETTINGS (Tariff ₱/kWh)</text>
   </g>
 
+  <!-- Process 4.2 -->
   <g transform="translate(360, 270)">
-    <rect x="0" y="0" width="260" height="95" class="process-rect" />
-    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
-    <text x="130" y="22" class="process-id">4.2</text>
-    <text x="130" y="58" class="process-name">Apply Tariff Rate &amp; Calculate</text>
-    <text x="130" y="76" class="process-name">Real-Time Burn Rate (₱/hr)</text>
+    <rect x="0" y="0" width="280" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="280" y2="32" class="process-divider" />
+    <text x="140" y="22" class="process-id">4.2</text>
+    <text x="140" y="58" class="process-name">Apply Tariff Rate &amp; Calculate</text>
+    <text x="140" y="76" class="process-name">Real-Time Burn Rate (₱/hr)</text>
   </g>
 
-  <path d="M 490, 205 L 490, 268" class="flow-line" marker-end="url(#arrow)" />
-  <path d="M 260, 365 L 310, 365 L 310, 320 L 358, 320" class="flow-line" marker-end="url(#arrow)" />
-  <text x="310" y="357" class="flow-text">Active Tariff Rate</text>
+  <!-- Flows to 4.2 -->
+  <path d="M 500, 205 L 500, 262" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 280, 367 L 320, 367 L 320, 317 L 352, 317" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="270" y="340" width="115" height="22" class="flow-badge" />
+  <text x="327" y="355" class="flow-text">Active Tariff Rate</text>
 
+  <!-- Process 4.3 -->
   <g transform="translate(360, 440)">
-    <rect x="0" y="0" width="260" height="95" class="process-rect" />
-    <line x1="0" y1="32" x2="260" y2="32" class="process-divider" />
-    <text x="130" y="22" class="process-id">4.3</text>
-    <text x="130" y="58" class="process-name">Compute 30-Day Projections &amp;</text>
-    <text x="130" y="76" class="process-name">Log Daily Historical Usage</text>
+    <rect x="0" y="0" width="280" height="95" class="process-rect" />
+    <line x1="0" y1="32" x2="280" y2="32" class="process-divider" />
+    <text x="140" y="22" class="process-id">4.3</text>
+    <text x="140" y="58" class="process-name">Compute 30-Day Projections &amp;</text>
+    <text x="140" y="76" class="process-name">Log Daily Historical Usage</text>
   </g>
 
-  <path d="M 490, 365 L 490, 438" class="flow-line" marker-end="url(#arrow)" />
-  <text x="495" y="405" class="flow-text-start">Running Costs</text>
+  <!-- Flow 4.2 -> 4.3 -->
+  <path d="M 500, 365 L 500, 432" class="flow-line" marker-end="url(#arrow)" />
+  <rect x="445" y="388" width="110" height="22" class="flow-badge" />
+  <text x="500" y="403" class="flow-text">Running Costs</text>
 
-  <g transform="translate(680, 440)">
-    <path d="M 220,0 L 0,0 L 0,35 L 220,35" class="datastore-line" />
-    <line x1="45" y1="0" x2="45" y2="35" stroke="#000" stroke-width="1.5" />
-    <text x="22" y="22" class="datastore-id">D6</text>
-    <text x="65" y="22" class="datastore-name">USER HISTORY (Daily kWh)</text>
+  <!-- Data Stores D6 & D7 -->
+  <g transform="translate(700, 435)">
+    <path d="M 240,0 L 0,0 L 0,44 L 240,44" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="44" stroke="#111827" stroke-width="1.5" />
+    <text x="22" y="27" class="datastore-id">D6</text>
+    <text x="58" y="27" class="datastore-name">USER HISTORY (Daily kWh)</text>
   </g>
-  <g transform="translate(680, 500)">
-    <path d="M 220,0 L 0,0 L 0,35 L 220,35" class="datastore-line" />
-    <line x1="45" y1="0" x2="45" y2="35" stroke="#000" stroke-width="1.5" />
-    <text x="22" y="22" class="datastore-id">D7</text>
-    <text x="65" y="22" class="datastore-name">USER SESSIONS (Live Usage)</text>
+  <g transform="translate(700, 500)">
+    <path d="M 240,0 L 0,0 L 0,44 L 240,44" class="datastore-line" />
+    <line x1="45" y1="0" x2="45" y2="44" stroke="#111827" stroke-width="1.5" />
+    <text x="22" y="27" class="datastore-id">D7</text>
+    <text x="58" y="27" class="datastore-name">USER SESSIONS (Live Usage)</text>
   </g>
 
-  <path d="M 620, 458 L 678, 458" class="flow-line" marker-end="url(#arrow)" />
-  <path d="M 620, 518 L 678, 518" class="flow-line" marker-end="url(#arrow)" />
+  <!-- Flows 4.3 -> D6 & D7 -->
+  <path d="M 640, 457 L 692, 457" class="flow-line" marker-end="url(#arrow)" />
+  <path d="M 640, 522 L 692, 522" class="flow-line" marker-end="url(#arrow)" />
 
 </svg>

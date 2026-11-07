@@ -1,276 +1,359 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 920" width="1060" height="920">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1100" width="1600" height="1100">
   <defs>
     <style>
-      .title { font-family: 'Times New Roman', serif; font-size: 20px; font-weight: bold; fill: #000000; }
-      .sub-title { font-family: 'Times New Roman', serif; font-size: 14px; font-style: italic; fill: #444444; }
-      .table-hdr { fill: #e6e6e6; stroke: #000000; stroke-width: 1.5; }
-      .table-box { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
-      .hdr-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #000000; text-anchor: middle; }
-      .cell-text { font-family: Arial, sans-serif; font-size: 11.5px; fill: #000000; }
-      .cell-type { font-family: Arial, sans-serif; font-size: 11.5px; fill: #444444; }
-      .cell-key { font-family: Arial, sans-serif; font-size: 11.5px; font-weight: bold; fill: #000000; }
-      .grid-line { stroke: #e0e0e0; stroke-width: 1; }
-      .flow-line { stroke: #000000; stroke-width: 1.5; fill: none; }
-      .flow-text { font-family: Arial, sans-serif; font-size: 11px; fill: #000000; text-anchor: middle; }
-      .marker-crow { stroke: #000000; stroke-width: 1.5; fill: none; }
-      .marker-circle { stroke: #000000; stroke-width: 1.5; fill: #ffffff; }
-      .marker-bar { stroke: #000000; stroke-width: 1.5; }
+      .title { font-family: 'Times New Roman', serif; font-size: 22px; font-weight: bold; fill: #000000; }
+      .sub-title { font-family: 'Times New Roman', serif; font-size: 14px; font-style: italic; fill: #555555; }
+      .table-hdr { fill: #f3f4f6; stroke: #111827; stroke-width: 1.5; }
+      .table-box { fill: #ffffff; stroke: #111827; stroke-width: 1.5; }
+      .hdr-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; fill: #111827; text-anchor: middle; }
+      .cell-text { font-family: 'Courier New', monospace, Arial; font-size: 11.5px; fill: #111827; }
+      .cell-type { font-family: 'Courier New', monospace, Arial; font-size: 11.5px; fill: #4b5563; }
+      .cell-key { font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; fill: #111827; }
+      .grid-line { stroke: #e5e7eb; stroke-width: 1; }
+      .flow-line { stroke: #1f2937; stroke-width: 1.5; fill: none; }
+      .flow-badge { fill: #ffffff; stroke: #9ca3af; stroke-width: 1; rx: 4px; ry: 4px; }
+      .flow-text { font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; fill: #1f2937; text-anchor: middle; }
+      .marker-crow { stroke: #1f2937; stroke-width: 1.5; fill: none; }
+      .marker-circle { stroke: #1f2937; stroke-width: 1.5; fill: #ffffff; }
+      .marker-bar { stroke: #1f2937; stroke-width: 1.5; }
     </style>
   </defs>
 
-  <!-- Title -->
-  <text x="40" y="38" class="title">1. Entity Relationship Diagram (ERD) - Live Supabase Schema</text>
-  <text x="40" y="60" class="sub-title">Crow's Foot Notation: Exact 8-Table Schema &amp; Key Constraints Deployed on Supabase</text>
+  <!-- Title & Legend -->
+  <text x="60" y="42" class="title">1. Entity Relationship Diagram (ERD) - Live Supabase Schema</text>
+  <text x="60" y="66" class="sub-title">Crow's Foot Notation: Exact 8-Table Production Schema, Primary/Foreign Key Relationships &amp; RLS Boundaries</text>
 
-  <!-- ==================== TABLE 1: USERS (auth.users) ==================== -->
-  <g transform="translate(40, 90)">
-    <rect x="0" y="0" width="230" height="26" class="table-hdr" />
-    <text x="115" y="18" class="hdr-text">USERS (auth.users)</text>
-    <rect x="0" y="26" width="230" height="104" class="table-box" />
-    <line x1="60" y1="26" x2="60" y2="130" class="grid-line" />
-    <line x1="195" y1="26" x2="195" y2="130" class="grid-line" />
-    <line x1="0" y1="52" x2="230" y2="52" class="grid-line" />
-    <line x1="0" y1="78" x2="230" y2="78" class="grid-line" />
-    <line x1="0" y1="104" x2="230" y2="104" class="grid-line" />
-    <!-- Row 1 -->
-    <text x="8" y="44" class="cell-type">uuid</text><text x="68" y="44" class="cell-text">id</text><text x="202" y="44" class="cell-key">PK</text>
-    <!-- Row 2 -->
-    <text x="8" y="70" class="cell-type">text</text><text x="68" y="70" class="cell-text">email</text><text x="202" y="70" class="cell-key">UQ</text>
-    <!-- Row 3 -->
-    <text x="8" y="96" class="cell-type">text</text><text x="68" y="96" class="cell-text">encrypted_password</text>
-    <!-- Row 4 -->
-    <text x="8" y="122" class="cell-type">timestamptz</text><text x="68" y="122" class="cell-text">created_at</text>
-  </g>
-
-  <!-- ==================== TABLE 2: DEVICE_OWNERS ==================== -->
-  <g transform="translate(380, 90)">
-    <rect x="0" y="0" width="240" height="26" class="table-hdr" />
-    <text x="120" y="18" class="hdr-text">device_owners</text>
-    <rect x="0" y="26" width="240" height="156" class="table-box" />
-    <line x1="65" y1="26" x2="65" y2="182" class="grid-line" />
-    <line x1="185" y1="26" x2="185" y2="182" class="grid-line" />
-    <line x1="0" y1="52" x2="240" y2="52" class="grid-line" />
-    <line x1="0" y1="78" x2="240" y2="78" class="grid-line" />
-    <line x1="0" y1="104" x2="240" y2="104" class="grid-line" />
-    <line x1="0" y1="130" x2="240" y2="130" class="grid-line" />
-    <line x1="0" y1="156" x2="240" y2="156" class="grid-line" />
+  <!-- ========================================================================= -->
+  <!-- TABLE 1: USERS (auth.users) [Center-Top: (460, 100)]                      -->
+  <!-- ========================================================================= -->
+  <g transform="translate(460, 100)">
+    <rect x="0" y="0" width="310" height="28" class="table-hdr" />
+    <text x="155" y="19" class="hdr-text">USERS (auth.users)</text>
+    <rect x="0" y="28" width="310" height="104" class="table-box" />
+    <line x1="95" y1="28" x2="95" y2="132" class="grid-line" />
+    <line x1="250" y1="28" x2="250" y2="132" class="grid-line" />
+    <line x1="0" y1="54" x2="310" y2="54" class="grid-line" />
+    <line x1="0" y1="80" x2="310" y2="80" class="grid-line" />
+    <line x1="0" y1="106" x2="310" y2="106" class="grid-line" />
     <!-- Rows -->
-    <text x="8" y="44" class="cell-type">text</text><text x="72" y="44" class="cell-text">device_id</text><text x="192" y="44" class="cell-key">PK, FK</text>
-    <text x="8" y="70" class="cell-type">uuid</text><text x="72" y="70" class="cell-text">user_id</text><text x="192" y="70" class="cell-key">PK, FK</text>
-    <text x="8" y="96" class="cell-type">bool</text><text x="72" y="96" class="cell-text">paired</text>
-    <text x="8" y="122" class="cell-type">int4</text><text x="72" y="122" class="cell-text">pairing_code</text>
-    <text x="8" y="148" class="cell-type">timestamptz</text><text x="72" y="148" class="cell-text">paired_at</text>
-    <text x="8" y="174" class="cell-type">timestamptz</text><text x="72" y="174" class="cell-text">active_until</text>
+    <text x="12" y="46" class="cell-type">uuid</text><text x="105" y="46" class="cell-text">id</text><text x="258" y="46" class="cell-key">PK</text>
+    <text x="12" y="72" class="cell-type">text</text><text x="105" y="72" class="cell-text">email</text><text x="258" y="72" class="cell-key">UQ</text>
+    <text x="12" y="98" class="cell-type">text</text><text x="105" y="98" class="cell-text">encrypted_password</text>
+    <text x="12" y="124" class="cell-type">timestamptz</text><text x="105" y="124" class="cell-text">created_at</text>
   </g>
 
-  <!-- ==================== TABLE 3: DEVICES ==================== -->
-  <g transform="translate(730, 90)">
-    <rect x="0" y="0" width="270" height="26" class="table-hdr" />
-    <text x="135" y="18" class="hdr-text">devices</text>
-    <rect x="0" y="26" width="270" height="312" class="table-box" />
-    <line x1="75" y1="26" x2="75" y2="338" class="grid-line" />
-    <line x1="225" y1="26" x2="225" y2="338" class="grid-line" />
-    <line x1="0" y1="52" x2="270" y2="52" class="grid-line" />
-    <line x1="0" y1="78" x2="270" y2="78" class="grid-line" />
-    <line x1="0" y1="104" x2="270" y2="104" class="grid-line" />
-    <line x1="0" y1="130" x2="270" y2="130" class="grid-line" />
-    <line x1="0" y1="156" x2="270" y2="156" class="grid-line" />
-    <line x1="0" y1="182" x2="270" y2="182" class="grid-line" />
-    <line x1="0" y1="208" x2="270" y2="208" class="grid-line" />
-    <line x1="0" y1="234" x2="270" y2="234" class="grid-line" />
-    <line x1="0" y1="260" x2="270" y2="260" class="grid-line" />
-    <line x1="0" y1="286" x2="270" y2="286" class="grid-line" />
-    <line x1="0" y1="312" x2="270" y2="312" class="grid-line" />
+  <!-- ========================================================================= -->
+  <!-- TABLE 2: user_settings [Left-Top: (60, 100)]                              -->
+  <!-- ========================================================================= -->
+  <g transform="translate(60, 100)">
+    <rect x="0" y="0" width="310" height="28" class="table-hdr" />
+    <text x="155" y="19" class="hdr-text">user_settings</text>
+    <rect x="0" y="28" width="310" height="104" class="table-box" />
+    <line x1="95" y1="28" x2="95" y2="132" class="grid-line" />
+    <line x1="250" y1="28" x2="250" y2="132" class="grid-line" />
+    <line x1="0" y1="54" x2="310" y2="54" class="grid-line" />
+    <line x1="0" y1="80" x2="310" y2="80" class="grid-line" />
+    <line x1="0" y1="106" x2="310" y2="106" class="grid-line" />
     <!-- Rows -->
-    <text x="8" y="44" class="cell-type">text</text><text x="82" y="44" class="cell-text">device_id</text><text x="235" y="44" class="cell-key">PK</text>
-    <text x="8" y="70" class="cell-type">text</text><text x="82" y="70" class="cell-text">device_key_hash</text>
-    <text x="8" y="96" class="cell-type">int4</text><text x="82" y="96" class="cell-text">pairing_code</text>
-    <text x="8" y="122" class="cell-type">float8</text><text x="82" y="122" class="cell-text">voltage</text>
-    <text x="8" y="148" class="cell-type">float8</text><text x="82" y="148" class="cell-text">current</text>
-    <text x="8" y="174" class="cell-type">float8</text><text x="82" y="174" class="cell-text">power</text>
-    <text x="8" y="200" class="cell-type">float8</text><text x="82" y="200" class="cell-text">energy</text>
-    <text x="8" y="226" class="cell-type">float8</text><text x="82" y="226" class="cell-text">frequency</text>
-    <text x="8" y="252" class="cell-type">float8</text><text x="82" y="252" class="cell-text">pf</text>
-    <text x="8" y="278" class="cell-type">text</text><text x="82" y="278" class="cell-text">timestamp_source</text>
-    <text x="8" y="304" class="cell-type">int8</text><text x="82" y="304" class="cell-text">updated_at_ms</text>
-    <text x="8" y="330" class="cell-type">timestamptz</text><text x="82" y="330" class="cell-text">updated_at</text>
+    <text x="12" y="46" class="cell-type">uuid</text><text x="105" y="46" class="cell-text">user_id</text><text x="258" y="46" class="cell-key">PK, FK</text>
+    <text x="12" y="72" class="cell-type">text</text><text x="105" y="72" class="cell-text">setting_key</text><text x="258" y="72" class="cell-key">PK</text>
+    <text x="12" y="98" class="cell-type">jsonb</text><text x="105" y="98" class="cell-text">setting_value</text>
+    <text x="12" y="124" class="cell-type">timestamptz</text><text x="105" y="124" class="cell-text">updated_at</text>
   </g>
 
-  <!-- Rel: USERS to DEVICE_OWNERS (1 to 0..N) -->
-  <path d="M 270, 145 L 380, 145" class="flow-line" />
-  <line x1="278" y1="139" x2="278" y2="151" class="marker-bar" />
-  <line x1="284" y1="139" x2="284" y2="151" class="marker-bar" />
-  <circle cx="364" cy="145" r="4.5" class="marker-circle" />
-  <path d="M 378, 138 L 369, 145 L 378, 152" class="marker-crow" />
-  <text x="325" y="137" class="flow-text">leases</text>
-
-  <!-- Rel: DEVICES to DEVICE_OWNERS (1 to 0..N) -->
-  <path d="M 730, 145 L 620, 145" class="flow-line" />
-  <line x1="722" y1="139" x2="722" y2="151" class="marker-bar" />
-  <line x1="716" y1="139" x2="716" y2="151" class="marker-bar" />
-  <circle cx="636" cy="145" r="4.5" class="marker-circle" />
-  <path d="M 622, 138 L 631, 145 L 622, 152" class="marker-crow" />
-  <text x="675" y="137" class="flow-text">leased_by</text>
-
-  <!-- ==================== TABLE 4: USER_SETTINGS ==================== -->
-  <g transform="translate(40, 290)">
-    <rect x="0" y="0" width="230" height="26" class="table-hdr" />
-    <text x="115" y="18" class="hdr-text">user_settings</text>
-    <rect x="0" y="26" width="230" height="104" class="table-box" />
-    <line x1="60" y1="26" x2="60" y2="130" class="grid-line" />
-    <line x1="185" y1="26" x2="185" y2="130" class="grid-line" />
-    <line x1="0" y1="52" x2="230" y2="52" class="grid-line" />
-    <line x1="0" y1="78" x2="230" y2="78" class="grid-line" />
-    <line x1="0" y1="104" x2="230" y2="104" class="grid-line" />
-    <text x="8" y="44" class="cell-type">uuid</text><text x="68" y="44" class="cell-text">user_id</text><text x="192" y="44" class="cell-key">PK, FK</text>
-    <text x="8" y="70" class="cell-type">text</text><text x="68" y="70" class="cell-text">setting_key</text><text x="192" y="70" class="cell-key">PK</text>
-    <text x="8" y="96" class="cell-type">jsonb</text><text x="68" y="96" class="cell-text">setting_value</text>
-    <text x="8" y="122" class="cell-type">timestamptz</text><text x="68" y="122" class="cell-text">updated_at</text>
-  </g>
-
-  <!-- Rel: USERS to USER_SETTINGS (1 to 0..N) -->
-  <path d="M 155, 220 L 155, 290" class="flow-line" />
-  <line x1="149" y1="228" x2="161" y2="228" class="marker-bar" />
-  <line x1="149" y1="234" x2="161" y2="234" class="marker-bar" />
-  <circle cx="155" cy="274" r="4.5" class="marker-circle" />
-  <path d="M 148, 288 L 155, 279 L 162, 288" class="marker-crow" />
-  <text x="185" y="255" class="flow-text">configures</text>
-
-  <!-- ==================== TABLE 5: USER_DEVICES ==================== -->
-  <g transform="translate(380, 360)">
-    <rect x="0" y="0" width="240" height="26" class="table-hdr" />
-    <text x="120" y="18" class="hdr-text">user_devices</text>
-    <rect x="0" y="26" width="240" height="286" class="table-box" />
-    <line x1="65" y1="26" x2="65" y2="312" class="grid-line" />
-    <line x1="185" y1="26" x2="185" y2="312" class="grid-line" />
-    <line x1="0" y1="52" x2="240" y2="52" class="grid-line" />
-    <line x1="0" y1="78" x2="240" y2="78" class="grid-line" />
-    <line x1="0" y1="104" x2="240" y2="104" class="grid-line" />
-    <line x1="0" y1="130" x2="240" y2="130" class="grid-line" />
-    <line x1="0" y1="156" x2="240" y2="156" class="grid-line" />
-    <line x1="0" y1="182" x2="240" y2="182" class="grid-line" />
-    <line x1="0" y1="208" x2="240" y2="208" class="grid-line" />
-    <line x1="0" y1="234" x2="240" y2="234" class="grid-line" />
-    <line x1="0" y1="260" x2="240" y2="260" class="grid-line" />
-    <line x1="0" y1="286" x2="240" y2="286" class="grid-line" />
+  <!-- ========================================================================= -->
+  <!-- TABLE 3: device_owners [Right-Top: (860, 100)]                            -->
+  <!-- ========================================================================= -->
+  <g transform="translate(860, 100)">
+    <rect x="0" y="0" width="310" height="28" class="table-hdr" />
+    <text x="155" y="19" class="hdr-text">device_owners</text>
+    <rect x="0" y="28" width="310" height="156" class="table-box" />
+    <line x1="95" y1="28" x2="95" y2="184" class="grid-line" />
+    <line x1="250" y1="28" x2="250" y2="184" class="grid-line" />
+    <line x1="0" y1="54" x2="310" y2="54" class="grid-line" />
+    <line x1="0" y1="80" x2="310" y2="80" class="grid-line" />
+    <line x1="0" y1="106" x2="310" y2="106" class="grid-line" />
+    <line x1="0" y1="132" x2="310" y2="132" class="grid-line" />
+    <line x1="0" y1="158" x2="310" y2="158" class="grid-line" />
     <!-- Rows -->
-    <text x="8" y="44" class="cell-type">uuid</text><text x="72" y="44" class="cell-text">user_id</text><text x="192" y="44" class="cell-key">PK, FK</text>
-    <text x="8" y="70" class="cell-type">text</text><text x="72" y="70" class="cell-text">appliance_id</text><text x="192" y="70" class="cell-key">PK</text>
-    <text x="8" y="96" class="cell-type">text</text><text x="72" y="96" class="cell-text">name</text>
-    <text x="8" y="122" class="cell-type">float8</text><text x="72" y="122" class="cell-text">signature_watts</text>
-    <text x="8" y="148" class="cell-type">float8</text><text x="72" y="148" class="cell-text">baseline_watts</text>
-    <text x="8" y="174" class="cell-type">float8</text><text x="72" y="174" class="cell-text">min_watts</text>
-    <text x="8" y="200" class="cell-type">float8</text><text x="72" y="200" class="cell-text">max_watts</text>
-    <text x="8" y="226" class="cell-type">float8</text><text x="72" y="226" class="cell-text">monthly_cap</text>
-    <text x="8" y="252" class="cell-type">float8</text><text x="72" y="252" class="cell-text">tolerance_pct</text>
-    <text x="8" y="278" class="cell-type">timestamptz</text><text x="72" y="278" class="cell-text">calibrated_at</text>
-    <text x="8" y="304" class="cell-type">timestamptz</text><text x="72" y="304" class="cell-text">updated_at</text>
+    <text x="12" y="46" class="cell-type">text</text><text x="105" y="46" class="cell-text">device_id</text><text x="258" y="46" class="cell-key">PK, FK</text>
+    <text x="12" y="72" class="cell-type">uuid</text><text x="105" y="72" class="cell-text">user_id</text><text x="258" y="72" class="cell-key">PK, FK</text>
+    <text x="12" y="98" class="cell-type">bool</text><text x="105" y="98" class="cell-text">paired</text>
+    <text x="12" y="124" class="cell-type">int4</text><text x="105" y="124" class="cell-text">pairing_code</text>
+    <text x="12" y="150" class="cell-type">timestamptz</text><text x="105" y="150" class="cell-text">paired_at</text>
+    <text x="12" y="176" class="cell-type">timestamptz</text><text x="105" y="176" class="cell-text">active_until</text>
   </g>
 
-  <!-- Rel: USERS to USER_DEVICES (1 to 0..N) -->
-  <path d="M 215, 220 L 215, 420 L 380, 420" class="flow-line" />
-  <line x1="209" y1="228" x2="221" y2="228" class="marker-bar" />
-  <line x1="209" y1="234" x2="221" y2="234" class="marker-bar" />
-  <circle cx="364" cy="420" r="4.5" class="marker-circle" />
-  <path d="M 378, 413 L 369, 420 L 378, 427" class="marker-crow" />
-  <text x="300" y="412" class="flow-text">owns</text>
-
-  <!-- ==================== TABLE 6: USER_CALIBRATIONS ==================== -->
-  <g transform="translate(730, 470)">
-    <rect x="0" y="0" width="270" height="26" class="table-hdr" />
-    <text x="135" y="18" class="hdr-text">user_calibrations</text>
-    <rect x="0" y="26" width="270" height="234" class="table-box" />
-    <line x1="75" y1="26" x2="75" y2="260" class="grid-line" />
-    <line x1="215" y1="26" x2="215" y2="260" class="grid-line" />
-    <line x1="0" y1="52" x2="270" y2="52" class="grid-line" />
-    <line x1="0" y1="78" x2="270" y2="78" class="grid-line" />
-    <line x1="0" y1="104" x2="270" y2="104" class="grid-line" />
-    <line x1="0" y1="130" x2="270" y2="130" class="grid-line" />
-    <line x1="0" y1="156" x2="270" y2="156" class="grid-line" />
-    <line x1="0" y1="182" x2="270" y2="182" class="grid-line" />
-    <line x1="0" y1="208" x2="270" y2="208" class="grid-line" />
-    <line x1="0" y1="234" x2="270" y2="234" class="grid-line" />
+  <!-- ========================================================================= -->
+  <!-- TABLE 4: devices [Far-Right: (1240, 100)]                                 -->
+  <!-- ========================================================================= -->
+  <g transform="translate(1240, 100)">
+    <rect x="0" y="0" width="310" height="28" class="table-hdr" />
+    <text x="155" y="19" class="hdr-text">devices</text>
+    <rect x="0" y="28" width="310" height="312" class="table-box" />
+    <line x1="95" y1="28" x2="95" y2="340" class="grid-line" />
+    <line x1="250" y1="28" x2="250" y2="340" class="grid-line" />
+    <line x1="0" y1="54" x2="310" y2="54" class="grid-line" />
+    <line x1="0" y1="80" x2="310" y2="80" class="grid-line" />
+    <line x1="0" y1="106" x2="310" y2="106" class="grid-line" />
+    <line x1="0" y1="132" x2="310" y2="132" class="grid-line" />
+    <line x1="0" y1="158" x2="310" y2="158" class="grid-line" />
+    <line x1="0" y1="184" x2="310" y2="184" class="grid-line" />
+    <line x1="0" y1="210" x2="310" y2="210" class="grid-line" />
+    <line x1="0" y1="236" x2="310" y2="236" class="grid-line" />
+    <line x1="0" y1="262" x2="310" y2="262" class="grid-line" />
+    <line x1="0" y1="288" x2="310" y2="288" class="grid-line" />
+    <line x1="0" y1="314" x2="310" y2="314" class="grid-line" />
     <!-- Rows -->
-    <text x="8" y="44" class="cell-type">uuid</text><text x="82" y="44" class="cell-text">user_id</text><text x="225" y="44" class="cell-key">PK, FK</text>
-    <text x="8" y="70" class="cell-type">text</text><text x="82" y="70" class="cell-text">appliance_id</text><text x="225" y="70" class="cell-key">PK</text>
-    <text x="8" y="96" class="cell-type">text</text><text x="82" y="96" class="cell-text">name</text>
-    <text x="8" y="122" class="cell-type">float8</text><text x="82" y="122" class="cell-text">signature_watts</text>
-    <text x="8" y="148" class="cell-type">float8</text><text x="82" y="148" class="cell-text">baseline_watts</text>
-    <text x="8" y="174" class="cell-type">float8</text><text x="82" y="174" class="cell-text">min_watts</text>
-    <text x="8" y="200" class="cell-type">float8</text><text x="82" y="200" class="cell-text">max_watts</text>
-    <text x="8" y="226" class="cell-type">jsonb</text><text x="82" y="226" class="cell-text">samples</text>
-    <text x="8" y="252" class="cell-type">timestamptz</text><text x="82" y="252" class="cell-text">calibrated_at</text>
+    <text x="12" y="46" class="cell-type">text</text><text x="105" y="46" class="cell-text">device_id</text><text x="258" y="46" class="cell-key">PK</text>
+    <text x="12" y="72" class="cell-type">text</text><text x="105" y="72" class="cell-text">device_key_hash</text>
+    <text x="12" y="98" class="cell-type">int4</text><text x="105" y="98" class="cell-text">pairing_code</text>
+    <text x="12" y="124" class="cell-type">float8</text><text x="105" y="124" class="cell-text">voltage</text>
+    <text x="12" y="150" class="cell-type">float8</text><text x="105" y="150" class="cell-text">current</text>
+    <text x="12" y="176" class="cell-type">float8</text><text x="105" y="176" class="cell-text">power</text>
+    <text x="12" y="202" class="cell-type">float8</text><text x="105" y="202" class="cell-text">energy</text>
+    <text x="12" y="228" class="cell-type">float8</text><text x="105" y="228" class="cell-text">frequency</text>
+    <text x="12" y="254" class="cell-type">float8</text><text x="105" y="254" class="cell-text">pf</text>
+    <text x="12" y="280" class="cell-type">text</text><text x="105" y="280" class="cell-text">timestamp_source</text>
+    <text x="12" y="306" class="cell-type">int8</text><text x="105" y="306" class="cell-text">updated_at_ms</text>
+    <text x="12" y="332" class="cell-type">timestamptz</text><text x="105" y="332" class="cell-text">updated_at</text>
   </g>
 
-  <!-- Rel: USER_DEVICES to USER_CALIBRATIONS (1 to 1) -->
-  <path d="M 620, 520 L 730, 520" class="flow-line" />
-  <line x1="628" y1="514" x2="628" y2="526" class="marker-bar" />
-  <line x1="634" y1="514" x2="634" y2="526" class="marker-bar" />
-  <line x1="716" y1="514" x2="716" y2="526" class="marker-bar" />
-  <line x1="722" y1="514" x2="722" y2="526" class="marker-bar" />
-  <text x="675" y="512" class="flow-text">logs</text>
-
-  <!-- ==================== TABLE 7: USER_HISTORY ==================== -->
-  <g transform="translate(40, 480)">
-    <rect x="0" y="0" width="230" height="26" class="table-hdr" />
-    <text x="115" y="18" class="hdr-text">user_history</text>
-    <rect x="0" y="26" width="230" height="130" class="table-box" />
-    <line x1="60" y1="26" x2="60" y2="156" class="grid-line" />
-    <line x1="185" y1="26" x2="185" y2="156" class="grid-line" />
-    <line x1="0" y1="52" x2="230" y2="52" class="grid-line" />
-    <line x1="0" y1="78" x2="230" y2="78" class="grid-line" />
-    <line x1="0" y1="104" x2="230" y2="104" class="grid-line" />
-    <line x1="0" y1="130" x2="230" y2="130" class="grid-line" />
-    <text x="8" y="44" class="cell-type">uuid</text><text x="68" y="44" class="cell-text">user_id</text><text x="192" y="44" class="cell-key">PK, FK</text>
-    <text x="8" y="70" class="cell-type">text</text><text x="68" y="70" class="cell-text">date_key</text><text x="192" y="70" class="cell-key">PK</text>
-    <text x="8" y="96" class="cell-type">float8</text><text x="68" y="96" class="cell-text">kwh</text>
-    <text x="8" y="122" class="cell-type">text</text><text x="68" y="122" class="cell-text">mode</text>
-    <text x="8" y="148" class="cell-type">timestamptz</text><text x="68" y="148" class="cell-text">updated_at</text>
-  </g>
-
-  <!-- Rel: USERS to USER_HISTORY (1 to 0..N) -->
-  <path d="M 115, 220 L 115, 480" class="flow-line" />
-  <line x1="109" y1="228" x2="121" y2="228" class="marker-bar" />
-  <line x1="109" y1="234" x2="121" y2="234" class="marker-bar" />
-  <circle cx="115" cy="464" r="4.5" class="marker-circle" />
-  <path d="M 108, 478 L 115, 469 L 122, 478" class="marker-crow" />
-  <text x="75" y="360" class="flow-text">accumulates</text>
-
-  <!-- ==================== TABLE 8: USER_SESSIONS ==================== -->
-  <g transform="translate(380, 710)">
-    <rect x="0" y="0" width="240" height="26" class="table-hdr" />
-    <text x="120" y="18" class="hdr-text">user_sessions</text>
-    <rect x="0" y="26" width="240" height="182" class="table-box" />
-    <line x1="65" y1="26" x2="65" y2="208" class="grid-line" />
-    <line x1="185" y1="26" x2="185" y2="208" class="grid-line" />
-    <line x1="0" y1="52" x2="240" y2="52" class="grid-line" />
-    <line x1="0" y1="78" x2="240" y2="78" class="grid-line" />
-    <line x1="0" y1="104" x2="240" y2="104" class="grid-line" />
-    <line x1="0" y1="130" x2="240" y2="130" class="grid-line" />
-    <line x1="0" y1="156" x2="240" y2="156" class="grid-line" />
-    <line x1="0" y1="182" x2="240" y2="182" class="grid-line" />
+  <!-- ========================================================================= -->
+  <!-- TABLE 5: user_devices [Center-Middle: (460, 350)]                         -->
+  <!-- ========================================================================= -->
+  <g transform="translate(460, 350)">
+    <rect x="0" y="0" width="310" height="28" class="table-hdr" />
+    <text x="155" y="19" class="hdr-text">user_devices</text>
+    <rect x="0" y="28" width="310" height="286" class="table-box" />
+    <line x1="95" y1="28" x2="95" y2="314" class="grid-line" />
+    <line x1="250" y1="28" x2="250" y2="314" class="grid-line" />
+    <line x1="0" y1="54" x2="310" y2="54" class="grid-line" />
+    <line x1="0" y1="80" x2="310" y2="80" class="grid-line" />
+    <line x1="0" y1="106" x2="310" y2="106" class="grid-line" />
+    <line x1="0" y1="132" x2="310" y2="132" class="grid-line" />
+    <line x1="0" y1="158" x2="310" y2="158" class="grid-line" />
+    <line x1="0" y1="184" x2="310" y2="184" class="grid-line" />
+    <line x1="0" y1="210" x2="310" y2="210" class="grid-line" />
+    <line x1="0" y1="236" x2="310" y2="236" class="grid-line" />
+    <line x1="0" y1="262" x2="310" y2="262" class="grid-line" />
+    <line x1="0" y1="288" x2="310" y2="288" class="grid-line" />
     <!-- Rows -->
-    <text x="8" y="44" class="cell-type">uuid</text><text x="72" y="44" class="cell-text">user_id</text><text x="192" y="44" class="cell-key">PK, FK</text>
-    <text x="8" y="70" class="cell-type">text</text><text x="72" y="70" class="cell-text">session_id</text><text x="192" y="70" class="cell-key">PK</text>
-    <text x="8" y="96" class="cell-type">text</text><text x="72" y="96" class="cell-text">appliance_id, name</text>
-    <text x="8" y="122" class="cell-type">text</text><text x="72" y="122" class="cell-text">status</text>
-    <text x="8" y="148" class="cell-type">float8</text><text x="72" y="148" class="cell-text">usage_kwh, cost</text>
-    <text x="8" y="174" class="cell-type">timestamptz</text><text x="72" y="174" class="cell-text">started_at, ended_at</text>
-    <text x="8" y="200" class="cell-type">timestamptz</text><text x="72" y="200" class="cell-text">updated_at</text>
+    <text x="12" y="46" class="cell-type">uuid</text><text x="105" y="46" class="cell-text">user_id</text><text x="258" y="46" class="cell-key">PK, FK</text>
+    <text x="12" y="72" class="cell-type">text</text><text x="105" y="72" class="cell-text">appliance_id</text><text x="258" y="72" class="cell-key">PK</text>
+    <text x="12" y="98" class="cell-type">text</text><text x="105" y="98" class="cell-text">name</text>
+    <text x="12" y="124" class="cell-type">float8</text><text x="105" y="124" class="cell-text">signature_watts</text>
+    <text x="12" y="150" class="cell-type">float8</text><text x="105" y="150" class="cell-text">baseline_watts</text>
+    <text x="12" y="176" class="cell-type">float8</text><text x="105" y="176" class="cell-text">min_watts</text>
+    <text x="12" y="202" class="cell-type">float8</text><text x="105" y="202" class="cell-text">max_watts</text>
+    <text x="12" y="228" class="cell-type">float8</text><text x="105" y="228" class="cell-text">monthly_cap</text>
+    <text x="12" y="254" class="cell-type">float8</text><text x="105" y="254" class="cell-text">tolerance_pct</text>
+    <text x="12" y="280" class="cell-type">timestamptz</text><text x="105" y="280" class="cell-text">calibrated_at</text>
+    <text x="12" y="306" class="cell-type">timestamptz</text><text x="105" y="306" class="cell-text">updated_at</text>
   </g>
 
-  <!-- Rel: USERS to USER_SESSIONS (1 to 0..N) -->
-  <path d="M 240, 220 L 240, 770 L 380, 770" class="flow-line" />
-  <line x1="234" y1="228" x2="246" y2="228" class="marker-bar" />
-  <line x1="234" y1="234" x2="246" y2="234" class="marker-bar" />
-  <circle cx="364" cy="770" r="4.5" class="marker-circle" />
-  <path d="M 378, 763 L 369, 770 L 378, 777" class="marker-crow" />
-  <text x="310" y="762" class="flow-text">tracks</text>
+  <!-- ========================================================================= -->
+  <!-- TABLE 6: user_calibrations [Right-Middle: (860, 350)]                     -->
+  <!-- ========================================================================= -->
+  <g transform="translate(860, 350)">
+    <rect x="0" y="0" width="310" height="28" class="table-hdr" />
+    <text x="155" y="19" class="hdr-text">user_calibrations</text>
+    <rect x="0" y="28" width="310" height="234" class="table-box" />
+    <line x1="95" y1="28" x2="95" y2="262" class="grid-line" />
+    <line x1="250" y1="28" x2="250" y2="262" class="grid-line" />
+    <line x1="0" y1="54" x2="310" y2="54" class="grid-line" />
+    <line x1="0" y1="80" x2="310" y2="80" class="grid-line" />
+    <line x1="0" y1="106" x2="310" y2="106" class="grid-line" />
+    <line x1="0" y1="132" x2="310" y2="132" class="grid-line" />
+    <line x1="0" y1="158" x2="310" y2="158" class="grid-line" />
+    <line x1="0" y1="184" x2="310" y2="184" class="grid-line" />
+    <line x1="0" y1="210" x2="310" y2="210" class="grid-line" />
+    <line x1="0" y1="236" x2="310" y2="236" class="grid-line" />
+    <!-- Rows -->
+    <text x="12" y="46" class="cell-type">uuid</text><text x="105" y="46" class="cell-text">user_id</text><text x="258" y="46" class="cell-key">PK, FK</text>
+    <text x="12" y="72" class="cell-type">text</text><text x="105" y="72" class="cell-text">appliance_id</text><text x="258" y="72" class="cell-key">PK</text>
+    <text x="12" y="98" class="cell-type">text</text><text x="105" y="98" class="cell-text">name</text>
+    <text x="12" y="124" class="cell-type">float8</text><text x="105" y="124" class="cell-text">signature_watts</text>
+    <text x="12" y="150" class="cell-type">float8</text><text x="105" y="150" class="cell-text">baseline_watts</text>
+    <text x="12" y="176" class="cell-type">float8</text><text x="105" y="176" class="cell-text">min_watts</text>
+    <text x="12" y="202" class="cell-type">float8</text><text x="105" y="202" class="cell-text">max_watts</text>
+    <text x="12" y="228" class="cell-type">jsonb</text><text x="105" y="228" class="cell-text">samples</text>
+    <text x="12" y="254" class="cell-type">timestamptz</text><text x="105" y="254" class="cell-text">calibrated_at</text>
+  </g>
 
-  <!-- Rel: USER_DEVICES to USER_SESSIONS (1 to 0..N) -->
-  <path d="M 500, 672 L 500, 710" class="flow-line" />
-  <line x1="494" y1="678" x2="506" y2="678" class="marker-bar" />
-  <line x1="494" y1="684" x2="506" y2="684" class="marker-bar" />
-  <circle cx="500" cy="696" r="4.5" class="marker-circle" />
-  <path d="M 493, 708 L 500, 699 L 507, 708" class="marker-crow" />
+  <!-- ========================================================================= -->
+  <!-- TABLE 7: user_history [Left-Middle: (60, 350)]                            -->
+  <!-- ========================================================================= -->
+  <g transform="translate(60, 350)">
+    <rect x="0" y="0" width="310" height="28" class="table-hdr" />
+    <text x="155" y="19" class="hdr-text">user_history</text>
+    <rect x="0" y="28" width="310" height="130" class="table-box" />
+    <line x1="95" y1="28" x2="95" y2="158" class="grid-line" />
+    <line x1="250" y1="28" x2="250" y2="158" class="grid-line" />
+    <line x1="0" y1="54" x2="310" y2="54" class="grid-line" />
+    <line x1="0" y1="80" x2="310" y2="80" class="grid-line" />
+    <line x1="0" y1="106" x2="310" y2="106" class="grid-line" />
+    <line x1="0" y1="132" x2="310" y2="132" class="grid-line" />
+    <!-- Rows -->
+    <text x="12" y="46" class="cell-type">uuid</text><text x="105" y="46" class="cell-text">user_id</text><text x="258" y="46" class="cell-key">PK, FK</text>
+    <text x="12" y="72" class="cell-type">text</text><text x="105" y="72" class="cell-text">date_key</text><text x="258" y="72" class="cell-key">PK</text>
+    <text x="12" y="98" class="cell-type">float8</text><text x="105" y="98" class="cell-text">kwh</text>
+    <text x="12" y="124" class="cell-type">text</text><text x="105" y="124" class="cell-text">mode</text>
+    <text x="12" y="150" class="cell-type">timestamptz</text><text x="105" y="150" class="cell-text">updated_at</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- TABLE 8: user_sessions [Center-Bottom: (460, 760)]                        -->
+  <!-- ========================================================================= -->
+  <g transform="translate(460, 760)">
+    <rect x="0" y="0" width="310" height="28" class="table-hdr" />
+    <text x="155" y="19" class="hdr-text">user_sessions</text>
+    <rect x="0" y="28" width="310" height="260" class="table-box" />
+    <line x1="95" y1="28" x2="95" y2="288" class="grid-line" />
+    <line x1="250" y1="28" x2="250" y2="288" class="grid-line" />
+    <line x1="0" y1="54" x2="310" y2="54" class="grid-line" />
+    <line x1="0" y1="80" x2="310" y2="80" class="grid-line" />
+    <line x1="0" y1="106" x2="310" y2="106" class="grid-line" />
+    <line x1="0" y1="132" x2="310" y2="132" class="grid-line" />
+    <line x1="0" y1="158" x2="310" y2="158" class="grid-line" />
+    <line x1="0" y1="184" x2="310" y2="184" class="grid-line" />
+    <line x1="0" y1="210" x2="310" y2="210" class="grid-line" />
+    <line x1="0" y1="236" x2="310" y2="236" class="grid-line" />
+    <line x1="0" y1="262" x2="310" y2="262" class="grid-line" />
+    <!-- Rows -->
+    <text x="12" y="46" class="cell-type">uuid</text><text x="105" y="46" class="cell-text">user_id</text><text x="258" y="46" class="cell-key">PK, FK</text>
+    <text x="12" y="72" class="cell-type">text</text><text x="105" y="72" class="cell-text">session_id</text><text x="258" y="72" class="cell-key">PK</text>
+    <text x="12" y="98" class="cell-type">text</text><text x="105" y="98" class="cell-text">appliance_id</text>
+    <text x="12" y="124" class="cell-type">text</text><text x="105" y="124" class="cell-text">appliance_name</text>
+    <text x="12" y="150" class="cell-type">text</text><text x="105" y="150" class="cell-text">status</text>
+    <text x="12" y="176" class="cell-type">float8</text><text x="105" y="176" class="cell-text">usage_kwh</text>
+    <text x="12" y="202" class="cell-type">float8</text><text x="105" y="202" class="cell-text">cost</text>
+    <text x="12" y="228" class="cell-type">timestamptz</text><text x="105" y="228" class="cell-text">started_at</text>
+    <text x="12" y="254" class="cell-type">timestamptz</text><text x="105" y="254" class="cell-text">ended_at</text>
+    <text x="12" y="280" class="cell-type">timestamptz</text><text x="105" y="280" class="cell-text">updated_at</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- RELATIONSHIP CONNECTOR 1: USERS to user_settings (1 to 0..N)              -->
+  <!-- Direct horizontal line at y = 140                                         -->
+  <!-- ========================================================================= -->
+  <path d="M 460, 140 L 370, 140" class="flow-line" />
+  <!-- USERS side: Mandatory 1 (||) -->
+  <line x1="448" y1="133" x2="448" y2="147" class="marker-bar" />
+  <line x1="454" y1="133" x2="454" y2="147" class="marker-bar" />
+  <!-- user_settings side: Zero or Many (o<) -->
+  <circle cx="384" cy="140" r="4.5" class="marker-circle" />
+  <path d="M 372, 133 L 380, 140 L 372, 147" class="marker-crow" />
+  <!-- Badge Label -->
+  <rect x="382" y="127" width="66" height="22" class="flow-badge" />
+  <text x="415" y="142" class="flow-text">configures</text>
+
+  <!-- ========================================================================= -->
+  <!-- RELATIONSHIP CONNECTOR 2: USERS to device_owners (1 to 0..N)              -->
+  <!-- Direct horizontal line at y = 150                                         -->
+  <!-- ========================================================================= -->
+  <path d="M 770, 150 L 860, 150" class="flow-line" />
+  <!-- USERS side: Mandatory 1 (||) -->
+  <line x1="776" y1="143" x2="776" y2="157" class="marker-bar" />
+  <line x1="782" y1="143" x2="782" y2="157" class="marker-bar" />
+  <!-- device_owners side: Zero or Many (o<) -->
+  <circle cx="846" cy="150" r="4.5" class="marker-circle" />
+  <path d="M 858, 143 L 850, 150 L 858, 157" class="marker-crow" />
+  <!-- Badge Label -->
+  <rect x="793" y="137" width="44" height="22" class="flow-badge" />
+  <text x="815" y="152" class="flow-text">leases</text>
+
+  <!-- ========================================================================= -->
+  <!-- RELATIONSHIP CONNECTOR 3: devices to device_owners (1 to 0..N)            -->
+  <!-- Direct horizontal line at y = 150                                         -->
+  <!-- ========================================================================= -->
+  <path d="M 1240, 150 L 1170, 150" class="flow-line" />
+  <!-- devices side: Mandatory 1 (||) -->
+  <line x1="1232" y1="143" x2="1232" y2="157" class="marker-bar" />
+  <line x1="1226" y1="143" x2="1226" y2="157" class="marker-bar" />
+  <!-- device_owners side: Zero or Many (o<) -->
+  <circle cx="1184" cy="150" r="4.5" class="marker-circle" />
+  <path d="M 1172, 143 L 1180, 150 L 1172, 157" class="marker-crow" />
+  <!-- Badge Label -->
+  <rect x="1176" y="137" width="58" height="22" class="flow-badge" />
+  <text x="1205" y="152" class="flow-text">leased_by</text>
+
+  <!-- ========================================================================= -->
+  <!-- RELATIONSHIP CONNECTOR 4: USERS to user_devices (1 to 0..N)               -->
+  <!-- Direct vertical line from bottom of USERS to top of user_devices          -->
+  <!-- ========================================================================= -->
+  <path d="M 615, 232 L 615, 350" class="flow-line" />
+  <!-- USERS side: Mandatory 1 (||) -->
+  <line x1="608" y1="240" x2="622" y2="240" class="marker-bar" />
+  <line x1="608" y1="246" x2="622" y2="246" class="marker-bar" />
+  <!-- user_devices side: Zero or Many (o<) -->
+  <circle cx="615" cy="336" r="4.5" class="marker-circle" />
+  <path d="M 608, 348 L 615, 340 L 622, 348" class="marker-crow" />
+  <!-- Badge Label -->
+  <rect x="596" y="280" width="38" height="22" class="flow-badge" />
+  <text x="615" y="295" class="flow-text">owns</text>
+
+  <!-- ========================================================================= -->
+  <!-- RELATIONSHIP CONNECTOR 5: USERS to user_history (1 to 0..N)               -->
+  <!-- Exits USERS left edge at (460, 180), travels along corridor at x=395,     -->
+  <!-- enters user_history right edge at (370, 395). Zero intersections!        -->
+  <!-- ========================================================================= -->
+  <path d="M 460, 180 L 395, 180 L 395, 395 L 370, 395" class="flow-line" />
+  <!-- USERS side: Mandatory 1 (||) -->
+  <line x1="452" y1="173" x2="452" y2="187" class="marker-bar" />
+  <line x1="446" y1="173" x2="446" y2="187" class="marker-bar" />
+  <!-- user_history side: Zero or Many (o<) -->
+  <circle cx="384" cy="395" r="4.5" class="marker-circle" />
+  <path d="M 372, 388 L 380, 395 L 372, 402" class="marker-crow" />
+  <!-- Badge Label in open corridor -->
+  <rect x="357" y="260" width="76" height="22" class="flow-badge" />
+  <text x="395" y="275" class="flow-text">accumulates</text>
+
+  <!-- ========================================================================= -->
+  <!-- RELATIONSHIP CONNECTOR 6: user_devices to user_calibrations (1 to 1)      -->
+  <!-- Direct horizontal line between adjacent middle tables                     -->
+  <!-- ========================================================================= -->
+  <path d="M 770, 480 L 860, 480" class="flow-line" />
+  <!-- user_devices side: Mandatory 1 (||) -->
+  <line x1="778" y1="473" x2="778" y2="487" class="marker-bar" />
+  <line x1="784" y1="473" x2="784" y2="487" class="marker-bar" />
+  <!-- user_calibrations side: Mandatory 1 (||) -->
+  <line x1="846" y1="473" x2="846" y2="487" class="marker-bar" />
+  <line x1="852" y1="473" x2="852" y2="487" class="marker-bar" />
+  <!-- Badge Label -->
+  <rect x="800" y="469" width="30" height="22" class="flow-badge" />
+  <text x="815" y="484" class="flow-text">logs</text>
+
+  <!-- ========================================================================= -->
+  <!-- RELATIONSHIP CONNECTOR 7: user_devices to user_sessions (1 to 0..N)       -->
+  <!-- Direct vertical line from bottom of user_devices to top of user_sessions  -->
+  <!-- ========================================================================= -->
+  <path d="M 615, 636 L 615, 760" class="flow-line" />
+  <!-- user_devices side: Mandatory 1 (||) -->
+  <line x1="608" y1="644" x2="622" y2="644" class="marker-bar" />
+  <line x1="608" y1="650" x2="622" y2="650" class="marker-bar" />
+  <!-- user_sessions side: Zero or Many (o<) -->
+  <circle cx="615" cy="746" r="4.5" class="marker-circle" />
+  <path d="M 608, 758 L 615, 750 L 622, 758" class="marker-crow" />
+  <!-- Badge Label -->
+  <rect x="591" y="688" width="48" height="22" class="flow-badge" />
+  <text x="615" y="703" class="flow-text">records</text>
+
+  <!-- ========================================================================= -->
+  <!-- RELATIONSHIP CONNECTOR 8: USERS to user_sessions (1 to 0..N)              -->
+  <!-- Exits USERS left edge at (460, 215), travels down inner corridor at x=430,-->
+  <!-- enters user_sessions left edge at (460, 840). Parallel to Connector 5,   -->
+  <!-- ZERO line crossings, ZERO table collisions!                               -->
+  <!-- ========================================================================= -->
+  <path d="M 460, 215 L 430, 215 L 430, 840 L 460, 840" class="flow-line" />
+  <!-- USERS side: Mandatory 1 (||) -->
+  <line x1="452" y1="208" x2="452" y2="222" class="marker-bar" />
+  <line x1="446" y1="208" x2="446" y2="222" class="marker-bar" />
+  <!-- user_sessions side: Zero or Many (o<) -->
+  <circle cx="448" cy="840" r="4.5" class="marker-circle" />
+  <path d="M 458, 833 L 450, 840 L 458, 847" class="marker-crow" />
+  <!-- Badge Label in dedicated vertical channel -->
+  <rect x="409" y="555" width="42" height="22" class="flow-badge" />
+  <text x="430" y="570" class="flow-text">tracks</text>
+
 </svg>
