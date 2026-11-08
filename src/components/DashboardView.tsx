@@ -246,20 +246,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     : "Step 3 · Plug In Appliance";
 
   const step3Desc = isNewUser
-    ? `Subtract smart plug idle power (-${formatWatts(baselineWatts)}) and save your first appliance.`
+    ? `Subtract idle power (-${formatWatts(baselineWatts)}) & save first appliance.`
     : matchedAppliance
-    ? `Live draw: ~${formatWatts(power)}. Recognition match confidence: 94.2%.`
+    ? `Active load ~${formatWatts(power)} recognized.`
     : isLive && power > 5
-    ? `Connected device drawing ~${formatWatts(power)}. Save its profile to calculate costs.`
-    : "Plug in or switch on an appliance into your smart plug to track live power.";
-
-  const step3Link = isNewUser
-    ? "Calibrate Appliance →"
-    : matchedAppliance
-    ? "Manage Appliances →"
-    : isLive && power > 5
-    ? "Calibrate This Device →"
-    : `View Saved (${appliancesCount}) →`;
+    ? `New ~${formatWatts(power)} load. Tap to calibrate.`
+    : "Plug in an appliance to track live power.";
 
   const handleStep1Click = (e?: React.MouseEvent | React.KeyboardEvent) => {
     e?.stopPropagation();
@@ -343,40 +335,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </section>
 
-        {/* Optional Collapsible 4-Step Setup Checklist */}
+        {/* Minimalist Collapsible 4-Step Setup Checklist */}
         {showGuide && (
           <section
             id="setup-checklist-section"
             className="setup-checklist-card animate-fade-in"
             aria-label="Setup guide checklist"
           >
-            <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border)]">
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-sm text-slate-900 dark:text-white tracking-tight">
-                  Setup &amp; Getting Started
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[var(--border)]">
-                  {completedSteps}/4 Ready
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleToggleGuide(false)}
-                className="text-xs font-mono font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white flex items-center gap-1 hover:underline cursor-pointer transition-colors"
-                aria-label="Hide setup checklist"
-              >
-                <span>Hide Checklist</span>
-                <ChevronUpIcon size={13} />
-              </button>
-            </div>
             {/* Visual Step Progress Bar */}
-            <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden my-1">
+            <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
               <div
                 className="h-full bg-emerald-500 rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
                 style={{ width: `${Math.max(6, (completedSteps / 4) * 100)}%` }}
               />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
               {/* Step 1 */}
               <div
                 id="setup-step-1"
@@ -394,10 +368,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   highlightStep === 1 ? "step-card-highlighted" : ""
                 }`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep1Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 1 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep1Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : null}
-                    <span>Step 1 · Electricity Rate</span>
+                    <span>Step 1 · Rate</span>
                   </span>
                   {(activeStep === 1 && !isStep1Done) || highlightStep === 1 ? (
                     <span className="step-card-beacon animate-pulse">NEXT ACTION</span>
@@ -405,15 +379,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">₱{rate.toFixed(2)}/kWh</span>
                   )}
                 </div>
-                <p className="setup-step-desc">Confirm your electricity rate (₱/kWh) to calculate costs accurately.</p>
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onClick={handleStep1Click}
-                  className="setup-step-link"
-                >
-                  Set Rate →
-                </button>
+                <p className="setup-step-desc">Confirm electricity tariff rate for accurate costs.</p>
               </div>
 
               {/* Step 2 */}
@@ -433,7 +399,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   highlightStep === 2 ? "step-card-highlighted" : ""
                 }`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep2Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 2 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep2Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : null}
                     <span>Step 2 · Smart Plug</span>
@@ -448,19 +414,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <p className="setup-step-desc">
                   {isPaired
-                    ? "Smart plug connected and streaming live power."
+                    ? "Streaming live telemetry."
                     : isLive
-                    ? "Smart plug detected online. Click to connect."
-                    : "Plug into wall outlet & connect to Wi-Fi before pairing."}
+                    ? "Plug online. Tap to pair."
+                    : "Plug in & connect to Wi-Fi."}
                 </p>
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onClick={handleStep2Click}
-                  className="setup-step-link"
-                >
-                  {isPaired ? "Manage Device →" : isLive ? "Connect Device →" : "Plug In & Connect →"}
-                </button>
               </div>
 
               {/* Step 3 */}
@@ -480,7 +438,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   highlightStep === 3 ? "step-card-highlighted" : ""
                 }`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep3Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 3 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep3Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : null}
                     <span>{step3Title}</span>
@@ -496,14 +454,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   )}
                 </div>
                 <p className="setup-step-desc">{step3Desc}</p>
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onClick={handleStep3Click}
-                  className="setup-step-link"
-                >
-                  {step3Link}
-                </button>
               </div>
 
               {/* Step 4 */}
@@ -523,7 +473,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   highlightStep === 4 ? "step-card-highlighted" : ""
                 }`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep4Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 4 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep4Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : <TrendingDownIcon size={13} />}
                     <span>Step 4 · Lower Bill</span>
@@ -536,15 +486,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">Simulate</span>
                   )}
                 </div>
-                <p className="setup-step-desc">See how much money you save by turning off appliances earlier.</p>
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onClick={handleStep4Click}
-                  className="setup-step-link"
-                >
-                  Analyze Savings →
-                </button>
+                <p className="setup-step-desc">Simulate bill savings by trimming daily usage hours.</p>
               </div>
             </div>
           </section>

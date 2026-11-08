@@ -1514,14 +1514,14 @@ html[data-theme="dark"] .setup-toggle-btn[aria-expanded="true"] {
 .setup-checklist-card {
   position: relative;
   z-index: 10;
-  padding: 20px 22px;
-  border-radius: 20px;
+  padding: 14px 16px;
+  border-radius: 18px;
   background: #ffffff;
   border: 1px solid var(--border);
-  box-shadow: 0 16px 36px -8px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(0, 0, 0, 0.04);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 html[data-theme="dark"] .setup-checklist-card {
@@ -1532,14 +1532,14 @@ html[data-theme="dark"] .setup-checklist-card {
 
 .setup-step-card {
   position: relative;
-  padding: 14px 16px;
+  padding: 12px 14px;
   border-radius: 14px;
   border: 1px solid var(--border);
   background: #f8fafc;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
   cursor: pointer;
   user-select: none;
