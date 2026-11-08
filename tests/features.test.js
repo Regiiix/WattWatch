@@ -203,6 +203,7 @@ console.log("✔ Test 15: Zero-emoji architecture & daily usage hours stepper co
 const editModalSource = fs.readFileSync("src/components/EditApplianceModal.tsx", "utf8");
 assert.match(editModalSource, /export const EditApplianceModal/);
 assert.match(editModalSource, /appliance-edit-modal/);
+assert.match(editModalSource, /modal-backdrop/);
 assert.match(editModalSource, /CATEGORY_OPTIONS/);
 assert.match(editModalSource, /Category &amp; Saving Tips Icon/);
 assert.match(editModalSource, /Rated Power \(Watts\)/);

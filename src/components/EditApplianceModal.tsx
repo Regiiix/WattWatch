@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import type { ApplianceRecord } from "@/types";
 import type { ApplianceCategory } from "@/lib/applianceCombos";
 import { getApplianceCategory } from "@/lib/applianceCombos";
@@ -115,6 +115,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
   const [watts, setWatts] = useState<string>("0");
   const [hours, setHours] = useState<string>("4");
   const [error, setError] = useState<string | null>(null);
+  const backdropMouseDownRef = useRef(false);
 
   useEffect(() => {
     if (appliance) {
@@ -126,6 +127,15 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
       setError(null);
     }
   }, [appliance, isOpen]);
+
+  // Lock background body scroll while modal is active
+  useEffect(() => {
+    if (!isOpen) return;
+    document.body.classList.add("modal-open");
+    return () => {
+      document.body.classList.remove("modal-open");
+    };
+  }, [isOpen]);
 
   // Handle ESC key to dismiss
   useEffect(() => {
@@ -190,20 +200,33 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="edit-appliance-title"
+      className="dialog-backdrop modal-backdrop"
       data-testid="appliance-edit-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+      onMouseDown={(e) => {
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (backdropMouseDownRef.current && e.target === e.currentTarget) {
+          onClose();
+        }
+        backdropMouseDownRef.current = false;
       }}
     >
-      <div className="w-full max-w-lg bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-scale-up">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-appliance-title"
+        onClick={(e) => e.stopPropagation()}
+        className="dialog-box modal-content max-w-lg w-full flex flex-col p-0 overflow-hidden rounded-2xl border border-[var(--border-hover)] bg-[var(--surface-card)] animate-scale-up"
+        style={{
+          boxShadow: "0 25px 65px -10px rgba(0, 0, 0, 0.75), 0 0 0 1px var(--border-hover)",
+          maxHeight: "min(92vh, 760px)"
+        }}
+      >
         {/* Modal Header */}
-        <div className="p-4 sm:p-5 border-b border-[var(--border)] flex items-center justify-between bg-[var(--bg-subtle)]">
-          <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center border border-sky-500/30 shrink-0">
+        <div className="p-4 sm:p-5 border-b border-[var(--border)] flex items-center justify-between bg-[var(--bg-subtle)] shrink-0">
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center border border-sky-500/30 shrink-0 shadow-sm">
               {selectedCategoryMeta.icon}
             </span>
             <div>
@@ -227,7 +250,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
         </div>
 
         {/* Modal Body Form */}
-        <form onSubmit={handleSave} noValidate className="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <form onSubmit={handleSave} noValidate className="p-4 sm:p-5 overflow-y-auto space-y-4 bg-[var(--surface)] flex-1">
           {error && (
             <div
               role="alert"
@@ -282,7 +305,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
               Choosing the right category tailors energy-saving recommendations and displays the correct icon.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1 custom-scrollbar">
               {CATEGORY_OPTIONS.map((cat) => {
                 const isSelected = category === cat.id;
                 return (
@@ -292,8 +315,8 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                     onClick={() => setCategory(cat.id)}
                     className={`p-2.5 rounded-xl border text-left flex flex-col justify-between transition-all select-none ${
                       isSelected
-                        ? "bg-sky-500/15 border-sky-500 text-sky-700 dark:text-sky-300 ring-2 ring-sky-500/20"
-                        : "bg-[var(--surface)] border-[var(--border)] text-[var(--text-muted)] hover:border-sky-400 hover:bg-[var(--surface-hover)]"
+                        ? "bg-sky-500/15 border-sky-500 text-sky-700 dark:text-sky-300 ring-2 ring-sky-500/25 shadow-sm"
+                        : "bg-[var(--surface-sunken)] border-[var(--border)] text-[var(--text-muted)] hover:border-sky-400 hover:bg-[var(--surface-hover)]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
@@ -321,7 +344,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
           {/* 3. Power Rating & Daily Hours Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             {/* Net Power Rating (Watts) */}
-            <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border)]">
+            <div className="p-3.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] shadow-sm">
               <label htmlFor="edit-app-watts" className="block text-xs font-mono uppercase font-bold text-[var(--text-muted)] mb-1">
                 Rated Power (Watts)
               </label>
@@ -350,7 +373,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
             </div>
 
             {/* Daily Usage Hours Stepper */}
-            <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border)]">
+            <div className="p-3.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] shadow-sm">
               <label htmlFor="edit-app-hours" className="block text-xs font-mono uppercase font-bold text-[var(--text-muted)] mb-1">
                 Daily Operating Hours
               </label>
@@ -415,7 +438,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="btn-vercel-secondary text-xs font-mono px-3 py-2 rounded-lg"
+              className="btn-vercel-secondary text-xs font-mono px-3.5 py-2 rounded-lg font-medium"
             >
               Cancel
             </button>
