@@ -359,9 +359,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
   );
 
   return (
-    <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="w-full px-3.5 sm:px-6 lg:px-10 py-4 sm:py-6 flex flex-col gap-6 sm:gap-7">
+    <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="w-full px-3 sm:px-6 lg:px-10 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
       {/* Sleek Minimalist Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-2 border-b border-[var(--border)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 pb-2 border-b border-[var(--border)]">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-heading)]">
@@ -476,56 +476,56 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
 
       {/* Combined Daily, Weekly & Monthly Cost Awareness Summary Strip */}
       {appliances.length > 0 && (
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5" aria-label="Combined appliance cost summary">
-          <div className="bento-card p-5 sm:p-6">
-            <span className="text-xs font-mono uppercase text-[var(--text-muted)] block">
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4" aria-label="Combined appliance cost summary">
+          <div className="bento-card p-3 sm:p-5">
+            <span className="text-[10px] sm:text-xs font-mono uppercase text-[var(--text-muted)] block truncate">
               Combined Cost / Day
             </span>
-            <strong className="text-2xl font-mono font-bold text-[var(--text-heading)] block mt-1">
+            <strong className="text-base sm:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1 truncate">
               {formatPhp(totalDailyCost)}
             </strong>
-            <span className="text-xs font-mono text-[var(--text-dim)]">
-              Across {appliances.length} calibrated {appliances.length === 1 ? "appliance" : "appliances"}
+            <span className="text-[10px] sm:text-xs font-mono text-[var(--text-dim)] truncate block">
+              Across {appliances.length} {appliances.length === 1 ? "appliance" : "appliances"}
             </span>
           </div>
 
-          <div className="bento-card p-5 sm:p-6">
-            <span className="text-xs font-mono uppercase text-[var(--text-muted)] block">
+          <div className="bento-card p-3 sm:p-5">
+            <span className="text-[10px] sm:text-xs font-mono uppercase text-[var(--text-muted)] block truncate">
               Combined Cost / Week (7d)
             </span>
-            <strong className="text-2xl font-mono font-bold text-[var(--text-heading)] block mt-1">
+            <strong className="text-base sm:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1 truncate">
               {formatPhp(totalWeeklyCost)}
             </strong>
-            <span className="text-xs font-mono text-[var(--text-dim)]">
-              At ₱{rate.toFixed(2)}/kWh tariff rate
+            <span className="text-[10px] sm:text-xs font-mono text-[var(--text-dim)] truncate block">
+              At ₱{rate.toFixed(2)}/kWh
             </span>
           </div>
 
-          <div className={`bento-card p-5 sm:p-6 border ${totalMonthlySeverity.boxClass}`}>
+          <div className={`bento-card p-3 sm:p-5 border ${totalMonthlySeverity.boxClass}`}>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono uppercase text-[var(--text-muted)]">
+              <span className="text-[10px] sm:text-xs font-mono uppercase text-[var(--text-muted)] truncate">
                 Combined Cost / Month (30d)
               </span>
-              <span className={`text-[11px] font-mono font-semibold ${totalMonthlySeverity.textClass}`}>
+              <span className={`text-[9.5px] sm:text-[11px] font-mono font-semibold ${totalMonthlySeverity.textClass} hidden xs:inline`}>
                 {totalMonthlySeverity.label}
               </span>
             </div>
-            <strong className={`text-2xl font-mono font-bold block mt-1 ${totalMonthlySeverity.textClass}`}>
+            <strong className={`text-base sm:text-2xl font-mono font-bold block mt-0.5 sm:mt-1 truncate ${totalMonthlySeverity.textClass}`}>
               {formatPhp(totalMonthlyCost)}
             </strong>
-            <span className="text-xs font-mono text-[var(--text-dim)]">
+            <span className="text-[10px] sm:text-xs font-mono text-[var(--text-dim)] truncate block">
               Projected 30-day total
             </span>
           </div>
 
-          <div className="bento-card p-5 sm:p-6">
-            <span className="text-xs font-mono uppercase text-[var(--text-muted)] block">
+          <div className="bento-card p-3 sm:p-5">
+            <span className="text-[10px] sm:text-xs font-mono uppercase text-[var(--text-muted)] block truncate">
               Top Cost Driver
             </span>
-            <strong className="text-lg font-sans font-bold text-[var(--text-heading)] truncate block mt-1">
+            <strong className="text-sm sm:text-lg font-sans font-bold text-[var(--text-heading)] truncate block mt-0.5 sm:mt-1">
               {highestCostAppliance ? highestCostAppliance.name : "—"}
             </strong>
-            <span className="text-xs font-mono text-amber-400">
+            <span className="text-[10px] sm:text-xs font-mono text-amber-500 dark:text-amber-400 truncate block">
               {highestCostAppliance
                 ? `${formatPhp(((highestCostAppliance.signatureWatts * (highestCostAppliance.dailyHours ?? 4) * 30) / 1000) * rate)} / mo`
                 : ""}
@@ -536,16 +536,16 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
 
       {/* Tracked Appliances Data Table or Minimalist Empty State */}
       {appliances.length === 0 ? (
-        <div className="bento-card empty-state-card relative overflow-hidden text-center py-12 px-6 sm:py-16 sm:px-8">
+        <div className="bento-card empty-state-card relative overflow-hidden text-center py-7 px-4 sm:py-14 sm:px-8">
           {/* Subtle background ambient glow */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-32 bg-gradient-to-b from-emerald-500/10 via-sky-500/5 to-transparent blur-3xl pointer-events-none" aria-hidden="true" />
 
           {/* Luminous Center Icon Orb with Live State Dot */}
-          <div className="relative inline-flex mb-5">
-            <div className="empty-state-icon-wrap w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-emerald-500/15 to-sky-500/15 border-2 border-emerald-500/30 flex items-center justify-center shadow-lg shadow-emerald-500/10 relative">
-              <ZapIcon size={32} className="text-emerald-500 dark:text-emerald-400 stroke-[2.2]" />
+          <div className="relative inline-flex mb-3 sm:mb-4">
+            <div className="empty-state-icon-wrap w-13 h-13 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-emerald-500/15 to-sky-500/15 border-2 border-emerald-500/30 flex items-center justify-center shadow-lg shadow-emerald-500/10 relative p-3">
+              <ZapIcon size={26} className="text-emerald-500 dark:text-emerald-400 stroke-[2.2]" />
               <span
-                className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center ${
+                className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center ${
                   isLive ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" : "bg-slate-400"
                 }`}
                 title={isLive ? "Smart plug is connected and live" : "Smart plug in standby"}
@@ -557,7 +557,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
 
           {/* Dynamic Real-Time Smart Plug Live Detection Notification Banner */}
           {isLive && rawPower > 5 && (
-            <div className="max-w-md mx-auto mb-5 p-3 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex items-center justify-between gap-3 animate-fade-in shadow-sm">
+            <div className="max-w-md mx-auto mb-3.5 sm:mb-5 p-2.5 sm:p-3 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex items-center justify-between gap-2.5 animate-fade-in shadow-sm">
               <div className="flex items-center gap-2 text-left">
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
                 <span>
@@ -578,17 +578,17 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
           )}
 
           {/* Heading & Subtitle */}
-          <div className="max-w-md mx-auto space-y-2 mb-6">
-            <h2 className="empty-state-title text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-heading)]">
+          <div className="max-w-md mx-auto space-y-1.5 mb-4 sm:mb-6">
+            <h2 className="empty-state-title text-lg sm:text-2xl font-bold tracking-tight text-[var(--text-heading)]">
               No appliances tracked yet
             </h2>
-            <p className="empty-state-description text-sm text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
+            <p className="empty-state-description text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
               Plug in an appliance and calibrate it to track its net wattage and calculate exact daily, weekly, and monthly electricity costs.
             </p>
           </div>
 
           {/* Primary Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto w-full">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 max-w-md mx-auto w-full">
             <button
               id={canCalibrate ? "calibrate-appliance-empty-btn" : "zero-out-plug-btn"}
               type="button"
@@ -600,14 +600,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                   onMeasureBaseline();
                 }
               }}
-              className="btn-vercel-primary text-sm font-bold px-6 py-3 rounded-xl shadow-md w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] active:scale-95 transition-transform"
+              className="btn-vercel-primary text-xs sm:text-sm font-bold px-5 py-2.5 sm:py-3 rounded-xl shadow-md w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] active:scale-95 transition-transform"
               title={
                 !canCalibrate
                   ? "Zero out the smart plug first with no appliance plugged in"
                   : "Calibrate a new appliance"
               }
             >
-              <PlusIcon size={16} />
+              <PlusIcon size={15} />
               <span>{canCalibrate ? "Calibrate Appliance" : "Zero Out Plug First (Step 1)"}</span>
               <span className="sr-only">Calibrate Appliance</span>
             </button>
@@ -616,7 +616,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
               <button
                 type="button"
                 onClick={handleBaselineClick}
-                className="btn-vercel-ghost text-xs font-mono font-semibold px-4 py-3 rounded-xl border border-[var(--border)] hover:bg-[var(--surface-hover)] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[48px]"
+                className="btn-vercel-ghost text-xs font-mono font-semibold px-4 py-2.5 sm:py-3 rounded-xl border border-[var(--border)] hover:bg-[var(--surface-hover)] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px]"
                 title="Re-measure smart plug background idle draw"
               >
                 <RotateCwIcon size={13} />
@@ -627,7 +627,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
           </div>
 
           {!canCalibrate && (
-            <p className="text-xs font-mono text-[var(--text-muted)] flex items-center justify-center gap-1.5 mt-4">
+            <p className="text-xs font-mono text-[var(--text-muted)] flex items-center justify-center gap-1.5 mt-3 sm:mt-4">
               <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
               <span>Zero out the plug background draw first to unlock 100% net accuracy.</span>
             </p>

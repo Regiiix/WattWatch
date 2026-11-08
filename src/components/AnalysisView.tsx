@@ -413,12 +413,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const budgetDiff = Math.abs(currentTotalMonthly - targetBudget);
 
   return (
-    <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" className="w-full px-3.5 sm:px-6 lg:px-10 py-4 sm:py-6 flex flex-col gap-6 sm:gap-7">
-      <div className="flex flex-col gap-6 sm:gap-7 print-hide">
+    <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" className="w-full px-3 sm:px-6 lg:px-10 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
+      <div className="flex flex-col gap-3.5 sm:gap-6 print-hide">
         {/* ====================================================================
             Appliance Quick-Picker Bar
             ==================================================================== */}
-      <section className="bento-card p-5 sm:p-6 flex flex-col gap-4" aria-label="Select appliance to analyze">
+      <section className="bento-card p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4" aria-label="Select appliance to analyze">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
@@ -692,7 +692,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       {/* ====================================================================
           Household Monthly Electricity Budget Progress Bar
           ==================================================================== */}
-      <section className="bento-card p-5 sm:p-6 flex flex-col gap-4" aria-label="Monthly electricity budget progress">
+      <section className="bento-card p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4" aria-label="Monthly electricity budget progress">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <div className={`w-3 h-3 rounded-full ${isBudgetExceeded ? "bg-red-500 animate-pulse" : budgetPct > 80 ? "bg-amber-400" : "bg-emerald-400"}`} />
@@ -842,9 +842,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       {/* ====================================================================
           Main 2-Card Row: Electric Bill Forecast & Lower Your Bill
           ==================================================================== */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-6">
         {/* Card 1 (Left): Electric Bill Forecast */}
-        <div className="bento-card card-accent-cyan col-span-1 lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between">
+        <div className="bento-card card-accent-cyan col-span-1 lg:col-span-6 p-3.5 sm:p-5 lg:p-6 flex flex-col justify-between">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
@@ -1059,7 +1059,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         {/* Card 2 (Right): Lower Your Bill · Savings Simulator (Green = True Savings!) */}
         <div
           id="savings-simulator-card"
-          className={`bento-card card-accent-emerald col-span-1 lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between transition-all duration-300 ${
+          className={`bento-card card-accent-emerald col-span-1 lg:col-span-6 p-3.5 sm:p-5 lg:p-6 flex flex-col justify-between transition-all duration-300 ${
             isSimulatorFocused
               ? "border-emerald-500 ring-4 ring-emerald-500/30 shadow-xl shadow-emerald-500/20"
               : ""
@@ -1207,7 +1207,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           Lower Balanced Grid: Appliance Cost Breakdown (Left) + Smart Combo Energy Tips (Right)
           ==================================================================== */}
       {applianceBreakdown.length > 0 && (
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch" aria-label="Appliance cost breakdown and energy saving recommendations">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-6 items-stretch" aria-label="Appliance cost breakdown and energy saving recommendations">
           {/* Column 1: Cost Breakdown by Calibrated Appliance */}
           <div
             className={`bento-card p-4 sm:p-5 flex flex-col justify-between h-full ${

@@ -285,30 +285,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   return (
-    <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" className="w-full px-3.5 sm:px-6 lg:px-10 py-4 sm:py-6 flex flex-col gap-6 sm:gap-7">
+    <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" className="w-full px-3 sm:px-6 lg:px-10 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
       {/* ====================================================================
           Luminora 1:1 Full Scenic Smart Home Electricity Landscape Container
           ==================================================================== */}
       <div className="luminora-scenic-container" aria-label="Appliance energy intelligence overview">
         {/* Top Hero Masthead & Segmented Meter */}
         <section className="luminora-hero" aria-label="Appliance energy masthead">
-          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3 sm:gap-6">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-3 backdrop-blur-sm">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1.5 sm:mb-3 backdrop-blur-sm">
+                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span>Welcome to WattWatch · Smart IoT Energy Monitor</span>
               </div>
               <h1 className="luminora-hero-title">
-                Appliance-Level Energy &amp;<br />
+                Appliance-Level Energy &amp;<br className="hidden sm:inline" />{" "}
                 Consumption Awareness
               </h1>
-              <p className="luminora-hero-subtitle">
+              <p className="luminora-hero-subtitle hidden sm:block">
                 See how much electricity your appliances use in real time, find out what each device costs, and take control of your monthly electric bill.
               </p>
             </div>
 
             {/* Quick Setup Checklist Collapsible Trigger */}
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => handleToggleGuide(!showGuide)}
@@ -350,7 +350,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
               {/* Step 1 */}
               <div
                 id="setup-step-1"
@@ -809,12 +809,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           Live High-Speed Telemetry & Real-Time Appliance Detection Console
           Unified Luminora Bento Console (Zero Redundant Gauges or Duplicate Budget Bars)
           ==================================================================== */}
-      <section className="bento-card p-5 sm:p-6" aria-label="Real-time power and appliance detection console">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <section className="bento-card p-3.5 sm:p-5 lg:p-6" aria-label="Real-time power and appliance detection console">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-6 items-stretch">
           {/* Left 7 Columns: Active Load Appliance Detection & Hardware Status */}
           <div className="col-span-1 lg:col-span-7 flex flex-col justify-between p-3.5 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm">
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[var(--border)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 mb-3 sm:mb-4 border-b border-[var(--border)]">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                   <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight">
@@ -827,7 +827,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
 
               {/* Active Appliance Detection State */}
-              <div className="p-4 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] mb-4">
+              <div className="p-3 sm:p-4 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] mb-3 sm:mb-4">
                 {matchedAppliance ? (
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5 min-w-0">
@@ -925,10 +925,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             {/* Appliance Detection Diagnostic Status Strip */}
-            <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)] font-medium">
+            <div className="pt-2.5 sm:pt-3 border-t border-[var(--border)] grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-[10.5px] sm:text-xs font-mono text-[var(--text-muted)] font-medium">
               <span>Detection Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? "Active Match" : isLive && power > 5 ? "Unrecognized" : "Standby (Idle)"}</strong></span>
               <span>Plug Idle Deducted: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
-              <span>Refresh Rate: <strong className="text-[var(--text-heading)] font-bold">1 Second</strong></span>
+              <span className="hidden xs:inline">Refresh Rate: <strong className="text-[var(--text-heading)] font-bold">1 Second</strong></span>
               <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? "Linked & Ready" : "Pending"}</strong></span>
             </div>
           </div>
@@ -936,7 +936,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {/* Right 5 Columns: Live High-Speed Power Usage Curve with Heartbeat Freshness */}
           <div className="col-span-1 lg:col-span-5 flex flex-col justify-between p-3.5 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm">
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-3 border-b border-[var(--border)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2.5 sm:pb-3 border-b border-[var(--border)]">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight">
                     Live Power Usage Graph
@@ -944,7 +944,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   {isLive ? (
                     <span className="inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 font-semibold">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                      Live · {secondsAgo <= 1 ? "Just now" : `${secondsAgo}s ago`}
+                      Live · {secondsAgo <= 1 ? "Just now" : `${secondsAgo}s`}
                     </span>
                   ) : (
                     <div className="inline-flex items-center gap-1.5">
@@ -962,7 +962,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-2.5 text-xs font-mono">
+                <div className="flex items-center gap-2 sm:gap-2.5 text-xs font-mono">
                   <span>Now: <strong className={loadSeverity.textClass}>{formatWatts(power)}</strong></span>
                   <span>Avg: <strong className="text-[var(--text-heading)]">{formatWatts(avgWatts)}</strong></span>
                   <span>Peak: <strong className="text-[var(--text-heading)]">{formatWatts(peakWatts)}</strong></span>
@@ -994,8 +994,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               )}
             </div>
 
-            <div className="pt-2">
-              <LiveSparkline data={history} height={82} color={isLive ? loadSeverity.color : "#38BDF8"} />
+            <div className="pt-1.5 sm:pt-2">
+              <LiveSparkline data={history} height={58} color={isLive ? loadSeverity.color : "#38BDF8"} />
             </div>
           </div>
         </div>

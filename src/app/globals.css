@@ -669,8 +669,8 @@ html[data-theme="dark"] .luminora-hero-stat-label {
 
 .luminora-bento-grid {
   display: grid;
-  grid-template-columns: repeat(1, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   position: relative;
   z-index: 2;
 }
@@ -678,6 +678,7 @@ html[data-theme="dark"] .luminora-hero-stat-label {
 @media (min-width: 640px) {
   .luminora-bento-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
   }
 }
 
@@ -795,53 +796,72 @@ html[data-theme="dark"] .luminora-watermark {
 
 @media (max-width: 640px) {
   .luminora-card {
-    border-radius: 20px;
-    padding: 18px 16px 16px 16px;
-    min-height: 190px;
+    border-radius: 16px;
+    padding: 12px 10px 10px 10px;
+    min-height: 135px;
   }
   .luminora-card-art {
-    width: 64px;
-    height: 64px;
-    right: 8px;
-    bottom: 8px;
-    opacity: 0.8;
+    width: 38px;
+    height: 38px;
+    right: 4px;
+    bottom: 4px;
+    opacity: 0.35;
+  }
+  .luminora-card-title {
+    font-size: 13px;
   }
   .luminora-metric-val {
-    font-size: 1.25rem;
+    font-size: 1.15rem;
+    line-height: 1.1;
+  }
+  .luminora-metric-sub {
+    font-size: 9.5px;
+    line-height: 1.15;
+    margin-top: 1px;
+  }
+  .luminora-card-metrics {
+    gap: 6px;
+    margin-top: 6px;
   }
   .luminora-watermark {
-    font-size: 84px;
-    right: 8px;
-    bottom: 4px;
-    opacity: 0.22;
+    font-size: 54px;
+    right: 4px;
+    bottom: 2px;
+    opacity: 0.12;
   }
 }
 
 @media (max-width: 480px) {
   .luminora-card {
-    border-radius: 18px;
-    padding: 16px 14px;
-    min-height: 175px;
+    border-radius: 14px;
+    padding: 10px 8px;
+    min-height: 125px;
   }
   .luminora-card-art {
-    width: 52px;
-    height: 52px;
-    right: 6px;
-    bottom: 6px;
-    opacity: 0.65;
+    width: 32px;
+    height: 32px;
+    right: 4px;
+    bottom: 4px;
+    opacity: 0.25;
+  }
+  .luminora-card-title {
+    font-size: 12px;
   }
   .luminora-metric-val {
-    font-size: 1.15rem;
+    font-size: 1.05rem;
+  }
+  .luminora-metric-sub {
+    font-size: 9px;
   }
   .luminora-card-metrics {
-    gap: 10px;
-    margin-top: 10px;
+    gap: 5px;
+    margin-top: 5px;
   }
   .luminora-watermark {
-    font-size: 72px;
-    right: 6px;
-    bottom: 4px;
-    opacity: 0.18;
+    font-size: 42px;
+    right: 4px;
+    bottom: 2px;
+    opacity: 0.10;
   }
 }
 
@@ -1666,6 +1686,45 @@ html[data-theme="dark"] .setup-step-card.step-card-highlighted {
   color: #334155;
   margin: 0;
   font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .setup-checklist-card {
+    padding: 10px 12px;
+    border-radius: 14px;
+    gap: 8px;
+  }
+  .setup-step-card {
+    padding: 8px 10px;
+    border-radius: 12px;
+    gap: 4px;
+    min-height: 52px;
+  }
+  .setup-step-desc {
+    display: none;
+  }
+}
+
+/* Fluid Horizontal Scroll & No Scrollbar Utilities */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.horizon-tabs-container {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.horizon-tabs-container::-webkit-scrollbar {
+  display: none;
 }
 
 html[data-theme="dark"] .setup-step-desc {
@@ -3391,19 +3450,13 @@ html[data-theme="light"] .border-amber-800\/40 {
     margin: auto;
   }
 
-  .btn-vercel-primary, .btn-primary,
-  .btn-vercel-secondary,
-  .btn-vercel-ghost, .btn-secondary {
+  .btn-vercel-primary, .btn-primary {
     min-height: 44px;
   }
 
-  .btn-vercel-primary, .btn-primary {
-    min-height: 48px;
-  }
-
   /* Safe area padding clearance so sticky mobile bottom dock never overlaps content */
-  body, main, #panel-dashboard, #panel-analysis, #panel-appliances {
-    padding-bottom: max(88px, calc(72px + env(safe-area-inset-bottom))) !important;
+  main#main-content {
+    padding-bottom: max(84px, calc(68px + env(safe-area-inset-bottom))) !important;
   }
 
   .luminora-hero-title {
