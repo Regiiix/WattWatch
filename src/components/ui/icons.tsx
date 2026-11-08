@@ -836,15 +836,58 @@ export const SparklesIcon: React.FC<IconProps> = ({ size = 16, className = "", .
   </svg>
 );
 
+export const EditIcon: React.FC<IconProps> = ({ size = 16, className = "", ...props }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+    <path d="m15 5 4 4" />
+  </svg>
+);
+
 /**
- * Helper to dynamically select the appropriate appliance icon based on the appliance name.
+ * Helper to dynamically select the appropriate appliance icon based on the appliance name or category.
  * Falls back to ZapIcon when unclassified.
  */
 export function getApplianceIcon(
   name: string,
   size = 16,
-  className = ""
+  className = "",
+  category?: string
 ): React.ReactElement {
+  if (category) {
+    switch (category) {
+      case "computing":
+        return <LaptopIcon size={size} className={className} />;
+      case "charger":
+        return <SmartphoneIcon size={size} className={className} />;
+      case "fan":
+        return <FanIcon size={size} className={className} />;
+      case "ac":
+        return <AcIcon size={size} className={className} />;
+      case "refrigerator":
+        return <FridgeIcon size={size} className={className} />;
+      case "cooking_thermal":
+        return <CookerIcon size={size} className={className} />;
+      case "tv_media":
+        return <TvIcon size={size} className={className} />;
+      case "laundry":
+        return <KettleIcon size={size} className={className} />;
+      case "lighting":
+      case "general":
+        return <ZapIcon size={size} className={className} />;
+    }
+  }
+
   const lower = (name || "").toLowerCase().trim();
 
   if (
@@ -900,8 +943,19 @@ export function getApplianceIcon(
     lower.includes("notebook") ||
     lower.includes("chromebook") ||
     lower.includes("thinkpad") ||
+    lower.includes("thinkbook") ||
+    lower.includes("vivobook") ||
+    lower.includes("zenbook") ||
+    lower.includes("ideapad") ||
+    lower.includes("legion") ||
     lower.includes("rog") ||
     lower.includes("alienware") ||
+    lower.includes("surface") ||
+    lower.includes("aspire") ||
+    lower.includes("latitude") ||
+    lower.includes("inspiron") ||
+    lower.includes("pavilion") ||
+    lower.includes("omen") ||
     lower.includes("gaming")
   ) {
     return <LaptopIcon size={size} className={className} />;

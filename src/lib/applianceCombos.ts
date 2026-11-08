@@ -61,10 +61,27 @@ export interface CombinedAppliancesSummary {
 export function getApplianceCategory(name: string): ApplianceCategory {
   const lower = (name || "").toLowerCase().trim();
 
-  // 1. Phone / Mobile / Charger (must check laptop before generic charger)
+  // 1. Laptop / Computing (must check laptop model series before generic charger)
   if (
     lower.includes("laptop") ||
     lower.includes("macbook") ||
+    lower.includes("notebook") ||
+    lower.includes("chromebook") ||
+    lower.includes("thinkpad") ||
+    lower.includes("thinkbook") ||
+    lower.includes("vivobook") ||
+    lower.includes("zenbook") ||
+    lower.includes("ideapad") ||
+    lower.includes("legion") ||
+    lower.includes("predator") ||
+    lower.includes("rog") ||
+    lower.includes("alienware") ||
+    lower.includes("surface") ||
+    lower.includes("aspire") ||
+    lower.includes("latitude") ||
+    lower.includes("inspiron") ||
+    lower.includes("pavilion") ||
+    lower.includes("omen") ||
     lower.includes("pc") ||
     lower.includes("computer") ||
     lower.includes("desktop")

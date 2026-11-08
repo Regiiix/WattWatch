@@ -199,8 +199,27 @@ for (const file of scanDir("src")) {
 assert.strictEqual(emojiCount, 0, "Source code must contain 0 raw emojis");
 console.log("✔ Test 15: Zero-emoji architecture & daily usage hours stepper control passed");
 
+// 16. Appliance Editing & Category Re-Classification
+const editModalSource = fs.readFileSync("src/components/EditApplianceModal.tsx", "utf8");
+assert.match(editModalSource, /export const EditApplianceModal/);
+assert.match(editModalSource, /appliance-edit-modal/);
+assert.match(editModalSource, /CATEGORY_OPTIONS/);
+assert.match(editModalSource, /Category &amp; Saving Tips Icon/);
+assert.match(editModalSource, /Rated Power \(Watts\)/);
+assert.match(editModalSource, /Daily Operating Hours/);
+assert.match(iconsSource, /export const EditIcon/);
+assert.match(analysisSource, /EditApplianceModal/);
+assert.match(appsViewSource, /EditApplianceModal/);
+
+// Verify laptop category classification logic in applianceCombos.ts
+assert.match(combosSource, /"vivobook"/);
+assert.match(combosSource, /"zenbook"/);
+assert.match(combosSource, /"predator"/);
+assert.match(combosSource, /"legion"/);
+console.log("✔ Test 16: Appliance editing modal & brand-aware category re-classification passed");
+
 console.log("\n========================================================");
-console.log("🎉 ALL 15 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
+console.log("🎉 ALL 16 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
 console.log("========================================================\n");
 
 process.exit(0);

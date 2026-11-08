@@ -26,8 +26,10 @@ import {
   PrinterIcon,
   FileTextIcon,
   ChevronDownIcon,
+  EditIcon,
   XIcon
 } from "@/components/ui/icons";
+import { EditApplianceModal } from "@/components/EditApplianceModal";
 import { useToast } from "@/components/ui/Toast";
 
 interface AnalysisViewProps {
@@ -39,6 +41,7 @@ interface AnalysisViewProps {
   baselineWatts: number;
   appliances?: ApplianceRecord[];
   onUpdateApplianceHours?: (id: string, hours: number) => void;
+  onEditAppliance?: (appliance: ApplianceRecord) => void;
   focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline" | null;
   onClearFocusTarget?: () => void;
   isLive?: boolean;
@@ -53,6 +56,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   baselineWatts,
   appliances = [],
   onUpdateApplianceHours,
+  onEditAppliance,
   focusTarget = null,
   onClearFocusTarget,
   isLive = false
@@ -62,6 +66,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   const [rateInput, setRateInput] = useState<string>(String(rate));
   const [isTariffFocused, setIsTariffFocused] = useState(false);
   const [isSimulatorFocused, setIsSimulatorFocused] = useState(false);
+  const [editingAppliance, setEditingAppliance] = useState<ApplianceRecord | null>(null);
 
   useEffect(() => {
     if (focusTarget === "tariff") {
@@ -474,7 +479,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   >
                     {selectedAppliance ? (
                       <>
-                        {getApplianceIcon(selectedAppliance.name, 12)}
+                        {getApplianceIcon(selectedAppliance.name, 12, "", selectedAppliance.category)}
                         <span className="truncate max-w-[120px] sm:max-w-[180px]">{selectedAppliance.name}</span>
                         <span className="text-xs font-mono text-sky-500 dark:text-sky-400 font-bold hidden xs:inline">
                           ({formatWatts(selectedAppliance.signatureWatts)})
@@ -540,7 +545,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                                 }`}
                               >
                                 <div className="flex items-center gap-2 min-w-0 flex-1 mr-3">
-                                  <span className="shrink-0">{getApplianceIcon(app.name, 14)}</span>
+                                  <span className="shrink-0">{getApplianceIcon(app.name, 14, "", app.category)}</span>
                                   <span className="truncate block font-medium">{app.name}</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 shrink-0 text-right">
@@ -691,7 +696,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                           }`}
                         >
                           <div className="flex items-center gap-2 truncate pr-2">
-                            {getApplianceIcon(app.name, 14)}
+                            {getApplianceIcon(app.name, 14, "", app.category)}
                             <span className="truncate">{app.name}</span>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -1350,7 +1355,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       >
                         <div className="flex items-center justify-between gap-1.5 mb-1">
                           <div className="flex items-center gap-1.5 truncate">
-                            {getApplianceIcon(item.name, 13, itemSeverity.textClass)}
+                            {getApplianceIcon(item.name, 13, itemSeverity.textClass, item.category)}
                             <strong className="text-xs font-semibold text-[var(--text-heading)] truncate">
                               {item.name}
                             </strong>
@@ -1364,6 +1369,20 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                           <div className="flex items-center gap-1.5 text-xs font-mono shrink-0">
                             <span className="text-[var(--text-muted)] hidden md:inline">{formatPhp(item.appDailyCost)}/d ·</span>
                             <strong className={`text-xs sm:text-sm ${itemSeverity.textClass}`}>{formatPhp(item.monthlyCost)}/mo</strong>
+                            {onEditAppliance && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditingAppliance(item);
+                                }}
+                                className="p-1 rounded text-slate-400 hover:text-emerald-500 hover:bg-emerald-500/10 transition-colors ml-0.5"
+                                title={`Edit ${item.name} category or profile`}
+                                aria-label={`Edit ${item.name}`}
+                              >
+                                <EditIcon size={12} />
+                              </button>
+                            )}
                           </div>
                         </div>
                         <div className="progress-track h-1">
@@ -1781,7 +1800,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                             <tr key={item.id} className="hover:bg-[var(--surface)] print-bg-light">
                               <td className="p-3 font-semibold text-[var(--text-heading)] print-text-dark">
                                 <div className="flex items-center gap-2 font-sans">
-                                  {getApplianceIcon(item.name, 14)}
+                                  {getApplianceIcon(item.name, 14, "", item.category)}
                                   <span>{item.name}</span>
                                   {item.modes && item.modes.length > 0 && (
                                     <span className="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-600 dark:text-sky-400 print-text-dark border border-sky-500/30 font-semibold">
@@ -1877,6 +1896,20 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
           </div>
         </div>
+      )}
+      {/* Edit Appliance Modal */}
+      {editingAppliance && (
+        <EditApplianceModal
+          isOpen={!!editingAppliance}
+          appliance={editingAppliance}
+          onClose={() => setEditingAppliance(null)}
+          onSave={(updated) => {
+            if (onEditAppliance) {
+              onEditAppliance(updated);
+            }
+            setEditingAppliance(null);
+          }}
+        />
       )}
     </div>
   );

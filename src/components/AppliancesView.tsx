@@ -21,8 +21,10 @@ import {
   ChevronRightIcon,
   SearchIcon,
   FileTextIcon,
+  EditIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
+import { EditApplianceModal } from "@/components/EditApplianceModal";
 import { useToast } from "@/components/ui/Toast";
 
 interface DailyHoursInputProps {
@@ -143,6 +145,7 @@ interface AppliancesViewProps {
   onDeleteMultipleAppliances?: (ids: string[]) => void;
   onUpdateApplianceHours?: (id: string, hours: number) => void;
   onRetestAppliance?: (appliance: ApplianceRecord) => void;
+  onEditAppliance?: (appliance: ApplianceRecord) => void;
   focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline" | null;
   onClearFocusTarget?: () => void;
 }
@@ -161,6 +164,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   onDeleteMultipleAppliances,
   onUpdateApplianceHours,
   onRetestAppliance,
+  onEditAppliance,
   focusTarget = null,
   onClearFocusTarget
 }) => {
@@ -171,6 +175,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
     message: string;
   } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editingAppliance, setEditingAppliance] = useState<ApplianceRecord | null>(null);
 
   // Scalable Multi-Appliance Search & Category Filter State
   const [searchQuery, setSearchQuery] = useState("");
@@ -875,7 +880,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               : "bg-[var(--surface-card)] border border-[var(--border)] text-sky-500"
                           }`}
                         >
-                          {getApplianceIcon(app.name, 18)}
+                          {getApplianceIcon(app.name, 18, "", app.category)}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -963,6 +968,18 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                           </div>
                         ) : (
                           <div className="inline-flex items-center gap-1.5">
+                            {onEditAppliance && (
+                              <button
+                                type="button"
+                                onClick={() => setEditingAppliance(app)}
+                                className="h-9 px-2.5 rounded-lg text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1 transition-colors active:scale-95"
+                                title={`Edit ${app.name} category and profile`}
+                                aria-label={`Edit ${app.name}`}
+                              >
+                                <EditIcon size={12} />
+                                <span>Edit</span>
+                              </button>
+                            )}
                             {onRetestAppliance && (
                               <button
                                 type="button"
@@ -1118,7 +1135,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                     : "bg-[var(--surface)] border border-[var(--border)] text-sky-400"
                                 }`}
                               >
-                                {getApplianceIcon(app.name, 16)}
+                                {getApplianceIcon(app.name, 16, "", app.category)}
                                 {isApplianceActive && (
                                   <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
                                 )}
@@ -1218,6 +1235,17 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               </div>
                             ) : (
                               <div className="inline-flex items-center gap-1">
+                                {onEditAppliance && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingAppliance(app)}
+                                    className="p-2 rounded-md text-emerald-600/80 hover:text-emerald-600 hover:bg-emerald-500/15 transition-colors"
+                                    title={`Edit ${app.name} category and details`}
+                                    aria-label={`Edit ${app.name}`}
+                                  >
+                                    <EditIcon size={14} />
+                                  </button>
+                                )}
                                 {onRetestAppliance && (
                                   <button
                                     type="button"
@@ -1435,6 +1463,20 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </div>
           </div>
         </div>
+      )}
+      {/* Edit Appliance Modal */}
+      {editingAppliance && (
+        <EditApplianceModal
+          isOpen={!!editingAppliance}
+          appliance={editingAppliance}
+          onClose={() => setEditingAppliance(null)}
+          onSave={(updated) => {
+            if (onEditAppliance) {
+              onEditAppliance(updated);
+            }
+            setEditingAppliance(null);
+          }}
+        />
       )}
     </div>
   );

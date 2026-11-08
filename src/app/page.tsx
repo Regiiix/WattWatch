@@ -765,7 +765,56 @@ function WattWatchDashboardContent() {
           .then(() => {});
       } catch (_) {}
     }
-  }, [appliances, user]);
+  }, [appliances, user, persistAppliances]);
+
+  const handleEditAppliance = useCallback((updatedAppliance: ApplianceRecord) => {
+    const cleanHours = Math.min(24, Math.max(0.1, Number(updatedAppliance.dailyHours) || 4));
+    const cleanCategory = updatedAppliance.category || getApplianceCategory(updatedAppliance.name);
+
+    const updated = appliances.map((a) => {
+      if (a.id !== updatedAppliance.id) return a;
+      return {
+        ...a,
+        ...updatedAppliance,
+        category: cleanCategory,
+        dailyHours: cleanHours
+      };
+    });
+
+    persistAppliances(updated);
+
+    if (user) {
+      try {
+        const supabase = createBrowserSupabaseClient();
+        supabase
+          .from("user_devices")
+          .update({
+            name: updatedAppliance.name,
+            category: cleanCategory,
+            daily_hours: cleanHours,
+            signature_watts: updatedAppliance.signatureWatts,
+            updated_at: new Date().toISOString()
+          })
+          .eq("user_id", user.id)
+          .eq("appliance_id", updatedAppliance.id)
+          .then(() => {});
+
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "appliances",
+              setting_value: updated,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      } catch (_) {}
+    }
+    success(`Updated ${updatedAppliance.name} profile`);
+  }, [appliances, user, persistAppliances, success]);
 
   const handleClearHighlightStep = useCallback(() => setHighlightStep(null), []);
   const handleClearFocusTarget = useCallback(() => setFocusTarget(null), []);
@@ -854,6 +903,7 @@ function WattWatchDashboardContent() {
                 baselineWatts={baselineWatts}
                 appliances={appliances}
                 onUpdateApplianceHours={handleUpdateApplianceHours}
+                onEditAppliance={handleEditAppliance}
                 focusTarget={focusTarget}
                 onClearFocusTarget={handleClearFocusTarget}
                 isLive={hardwareIsLive}
@@ -875,6 +925,7 @@ function WattWatchDashboardContent() {
                 onDeleteMultipleAppliances={handleDeleteMultipleAppliances}
                 onUpdateApplianceHours={handleUpdateApplianceHours}
                 onRetestAppliance={handleRetestAppliance}
+                onEditAppliance={handleEditAppliance}
                 focusTarget={focusTarget}
                 onClearFocusTarget={handleClearFocusTarget}
               />
