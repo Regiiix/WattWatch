@@ -898,9 +898,17 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   step="0.5"
                   value={hours}
                   onChange={(e) => handleHoursSliderChange(parseFloat(e.target.value) || 1)}
-                  className="w-full cursor-pointer"
+                  className="analysis-slider w-full cursor-pointer"
+                  style={{
+                    "--slider-pct": `${Math.min(100, Math.max(0, ((hours - 0.5) / (24 - 0.5)) * 100))}%`
+                  } as React.CSSProperties}
                   aria-label="Assumed Daily Operating Hours"
                 />
+                <div className="flex justify-between items-center text-[10px] font-mono text-[var(--text-muted)] px-0.5 mt-0.5">
+                  <span>0.5h (Min)</span>
+                  <span>12h (Half-Day)</span>
+                  <span>24h (Max)</span>
+                </div>
               </div>
             )}
 
@@ -1111,9 +1119,25 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 step="0.5"
                 value={effectiveCut}
                 onChange={(e) => setReductionHours(parseFloat(e.target.value) || 0.5)}
-                className="w-full cursor-pointer"
+                className="analysis-slider w-full cursor-pointer"
+                style={{
+                  "--slider-pct": `${Math.min(
+                    100,
+                    Math.max(
+                      0,
+                      ((effectiveCut - 0.5) /
+                        (Math.max(1, isCombined ? 12 : Math.max(0.5, hours)) - 0.5)) *
+                        100
+                    )
+                  )}%`
+                } as React.CSSProperties}
                 aria-label="Hours to reduce daily usage"
               />
+              <div className="flex justify-between items-center text-[10px] font-mono text-[var(--text-muted)] px-0.5 mt-0.5">
+                <span>0.5h (Light Cut)</span>
+                <span>{(((isCombined ? 12 : Math.max(0.5, hours)) + 0.5) / 2).toFixed(1)}h</span>
+                <span>{isCombined ? 12 : Math.max(0.5, hours)}h (Max Cut)</span>
+              </div>
             </div>
 
             {/* 2. Before -> After Financial Comparison */}
