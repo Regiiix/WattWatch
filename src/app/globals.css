@@ -3168,8 +3168,6 @@ html[data-theme="dark"] .banner-critical-prototype {
   color: #fee2e2;
   box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.5);
 }
-  background-color: rgba(245, 158, 11, 0.12);
-}
 
 html[data-theme="light"] .border-amber-800\/60,
 html[data-theme="light"] .border-amber-800\/40 {
