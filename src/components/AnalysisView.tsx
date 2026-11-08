@@ -263,7 +263,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     setSelectedId(id);
     if (id === "live" && isPlugOffline) {
       toastError(
-        "Smart plug is offline or not plugged in (0.0 W). Connect it to an active AC outlet to stream live load telemetry.",
+        "Smart plug is offline or not plugged in (0.0 W). Connect it to an active wall outlet to stream live power readings.",
         "Smart Plug Offline"
       );
     }
@@ -482,7 +482,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                           Select Appliance ({appliances.length})
                         </span>
                         <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                          Net Signature
+                          Appliance Power
                         </span>
                       </div>
 
@@ -550,7 +550,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   setIsComboFilterOpen(false);
                 }}
                 className={`horizon-tab flex items-center gap-1.5 ${selectedId === "live" ? "active" : ""}`}
-                title={isPlugOffline ? "Smart plug is currently offline or unplugged" : "Stream live telemetry from smart plug"}
+                title={isPlugOffline ? "Smart plug is currently offline or unplugged" : "Stream live power readings from smart plug"}
               >
                 <span
                   className={`w-2 h-2 rounded-full shrink-0 ${
@@ -595,7 +595,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 {selectedComboIds.length} of {appliances.length} appliances active
               </span>
               <span className="text-[var(--text-dim)] hidden sm:inline">
-                (~{formatWatts(comboSummary.totalWatts)} total signature load)
+                (~{formatWatts(comboSummary.totalWatts)} total combined power)
               </span>
             </div>
 
@@ -867,7 +867,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                     Smart Plug Offline or Unplugged (0.0 W)
                   </strong>
                   <span className="text-[var(--text-muted)] mt-0.5 block">
-                    WattWatch is not receiving live power telemetry. Plug your smart meter into a powered AC outlet to stream real-time appliance consumption.
+                    WattWatch is not receiving live electricity data. Plug your smart meter into an active wall outlet to view real-time appliance consumption.
                   </span>
                 </div>
               </div>
@@ -1575,7 +1575,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                     </h1>
                   </div>
                   <p className="text-xs sm:text-sm text-[var(--text-muted)] print-text-dark mt-1">
-                    IoT Energy Disaggregation, Multi-State Load Audit &amp; Conservation Report
+                    Appliance Electricity Audit &amp; Energy Conservation Report
                   </p>
                   <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-[var(--text-dim)] print-text-dark mt-2">
                     <span>Generated: {new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
@@ -1590,7 +1590,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
                 <div className="flex items-center gap-2 print-hide">
                   <span className="text-xs font-mono px-2.5 py-1 rounded-md bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)]">
-                    Status: <strong className="text-emerald-400">Verified Telemetry</strong>
+                    Status: <strong className="text-emerald-400">Verified Real-Time Readings</strong>
                   </span>
                 </div>
               </div>
@@ -1735,10 +1735,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               {/* Defense Integrity Verification Proof */}
               <div className="p-3.5 rounded-xl bg-sky-500/10 print-bg-light border border-sky-500/20 print-border-light text-xs text-[var(--text-muted)] print-text-dark space-y-1">
                 <strong className="text-sky-400 print-text-dark block font-semibold">
-                  Hardware Calibration &amp; Subtraction Integrity Proof
+                  Smart Plug Calibration &amp; Power Deduction Integrity Proof
                 </strong>
                 <p className="leading-relaxed text-[11px]">
-                  To eliminate idle parasitic draw, the ESP32 microcontroller and PZEM-004T baseline sensor load ({baselineWatts.toFixed(1)} W) is subtracted from all live telemetry measurements. All calculated appliance signatures, monthly kWh values, and monetary forecasts represent true net energy drawn by connected appliances. Formula: E(kWh) = (Watts × Hours × 30) / 1000; Cost(₱) = E(kWh) × Tariff.
+                  To eliminate smart plug background power, the monitor's own idle draw ({baselineWatts.toFixed(1)} W) is subtracted from all live electricity measurements. All appliance power ratings, monthly kWh values, and bill forecasts represent pure net energy consumed by the plugged-in appliance. Formula: E(kWh) = (Watts × Hours × 30) / 1000; Cost(₱) = E(kWh) × Tariff.
                 </p>
               </div>
 

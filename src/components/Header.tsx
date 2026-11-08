@@ -143,7 +143,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className={`w-2 h-2 rounded-full transition-all ${
                   isLive ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse" : "bg-slate-300 dark:bg-slate-700"
                 }`}
-                title={isLive ? "Live Telemetry Active" : "Smart Plug Standby"}
+                title={isLive ? "Smart Plug Connected & Live" : "Smart Plug Standby"}
               />
             </div>
           </button>

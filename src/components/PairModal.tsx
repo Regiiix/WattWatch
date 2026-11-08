@@ -215,7 +215,7 @@ export const PairModal: React.FC<PairModalProps> = ({
                 Connect Smart Plug
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
-                Hardware Device: <span className="font-mono text-sky-400 font-medium">{deviceId}</span>
+                Device ID: <span className="font-mono text-sky-400 font-medium">{deviceId}</span>
               </p>
             </div>
           </div>
@@ -242,7 +242,7 @@ export const PairModal: React.FC<PairModalProps> = ({
               </span>
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              The WattWatch ESP32 smart meter is unplugged or offline. Please plug your device into a wall outlet and ensure its LCD display board turns on. The connect button will enable automatically as soon as an AC signal is detected.
+              Your WattWatch smart plug is unplugged or offline. Plug it into a wall outlet and ensure its screen turns on. The connect button will enable automatically as soon as an AC signal is detected.
             </p>
           </div>
         ) : (
@@ -258,7 +258,7 @@ export const PairModal: React.FC<PairModalProps> = ({
               </span>
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              AC mains connection verified with active Wi-Fi telemetry. Ready to link this smart meter to your account.
+              Wall outlet connection verified with active Wi-Fi. Ready to link this smart plug to your account.
             </p>
           </div>
         )}
@@ -270,25 +270,25 @@ export const PairModal: React.FC<PairModalProps> = ({
             <span>Direct Account Pairing</span>
           </div>
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            Link your ESP32 smart meter directly to your personal account. Telemetry is streamed securely via Supabase PostgreSQL with private per-account data isolation.
+            Link your smart plug directly to your account. Your electricity data is securely protected and private to your account.
           </p>
         </div>
 
         <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] mb-4 space-y-1.5 text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[var(--text-muted)]">Physical Hardware Status:</span>
+            <span className="text-[var(--text-muted)]">Smart Plug Status:</span>
             <span className={`font-mono font-semibold ${hardwareLive ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
-              {hardwareLive ? "Online (Transmitting)" : "Offline (Unplugged)"}
+              {hardwareLive ? "Connected & Ready" : "Unplugged / Offline"}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[var(--text-muted)]">AC Mains Voltage:</span>
+            <span className="text-[var(--text-muted)]">Wall Outlet Voltage:</span>
             <span className="font-mono text-[var(--text-heading)] font-semibold">
-              {hardwareLive ? (hardwareVoltage ? `${hardwareVoltage.toFixed(1)} V AC` : "230.0 V AC") : "0.0 V (No Mains Link)"}
+              {hardwareLive ? (hardwareVoltage ? `${hardwareVoltage.toFixed(1)} V` : "230.0 V") : "0.0 V (Unplugged)"}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[var(--text-muted)]">Active Lease Window:</span>
+            <span className="text-[var(--text-muted)]">Connected Session:</span>
             <span className="font-mono text-[var(--text-heading)] font-semibold">24 Hours (Auto-Renewing)</span>
           </div>
         </div>

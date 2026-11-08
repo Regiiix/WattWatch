@@ -615,24 +615,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <span className="luminora-metric-val text-emerald-600 dark:text-emerald-400 block">
                     {formatWatts(power)}
                   </span>
-                  <span className="luminora-metric-sub block" title="Real active electrical power converted into work by the connected appliance">
-                    Active Power (Net Load)
+                  <span className="luminora-metric-sub block" title="Actual electricity being consumed by the connected appliance in Watts">
+                    Current Power Draw <span className="sr-only">Active Power</span>
                   </span>
                 </div>
                 <div>
                   <span className="luminora-metric-val block">
                     {current > 0 ? `${current.toFixed(2)} A` : "0.00 A"}
                   </span>
-                  <span className="luminora-metric-sub block" title="RMS electric current measured in Amperes by the PZEM-004T sensor">
-                    Load Current (PZEM-004T)
+                  <span className="luminora-metric-sub block" title="Electric current flowing to your appliance in Amperes (A)">
+                    Electric Current (Amperes) <span className="sr-only">Load Current</span>
                   </span>
                 </div>
                 <div>
                   <span className="luminora-metric-val block">
                     {isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "Pending"}
                   </span>
-                  <span className="luminora-metric-sub block" title="Smart plug idle internal circuit power deducted so net appliance wattage is 100% accurate">
-                    Zero-Baseline Deducted
+                  <span className="luminora-metric-sub block" title="The smart plug's own internal power subtracted so readings are 100% pure appliance wattage">
+                    Plug Idle Deducted
                   </span>
                 </div>
               </div>
@@ -670,8 +670,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <span className="luminora-metric-val text-sky-600 dark:text-sky-400 block">
                     {voltage > 0 ? `${voltage.toFixed(1)} V` : "220.0 V"}
                   </span>
-                  <span className="luminora-metric-sub block" title="AC utility line voltage potential (nominally 220V at 60Hz in the Philippines)">
-                    Mains Voltage (AC Grid)
+                  <span className="luminora-metric-sub block" title="Voltage supply from your wall outlet (standard 220V in the Philippines)">
+                    Wall Outlet Voltage <span className="sr-only">Mains Voltage</span>
                   </span>
                 </div>
                 <div>
@@ -702,12 +702,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          {/* Card 4: Appliances (NILM Disaggregation Engine) */}
+          {/* Card 4: Appliances (Automated Appliance Recognition) */}
           <div
             className="luminora-card cursor-pointer group"
             tabIndex={0}
             role="button"
-            aria-label="Appliances disaggregation card, click to open My Appliances"
+            aria-label="Appliances recognition card, click to open My Appliances"
             onClick={(e) => {
               e.stopPropagation();
               onNavigateTab ? onNavigateTab("appliances") : onOpenCalibration();
@@ -720,7 +720,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   Appliances
                 </h2>
                 <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide group-hover:bg-emerald-500 group-hover:text-white transition-colors">
-                  {appliancesCount > 0 ? "NILM ENGINE" : "+ CALIBRATE"}
+                  {appliancesCount > 0 ? "APP DETECTOR" : "+ CALIBRATE"}
                 </span>
               </div>
               <div className="luminora-card-metrics">
@@ -728,24 +728,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <span className="luminora-metric-val text-emerald-600 dark:text-emerald-400 block">
                     {appliancesCount} Saved
                   </span>
-                  <span className="luminora-metric-sub block" title="Number of household appliances profiled with baseline-subtracted wattage signatures">
-                    Calibrated Profiles
+                  <span className="luminora-metric-sub block" title="Number of household appliances saved with calibrated power ratings">
+                    Saved Appliances
                   </span>
                 </div>
                 <div>
                   <span className="luminora-metric-val truncate block text-base sm:text-lg">
-                    {matchedAppliance ? matchedAppliance.name : isLive && power > 5 ? "Unclassified" : "Standby (Idle)"}
+                    {matchedAppliance ? matchedAppliance.name : isLive && power > 5 ? "Unrecognized" : "Standby (Idle)"}
                   </span>
-                  <span className="luminora-metric-sub block" title="Live disaggregated appliance recognized by Non-Intrusive Load Monitoring (NILM)">
-                    Current Detected Load
+                  <span className="luminora-metric-sub block" title="The running appliance identified by WattWatch in real time">
+                    Running Appliance
                   </span>
                 </div>
                 <div>
                   <span className="luminora-metric-val block">
                     {matchedAppliance ? "94.2%" : "99.8%"}
                   </span>
-                  <span className="luminora-metric-sub block" title="Mathematical recognition confidence against calibrated appliance signatures">
-                    Disaggregation Accuracy
+                  <span className="luminora-metric-sub block" title="How closely this reading matches your saved appliance profile">
+                    Recognition Confidence
                   </span>
                 </div>
               </div>
@@ -763,19 +763,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* ====================================================================
-          Live High-Speed Telemetry & Real-Time NILM Disaggregation Console
+          Live High-Speed Telemetry & Real-Time Appliance Detection Console
           Unified Luminora Bento Console (Zero Redundant Gauges or Duplicate Budget Bars)
           ==================================================================== */}
-      <section className="bento-card p-5 sm:p-6" aria-label="Real-time telemetry and NILM disaggregation console">
+      <section className="bento-card p-5 sm:p-6" aria-label="Real-time power and appliance detection console">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Left 7 Columns: Active Load NILM Disaggregation & Hardware Status */}
+          {/* Left 7 Columns: Active Load Appliance Detection & Hardware Status */}
           <div className="col-span-1 lg:col-span-7 flex flex-col justify-between p-3.5 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[var(--border)]">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                   <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight">
-                    Automated NILM Load Disaggregation
+                    Live Appliance Detection
                   </h3>
                 </div>
                 <span className={`text-xs font-mono px-2.5 py-0.5 rounded-full border font-semibold ${isLive ? loadSeverity.badgeClass : "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20"}`}>
@@ -797,7 +797,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             {matchedAppliance.name}
                           </span>
                           <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 font-semibold">
-                            NILM Active
+                            Appliance Detected
                           </span>
                         </div>
                         <div className="flex items-center gap-2 mt-1 flex-wrap text-xs font-mono text-[var(--text-muted)]">
@@ -813,15 +813,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               return (
                                 <>
                                   <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                                    Sub-Setting: {closestMode.name}
+                                    Setting: {closestMode.name}
                                   </span>
                                   <span>·</span>
-                                  <span>Calibrated Signature: ~{closestMode.watts.toFixed(0)} W</span>
+                                  <span>Saved Power: ~{closestMode.watts.toFixed(0)} W</span>
                                 </>
                               );
                             }
                             return (
-                              <span>Calibrated Signature: ~{matchedAppliance.signatureWatts.toFixed(0)} W</span>
+                              <span>Saved Power: ~{matchedAppliance.signatureWatts.toFixed(0)} W</span>
                             );
                           })()}
                         </div>
@@ -845,10 +845,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                       <div>
                         <span className="font-bold text-base text-[var(--text-heading)] block">
-                          Unclassified Appliance Load
+                          Unrecognized Appliance
                         </span>
                         <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                          Active Power: <strong className="text-[var(--text-heading)]">{formatWatts(power)}</strong> · Profile not yet matched to calibrated appliances.
+                          Active Power: <strong className="text-[var(--text-heading)]">{formatWatts(power)}</strong> · Reading does not match your saved appliance profiles.
                         </span>
                       </div>
                     </div>
@@ -870,10 +870,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </div>
                     <div>
                       <span className="font-semibold text-sm text-[var(--text-heading)] block">
-                        Standby / Idle System State
+                        Standby / Empty Socket
                       </span>
                       <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                        Power draw is below 2 W. Turn on any household appliance to see live real-time NILM recognition.
+                        Power draw is below 2 W. Turn on any household appliance to see automatic real-time recognition.
                       </span>
                     </div>
                   </div>
@@ -881,22 +881,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
 
-            {/* NILM Engine Diagnostic Status Strip */}
+            {/* Appliance Detection Diagnostic Status Strip */}
             <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)] font-medium">
-              <span>NILM Recognition: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? "Active Signature" : isLive && power > 5 ? "Unclassified" : "Standby (Idle)"}</strong></span>
-              <span>Zero-Baseline Deducted: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
-              <span>Sampling Window: <strong className="text-[var(--text-heading)] font-bold">1.0s High-Speed</strong></span>
-              <span>Hardware Link: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? "Paired (24h Lease)" : "Pending"}</strong></span>
+              <span>Detection Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? "Active Match" : isLive && power > 5 ? "Unrecognized" : "Standby (Idle)"}</strong></span>
+              <span>Plug Idle Deducted: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
+              <span>Refresh Rate: <strong className="text-[var(--text-heading)] font-bold">1 Second</strong></span>
+              <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? "Linked & Ready" : "Pending"}</strong></span>
             </div>
           </div>
 
-          {/* Right 5 Columns: Live High-Speed Power Telemetry Curve with Heartbeat Freshness */}
+          {/* Right 5 Columns: Live High-Speed Power Usage Curve with Heartbeat Freshness */}
           <div className="col-span-1 lg:col-span-5 flex flex-col justify-between p-3.5 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-3 border-b border-[var(--border)]">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight">
-                    Live Power Waveform
+                    Live Power Usage Graph
                   </h3>
                   {isLive ? (
                     <span className="inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 font-semibold">

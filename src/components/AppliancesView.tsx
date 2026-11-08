@@ -229,7 +229,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
     const headers = [
       "Appliance Name",
       "Calibrated Net Watts (W)",
-      "ESP32 Baseline Deducted (W)",
+      "Plug Idle Power Deducted (W)",
       "Daily Hours (hrs/day)",
       "Cost Per Day (PHP)",
       "Cost Per Week (PHP)",
@@ -398,7 +398,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
               e.stopPropagation();
               handleBaselineClick();
             }}
-            title="Measure ESP32 Baseline: Check how much electricity the smart plug draws when empty"
+            title="Check Plug Idle Draw: Measure how much electricity the smart plug draws when empty"
           >
             <span>Zero Out Plug</span>
             <span className="sr-only">Measure ESP32 Baseline</span>
@@ -561,7 +561,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
               className="btn-vercel-primary text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm inline-flex items-center gap-2"
               title={
                 !canCalibrate
-                  ? "Measure ESP32 baseline first with no appliance plugged in"
+                  ? "Zero out the smart plug first with no appliance plugged in"
                   : "Calibrate a new appliance"
               }
             >
@@ -590,7 +590,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-mono uppercase px-3 py-1 rounded-full bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)] font-medium">
-                Baseline Deducted: -{formatWatts(baselineWatts)}
+                Plug Idle Deducted: -{formatWatts(baselineWatts)}
               </span>
               <button
                 type="button"
@@ -777,7 +777,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                     />
                   </th>
                   <th className="py-3 px-4">Appliance</th>
-                  <th className="py-3 px-4">Net Power (Baseline Deducted)</th>
+                  <th className="py-3 px-4">Net Power (Plug Idle Subtracted)</th>
                   <th className="py-3 px-4">Daily Est. Use</th>
                   <th className="py-3 px-4">Cost / Day</th>
                   <th className="py-3 px-4">Cost / Week</th>
@@ -897,7 +897,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                               </div>
                             ) : (
                               <div className="text-xs text-[var(--text-dim)]">
-                                ESP32 deducted (-{formatWatts(app.baselineWatts)})
+                                Plug idle deducted (-{formatWatts(app.baselineWatts)})
                               </div>
                             )}
                           </td>
@@ -1106,7 +1106,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300 mb-4">
               <AlertCircleIcon size={16} className="text-red-500 shrink-0 mt-0.5" />
               <div className="leading-relaxed">
-                This will permanently remove the calibrated profiles, baseline subtraction records, and monthly cost forecasts for the selected appliances.
+                This will permanently remove the saved appliance profiles, power measurements, and monthly cost forecasts for the selected appliances.
               </div>
             </div>
 
@@ -1117,7 +1117,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                   Appliances to be deleted ({selectedIds.size}):
                 </span>
                 <span className="text-red-500 dark:text-red-400 font-semibold text-[11px]">
-                  ~{formatWatts(appliances.filter((a) => selectedIds.has(a.id)).reduce((sum, a) => sum + a.signatureWatts, 0))} total signature load
+                  ~{formatWatts(appliances.filter((a) => selectedIds.has(a.id)).reduce((sum, a) => sum + a.signatureWatts, 0))} total combined power
                 </span>
               </div>
               <div className="max-h-48 overflow-y-auto custom-scrollbar space-y-1.5 p-2 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
