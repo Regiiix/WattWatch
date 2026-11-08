@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // 1. Check whether user already has an active lease
+    // 1. Check whether user already has a confirmed active lease (valid for > 60s)
     const { data: userLease } = await supabase
       .from("device_owners")
       .select("paired, active_until")
@@ -50,15 +50,13 @@ export async function GET(req: NextRequest) {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    const hasActiveLease =
+    const hasConfirmedLease =
       userLease?.paired === true &&
       !!userLease?.active_until &&
-      new Date(userLease.active_until).getTime() > Date.now();
+      new Date(userLease.active_until).getTime() > Date.now() + 60000;
 
-    // 2. If user is not yet paired, grant a 12-second presence probe window under RLS
-    // We do NOT delete this row so there is zero lease-thrashing race condition!
-    // It naturally expires after 12 seconds.
-    if (!hasActiveLease) {
+    // 2. If user is not yet paired, grant a momentary presence probe window (3 seconds) under RLS
+    if (!hasConfirmedLease) {
       await supabase
         .from("device_owners")
         .upsert(
@@ -68,7 +66,7 @@ export async function GET(req: NextRequest) {
             paired: true,
             pairing_code: 100000,
             paired_at: new Date().toISOString(),
-            active_until: new Date(Date.now() + 12000).toISOString()
+            active_until: new Date(Date.now() + 3000).toISOString()
           },
           { onConflict: "device_id,user_id" }
         );
@@ -80,6 +78,31 @@ export async function GET(req: NextRequest) {
       .select("updated_at, voltage, power, frequency, energy")
       .eq("device_id", deviceId)
       .maybeSingle();
+
+    // 4. If not confirmed, immediately delete the momentary probe lease so the ESP32
+    // never detects hasPairedUser = true while the user is simply previewing the modal!
+    // The safeguard ensures that if POST /api/device/pair established a 24-hour lease in the meantime,
+    // it will NEVER be deleted.
+    if (!hasConfirmedLease) {
+      const { data: checkLease } = await supabase
+        .from("device_owners")
+        .select("active_until")
+        .eq("device_id", deviceId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      const isStillProbe =
+        checkLease?.active_until &&
+        new Date(checkLease.active_until).getTime() <= Date.now() + 60000;
+
+      if (isStillProbe) {
+        await supabase
+          .from("device_owners")
+          .delete()
+          .eq("device_id", deviceId)
+          .eq("user_id", user.id);
+      }
+    }
 
     const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
     const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
@@ -154,7 +177,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Ensure user has active probe permission under RLS to read devices
+    // 1. Ensure user has momentary probe permission under RLS to read devices
     await supabase
       .from("device_owners")
       .upsert(
@@ -164,7 +187,7 @@ export async function POST(req: NextRequest) {
           paired: true,
           pairing_code: 100000,
           paired_at: new Date().toISOString(),
-          active_until: new Date(Date.now() + 12000).toISOString()
+          active_until: new Date(Date.now() + 3000).toISOString()
         },
         { onConflict: "device_id,user_id" }
       );
@@ -181,6 +204,13 @@ export async function POST(req: NextRequest) {
     const isOnline = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
 
     if (!isOnline) {
+      // Clean up momentary probe lease so device remains completely in unpaired state
+      await supabase
+        .from("device_owners")
+        .delete()
+        .eq("device_id", deviceId)
+        .eq("user_id", user.id);
+
       return NextResponse.json(
         {
           error:

@@ -198,6 +198,15 @@ function WattWatchDashboardContent() {
         } else {
           // New or expired user: requires explicit Step 2 pairing via Connect Device / PairModal
           setIsPaired(false);
+          if (leaseData) {
+            // Clean up expired or stale probe lease so OLED displays 'Needs Pairing'
+            supabase
+              .from("device_owners")
+              .delete()
+              .eq("device_id", "smart-wire-01")
+              .eq("user_id", userId)
+              .then(() => {});
+          }
         }
 
         // 2. Fetch user settings from public.user_settings (contains rich appliance definitions & preferences)

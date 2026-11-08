@@ -409,11 +409,13 @@ begin
       updated_at = now()
   where device_id = p_device_id;
 
+  -- A user is considered actively paired if they hold a confirmed lease (valid for > 1 minute).
+  -- Transient presence probe leases (< 3 seconds) used by web modals do not count as a confirmed paired user.
   select exists (
     select 1 from public.device_owners o
     where o.device_id = p_device_id
       and o.paired = true
-      and o.active_until > now()
+      and o.active_until > now() + interval '1 minute'
   ) into v_has_paired_user;
 
   select pairing_requested, pairing_requested_at, pairing_code
