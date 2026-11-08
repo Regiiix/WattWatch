@@ -235,6 +235,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   initialAppliance = null
 }) => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [isMeasuring, setIsMeasuring] = useState<boolean>(false);
   const [multiStage, setMultiStage] = useState<"stage1" | "prompt_high" | "stage2">("stage1");
   const [applianceName, setApplianceName] = useState("");
   const [customWattsInput, setCustomWattsInput] = useState<string>("65");
@@ -343,6 +344,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   useEffect(() => {
     if (!isOpen) {
       setStep(1);
+      setIsMeasuring(false);
       setMultiStage("stage1");
       setApplianceName("");
       setDailyHoursInput("6");
@@ -406,18 +408,18 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     if (!isOpen) return;
     document.body.classList.add("modal-open");
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && step !== 2) onCloseRef.current();
+      if (e.key === "Escape" && !(step === 2 && isMeasuring)) onCloseRef.current();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.classList.remove("modal-open");
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, step]);
+  }, [isOpen, step, isMeasuring]);
 
   // Handle active countdown & multi-sample tracking
   useEffect(() => {
-    if (step !== 2) return;
+    if (step !== 2 || !isMeasuring) return;
     if (isMultiMode && multiStage === "prompt_high") return;
 
     let secondsRemaining = totalDuration;
@@ -443,6 +445,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
       if (secondsRemaining <= 0) {
         clearInterval(interval);
+        setIsMeasuring(false);
         if (isMultiMode) {
           if (multiStage === "stage1") {
             const all1 = [...collected];
@@ -465,7 +468,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [step, isMultiMode, multiStage, totalDuration, customWattsInput, baselineWatts]);
+  }, [step, isMeasuring, isMultiMode, multiStage, totalDuration, customWattsInput, baselineWatts]);
 
   if (!isOpen) return null;
 
@@ -480,6 +483,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     setStage2Samples([]);
     setSamples([]);
     setMultiStage("stage1");
+    setIsMeasuring(false);
 
     if (!isLive) {
       // Offline fallback: realistic estimate with slight re-sampling jitter
@@ -501,23 +505,50 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       return;
     }
 
-    const initialSample = livePower > 0 ? livePower : targetWatts + baselineWatts;
+    // When live hardware is connected, advance to Step 2 in the user-controlled preparation state
+    setRetestedNotice(false);
+    setStep(2);
+  };
+
+  const handleStartActiveSingleMeasurement = () => {
+    setIsMeasuring(true);
+    setCountdown(10);
+    setTotalDuration(10);
+    const initialSample = livePower > 0 ? livePower : (parseFloat(customWattsInput) || 65) + baselineWatts;
     setSamples([initialSample]);
     setPeakWatts(initialSample);
     setLowWatts(initialSample);
-    setMeasuredAvgWatts(initialSample);
-    setRetestedNotice(false);
-    setStep(2);
+  };
+
+  const handleStartActiveStage1Measurement = () => {
+    setIsMeasuring(true);
+    setCountdown(10);
+    setTotalDuration(10);
+    setStage1Samples([]);
+    setSamples([]);
+    const initialSample = livePower > 0 ? livePower : mode1Watts + baselineWatts;
+    setSamples([initialSample]);
+    setStage1Samples([initialSample]);
+    setPeakWatts(initialSample);
+    setLowWatts(initialSample);
   };
 
   const handleStartStage2 = () => {
     setCountdown(10);
     setTotalDuration(10);
     setStage2Samples([]);
+    setSamples([]);
+    const initialSample = livePower > 0 ? livePower : mode2Watts + baselineWatts;
+    setSamples([initialSample]);
+    setStage2Samples([initialSample]);
+    setPeakWatts(initialSample);
+    setLowWatts(initialSample);
     setMultiStage("stage2");
+    setIsMeasuring(true);
   };
 
   const handleRetestStage1 = () => {
+    setIsMeasuring(false);
     setCountdown(10);
     setTotalDuration(10);
     setStage1Samples([]);
@@ -526,6 +557,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   };
 
   const handleFinishEarly = () => {
+    setIsMeasuring(false);
     if (isMultiMode) {
       if (multiStage === "stage1") {
         if (stage1Samples.length > 0) {
@@ -647,7 +679,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       }}
       onClick={(e) => {
         if (backdropMouseDownRef.current && e.target === e.currentTarget) {
-          if (step !== 2) onClose();
+          if (!(step === 2 && isMeasuring)) onClose();
         }
         backdropMouseDownRef.current = false;
       }}
@@ -678,7 +710,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </p>
             </div>
           </div>
-          {step !== 2 && (
+          {!(step === 2 && isMeasuring) && (
             <button
               type="button"
               onClick={onClose}
@@ -744,7 +776,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   }`}
                 >
                   <ZapIcon size={14} className={!isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
-                  <span>Single Power (Standard)</span>
+                  <span>Single Speed / Power</span>
                 </button>
                 <button
                   type="button"
@@ -763,22 +795,22 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   }`}
                 >
                   <SlidersIcon size={14} className={isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
-                  <span>Multi-Setting (Variable)</span>
+                  <span>Multiple Speeds / Modes</span>
                 </button>
               </div>
               <p className="text-xs text-[var(--text-muted)] px-1 leading-relaxed">
                 {!isMultiMode
-                  ? "For devices running at one constant wattage (e.g. Kettle, TV, Microwave, Phone Charger)."
-                  : "For devices with speeds, settings, or multiple power levels (e.g. Electric Fan, Laptop, Inverter Aircon)."}
+                  ? "For devices running at one constant wattage (e.g. Kettle, Microwave, TV, Lamp, Phone Charger)."
+                  : "For devices with different speeds, heat levels, or modes (e.g. Electric Fan, Blender, Air Conditioner, Laptop)."}
               </p>
             </div>
 
-            {/* Quick 1-Click Appliance Type Selector for Multi-Setting Mode */}
+            {/* Quick 1-Click Appliance Type Selector for Multiple Speeds Mode */}
             {isMultiMode && (
               <div className="space-y-1.5 pt-0.5">
                 <div className="flex items-center justify-between text-xs font-mono px-0.5">
                   <span className="text-[var(--text-muted)] uppercase tracking-wider font-semibold">
-                    1-Click Appliance Template:
+                    1-Click Quick Presets:
                   </span>
                   <span className="text-xs text-sky-600 dark:text-sky-400 font-semibold">
                     Pre-fills names, tips &amp; settings
@@ -853,7 +885,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
             {showPresets && (
               <div className="p-2.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] font-mono text-xs animate-fade-in space-y-1.5 max-h-40 overflow-y-auto">
                 <span className="text-xs uppercase font-mono font-bold tracking-wider text-[var(--text-muted)] block">
-                  {isMultiMode ? "1-Click Variable Presets:" : "1-Click Appliance Presets:"}
+                  {isMultiMode ? "Quick Multi-Speed Presets:" : "Quick Appliance Presets:"}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {isMultiMode
@@ -994,7 +1026,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-[var(--text-heading)] flex items-center gap-2">
                         <SlidersIcon size={14} className="text-sky-500 dark:text-sky-400" />
-                        <span>2-Stage Automated Hardware Test Plan</span>
+                        <span>2-Stage Hardware Power Test</span>
                       </span>
                       <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -1374,9 +1406,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <span>
                   {!isLive
                     ? "Save & Review Cost Breakdown →"
-                    : isMultiMode
-                    ? "Start 2-Stage Test (10s Low + 10s High) →"
-                    : "Start 10s Test →"}
+                    : "Next: Test Appliance Power →"}
                 </span>
               </button>
             </div>
@@ -1407,78 +1437,177 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
             {isMultiMode ? (
               <>
-                {/* STAGE 1: Testing Low / Standby Draw */}
+                {/* STAGE 1: Low / Standby Draw */}
                 {multiStage === "stage1" && (
-                  <div className="space-y-4">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-mono text-xs">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      <span>Stage 1 of 2: Testing Low / Standby Usage</span>
-                    </div>
+                  !isMeasuring ? (
+                    /* Stage 1 Preparation & Live Verification Screen */
+                    <div className="space-y-4 max-w-md mx-auto text-center animate-fade-in">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-mono text-xs">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                        <span>Stage 1 of 2: Prepare {mode1Name}</span>
+                      </div>
 
-                    <div className="countdown-circle">
-                      <span className="countdown-circle-text">{countdown}s</span>
-                    </div>
+                      <div>
+                        <div className="flex items-center justify-center gap-2 mb-1">
+                          <span className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center">
+                            {getApplianceIcon(applianceName, 18)}
+                          </span>
+                          <h3 className="text-base font-semibold text-[var(--text-heading)]">
+                            Set {applianceName || "Appliance"} to {mode1Name}
+                          </h3>
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
+                          First we measure the low or idle draw. Set your physical switch to {mode1Name} before starting the timer.
+                        </p>
+                      </div>
 
-                    <div>
-                      <div className="flex items-center justify-center gap-2 mb-1">
-                        <span className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center">
-                          {getApplianceIcon(applianceName, 18)}
-                        </span>
-                        <h3 className="text-base font-semibold text-[var(--text-heading)]">
-                          Keep in {mode1Name}
-                        </h3>
+                      {/* 3-Step Physical Action Guide */}
+                      <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-left space-y-2.5 shadow-sm">
+                        <div className="flex items-start gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">1</span>
+                          <div className="text-xs">
+                            <strong className="text-[var(--text-heading)] block">Plug into Smart Plug</strong>
+                            <span className="text-[var(--text-muted)]">Ensure your {applianceName || "appliance"} is plugged into the smart plug socket.</span>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">2</span>
+                          <div className="text-xs">
+                            <strong className="text-[var(--text-heading)] block">Turn ON to {mode1Name}</strong>
+                            <span className="text-[var(--text-muted)]">Switch to low speed or eco mode (e.g. Fan Speed 1). Do not turn on high speed yet.</span>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">3</span>
+                          <div className="text-xs">
+                            <strong className="text-[var(--text-heading)] block">Verify &amp; Start Low Test</strong>
+                            <span className="text-[var(--text-muted)]">Once running steadily, click below to start the 10-second recording.</span>
+                          </div>
+                        </div>
                       </div>
-                      <p className="text-xs text-[var(--text-muted)] mt-1 max-w-sm mx-auto">
-                        Measuring light/idle power (10s). Leave on standby, desktop, or low speed. Do not turn on Turbo yet.
-                      </p>
-                    </div>
 
-                    {/* Meter Cards */}
-                    <div className="grid grid-cols-3 gap-2.5 max-w-md mx-auto text-center font-mono">
-                      <div className="calibration-card-unified">
-                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-amber-500 dark:text-amber-400 block">Highest Surge</span>
-                        <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
-                          {formatWatts(peakWatts)}
-                        </span>
+                      {/* Live Power Verification Preview Box */}
+                      <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] text-center space-y-1.5 font-mono">
+                        <div className="flex items-center justify-between text-xs px-1">
+                          <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
+                            <span className="pulse-dot" />
+                            <span>Live Plug Reading:</span>
+                          </span>
+                          <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
+                            {formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower) : 0)}
+                          </span>
+                        </div>
+                        <div className="text-xs text-[var(--text-muted)] flex items-center justify-between px-1">
+                          <span>Plug Background: -{formatWatts(baselineWatts)}</span>
+                          <span className="font-semibold text-[var(--text-heading)]">
+                            Net Power: ~{formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower - baselineWatts) : 0)}
+                          </span>
+                        </div>
+                        {isLive && livePower > baselineWatts + 2 ? (
+                          <div className="mt-1.5 py-1 px-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5">
+                            <CheckIcon size={13} className="text-emerald-500 shrink-0" />
+                            <span>Low speed running! Ready to record.</span>
+                          </div>
+                        ) : (
+                          <div className="mt-1.5 py-1 px-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-medium flex items-center justify-center gap-1.5">
+                            <AlertCircleIcon size={13} className="text-amber-500 shrink-0" />
+                            <span>Appliance appears OFF. Switch it ON to {mode1Name} to begin.</span>
+                          </div>
+                        )}
                       </div>
-                      <div className="calibration-card-unified active-meter">
-                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-sky-400 block">Power Right Now</span>
-                        <span className="text-base font-bold text-sky-400 mt-0.5 block">
-                          {formatWatts(livePower > 0 ? livePower : (samples[samples.length - 1] || 0))}
-                        </span>
-                      </div>
-                      <div className="calibration-card-unified">
-                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-emerald-500 dark:text-emerald-400 block">Lowest Draw</span>
-                        <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
-                          {formatWatts(lowWatts)}
-                        </span>
+
+                      {/* Action Buttons */}
+                      <div className="flex flex-col sm:flex-row justify-center gap-2 pt-2">
+                        <button
+                          type="button"
+                          className="btn-vercel-ghost text-xs px-4 py-2"
+                          onClick={() => setStep(1)}
+                        >
+                          ← Back to Details
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-vercel-primary text-xs px-6 py-2.5 font-semibold flex items-center justify-center gap-2 shadow-md"
+                          onClick={handleStartActiveStage1Measurement}
+                        >
+                          <ClockIcon size={14} />
+                          <span>Start Recording {mode1Name} (10s) →</span>
+                        </button>
                       </div>
                     </div>
+                  ) : (
+                    /* Active 10s Countdown for Stage 1 */
+                    <div className="space-y-4">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-mono text-xs">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                        <span>Stage 1 of 2: Testing Low / Standby Usage</span>
+                      </div>
 
-                    {/* Progress Bar */}
-                    <div className="space-y-2 max-w-xs mx-auto">
-                      <div className="flex justify-between text-xs font-mono text-[var(--text-muted)]">
-                        <span>Recording Low Draw ({10 - countdown}/10s)</span>
-                        <span className="text-emerald-400 font-bold">{Math.round(((10 - countdown) / 10) * 100)}%</span>
+                      <div className="countdown-circle">
+                        <span className="countdown-circle-text">{countdown}s</span>
                       </div>
-                      <div className="progress-track">
-                        <div
-                          className="progress-fill is-live transition-all duration-500"
-                          style={{ width: `${Math.round(((10 - countdown) / 10) * 100)}%` }}
-                        />
+
+                      <div>
+                        <div className="flex items-center justify-center gap-2 mb-1">
+                          <span className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center">
+                            {getApplianceIcon(applianceName, 18)}
+                          </span>
+                          <h3 className="text-base font-semibold text-[var(--text-heading)]">
+                            Keep in {mode1Name}
+                          </h3>
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)] mt-1 max-w-sm mx-auto">
+                          Measuring light/idle power (10s). Leave on standby, desktop, or low speed. Do not turn on Turbo yet.
+                        </p>
                       </div>
+
+                      {/* Meter Cards */}
+                      <div className="grid grid-cols-3 gap-2.5 max-w-md mx-auto text-center font-mono">
+                        <div className="calibration-card-unified">
+                          <span className="text-xs uppercase font-mono font-bold tracking-wider text-amber-500 dark:text-amber-400 block">Highest Surge</span>
+                          <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
+                            {formatWatts(peakWatts)}
+                          </span>
+                        </div>
+                        <div className="calibration-card-unified active-meter">
+                          <span className="text-xs uppercase font-mono font-bold tracking-wider text-sky-400 block">Power Right Now</span>
+                          <span className="text-base font-bold text-sky-400 mt-0.5 block">
+                            {formatWatts(livePower > 0 ? livePower : (samples[samples.length - 1] || 0))}
+                          </span>
+                        </div>
+                        <div className="calibration-card-unified">
+                          <span className="text-xs uppercase font-mono font-bold tracking-wider text-emerald-500 dark:text-emerald-400 block">Lowest Draw</span>
+                          <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
+                            {formatWatts(lowWatts)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Progress Bar */}
+                      <div className="space-y-2 max-w-xs mx-auto">
+                        <div className="flex justify-between text-xs font-mono text-[var(--text-muted)]">
+                          <span>Recording Low Draw ({10 - countdown}/10s)</span>
+                          <span className="text-emerald-400 font-bold">{Math.round(((10 - countdown) / 10) * 100)}%</span>
+                        </div>
+                        <div className="progress-track">
+                          <div
+                            className="progress-fill is-live transition-all duration-500"
+                            style={{ width: `${Math.round(((10 - countdown) / 10) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {samples.length >= 4 && (
+                        <button
+                          type="button"
+                          className="btn-vercel-secondary text-xs px-3 py-1.5"
+                          onClick={handleFinishEarly}
+                        >
+                          Reading Stable? Continue to High Test →
+                        </button>
+                      )}
                     </div>
-
-                    {samples.length >= 4 && (
-                      <button
-                        type="button"
-                        className="btn-vercel-secondary text-xs px-3 py-1.5"
-                        onClick={handleFinishEarly}
-                      >
-                        Reading Stable? Continue to High Test →
-                      </button>
-                    )}
-                  </div>
+                  )
                 )}
 
                 {/* INTERMISSION: Prompt to Switch to High / Turbo */}
@@ -1500,16 +1629,20 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     </div>
 
                     {/* Live preview of wattage jumping up */}
-                    <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] font-mono text-xs shadow-sm">
-                      <span className="pulse-dot" />
-                      <span className="text-[var(--text-muted)]">Live Smart Plug Reading:</span>
-                      <span className="text-amber-400 font-bold text-sm">
-                        {formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower) : mode2Watts + baselineWatts)}
-                      </span>
+                    <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] font-mono text-xs shadow-sm space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
+                          <span className="pulse-dot" />
+                          <span>Live Smart Plug Reading:</span>
+                        </span>
+                        <span className="text-amber-500 dark:text-amber-400 font-bold text-base">
+                          {formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower) : mode2Watts + baselineWatts)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[var(--text-dim)] font-medium text-left">
+                        Watch this wattage rise as you switch to {mode2Name}!
+                      </p>
                     </div>
-                    <p className="text-xs text-[var(--text-dim)] font-medium">
-                      Watch this wattage rise as your appliance ramps up to high/turbo power!
-                    </p>
 
                     <div className="flex flex-col sm:flex-row justify-center gap-2 pt-2 border-t border-[var(--border)]">
                       <button
@@ -1522,7 +1655,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       </button>
                       <button
                         type="button"
-                        className="btn-vercel-primary text-xs px-5 py-2 font-semibold flex items-center justify-center gap-1.5"
+                        className="btn-vercel-primary text-xs px-5 py-2 font-semibold flex items-center justify-center gap-1.5 shadow-md"
                         onClick={handleStartStage2}
                       >
                         <span>Start Stage 2: {mode2Name} Test (10s) →</span>
@@ -1607,70 +1740,171 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </>
             ) : (
               <>
-                {/* Single Constant Mode Testing */}
-                <div className="countdown-circle">
-                  <span className="countdown-circle-text">{countdown}s</span>
-                </div>
+                {/* Single Speed / Power Mode Testing */}
+                {!isMeasuring ? (
+                  /* Single Mode Preparation & Live Verification Screen */
+                  <div className="space-y-4 max-w-md mx-auto text-center animate-fade-in">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 font-mono text-xs">
+                      <ZapIcon size={13} className="text-sky-500" />
+                      <span>Single Speed Appliance Setup</span>
+                    </div>
 
-                <div>
-                  <div className="flex items-center justify-center gap-2 mb-1">
-                    <span className="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/40 flex items-center justify-center">
-                      {getApplianceIcon(applianceName, 18)}
-                    </span>
-                    <h3 className="text-base font-semibold text-[var(--text-heading)]">
-                      Testing {applianceName}...
-                    </h3>
-                  </div>
-                  <p className="text-xs text-[var(--text-muted)] mt-1 max-w-sm mx-auto">
-                    Recording power use. Plug background power (-{formatWatts(baselineWatts)}) will be subtracted automatically.
-                  </p>
-                </div>
+                    <div>
+                      <div className="flex items-center justify-center gap-2 mb-1">
+                        <span className="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/40 flex items-center justify-center">
+                          {getApplianceIcon(applianceName, 18)}
+                        </span>
+                        <h3 className="text-base font-semibold text-[var(--text-heading)]">
+                          Prepare to Test {applianceName || "Appliance"}
+                        </h3>
+                      </div>
+                      <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
+                        Follow the 3 quick steps below, then click Start when the appliance is running.
+                      </p>
+                    </div>
 
-                {/* Meter Cards */}
-                <div className="grid grid-cols-3 gap-2.5 max-w-md mx-auto text-center font-mono">
-                  <div className="calibration-card-unified">
-                    <span className="text-xs uppercase font-mono font-bold tracking-wider text-amber-500 dark:text-amber-400 block">Highest Surge</span>
-                    <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
-                      {formatWatts(peakWatts)}
-                    </span>
-                  </div>
-                  <div className="calibration-card-unified active-meter">
-                    <span className="text-xs uppercase font-mono font-bold tracking-wider text-sky-400 block">Power Right Now</span>
-                    <span className="text-base font-bold text-sky-400 mt-0.5 block">
-                      {formatWatts(livePower > 0 ? livePower : (samples[samples.length - 1] || 0))}
-                    </span>
-                  </div>
-                  <div className="calibration-card-unified">
-                    <span className="text-xs uppercase font-mono font-bold tracking-wider text-emerald-500 dark:text-emerald-400 block">Lowest Draw</span>
-                    <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
-                      {formatWatts(lowWatts)}
-                    </span>
-                  </div>
-                </div>
+                    {/* 3-Step Physical Action Guide */}
+                    <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-left space-y-2.5 shadow-sm">
+                      <div className="flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">1</span>
+                        <div className="text-xs">
+                          <strong className="text-[var(--text-heading)] block">Plug into Smart Plug</strong>
+                          <span className="text-[var(--text-muted)]">Insert your {applianceName || "appliance"} plug firmly into the WattWatch socket.</span>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">2</span>
+                        <div className="text-xs">
+                          <strong className="text-[var(--text-heading)] block">Turn ON the Appliance</strong>
+                          <span className="text-[var(--text-muted)]">Switch the appliance on and ensure it is operating normally.</span>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">3</span>
+                        <div className="text-xs">
+                          <strong className="text-[var(--text-heading)] block">Verify Power &amp; Start</strong>
+                          <span className="text-[var(--text-muted)]">Check the live power box below, then click &quot;Start 10s Test&quot;.</span>
+                        </div>
+                      </div>
+                    </div>
 
-                {/* Progress Bar & Countdown */}
-                <div className="space-y-2 max-w-xs mx-auto">
-                  <div className="flex justify-between text-xs font-mono text-[var(--text-muted)]">
-                    <span>Collecting readings ({samples.length}/{totalDuration}s)</span>
-                    <span className="text-sky-400 font-bold">{progressPct}%</span>
-                  </div>
-                  <div className="progress-track">
-                    <div
-                      className="progress-fill is-live transition-all duration-500"
-                      style={{ width: `${progressPct}%` }}
-                    />
-                  </div>
-                </div>
+                    {/* Live Power Verification Preview Box */}
+                    <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] text-center space-y-1.5 font-mono">
+                      <div className="flex items-center justify-between text-xs px-1">
+                        <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
+                          <span className="pulse-dot" />
+                          <span>Live Plug Reading:</span>
+                        </span>
+                        <span className="text-base font-bold text-sky-500 dark:text-sky-400">
+                          {formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower) : 0)}
+                        </span>
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)] flex items-center justify-between px-1">
+                        <span>Plug Background: -{formatWatts(baselineWatts)}</span>
+                        <span className="font-semibold text-[var(--text-heading)]">
+                          Net Power: ~{formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower - baselineWatts) : 0)}
+                        </span>
+                      </div>
+                      {isLive && livePower > baselineWatts + 2 ? (
+                        <div className="mt-1.5 py-1 px-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5">
+                          <CheckIcon size={13} className="text-emerald-500 shrink-0" />
+                          <span>Appliance running! Ready to record.</span>
+                        </div>
+                      ) : (
+                        <div className="mt-1.5 py-1 px-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-medium flex items-center justify-center gap-1.5">
+                          <AlertCircleIcon size={13} className="text-amber-500 shrink-0" />
+                          <span>Appliance appears OFF. Switch it ON to see power before starting.</span>
+                        </div>
+                      )}
+                    </div>
 
-                {samples.length >= 5 && (
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      className="btn-vercel-secondary text-xs px-3 py-1.5"
-                      onClick={handleFinishEarly}
-                    >
-                      Reading Stable? Finish Early &amp; Save
-                    </button>
+                    {/* Action Buttons */}
+                    <div className="flex flex-col sm:flex-row justify-center gap-2 pt-2">
+                      <button
+                        type="button"
+                        className="btn-vercel-ghost text-xs px-4 py-2"
+                        onClick={() => setStep(1)}
+                      >
+                        ← Back to Details
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-vercel-primary text-xs px-6 py-2.5 font-semibold flex items-center justify-center gap-2 shadow-md"
+                        onClick={handleStartActiveSingleMeasurement}
+                      >
+                        <ClockIcon size={14} />
+                        <span>Start 10-Second Test →</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  /* Active 10s Countdown for Single Mode */
+                  <div className="space-y-4">
+                    <div className="countdown-circle">
+                      <span className="countdown-circle-text">{countdown}s</span>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-center gap-2 mb-1">
+                        <span className="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/40 flex items-center justify-center">
+                          {getApplianceIcon(applianceName, 18)}
+                        </span>
+                        <h3 className="text-base font-semibold text-[var(--text-heading)]">
+                          Testing {applianceName}...
+                        </h3>
+                      </div>
+                      <p className="text-xs text-[var(--text-muted)] mt-1 max-w-sm mx-auto">
+                        Recording power use. Plug background power (-{formatWatts(baselineWatts)}) will be subtracted automatically.
+                      </p>
+                    </div>
+
+                    {/* Meter Cards */}
+                    <div className="grid grid-cols-3 gap-2.5 max-w-md mx-auto text-center font-mono">
+                      <div className="calibration-card-unified">
+                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-amber-500 dark:text-amber-400 block">Highest Surge</span>
+                        <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
+                          {formatWatts(peakWatts)}
+                        </span>
+                      </div>
+                      <div className="calibration-card-unified active-meter">
+                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-sky-400 block">Power Right Now</span>
+                        <span className="text-base font-bold text-sky-400 mt-0.5 block">
+                          {formatWatts(livePower > 0 ? livePower : (samples[samples.length - 1] || 0))}
+                        </span>
+                      </div>
+                      <div className="calibration-card-unified">
+                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-emerald-500 dark:text-emerald-400 block">Lowest Draw</span>
+                        <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
+                          {formatWatts(lowWatts)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Progress Bar & Countdown */}
+                    <div className="space-y-2 max-w-xs mx-auto">
+                      <div className="flex justify-between text-xs font-mono text-[var(--text-muted)]">
+                        <span>Collecting readings ({samples.length}/{totalDuration}s)</span>
+                        <span className="text-sky-400 font-bold">{progressPct}%</span>
+                      </div>
+                      <div className="progress-track">
+                        <div
+                          className="progress-fill is-live transition-all duration-500"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {samples.length >= 5 && (
+                      <div className="pt-2">
+                        <button
+                          type="button"
+                          className="btn-vercel-secondary text-xs px-3 py-1.5"
+                          onClick={handleFinishEarly}
+                        >
+                          Reading Stable? Finish Early &amp; Save
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </>
@@ -1700,7 +1934,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       {applianceName}
                     </strong>
                     <span className="text-xs text-[var(--text-muted)] font-mono font-medium">
-                      {isMultiMode ? "Multi-Setting Profile" : "Standard Calibration"}
+                      {isMultiMode ? "Multi-Speed Profile" : "Standard Calibration"}
                     </span>
                   </div>
                 </span>
