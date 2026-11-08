@@ -714,29 +714,51 @@ html[data-theme="dark"] .luminora-hero-stat-label {
   flex-direction: column;
   justify-content: space-between;
   min-height: 236px;
-  box-shadow: 0 12px 30px -6px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(226, 232, 240, 0.6);
+  box-shadow:
+    0 2px 4px -1px rgba(15, 23, 42, 0.04),
+    0 8px 18px -2px rgba(15, 23, 42, 0.08),
+    0 20px 38px -4px rgba(15, 23, 42, 0.10),
+    0 28px 56px -12px rgba(16, 185, 129, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(226, 232, 240, 0.8);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
 }
 
 html[data-theme="dark"] .luminora-card {
-  background: rgba(13, 21, 38, 0.78);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: rgba(13, 21, 38, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow:
+    0 4px 8px -2px rgba(0, 0, 0, 0.5),
+    0 14px 28px -4px rgba(0, 0, 0, 0.7),
+    0 28px 56px -8px rgba(0, 0, 0, 0.85),
+    0 32px 64px -12px rgba(16, 185, 129, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
 
 .luminora-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 18px 36px -6px rgba(15, 23, 42, 0.1);
-  border-color: rgba(14, 165, 233, 0.3);
+  transform: translateY(-3px);
+  box-shadow:
+    0 4px 8px -2px rgba(15, 23, 42, 0.06),
+    0 12px 24px -3px rgba(15, 23, 42, 0.12),
+    0 26px 48px -6px rgba(15, 23, 42, 0.14),
+    0 36px 68px -12px rgba(16, 185, 129, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 0 0 1px rgba(14, 165, 233, 0.4);
+  border-color: rgba(14, 165, 233, 0.35);
 }
 
 html[data-theme="dark"] .luminora-card:hover {
-  border-color: rgba(56, 189, 248, 0.35);
-  box-shadow: 0 20px 44px -6px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow:
+    0 6px 14px -2px rgba(0, 0, 0, 0.6),
+    0 20px 38px -4px rgba(0, 0, 0, 0.8),
+    0 34px 68px -8px rgba(0, 0, 0, 0.95),
+    0 40px 76px -12px rgba(56, 189, 248, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .luminora-card-title {
@@ -822,6 +844,13 @@ html[data-theme="dark"] .luminora-watermark {
     border-radius: 16px;
     padding: 12px 10px 10px 10px;
     min-height: 135px;
+    box-shadow:
+      0 2px 4px -1px rgba(15, 23, 42, 0.05),
+      0 6px 14px -2px rgba(15, 23, 42, 0.08),
+      0 14px 28px -4px rgba(15, 23, 42, 0.09),
+      0 20px 40px -10px rgba(16, 185, 129, 0.07),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 0 0 1px rgba(226, 232, 240, 0.8);
   }
   .luminora-card-art {
     width: 38px;
@@ -1628,11 +1657,18 @@ html[data-theme="dark"] .setup-checklist-card {
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
   cursor: pointer;
   user-select: none;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 4px 12px -2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 .setup-step-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.06),
+    0 8px 20px -3px rgba(15, 23, 42, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
 .setup-step-card:active {
@@ -1647,10 +1683,17 @@ html[data-theme="dark"] .setup-checklist-card {
 html[data-theme="dark"] .setup-step-card {
   background: #1e293b;
   border-color: rgba(148, 163, 184, 0.2);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 8px 18px -2px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 html[data-theme="dark"] .setup-step-card:hover {
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.45),
+    0 12px 24px -3px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .setup-step-card.setup-step-pending {
