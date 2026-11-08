@@ -752,7 +752,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                 <col className="w-[5%]" />
               </colgroup>
               <thead className="bg-[var(--surface)] border-b border-[var(--border)]">
-                <tr className="text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-200 font-bold">
+                <tr className="text-xs font-mono uppercase tracking-wider text-[var(--text-heading)] font-bold">
                   <th className="py-3 px-3 text-center w-[40px]">
                     <input
                       type="checkbox"
@@ -1137,7 +1137,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                         </span>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
+                        <span className="font-mono font-bold text-[var(--text-heading)]">
                           {formatWatts(app.signatureWatts)}
                         </span>
                       </div>

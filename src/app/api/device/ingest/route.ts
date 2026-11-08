@@ -5,7 +5,7 @@ import { createServerSupabaseAdmin } from "@/lib/supabase";
  * POST /api/device/ingest
  * Permanent-key telemetry ingestion endpoint for the WattWatch ESP32 smart meter.
  * Eliminates 1-hour token expiration: authenticates using permanent DEVICE_API_KEY
- * and returns whether an active user lease exists for the OLED display.
+ * and returns whether an active user lease exists for the device display.
  */
 export async function POST(req: NextRequest) {
   try {

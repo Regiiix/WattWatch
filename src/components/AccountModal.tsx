@@ -102,7 +102,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     setLoading(true);
     try {
       const supabase = createBrowserSupabaseClient();
-      // Revoke the physical hardware pairing lease immediately so the ESP32 OLED locks
+      // Revoke the physical hardware pairing lease immediately so the ESP32 display locks
       try {
         await supabase.from("device_owners").delete().eq("device_id", "smart-wire-01");
       } catch (_) {

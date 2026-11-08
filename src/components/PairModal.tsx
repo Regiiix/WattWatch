@@ -242,7 +242,7 @@ export const PairModal: React.FC<PairModalProps> = ({
               </span>
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              The WattWatch ESP32 smart meter is unplugged or offline. Please plug your device into a wall outlet and ensure its OLED screen turns on. The connect button will enable automatically as soon as an AC signal is detected.
+              The WattWatch ESP32 smart meter is unplugged or offline. Please plug your device into a wall outlet and ensure its LCD display board turns on. The connect button will enable automatically as soon as an AC signal is detected.
             </p>
           </div>
         ) : (

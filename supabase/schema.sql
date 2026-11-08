@@ -210,11 +210,11 @@ create policy "Users manage own settings"
   with check (public.is_verified_user() and user_id = auth.uid());
 
 -- ============================================================================
--- Secure RPC Functions for ESP32 Telemetry & 6-Digit OLED Pairing
+-- Secure RPC Functions for ESP32 Telemetry & 24-Hour Hardware Lease Pairing
 -- ============================================================================
 
--- 1. Request Secure Dynamic 6-Digit Pairing Code
--- Generates a fresh single-use code only when an authenticated user requests it
+-- 1. Legacy Dynamic Pairing Code Helper (retained for RPC compatibility; OLED displays "Needs Pairing")
+-- Generates a single-use code when requested by legacy clients
 create or replace function public.request_pairing_code(
   p_device_id text
 )
@@ -249,7 +249,7 @@ begin
 end;
 $$;
 
--- 2. Server-side 6-Digit OLED Pairing Verification & Per-Account Energy Baseline
+-- 2. Server-side Hardware Lease Pairing & Per-Account Energy Baseline
 create or replace function public.pair_device(
   p_device_id text,
   p_pairing_code integer

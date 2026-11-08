@@ -39,8 +39,8 @@ The OLED shows the device state as it moves through startup and monitoring:
 - `WattWatch ready / Mode: Local (Offline)` when router is still booting; enters autonomous local mode immediately.
 - `V: ...V [Offline] / I: ... / P: ... / E: ...` during Autonomous Local Mode, displaying live electrical metrics and advancing cumulative energy on the OLED screen even without Wi-Fi.
 - `Wi-Fi connected` with the local IP address upon joining Wi-Fi.
-- `WattWatch ready / Code: <6-digit code> / Pair in dashboard / Waiting for user...` until an active dashboard user is paired.
-- Live Voltage (`V`), Current (`I`), Power (`P`), and Energy (`E`) lines after a valid user pairing lease (`active_until > now()`) is returned by `ingest_device_telemetry`.
+- `WattWatch Ready / Needs Pairing / Connect in Web App / Device: smart-wire-01` until an active dashboard user is paired via 1-Click Direct Account Pairing.
+- Live Voltage (`V: ... [Cloud]`), Current (`I`), Power (`P`), and Energy (`E`) lines after a valid user pairing lease (`active_until > now()`) is returned by `ingest_device_telemetry`.
 - `PZEM not detected / Check wiring` when the sensor returns `NaN` values.
 
 ### Supabase RPC Sync Cycle
@@ -60,7 +60,7 @@ with payload:
   "p_energy": 0.0420,
   "p_frequency": 60.0,
   "p_pf": 0.98,
-  "p_pairing_code": 123456
+  "p_pairing_code": null
 }
 ```
 Supabase atomically updates `public.devices`, triggers Supabase Realtime (`postgres_changes`) for paired dashboard clients, and returns `{"ok": true, "hasPairedUser": true|false}` so the ESP32 updates its OLED display immediately.

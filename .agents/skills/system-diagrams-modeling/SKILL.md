@@ -86,9 +86,9 @@ Every diagram must precisely represent the real features, protocols, and workflo
   * 1.2 Poll UART at 9600 baud via FreeRTOS non-blocking task with 8s fast Wi-Fi boot fallback.
   * 1.3 Dispatch authenticated JSON telemetry via PostgreSQL RPC (`public.ingest_device_telemetry`) with `device_key_hash`.
 * **2.0 Hardware Pairing & 24-Hour Hardware Lease Control**:
-  * 2.1 Request dynamic 6-digit PIN via `public.request_pairing_code`, rendering PIN on hardware OLED screen.
-  * 2.2 Verify PIN and bind renewable 24-hour lease (`active_until = now() + 24h`) via `public.pair_device`, snapshotting `initial_energy` to isolate subsequent consumption.
-  * 2.3 Revoke lease, burn PIN registers, and finalize user `accumulated_kwh` on user logout via `public.unpair_device`.
+  * 2.1 Probe live hardware presence (`GET /api/device/pair`), verifying that `smart-wire-01` has transmitted telemetry within the 25-second freshness window while the OLED displays `"WattWatch Ready / Needs Pairing / Connect in Web App"`.
+  * 2.2 Verify single-session lease exclusivity (`POST /api/device/pair`) and bind a renewable 24-hour lease (`active_until = now() + 24h`) in `public.device_owners`, transitioning the OLED to live `[Cloud]` telemetry.
+  * 2.3 Maintain lease via 15-minute background heartbeat or revoke lease on user logout / unpair (`DELETE /api/device/pair` / `public.unpair_device`).
 * **3.0 Zero-Load Calibration & Baseline Subtraction (~0.8W)**:
   * 3.1 Preflight zero-load calibration: Sample 10 quiescent readings without appliance load, computing idle draw ($P_{\text{baseline}} \approx 0.8\text{W}$) and saving to cloud settings.
   * 3.2 30-second appliance trial run: Capture time-series active power samples and persist raw sample array in `user_calibrations`.

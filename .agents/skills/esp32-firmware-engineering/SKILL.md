@@ -45,11 +45,11 @@ This skill guides development, configuration, compilation, and flashing of the W
    - On initial power-up or network migration, the ESP32 launches an AP named `WattWatch-Setup`.
    - Connect a phone or PC to `WattWatch-Setup`, navigate to `192.168.4.1`, and input local Wi-Fi credentials.
    - To force Wi-Fi reset for re-provisioning, un-comment `wifiManager.resetSettings();` once in `setup()`, flash, then re-comment and flash again.
-3. **Pairing Handshake**:
-   - On boot, the ESP32 generates a 6-digit random code and displays it on the OLED (`Code: 123456`).
-   - Every 2 seconds, it sends telemetry + pairing code to `/rest/v1/rpc/ingest_device_telemetry`.
-   - The user enters this 6-digit code in the dashboard to establish an active 10-minute lease.
-   - Upon lease confirmation, the OLED switches to live V, I, P, E display.
+3. **Pairing Handshake & OLED Status**:
+   - On boot, while online and awaiting an active user lease (`!hasPairedUser`), the OLED displays `WattWatch Ready / Needs Pairing / Connect in Web App / Device: smart-wire-01` (no pairing code is displayed on the OLED screen).
+   - Every 2 seconds, the ESP32 sends live telemetry to `/rest/v1/rpc/ingest_device_telemetry` using its permanent `DEVICE_API_KEY`.
+   - The user clicks **Connect Smart Plug** in the web dashboard (`PairModal.tsx`), which verifies live hardware presence within the 25-second freshness gate (`/api/device/pair`) and grants a renewable 24-hour hardware lease.
+   - Upon lease confirmation (`hasPairedUser == true`), the OLED switches to live `V: [Cloud]`, `I`, `P`, and `E` display (or `V: [Offline]` if operating autonomously offline after the 60-second grace period).
 
 ## Pre-Flight AC Safety Checklist
 

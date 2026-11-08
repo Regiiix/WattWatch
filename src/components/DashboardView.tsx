@@ -455,16 +455,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             role="alert"
             className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg transition-all animate-fade-in ${
               power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                ? "bg-red-950/90 border-red-500 text-red-100 ring-2 ring-red-500/50"
-                : "bg-amber-950/80 border-amber-500 text-amber-100"
+                ? "banner-critical-prototype"
+                : "banner-caution-prototype"
             }`}
           >
             <div className="flex items-start gap-3">
               <span className="shrink-0 mt-0.5">
                 {power >= HARDWARE_CRITICAL_LIMIT_WATTS ? (
-                  <AlertCircleIcon size={24} className="text-red-400" />
+                  <AlertCircleIcon size={24} className="text-red-500 dark:text-red-400" />
                 ) : (
-                  <AlertTriangleIcon size={22} className="text-amber-400" />
+                  <AlertTriangleIcon size={22} className="text-amber-600 dark:text-amber-400" />
                 )}
               </span>
               <div className="space-y-0.5">
@@ -474,11 +474,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       ? "CRITICAL HARDWARE OVERLOAD · MELT RISK"
                       : "HIGH LOAD PROTOTYPE CAUTION"}
                   </span>
-                  <span className="text-xs px-2 py-0.5 rounded-full font-mono font-semibold bg-black/40 border border-current">
+                  <span className="text-xs px-2 py-0.5 rounded-full font-mono font-semibold bg-black/10 dark:bg-black/40 border border-current">
                     {formatWatts(power)} · {formatAmperes(current)}
                   </span>
                 </div>
-                <p className="text-xs text-red-100/90 dark:text-red-100/90 leading-relaxed max-w-3xl font-sans">
+                <p className="text-xs leading-relaxed max-w-3xl font-sans opacity-95">
                   {power >= HARDWARE_CRITICAL_LIMIT_WATTS
                     ? "Your prototype setup uses 18 AWG zip-cord and hand-twisted joints wrapped in vinyl electrical tape. Currents above 4.5A (1000W+) cause severe resistance heating that can melt electrical tape and trigger an arc fire! UNPLUG HIGH-DRAW APPLIANCES IMMEDIATELY."
                     : "Continuous load exceeds 800W (~3.6A). Monitor 18 AWG wires and taped joints to ensure they do not become hot to the touch."}
@@ -486,7 +486,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
             <div className="shrink-0 text-right w-full sm:w-auto">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/30 border border-current/30 inline-block">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/10 dark:bg-black/30 border border-current/40 inline-block">
                 {power >= HARDWARE_CRITICAL_LIMIT_WATTS ? "UNPLUG LOAD" : "MONITOR SPLICE"}
               </span>
             </div>
@@ -944,7 +944,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                   <ol className="list-decimal list-inside text-[var(--text-muted)] space-y-1 text-[11px] leading-relaxed">
                     <li>Confirm the smart plug is firmly plugged into a live 220V wall outlet.</li>
-                    <li>Check the physical OLED display on the device: it should display <strong className="text-[var(--text-heading)]">WiFi: Connected</strong>.</li>
+                    <li>Check the physical display on the device: it should display <strong className="text-[var(--text-heading)]">WiFi: Connected</strong>.</li>
                     <li>Ensure your 2.4 GHz Wi-Fi network has an active internet connection.</li>
                   </ol>
                 </div>

@@ -64,9 +64,9 @@ The PZEM must be installed with appropriate isolation and enclosure for the main
 
 ### 2a. Pairing and access lease
 
-1. Confirm `public.devices.pairing_code` contains a six-digit code and matches the OLED waiting screen (`Code: %06u`).
+1. Confirm the OLED waiting screen displays `WattWatch Ready / Needs Pairing / Connect in Web App / Device: smart-wire-01` while online and unpaired.
 2. Sign in to the hosted dashboard with Email/Password authentication.
-3. Select **Pair**, enter the six-digit code displayed on the ESP32 OLED screen (`Code: 123456`), and submit it.
+3. Select **Connect Device**, wait for the 25-second live hardware presence gate to report `Smart Plug Detected & Ready`, and click **Connect Smart Plug**.
 4. Confirm the dashboard receives live readings, Supabase `public.device_owners` records an active lease with `active_until = now() + interval '24 hours'`, and the OLED changes from the waiting message to numeric readings.
 5. Leave the dashboard open and confirm the client keep-alive heartbeat executes every 15 minutes to refresh the active lease.
 6. Sign out or unpair and confirm live reads stop after the ownership lease expires.
