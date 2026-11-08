@@ -294,7 +294,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <section className="luminora-hero" aria-label="Appliance energy masthead">
           <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3 sm:gap-6">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1.5 sm:mb-3 backdrop-blur-sm">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1.5 sm:mb-3 backdrop-blur-sm">
                 <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span>Welcome to WattWatch · Smart IoT Energy Monitor</span>
               </div>
@@ -322,7 +322,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <CheckIcon size={12} className="stroke-[2.5]" />
                 </span>
                 <span className="font-semibold text-slate-800 dark:text-slate-100">Setup Checklist</span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[var(--border)]">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[var(--border)]">
                   {completedSteps}/4 Ready
                 </span>
                 <span className="w-px h-3.5 bg-[var(--border)] shrink-0 mx-0.5" />
@@ -529,7 +529,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
             <div className="shrink-0 text-right w-full sm:w-auto">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/10 dark:bg-black/30 border border-current/40 inline-block">
+              <span className="text-xs font-mono font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-lg bg-black/10 dark:bg-black/30 border border-current/40 inline-block">
                 {power >= HARDWARE_CRITICAL_LIMIT_WATTS ? "UNPLUG DEVICE" : "CHECK PLUG"}
               </span>
             </div>
@@ -547,7 +547,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateTab && onNavigateTab("analysis")}
-                    className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 z-10"
+                    className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 z-10"
                     title="View In-Depth Energy Analysis"
                   >
                     <span>Analysis →</span>
@@ -557,7 +557,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsEditingBudget(false)}
-                      className="text-[10px] font-mono text-[var(--text-muted)] hover:underline"
+                      className="text-xs font-mono text-[var(--text-muted)] hover:underline"
                     >
                       Cancel
                     </button>
@@ -565,7 +565,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsEditingBudget(true)}
-                      className="text-[11px] font-mono text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 z-10"
+                      className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 z-10"
                       title="Set Monthly Electricity Budget"
                     >
                       <SlidersIcon size={11} />
@@ -600,7 +600,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         value={budgetInput}
                         onChange={(e) => setBudgetInput(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") handleBudgetSubmit();
+                           if (e.key === "Enter") handleBudgetSubmit();
                         }}
                         className="w-20 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-sky-400 text-xs font-bold font-mono text-[var(--text-heading)] shadow-inner"
                         autoFocus
@@ -608,7 +608,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <button
                         type="button"
                         onClick={handleBudgetSubmit}
-                        className="btn-vercel-primary text-[10px] px-2 py-1 h-auto"
+                        className="btn-vercel-primary text-xs px-2.5 py-1 h-auto font-mono"
                       >
                         Save
                       </button>
@@ -642,7 +642,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div>
               <div className="flex items-center justify-between">
                 <h2 className="luminora-card-title">Smart Plug</h2>
-                <span className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1.5 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"}`}>
+                <span className={`text-[11px] font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1.5 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"}`}>
                   {isLive ? (
                     <>
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
@@ -704,7 +704,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <h2 className="luminora-card-title group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
                   Electricity &amp; Power
                 </h2>
-                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/40 font-bold tracking-wide group-hover:bg-sky-500 group-hover:text-white transition-colors">
+                <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/40 font-bold tracking-wide group-hover:bg-sky-500 group-hover:text-white transition-colors">
                   {voltage > 0 ? "220V · 60Hz" : "DETAILS →"}
                 </span>
               </div>
@@ -762,7 +762,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <h2 className="luminora-card-title group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                   Appliances
                 </h2>
-                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide group-hover:bg-emerald-500 group-hover:text-white transition-colors">
                   {appliancesCount > 0 ? "APP DETECTOR" : "+ CALIBRATE"}
                 </span>
               </div>
@@ -839,7 +839,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           <span className="font-bold text-base text-[var(--text-heading)] truncate">
                             {matchedAppliance.name}
                           </span>
-                          <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 font-semibold">
+                          <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold">
                             Appliance Detected
                           </span>
                         </div>
@@ -855,16 +855,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             if (closestMode) {
                               return (
                                 <>
-                                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                                     Setting: {closestMode.name}
                                   </span>
                                   <span>·</span>
-                                  <span>Saved Power: ~{closestMode.watts.toFixed(0)} W</span>
+                                  <span className="font-semibold text-[var(--text-heading)]">Saved Power: ~{closestMode.watts.toFixed(0)} W</span>
                                 </>
                               );
                             }
                             return (
-                              <span>Saved Power: ~{matchedAppliance.signatureWatts.toFixed(0)} W</span>
+                              <span className="font-semibold text-[var(--text-heading)]">Saved Power: ~{matchedAppliance.signatureWatts.toFixed(0)} W</span>
                             );
                           })()}
                         </div>
@@ -875,7 +875,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold block">
                         94.2% Match
                       </span>
-                      <span className="text-[11px] text-[var(--text-muted)] block">
+                      <span className="text-xs font-mono text-[var(--text-muted)] block">
                         Current Power Draw
                       </span>
                     </div>
@@ -925,7 +925,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             {/* Appliance Detection Diagnostic Status Strip */}
-            <div className="pt-2.5 sm:pt-3 border-t border-[var(--border)] grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-[10.5px] sm:text-xs font-mono text-[var(--text-muted)] font-medium">
+            <div className="pt-2.5 sm:pt-3 border-t border-[var(--border)] grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 font-semibold">
               <span>Detection Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? "Active Match" : isLive && power > 5 ? "Unrecognized" : "Standby (Idle)"}</strong></span>
               <span>Plug Idle Deducted: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
               <span className="hidden xs:inline">Refresh Rate: <strong className="text-[var(--text-heading)] font-bold">1 Second</strong></span>
@@ -942,20 +942,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     Live Power Usage Graph
                   </h3>
                   {isLive ? (
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 font-semibold">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
                       Live · {secondsAgo <= 1 ? "Just now" : `${secondsAgo}s`}
                     </span>
                   ) : (
                     <div className="inline-flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--surface-card)] text-[var(--text-muted)] border border-[var(--border)] font-semibold">
+                      <span className="inline-flex items-center gap-1 text-xs font-mono px-2.5 py-0.5 rounded-full bg-[var(--surface-card)] text-slate-700 dark:text-slate-300 border border-[var(--border)] font-bold">
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                         Standby
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowTroubleshoot(!showTroubleshoot)}
-                        className="text-[10px] font-mono text-sky-600 hover:underline"
+                        className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline"
                       >
                         Help?
                       </button>
@@ -964,8 +964,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <div className="flex items-center gap-2 sm:gap-2.5 text-xs font-mono">
                   <span>Now: <strong className={loadSeverity.textClass}>{formatWatts(power)}</strong></span>
-                  <span>Avg: <strong className="text-[var(--text-heading)]">{formatWatts(avgWatts)}</strong></span>
-                  <span>Peak: <strong className="text-[var(--text-heading)]">{formatWatts(peakWatts)}</strong></span>
+                  <span>Avg: <strong className="text-[var(--text-heading)] font-bold">{formatWatts(avgWatts)}</strong></span>
+                  <span>Peak: <strong className="text-[var(--text-heading)] font-bold">{formatWatts(peakWatts)}</strong></span>
                 </div>
               </div>
 
@@ -973,7 +973,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {showTroubleshoot && !isLive && (
                 <div className="p-3 my-2 rounded-xl bg-[var(--surface-card)] border border-sky-500/30 text-xs space-y-1.5 animate-in fade-in">
                   <div className="flex items-center justify-between">
-                    <strong className="text-sky-600 dark:text-sky-400 flex items-center gap-1 font-mono text-[11px]">
+                    <strong className="text-sky-600 dark:text-sky-400 flex items-center gap-1.5 font-mono text-xs font-bold">
                       <ActivityIcon size={13} />
                       <span>Quick Connection Help</span>
                     </strong>
@@ -985,7 +985,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <XIcon size={12} />
                     </button>
                   </div>
-                  <ol className="list-decimal list-inside text-[var(--text-muted)] space-y-1 text-[11px] leading-relaxed">
+                  <ol className="list-decimal list-inside text-slate-700 dark:text-slate-300 space-y-1 text-xs leading-relaxed">
                     <li>Confirm the smart plug is firmly plugged into a working wall outlet.</li>
                     <li>Check the smart plug screen: it should show <strong className="text-[var(--text-heading)]">WiFi: Connected</strong>.</li>
                     <li>Ensure your 2.4 GHz Wi-Fi network has an active internet connection.</li>

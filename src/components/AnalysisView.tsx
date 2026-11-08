@@ -458,7 +458,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                       <>
                         {getApplianceIcon(selectedAppliance.name, 12)}
                         <span className="truncate max-w-[120px] sm:max-w-[180px]">{selectedAppliance.name}</span>
-                        <span className="text-[11px] font-mono text-sky-400 font-bold hidden xs:inline">
+                        <span className="text-xs font-mono text-sky-500 dark:text-sky-400 font-bold hidden xs:inline">
                           ({formatWatts(selectedAppliance.signatureWatts)})
                         </span>
                       </>
@@ -481,7 +481,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                         <span className="text-xs font-semibold text-[var(--text-heading)]">
                           Select Appliance ({appliances.length})
                         </span>
-                        <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                        <span className="text-xs font-mono font-bold text-[var(--text-muted)]">
                           Appliance Power
                         </span>
                       </div>
@@ -526,7 +526,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                                   <span className="truncate block font-medium">{app.name}</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 shrink-0 text-right">
-                                  <span className="text-[11px] font-bold text-[var(--text-heading)]">
+                                  <span className="text-xs font-bold text-[var(--text-heading)]">
                                     {formatWatts(app.signatureWatts)}
                                   </span>
                                   {isSelected && <CheckIcon size={12} className="text-sky-400 ml-1 shrink-0" />}
@@ -675,7 +675,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                             <span className="truncate">{app.name}</span>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-[11px] font-bold">{formatWatts(app.signatureWatts)}</span>
+                            <span className="text-xs font-mono font-bold">{formatWatts(app.signatureWatts)}</span>
                             {isChecked && <CheckIcon size={12} className="text-sky-400 ml-1" />}
                           </div>
                         </button>
@@ -809,7 +809,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               </div>
             </div>
           ) : (
-            <p className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
+            <p className="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-1.5 font-medium">
               <CheckIcon size={12} className="text-emerald-400" />
               <span>
                 Your household electricity spending is on track to stay within your ₱{targetBudget.toFixed(2)} monthly budget.
@@ -902,7 +902,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   } as React.CSSProperties}
                   aria-label="Assumed Daily Operating Hours"
                 />
-                <div className="flex justify-between items-center text-[10px] font-mono text-[var(--text-muted)] px-0.5 mt-0.5">
+                <div className="flex justify-between items-center text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 px-0.5 mt-1">
                   <span>0.5h (Min)</span>
                   <span>12h (Half-Day)</span>
                   <span>24h (Max)</span>
@@ -913,49 +913,49 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             {/* 4 Clear Forecast Boxes (Day, Week, Month, Year) */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3.5 font-mono">
               <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-0.5">
+                <div className="text-xs uppercase font-bold text-slate-700 dark:text-slate-300 tracking-wider mb-0.5">
                   Per Day
                 </div>
                 <div className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
                   {formatPhp(dailyCost)}
                 </div>
-                <div className="text-[10px] text-[var(--text-dim)]">
+                <div className="text-xs font-semibold text-[var(--text-heading)] mt-0.5">
                   {formatKwh(dailyKwh, 1)}/d
                 </div>
               </div>
 
               <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-0.5">
+                <div className="text-xs uppercase font-bold text-slate-700 dark:text-slate-300 tracking-wider mb-0.5">
                   Per Week
                 </div>
                 <div className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
                   {formatPhp(weeklyCost)}
                 </div>
-                <div className="text-[10px] text-[var(--text-dim)]">
+                <div className="text-xs font-semibold text-[var(--text-heading)] mt-0.5">
                   {formatKwh(weeklyKwh, 1)}/wk
                 </div>
               </div>
 
               <div className={`p-2.5 rounded-xl border ${monthlySeverity.boxClass}`}>
-                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-0.5">
+                <div className="text-xs uppercase font-bold text-slate-700 dark:text-slate-300 tracking-wider mb-0.5">
                   Per Month
                 </div>
                 <div className={`text-base sm:text-lg font-bold ${monthlySeverity.textClass}`}>
                   {formatPhp(projectedMonthlyCost)}
                 </div>
-                <div className="text-[10px] text-[var(--text-dim)]">
+                <div className="text-xs font-semibold text-[var(--text-heading)] mt-0.5">
                   {formatKwh(projectedMonthlyKwh, 1)}/mo
                 </div>
               </div>
 
               <div className={`p-2.5 rounded-xl border ${monthlySeverity.boxClass}`}>
-                <div className="text-[10px] uppercase text-[var(--text-muted)] mb-0.5">
+                <div className="text-xs uppercase font-bold text-slate-700 dark:text-slate-300 tracking-wider mb-0.5">
                   Per Year
                 </div>
                 <div className={`text-base sm:text-lg font-bold ${monthlySeverity.textClass}`}>
                   {formatPhp(annualCost)}
                 </div>
-                <div className="text-[10px] text-[var(--text-dim)]">
+                <div className="text-xs font-semibold text-[var(--text-heading)] mt-0.5">
                   {formatKwh(projectedMonthlyKwh * 12, 0)}/yr
                 </div>
               </div>
@@ -973,7 +973,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               {isTariffFocused && (
                 <div className="p-2 sm:p-2.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-800 dark:text-sky-200 text-xs flex items-center justify-between gap-2 animate-fade-in font-medium">
                   <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-[10px] shrink-0">
+                    <div className="w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-xs shrink-0">
                       1
                     </div>
                     <span>
@@ -995,7 +995,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               )}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <label htmlFor="tariff-rate-input" className="text-xs font-mono uppercase text-[var(--text-muted)] block">
+                  <label htmlFor="tariff-rate-input" className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                     Tariff Rate (₱/kWh)
                   </label>
                 </div>
@@ -1030,16 +1030,16 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-[var(--border)]">
-                <span className="text-[11px] font-mono text-[var(--text-dim)] mr-0.5">Presets:</span>
+                <span className="text-xs font-mono font-bold text-[var(--text-muted)] mr-0.5">Presets:</span>
                 {RATE_PRESETS.map((preset) => (
                   <button
                     key={preset.label}
                     type="button"
                     onClick={() => handlePresetRate(preset.value)}
                     aria-pressed={Math.abs(rate - preset.value) < 0.01}
-                    className={`px-2 py-0.5 rounded text-[11px] font-mono border transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border transition-colors ${
                       Math.abs(rate - preset.value) < 0.01
-                        ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30 font-semibold"
+                        ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30 font-bold"
                         : "bg-[var(--surface-card)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
                     }`}
                   >
@@ -1069,7 +1069,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             {isSimulatorFocused && (
               <div className="mb-3.5 p-2 sm:p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs flex items-center justify-between gap-2 animate-fade-in font-medium">
                 <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
                     4
                   </div>
                   <span>
@@ -1131,7 +1131,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 } as React.CSSProperties}
                 aria-label="Hours to reduce daily usage"
               />
-              <div className="flex justify-between items-center text-[10px] font-mono text-[var(--text-muted)] px-0.5 mt-0.5">
+              <div className="flex justify-between items-center text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 px-0.5 mt-1">
                 <span>0.5h (Light Cut)</span>
                 <span>{(((isCombined ? 12 : Math.max(0.5, hours)) + 0.5) / 2).toFixed(1)}h</span>
                 <span>{isCombined ? 12 : Math.max(0.5, hours)}h (Max Cut)</span>
@@ -1142,7 +1142,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             <div className="space-y-2.5">
               <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between font-mono text-xs">
                 <div>
-                  <span className="text-[11px] text-[var(--text-muted)] uppercase block">
+                  <span className="text-xs text-[var(--text-muted)] font-bold uppercase tracking-wider block">
                     {isCombined ? "Current Combined Bill" : "Current Monthly Bill"}
                   </span>
                   <span className="text-sm font-semibold text-[var(--text-dim)] line-through">
@@ -1153,7 +1153,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   <span className="text-xs text-sky-400 font-bold">→</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[11px] text-[var(--text-muted)] uppercase block">
+                  <span className="text-xs text-[var(--text-muted)] font-bold uppercase tracking-wider block">
                     {isCombined ? "New Combined Bill" : "New Monthly Bill"}
                   </span>
                   <span className="text-base font-bold text-[var(--text-heading)]">
@@ -1164,18 +1164,18 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
               <div className="flex items-center justify-between p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
                 <div>
-                  <span className="text-[11px] font-mono uppercase text-emerald-700 dark:text-emerald-400 font-semibold block">
+                  <span className="text-xs font-mono uppercase text-emerald-800 dark:text-emerald-300 font-bold tracking-wider block">
                     You Save Every Month
                   </span>
                   <span className="text-2xl font-mono font-bold text-emerald-600 dark:text-emerald-400 block mt-0.5">
                     +{formatPhp(savedMonthlyCost)}
                   </span>
-                  <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300/80 block mt-0.5">
+                  <span className="text-xs font-mono text-emerald-800 dark:text-emerald-300 font-bold block mt-0.5">
                     +{formatPhp(savedMonthlyCost * 12)} / year
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[11px] font-mono uppercase text-[var(--text-muted)] block">
+                  <span className="text-xs font-mono uppercase text-[var(--text-muted)] font-bold tracking-wider block">
                     Saved Electricity
                   </span>
                   <span className="text-base font-mono font-bold text-[var(--text-heading)] block mt-0.5">
@@ -1265,10 +1265,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                             <strong className="text-xs sm:text-sm font-semibold text-[var(--text-heading)] truncate">
                               {item.name}
                             </strong>
-                            <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
+                            <span className="text-xs font-mono font-medium text-slate-700 dark:text-slate-300 hidden sm:inline">
                               ({formatWatts(item.signatureWatts)} · {item.appHours}h/d)
                             </span>
-                            <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${itemSeverity.badgeClass} hidden xs:inline`}>
+                            <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full border ${itemSeverity.badgeClass} hidden xs:inline`}>
                               {itemSeverity.label}
                             </span>
                           </div>
@@ -1334,12 +1334,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                         <h2 className="text-sm sm:text-base font-semibold tracking-tight text-[var(--text-heading)]">
                           Smart Combo Energy-Saving Tips
                         </h2>
-                        <span className="text-[11px] text-[var(--text-muted)] block">
+                        <span className="text-xs text-[var(--text-muted)] block">
                           Actionable recommendations for active combination
                         </span>
                       </div>
                     </div>
-                    <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold shrink-0">
+                    <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-bold shrink-0">
                       {comboSummary.tips.length} Tips
                     </span>
                   </div>
@@ -1350,11 +1350,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                         key={tip.id}
                         className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-1.5 hover:border-[var(--border-hover)] transition-colors"
                       >
-                        <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
-                          <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-semibold">
+                        <div className="flex items-center justify-between gap-1 text-xs font-mono">
+                          <span className="text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-bold">
                             {tip.categoryBadge}
                           </span>
-                          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                          <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                             {tip.impactBadge}
                           </span>
                         </div>
@@ -1422,11 +1422,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-[var(--text-heading)] truncate">Executive Report Preview</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                    <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
                       Print-Ready
                     </span>
                   </div>
-                  <span className="text-[11px] text-[var(--text-muted)] font-mono block truncate">
+                  <span className="text-xs text-[var(--text-muted)] font-mono block truncate">
                     A4 / Letter Format · Document Preview
                   </span>
                 </div>
@@ -1602,43 +1602,43 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               {/* Executive KPI Summary Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
                 <div className="p-3.5 rounded-xl bg-[var(--surface)] print-bg-light border border-[var(--border)] print-border-light">
-                  <span className="text-[10px] uppercase text-[var(--text-muted)] print-text-dark block">
+                  <span className="text-xs uppercase font-mono font-bold text-slate-700 dark:text-slate-300 print-text-dark block">
                     Tracked Appliances
                   </span>
                   <strong className="text-xl text-[var(--text-heading)] print-text-dark block mt-0.5">
                     {appliances.length}
                   </strong>
-                  <span className="text-[10px] text-[var(--text-dim)] print-text-dark">Active Profiles</span>
+                  <span className="text-xs font-mono font-semibold text-slate-600 dark:text-slate-400 print-text-dark">Active Profiles</span>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-[var(--surface)] print-bg-light border border-[var(--border)] print-border-light">
-                  <span className="text-[10px] uppercase text-[var(--text-muted)] print-text-dark block">
+                  <span className="text-xs uppercase font-mono font-bold text-slate-700 dark:text-slate-300 print-text-dark block">
                     Monthly Consumption
                   </span>
                   <strong className="text-xl text-[var(--text-heading)] print-text-dark block mt-0.5">
                     {formatKwh(totalAppliancesMonthlyCost > 0 ? (totalAppliancesMonthlyCost / rate) : projectedMonthlyKwh, 1)}
                   </strong>
-                  <span className="text-[10px] text-[var(--text-dim)] print-text-dark">Projected kWh</span>
+                  <span className="text-xs font-mono font-semibold text-slate-600 dark:text-slate-400 print-text-dark">Projected kWh</span>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-[var(--surface)] print-bg-light border border-[var(--border)] print-border-light">
-                  <span className="text-[10px] uppercase text-[var(--text-muted)] print-text-dark block">
+                  <span className="text-xs uppercase font-mono font-bold text-slate-700 dark:text-slate-300 print-text-dark block">
                     Projected Bill
                   </span>
                   <strong className="text-xl text-sky-400 print-text-dark block mt-0.5">
                     {formatPhp(totalAppliancesMonthlyCost > 0 ? totalAppliancesMonthlyCost : projectedMonthlyCost)}
                   </strong>
-                  <span className="text-[10px] text-[var(--text-dim)] print-text-dark">Monthly Estimate</span>
+                  <span className="text-xs font-mono font-semibold text-slate-600 dark:text-slate-400 print-text-dark">Monthly Estimate</span>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-[var(--surface)] print-bg-light border border-[var(--border)] print-border-light">
-                  <span className="text-[10px] uppercase text-[var(--text-muted)] print-text-dark block">
+                  <span className="text-xs uppercase font-mono font-bold text-slate-700 dark:text-slate-300 print-text-dark block">
                     Monthly Budget
                   </span>
                   <strong className={`text-xl block mt-0.5 ${isBudgetExceeded ? "text-red-400" : "text-emerald-400"} print-text-dark`}>
                     ₱{targetBudget.toFixed(2)}
                   </strong>
-                  <span className="text-[10px] text-[var(--text-dim)] print-text-dark">
+                  <span className="text-xs font-mono font-semibold text-slate-600 dark:text-slate-400 print-text-dark">
                     {isBudgetExceeded ? `+₱${budgetDiff.toFixed(2)} Over` : `-₱${budgetDiff.toFixed(2)} Safe`}
                   </span>
                 </div>
@@ -1650,7 +1650,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   <h3 className="text-sm font-bold text-[var(--text-heading)] print-text-dark">
                     Calibrated Appliance Inventory &amp; Cost Contribution
                   </h3>
-                  <span className="text-[11px] font-mono text-[var(--text-muted)] print-text-dark">
+                  <span className="text-xs font-mono text-slate-700 dark:text-slate-300 print-text-dark">
                     Plug Idle Power Deducted
                   </span>
                 </div>
@@ -1677,15 +1677,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                                   {getApplianceIcon(item.name, 14)}
                                   <span>{item.name}</span>
                                   {item.modes && item.modes.length > 0 && (
-                                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 print-text-dark border border-sky-500/20">
+                                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-600 dark:text-sky-400 print-text-dark border border-sky-500/30 font-semibold">
                                       {item.modes.length} States
                                     </span>
                                   )}
                                 </div>
                                 {item.modes && item.modes.length > 0 && (
-                                  <div className="text-[11px] font-mono text-[var(--text-muted)] print-text-dark mt-1 flex flex-wrap gap-1">
+                                  <div className="text-xs font-mono text-slate-700 dark:text-slate-300 print-text-dark mt-1 flex flex-wrap gap-1">
                                     {item.modes.map((mode, idx) => (
-                                      <span key={mode.id || idx} className="px-1.5 py-0.5 rounded bg-[var(--surface)] print-bg-light border border-[var(--border)] print-border-light text-[10px]">
+                                      <span key={mode.id || idx} className="px-2 py-0.5 rounded bg-[var(--surface)] print-bg-light border border-[var(--border)] print-border-light text-xs font-mono">
                                         {mode.name}: {formatWatts(mode.watts)}
                                       </span>
                                     ))}
@@ -1723,9 +1723,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                       <div key={tip.id} className="p-3 rounded-xl bg-[var(--surface)] print-bg-light border border-[var(--border)] print-border-light space-y-1">
                         <div className="flex items-center justify-between">
                           <strong className="text-[var(--text-heading)] print-text-dark">{tip.title}</strong>
-                          <span className="font-mono text-emerald-400 print-text-dark text-[10px] font-bold">{tip.impactBadge}</span>
+                          <span className="font-mono text-emerald-600 dark:text-emerald-400 print-text-dark text-xs font-bold">{tip.impactBadge}</span>
                         </div>
-                        <p className="text-[var(--text-muted)] print-text-dark text-[11px] leading-relaxed">{tip.description}</p>
+                        <p className="text-slate-700 dark:text-slate-300 print-text-dark text-xs leading-relaxed">{tip.description}</p>
                       </div>
                     ))
                   ) : (
@@ -1741,7 +1741,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 <strong className="text-sky-400 print-text-dark block font-semibold">
                   Smart Plug Calibration &amp; Power Deduction Integrity Proof
                 </strong>
-                <p className="leading-relaxed text-[11px]">
+                <p className="leading-relaxed text-xs">
                   To eliminate smart plug background power, the monitor's own idle draw ({baselineWatts.toFixed(1)} W) is subtracted from all live electricity measurements. All appliance power ratings, monthly kWh values, and bill forecasts represent pure net energy consumed by the plugged-in appliance. Formula: E(kWh) = (Watts × Hours × 30) / 1000; Cost(₱) = E(kWh) × Tariff.
                 </p>
               </div>

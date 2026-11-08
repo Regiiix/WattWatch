@@ -241,7 +241,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <ZapIcon size={14} className="text-emerald-600 dark:text-emerald-400" />
                       <span>Electricity Tariff Rate</span>
                     </div>
-                    <span className="text-[11px] font-mono text-[var(--text-muted)] inline-flex items-center gap-1 font-semibold">
+                    <span className="text-xs font-mono text-slate-700 dark:text-slate-300 inline-flex items-center gap-1 font-bold">
                       {isRateConfirmed && <CheckIcon size={12} className="text-emerald-500" />}
                       <span>{isRateConfirmed ? "Confirmed" : "Default Rate"}</span>
                     </span>

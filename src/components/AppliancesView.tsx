@@ -478,54 +478,54 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
       {appliances.length > 0 && (
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4" aria-label="Combined appliance cost summary">
           <div className="bento-card p-3 sm:p-5">
-            <span className="text-[10px] sm:text-xs font-mono uppercase text-[var(--text-muted)] block truncate">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Combined Cost / Day
             </span>
             <strong className="text-base sm:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1 truncate">
               {formatPhp(totalDailyCost)}
             </strong>
-            <span className="text-[10px] sm:text-xs font-mono text-[var(--text-dim)] truncate block">
+            <span className="text-xs font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5">
               Across {appliances.length} {appliances.length === 1 ? "appliance" : "appliances"}
             </span>
           </div>
 
           <div className="bento-card p-3 sm:p-5">
-            <span className="text-[10px] sm:text-xs font-mono uppercase text-[var(--text-muted)] block truncate">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Combined Cost / Week (7d)
             </span>
             <strong className="text-base sm:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1 truncate">
               {formatPhp(totalWeeklyCost)}
             </strong>
-            <span className="text-[10px] sm:text-xs font-mono text-[var(--text-dim)] truncate block">
+            <span className="text-xs font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5">
               At ₱{rate.toFixed(2)}/kWh
             </span>
           </div>
 
           <div className={`bento-card p-3 sm:p-5 border ${totalMonthlySeverity.boxClass}`}>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] sm:text-xs font-mono uppercase text-[var(--text-muted)] truncate">
+              <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
                 Combined Cost / Month (30d)
               </span>
-              <span className={`text-[9.5px] sm:text-[11px] font-mono font-semibold ${totalMonthlySeverity.textClass} hidden xs:inline`}>
+              <span className={`text-xs font-mono font-bold ${totalMonthlySeverity.textClass} hidden xs:inline`}>
                 {totalMonthlySeverity.label}
               </span>
             </div>
             <strong className={`text-base sm:text-2xl font-mono font-bold block mt-0.5 sm:mt-1 truncate ${totalMonthlySeverity.textClass}`}>
               {formatPhp(totalMonthlyCost)}
             </strong>
-            <span className="text-[10px] sm:text-xs font-mono text-[var(--text-dim)] truncate block">
+            <span className="text-xs font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5">
               Projected 30-day total
             </span>
           </div>
 
           <div className="bento-card p-3 sm:p-5">
-            <span className="text-[10px] sm:text-xs font-mono uppercase text-[var(--text-muted)] block truncate">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Top Cost Driver
             </span>
             <strong className="text-sm sm:text-lg font-sans font-bold text-[var(--text-heading)] truncate block mt-0.5 sm:mt-1">
               {highestCostAppliance ? highestCostAppliance.name : "—"}
             </strong>
-            <span className="text-[10px] sm:text-xs font-mono text-amber-500 dark:text-amber-400 truncate block">
+            <span className="text-xs font-mono font-bold text-amber-600 dark:text-amber-400 truncate block mt-0.5">
               {highestCostAppliance
                 ? `${formatPhp(((highestCostAppliance.signatureWatts * (highestCostAppliance.dailyHours ?? 4) * 30) / 1000) * rate)} / mo`
                 : ""}
@@ -874,12 +874,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                               {app.name}
                             </h3>
                             {isApplianceActive && (
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0">
+                              <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0">
                                 LIVE ACTIVE
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-[var(--text-muted)]">
+                          <div className="text-xs text-[var(--text-muted)] font-medium">
                             Calibrated: {new Date(app.calibratedAt).toLocaleDateString()}
                           </div>
                         </div>
@@ -890,25 +890,25 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                         <span className={`text-base font-bold font-mono block ${costSeverity.textClass}`}>
                           {formatPhp(estMonthlyCost)}
                         </span>
-                        <span className="text-[10px] font-mono text-[var(--text-muted)]">per month</span>
+                        <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-300">per month</span>
                       </div>
                     </div>
 
                     {/* Middle row: Net Power Draw & Daily Hours Stepper */}
                     <div className="grid grid-cols-2 gap-3 py-3 border-b border-[var(--border)] items-center">
                       <div>
-                        <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
+                        <span className="text-xs font-mono uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300 block">
                           Power Draw
                         </span>
                         <span className="text-base font-bold font-mono text-[var(--text-heading)] block mt-0.5">
                           {formatWatts(app.signatureWatts)}
                         </span>
-                        <span className="text-[10px] text-[var(--text-dim)] font-mono block">
+                        <span className="text-xs text-slate-600 dark:text-slate-400 font-mono font-semibold block mt-0.5">
                           Idle: -{formatWatts(app.baselineWatts)}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                        <span className="text-xs font-mono uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300 block mb-1">
                           Daily Hours
                         </span>
                         <DailyHoursInput
@@ -1120,7 +1120,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                                     {app.name}
                                   </span>
                                   {isApplianceActive && (
-                                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0 animate-fade-in">
+                                    <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0 animate-fade-in">
                                       ACTIVE NOW
                                     </span>
                                   )}
@@ -1138,10 +1138,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                               {formatWatts(app.signatureWatts)}
                             </div>
                             {app.minWatts > 0 && app.maxWatts > 0 && app.maxWatts - app.minWatts > app.signatureWatts * 0.25 ? (
-                              <div className="text-[11px] font-mono text-sky-400 flex items-center gap-1.5 flex-wrap">
+                              <div className="text-xs font-mono text-sky-500 dark:text-sky-400 font-semibold flex items-center gap-1.5 flex-wrap">
                                 <span>Range: {formatWatts(app.minWatts)} – {formatWatts(app.maxWatts)}</span>
                                 {app.modes && app.modes.length > 0 && (
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/10 text-sky-500 dark:text-sky-400 border border-sky-500/20 font-bold">
                                     {app.modes.length} Modes
                                   </span>
                                 )}
@@ -1178,7 +1178,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                             <div className={`text-base font-bold ${costSeverity.textClass}`}>
                               {formatPhp(estMonthlyCost)}
                             </div>
-                            <span className={`inline-block mt-0.5 text-[11px] px-2 py-0.5 rounded-full border ${costSeverity.badgeClass}`}>
+                            <span className={`inline-block mt-0.5 text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border ${costSeverity.badgeClass}`}>
                               {costSeverity.label}
                             </span>
                           </td>
@@ -1364,10 +1364,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             {/* Selected Appliance List with Categorized Icons */}
             <div className="flex flex-col gap-2 mb-5">
               <div className="flex items-center justify-between text-xs font-mono">
-                <span className="uppercase tracking-wider text-[var(--text-dim)] font-semibold text-[11px]">
+                <span className="uppercase tracking-wider text-slate-700 dark:text-slate-300 font-bold text-xs">
                   Appliances to be deleted ({selectedIds.size}):
                 </span>
-                <span className="text-red-500 dark:text-red-400 font-semibold text-[11px]">
+                <span className="text-red-600 dark:text-red-400 font-bold text-xs">
                   ~{formatWatts(appliances.filter((a) => selectedIds.has(a.id)).reduce((sum, a) => sum + a.signatureWatts, 0))} total combined power
                 </span>
               </div>
