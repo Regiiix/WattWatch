@@ -372,7 +372,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   const effectiveCut = isCombined
     ? Math.min(Math.max(1, Math.round(comboSummary.averageHours)), reductionHours)
     : Math.min(hours, reductionHours);
-  const newDailyHours = Math.max(0, hours - effectiveCut);
+  const newDailyHours = Math.max(0, parseFloat((hours - effectiveCut).toFixed(1)));
 
   const newMonthlyCost = isCombined
     ? effectiveComboAppliances.reduce((sum, app) => {
@@ -1171,13 +1171,21 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
             {/* 1. Turn Off Earlier Slider */}
             <div className="p-2 sm:p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] mb-2">
-              <div className="flex items-center justify-between text-xs font-mono mb-1">
+              <div className="flex flex-wrap items-center justify-between text-xs font-mono mb-1 gap-1">
                 <label htmlFor="savings-cut-slider" className="text-[var(--text-muted)] uppercase">
                   {isCombined ? "Turn off this combo earlier by:" : "Turn off earlier by:"}
                 </label>
-                <span className="text-[var(--text-heading)] font-bold text-xs sm:text-sm">
-                  {effectiveCut} hrs / day
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[var(--text-heading)] font-bold text-xs sm:text-sm">
+                    {effectiveCut} hrs / day
+                  </span>
+                  {!isCombined && (
+                    <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full inline-flex items-center gap-1 font-mono">
+                      <span>New:</span>
+                      <strong>{newDailyHours.toFixed(1)} hrs / day</strong>
+                    </span>
+                  )}
+                </div>
               </div>
               <input
                 id="savings-cut-slider"
@@ -1215,8 +1223,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   <span className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider block">
                     {isCombined ? "Current Combined Bill" : "Current Monthly Bill"}
                   </span>
-                  <span className="text-xs sm:text-sm font-semibold text-[var(--text-dim)] line-through">
+                  <span className="text-xs sm:text-sm font-semibold text-[var(--text-dim)] line-through block">
                     {formatPhp(projectedMonthlyCost)}
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)] font-medium mt-0.5 block">
+                    {isCombined ? `Avg ${comboSummary.averageHours.toFixed(1)} hrs / day` : `${hours.toFixed(1)} hrs / day`}
                   </span>
                 </div>
                 <div className="text-center px-1.5">
@@ -1226,8 +1237,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   <span className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider block">
                     {isCombined ? "New Combined Bill" : "New Monthly Bill"}
                   </span>
-                  <span className="text-xs sm:text-sm font-bold text-[var(--text-heading)]">
+                  <span className="text-xs sm:text-sm font-bold text-[var(--text-heading)] block">
                     {formatPhp(newMonthlyCost)} / mo
+                  </span>
+                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 block">
+                    {isCombined
+                      ? `Avg ${Math.max(0, comboSummary.averageHours - effectiveCut).toFixed(1)} hrs / day`
+                      : `${newDailyHours.toFixed(1)} hrs / day (-${effectiveCut.toFixed(1)}h)`}
                   </span>
                 </div>
               </div>
@@ -1265,8 +1281,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               </>
             ) : (
               <>
-                Turning off high-draw appliances (aircon, water heater, flat iron) just {effectiveCut} hours earlier each day saves{" "}
-                <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{formatPhp(savedMonthlyCost * 12)}</strong> per year.
+                Trimming <strong className="text-[var(--text-heading)]">{selectedAppliance?.name || "appliance"}</strong> daily usage from{" "}
+                <strong className="font-mono">{hours.toFixed(1)}h</strong> down to{" "}
+                <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{newDailyHours.toFixed(1)} hrs / day</strong> saves{" "}
+                <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{formatPhp(savedMonthlyCost)}</strong> every month (
+                <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{formatPhp(savedMonthlyCost * 12)}</strong> / year).
               </>
             )}
           </p>
