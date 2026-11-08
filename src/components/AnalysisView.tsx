@@ -427,12 +427,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             Appliance Quick-Picker Bar
             ==================================================================== */}
       <section className="bento-card p-2.5 sm:p-3.5 flex flex-col gap-2 sm:gap-2.5" aria-label="Select appliance to analyze">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+            <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] shrink-0">
               Analyzing Load:
             </span>
-            <div className="horizon-switcher" role="group" aria-label="Appliance selector">
+            <div className="horizon-switcher w-full sm:w-auto" role="group" aria-label="Appliance selector">
               {appliances.length >= 2 && (
                 <button
                   type="button"
@@ -579,20 +579,20 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto pt-1 sm:pt-0">
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setShowPrintReport(true);
               }}
-              className="btn-vercel-primary text-xs px-2.5 sm:px-3 py-1 inline-flex items-center gap-1.5 font-semibold shadow-sm"
+              className="btn-vercel-primary text-xs px-2.5 sm:px-3 py-1.5 inline-flex items-center gap-1.5 font-semibold shadow-sm whitespace-nowrap shrink-0"
               title="Preview executive energy summary report for defense or audit"
             >
               <FileTextIcon size={13} />
               <span>Preview Executive Report</span>
             </button>
-            <span className={`text-xs font-mono px-2 py-0.5 rounded-full border font-semibold ${loadSeverity.badgeClass}`}>
+            <span className={`text-xs font-mono px-2.5 py-1 rounded-full border font-semibold whitespace-nowrap shrink-0 ${loadSeverity.badgeClass}`}>
               {formatWatts(netWatts)} · {loadSeverity.label}
             </span>
           </div>
@@ -701,7 +701,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           Household Monthly Electricity Budget Progress Bar
           ==================================================================== */}
       <section className="bento-card p-2.5 sm:p-3.5 flex flex-col gap-2 sm:gap-2.5" aria-label="Monthly electricity budget progress">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className={`w-2.5 h-2.5 rounded-full ${isBudgetExceeded ? "bg-red-500 animate-pulse" : budgetPct > 80 ? "bg-amber-400" : "bg-emerald-400"}`} />
             <div>
@@ -714,62 +714,64 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {isEditingBudget ? (
-              <div className="flex items-center gap-1 font-mono text-xs">
-                <span>₱</span>
-                <input
-                  type="number"
-                  value={budgetInput}
-                  onChange={(e) => setBudgetInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") handleBudgetSubmit();
-                  }}
-                  className="w-20 px-1.5 py-0.5 rounded bg-[var(--surface-card)] border border-sky-400 text-xs font-mono text-[var(--text-heading)]"
-                  autoFocus
-                />
-                <button
-                  type="button"
-                  onClick={handleBudgetSubmit}
-                  className="btn-vercel-primary text-xs px-2 py-0.5"
-                >
-                  Save
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBudgetInput(String(monthlyBudget));
-                    setIsEditingBudget(false);
-                  }}
-                  className="text-xs text-[var(--text-muted)] hover:underline"
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-mono text-[var(--text-muted)]">
-                  Budget: <strong className="text-[var(--text-heading)]">₱{targetBudget.toFixed(2)}</strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsEditingBudget(true)}
-                  className="text-xs font-mono text-sky-400 hover:underline flex items-center gap-1"
-                >
-                  <SlidersIcon size={11} />
-                  <span>Set Budget</span>
-                </button>
-              </div>
-            )}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 w-full sm:w-auto">
+            <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+              {isEditingBudget ? (
+                <div className="flex items-center gap-1 font-mono text-xs">
+                  <span>₱</span>
+                  <input
+                    type="number"
+                    value={budgetInput}
+                    onChange={(e) => setBudgetInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleBudgetSubmit();
+                    }}
+                    className="w-20 px-1.5 py-0.5 rounded bg-[var(--surface-card)] border border-sky-400 text-xs font-mono text-[var(--text-heading)]"
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    onClick={handleBudgetSubmit}
+                    className="btn-vercel-primary text-xs px-2 py-0.5"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBudgetInput(String(monthlyBudget));
+                      setIsEditingBudget(false);
+                    }}
+                    className="text-xs text-[var(--text-muted)] hover:underline"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-mono text-[var(--text-muted)]">
+                    Budget: <strong className="text-[var(--text-heading)]">₱{targetBudget.toFixed(2)}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingBudget(true)}
+                    className="text-xs font-mono text-sky-400 hover:underline flex items-center gap-1"
+                  >
+                    <SlidersIcon size={11} />
+                    <span>Set Budget</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
-            {/* Quick preset chips */}
-            <div className="flex items-center gap-1">
+            {/* Quick preset chips - 5 even chips on mobile and desktop */}
+            <div className="grid grid-cols-5 sm:flex sm:items-center gap-1 w-full sm:w-auto">
               {[500, 1000, 1500, 2000, 3000].map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => handlePresetBudget(preset)}
-                  className={`px-2 py-0.5 min-h-[26px] rounded-md text-[11px] font-mono border transition-all active:scale-95 ${
+                  className={`py-1 sm:py-0.5 px-1 sm:px-2 min-h-[26px] text-center rounded-md text-[11px] font-mono border transition-all active:scale-95 ${
                     targetBudget === preset
                       ? "bg-sky-500/20 text-sky-400 border-sky-400/50 font-bold shadow-sm"
                       : "text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)] bg-[var(--surface)]"

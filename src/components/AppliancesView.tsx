@@ -398,11 +398,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 w-full sm:w-auto">
           <button
             id="measure-baseline-btn"
             type="button"
-            className="btn-vercel-ghost text-xs border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center"
+            className="btn-vercel-ghost text-xs py-1 px-2.5 sm:px-3 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center"
             onClick={(e) => {
               e.stopPropagation();
               handleBaselineClick();
@@ -416,23 +416,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </span>
           </button>
 
-          {appliances.length > 0 && (
-            <button
-              type="button"
-              className="btn-vercel-ghost text-xs border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-1.5 transition-colors"
-              onClick={handleExportCsv}
-              title="Download CSV table of daily, weekly, and monthly appliance costs"
-            >
-              <FileTextIcon size={13} />
-              <span>Export CSV</span>
-            </button>
-          )}
-
           <button
             id="calibrate-appliance-btn"
             type="button"
             disabled={!canCalibrate}
-            className={`btn-vercel-primary text-xs ${
+            className={`btn-vercel-primary text-xs py-1 px-2.5 sm:px-3.5 inline-flex items-center gap-1.5 ${
               !canCalibrate ? "opacity-40 cursor-not-allowed hover:opacity-40" : ""
             }`}
             onClick={(e) => {
@@ -451,6 +439,18 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             <span>Test Appliance</span>
             <span className="sr-only">Calibrate Appliance</span>
           </button>
+
+          {appliances.length > 0 && (
+            <button
+              type="button"
+              className="btn-vercel-ghost text-xs py-1 px-2.5 sm:px-3 border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-1.5 transition-colors"
+              onClick={handleExportCsv}
+              title="Download CSV table of daily, weekly, and monthly appliance costs"
+            >
+              <FileTextIcon size={13} />
+              <span>Export CSV</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -488,7 +488,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4" aria-label="Combined appliance cost summary">
           <div className="bento-card p-3 sm:p-5">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
-              Combined Cost / Day
+              Daily Cost
             </span>
             <strong className="text-base sm:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1 truncate">
               {formatPhp(totalDailyCost)}
@@ -500,7 +500,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
           <div className="bento-card p-3 sm:p-5">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
-              Combined Cost / Week (7d)
+              Weekly Cost (7d)
             </span>
             <strong className="text-base sm:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1 truncate">
               {formatPhp(totalWeeklyCost)}
@@ -513,7 +513,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           <div className={`bento-card p-3 sm:p-5 border ${totalMonthlySeverity.boxClass}`}>
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
-                Combined Cost / Month (30d)
+                Monthly Cost (30d)
               </span>
               <span className={`text-xs font-mono font-bold ${totalMonthlySeverity.textClass} hidden xs:inline`}>
                 {totalMonthlySeverity.label}
@@ -659,7 +659,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               </span>
               <button
                 type="button"
-                className="btn-vercel-ghost text-xs py-1 px-3"
+                className="btn-vercel-ghost text-xs py-1 px-3 hidden sm:inline-flex"
                 onClick={handleExportCsv}
                 title="Download CSV table of daily, weekly, and monthly appliance costs"
               >
@@ -1434,29 +1434,6 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               </button>
             </div>
           </div>
-        </div>
-      )}
-      {/* Mobile Floating Action Button (FAB) for Instant Calibration */}
-      {appliances.length > 0 && (
-        <div className="block md:hidden fixed right-4 bottom-20 z-30 pointer-events-auto">
-          <button
-            type="button"
-            disabled={!canCalibrate}
-            onClick={(e) => {
-              if (canCalibrate) {
-                e.stopPropagation();
-                onOpenCalibration();
-              } else {
-                onMeasureBaseline();
-              }
-            }}
-            className="h-12 px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xl shadow-emerald-900/30 flex items-center gap-2 active:scale-95 border border-emerald-400/40 transition-all"
-            aria-label="Calibrate new appliance"
-            title="Calibrate a new appliance"
-          >
-            <PlusIcon size={16} className="stroke-[2.5]" />
-            <span>+ Test Appliance</span>
-          </button>
         </div>
       )}
     </div>
