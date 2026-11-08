@@ -858,6 +858,14 @@ html[data-theme="dark"] .luminora-watermark {
   z-index: 1;
 }
 
+.luminora-card-art img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+}
+
 @media (max-width: 640px) {
   .luminora-card {
     border-radius: 16px;
@@ -1314,10 +1322,10 @@ html[data-theme="dark"] .tariff-preset-price {
   right: 0;
   z-index: 40;
   background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid var(--border);
-  padding: 6px 16px;
+  padding: 6px 12px max(8px, env(safe-area-inset-bottom)) 12px;
   display: flex;
   align-items: center;
   justify-content: space-around;
@@ -1343,31 +1351,40 @@ html[data-theme="dark"] .mobile-bottom-nav {
   gap: 3px;
   font-size: 11px;
   font-family: var(--font-mono);
-  padding: 6px 14px;
+  padding: 6px 12px;
   border-radius: 12px;
   color: var(--text-muted);
-  min-height: 44px;
-  min-width: 64px;
+  min-height: 48px;
+  min-width: 68px;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   background: transparent;
   border: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .mobile-bottom-nav-item:hover {
   color: var(--text-heading);
 }
 
+.mobile-bottom-nav-item svg {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .mobile-bottom-nav-item.active {
-  color: var(--accent-live);
+  color: #047857;
   font-weight: 700;
-  background: rgba(5, 150, 105, 0.1);
+  background: rgba(5, 150, 105, 0.12);
+}
+
+.mobile-bottom-nav-item.active svg {
+  transform: scale(1.1);
 }
 
 html[data-theme="dark"] .mobile-bottom-nav-item.active {
-  color: #38bdf8;
-  background: rgba(14, 165, 233, 0.12);
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
 }
 
 /* ==========================================================================
@@ -3559,6 +3576,29 @@ html[data-theme="light"] .border-amber-800\/40 {
   .luminora-hero-title {
     font-size: clamp(1.4rem, 5.5vw, 2.2rem) !important;
     line-height: 1.2 !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .sticky-header, .app-header {
+    padding: 6px 10px;
+    gap: 4px;
+  }
+  .tariff-rate-btn {
+    padding: 3px 6px;
+    font-size: 10.5px;
+    gap: 3px;
+  }
+}
+
+@media (max-width: 340px) {
+  .sticky-header, .app-header {
+    padding: 6px 6px;
+    gap: 3px;
+  }
+  .tariff-rate-btn {
+    padding: 2.5px 5px;
+    font-size: 10px;
   }
 }
 

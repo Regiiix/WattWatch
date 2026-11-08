@@ -561,7 +561,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <button
                     type="button"
                     onClick={() => onNavigateTab && onNavigateTab("analysis")}
-                    className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 z-10"
+                    className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 z-10 px-2 py-1 -my-1 min-h-[32px] sm:min-h-[36px] rounded-md hover:bg-emerald-500/10 transition-colors"
                     title="View In-Depth Energy Analysis"
                   >
                     <span>Analysis →</span>
@@ -702,7 +702,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <img
                 src="/images/3d-smart-plug.svg"
                 alt="3D Smart Plug"
-                className="w-[84px] h-[84px] object-contain drop-shadow-md select-none pointer-events-none"
+                className="w-full h-full max-w-full max-h-full object-contain drop-shadow-md select-none pointer-events-none"
               />
             </div>
           </div>
@@ -757,7 +757,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <img
                 src="/images/3d-energy-meter.svg"
                 alt="3D Energy Meter"
-                className="w-[84px] h-[84px] object-contain drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
+                className="w-full h-full max-w-full max-h-full object-contain drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
               />
             </div>
           </div>
@@ -815,7 +815,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <img
                 src="/images/3d-appliance-fan.svg"
                 alt="3D Electric Fan Appliance"
-                className="w-[84px] h-[84px] object-contain drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
+                className="w-full h-full max-w-full max-h-full object-contain drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
               />
             </div>
           </div>
@@ -969,7 +969,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       <button
                         type="button"
                         onClick={() => setShowTroubleshoot(!showTroubleshoot)}
-                        className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline"
+                        className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center px-2 py-1 min-h-[32px] rounded-md hover:bg-sky-500/10 transition-colors"
                       >
                         Help?
                       </button>

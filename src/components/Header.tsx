@@ -133,25 +133,25 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     <header role="banner" style={{ position: "sticky", top: 0, zIndex: 50 }}>
       <div className="sticky-header app-header">
         {/* Left & Center: Luminora Seamless Typography Navigation Grouped with Brand */}
-        <div className="flex items-center gap-8 lg:gap-11">
+        <div className="flex items-center gap-3 sm:gap-8 lg:gap-11 min-w-0">
           {/* Luminora Minimalist Clean Brand Logo with Ergonomic Touch Padding */}
           <button
             type="button"
-            className="flex items-center gap-2 sm:gap-2.5 px-2 sm:px-3 py-1.5 -ml-1 sm:-ml-3 rounded-2xl cursor-pointer text-left transition-all hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-emerald-500 shrink-0"
+            className="flex items-center gap-1.5 sm:gap-2.5 px-1.5 sm:px-3 py-1 sm:py-1.5 -ml-1 sm:-ml-3 rounded-2xl cursor-pointer text-left transition-all hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-emerald-500 shrink-0"
             onClick={() => onTabChange("dashboard")}
             title="WattWatch Home"
             aria-label="WattWatch Home"
           >
-            <div className="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shadow-sm">
-              <ZapIcon size={17} />
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shadow-sm shrink-0">
+              <ZapIcon size={16} />
             </div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-lg tracking-tight text-emerald-900 dark:text-emerald-200">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-extrabold text-base sm:text-lg tracking-tight text-emerald-900 dark:text-emerald-200 truncate">
                 WattWatch
               </span>
               {/* Subtle Ambient Live Telemetry Dot */}
               <span
-                className={`w-2 h-2 rounded-full transition-all ${
+                className={`w-2 h-2 rounded-full transition-all shrink-0 ${
                   isLive ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse" : "bg-slate-300 dark:bg-slate-700"
                 }`}
                 title={isLive ? "Smart Plug Connected & Live" : "Smart Plug Standby"}
@@ -220,10 +220,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         </div>
 
         {/* Right: Luminora Minimalist Action Bar */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3.5 shrink-0">
           {/* Subtle Tariff Rate Pill */}
           {user && (
-            <div className="relative" ref={tariffPopoverRef}>
+            <div className="relative shrink-0" ref={tariffPopoverRef}>
               <button
                 type="button"
                 className="tariff-rate-btn"
@@ -231,8 +231,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 aria-expanded={isTariffOpen}
                 title="Click to view or edit electricity tariff rate"
               >
-                <ZapIcon size={13} className="text-emerald-500" />
-                <span>₱{rate.toFixed(2)}/kWh</span>
+                <ZapIcon size={13} className="text-emerald-500 shrink-0" />
+                <span>₱{rate.toFixed(2)}</span>
+                <span className="hidden min-[380px]:inline">/kWh</span>
               </button>
 
               {isTariffOpen && (
@@ -336,7 +337,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
             title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
             {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
