@@ -1,146 +1,438 @@
 <svg width="1600" height="900" viewBox="0 0 1600 900" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <!-- Ambient Energy Aurora Blooms -->
-    <radialGradient id="auroraTop" cx="50%" cy="10%" r="65%">
-      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.32" />
-      <stop offset="35%" stop-color="#0ea5e9" stop-opacity="0.18" />
-      <stop offset="70%" stop-color="#10b981" stop-opacity="0.08" />
+    <!-- Sky & Atmosphere Gradients -->
+    <linearGradient id="skyGrad" x1="800" y1="0" x2="800" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e0f2fe" />
+      <stop offset="35%" stop-color="#ecfdf5" />
+      <stop offset="70%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#ffffff" />
+    </linearGradient>
+
+    <!-- Golden Sun Aura & Corona -->
+    <radialGradient id="sunAura" cx="1360" cy="140" r="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="25%" stop-color="#fef08a" stop-opacity="0.6" />
+      <stop offset="55%" stop-color="#fde68a" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="sunCore" cx="1360" cy="140" r="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fffbeb" />
+      <stop offset="60%" stop-color="#fde047" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </radialGradient>
+
+    <!-- Cloud Gradients -->
+    <linearGradient id="cloudGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#e2e8f0" stop-opacity="0.8" />
+    </linearGradient>
+
+    <linearGradient id="cloudShadow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.45" />
+    </linearGradient>
+
+    <!-- Multi-Tier Rolling Eco Hill Gradients -->
+    <linearGradient id="hillDistantGrad" x1="800" y1="460" x2="800" y2="700" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a7f3d0" stop-opacity="0.8" />
+      <stop offset="50%" stop-color="#6ee7b7" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.9" />
+    </linearGradient>
+
+    <linearGradient id="hillMidGrad" x1="800" y1="530" x2="800" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="45%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+
+    <linearGradient id="hillForeGrad" x1="800" y1="630" x2="800" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="50%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+
+    <!-- Architectural Gradients -->
+    <linearGradient id="houseWallGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="70%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#e2e8f0" />
+    </linearGradient>
+
+    <linearGradient id="houseWallSideGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9" />
+      <stop offset="100%" stop-color="#cbd5e1" />
+    </linearGradient>
+
+    <linearGradient id="roofFasciaGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="50%" stop-color="#0ea5e9" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+
+    <linearGradient id="solarPanelGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0369a1" />
+      <stop offset="40%" stop-color="#0284c7" />
+      <stop offset="85%" stop-color="#075985" />
+      <stop offset="100%" stop-color="#0c4a6e" />
+    </linearGradient>
+
+    <linearGradient id="solarGlintGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.75" />
+      <stop offset="35%" stop-color="#38bdf8" stop-opacity="0.35" />
       <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
-    </radialGradient>
-
-    <radialGradient id="auroraEmerald" cx="88%" cy="28%" r="48%">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.25" />
-      <stop offset="45%" stop-color="#059669" stop-opacity="0.10" />
-      <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
-    </radialGradient>
-
-    <radialGradient id="auroraCyan" cx="12%" cy="40%" r="45%">
-      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.22" />
-      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.08" />
-      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0" />
-    </radialGradient>
-
-    <radialGradient id="centerCore" cx="50%" cy="60%" r="40%">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.12" />
-      <stop offset="60%" stop-color="#0284c7" stop-opacity="0.04" />
-      <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
-    </radialGradient>
-
-    <!-- Sine Wave Harmonic Gradients -->
-    <linearGradient id="waveGrad1" x1="0" y1="450" x2="1600" y2="450" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.1" />
-      <stop offset="25%" stop-color="#38bdf8" stop-opacity="0.65" />
-      <stop offset="50%" stop-color="#10b981" stop-opacity="0.85" />
-      <stop offset="75%" stop-color="#34d399" stop-opacity="0.65" />
-      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.1" />
     </linearGradient>
 
-    <linearGradient id="waveGrad2" x1="0" y1="520" x2="1600" y2="520" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.08" />
-      <stop offset="30%" stop-color="#059669" stop-opacity="0.45" />
-      <stop offset="70%" stop-color="#0ea5e9" stop-opacity="0.55" />
-      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.08" />
+    <!-- Illuminated Glass Windows -->
+    <linearGradient id="windowGlowGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.95" />
+      <stop offset="65%" stop-color="#fef08a" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#fde047" stop-opacity="0.7" />
     </linearGradient>
 
-    <linearGradient id="busLineGrad" x1="0" y1="0" x2="1600" y2="900" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.4" />
-      <stop offset="50%" stop-color="#10b981" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#6366f1" stop-opacity="0.1" />
+    <linearGradient id="glassReflectionGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85" />
+      <stop offset="30%" stop-color="#e0f2fe" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.1" />
     </linearGradient>
 
-    <!-- Engineering Coordinate Grid Pattern -->
-    <pattern id="techLattice" width="48" height="48" patternUnits="userSpaceOnUse">
-      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#38bdf8" stroke-width="0.75" stroke-opacity="0.12" />
-      <!-- Subtle Coordinate Crosshair (+) at Intersections -->
-      <path d="M -3 0 L 3 0 M 0 -3 L 0 3" stroke="#10b981" stroke-width="0.8" stroke-opacity="0.25" />
-    </pattern>
+    <!-- Modern Wood Entrance Door -->
+    <linearGradient id="woodDoorGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b45309" />
+      <stop offset="40%" stop-color="#92400e" />
+      <stop offset="100%" stop-color="#78350f" />
+    </linearGradient>
 
-    <!-- Radial Mask to Softly Vignette the Grid -->
-    <radialGradient id="vignetteMask" cx="50%" cy="45%" r="58%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
-      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.6" />
-      <stop offset="75%" stop-color="#ffffff" stop-opacity="0.2" />
-      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    <!-- Tree Foliage Gradients -->
+    <radialGradient id="treeLushGrad" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#6ee7b7" />
+      <stop offset="45%" stop-color="#10b981" />
+      <stop offset="85%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#047857" />
     </radialGradient>
 
-    <mask id="gridFade">
-      <rect width="1600" height="900" fill="url(#vignetteMask)" />
-    </mask>
+    <radialGradient id="treeMintGrad" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#a7f3d0" />
+      <stop offset="50%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#059669" />
+    </radialGradient>
 
-    <!-- Glow Filter for Waves & Pulse Nodes -->
+    <linearGradient id="treeTrunkGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#78350f" />
+      <stop offset="50%" stop-color="#92400e" />
+      <stop offset="100%" stop-color="#581c87" stop-opacity="0.8" />
+    </linearGradient>
+
+    <!-- Energy Waves & Glowing Bus -->
+    <linearGradient id="wave1Grad" x1="0" y1="450" x2="1600" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.6" />
+      <stop offset="45%" stop-color="#10b981" stop-opacity="0.75" />
+      <stop offset="80%" stop-color="#34d399" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.4" />
+    </linearGradient>
+
+    <linearGradient id="wave2Grad" x1="0" y1="500" x2="1600" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.4" />
+      <stop offset="50%" stop-color="#06b6d4" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.3" />
+    </linearGradient>
+
     <filter id="bloomGlow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feGaussianBlur stdDeviation="6" result="blur" />
       <feMerge>
         <feMergeNode in="blur" />
         <feMergeNode in="SourceGraphic" />
       </feMerge>
     </filter>
+
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0f172a" flood-opacity="0.12" />
+    </filter>
   </defs>
 
-  <!-- Ambient Radiant Energy Blooms -->
-  <rect width="1600" height="900" fill="url(#auroraTop)" />
-  <circle cx="1400" cy="240" r="420" fill="url(#auroraEmerald)" />
-  <circle cx="200" cy="380" r="380" fill="url(#auroraCyan)" />
-  <ellipse cx="800" cy="580" rx="520" ry="240" fill="url(#centerCore)" />
+  <!-- ==========================================
+       1. SKY CANVAS & AMBIENT DAYLIGHT
+       ========================================== -->
+  <rect width="1600" height="900" fill="url(#skyGrad)" />
 
-  <!-- Precision High-Tech Coordinate Grid -->
-  <rect width="1600" height="900" fill="url(#techLattice)" mask="url(#gridFade)" />
+  <!-- Radiant Golden Sun & Concentric Corona Rings -->
+  <circle cx="1360" cy="140" r="260" fill="url(#sunAura)" />
+  <circle cx="1360" cy="140" r="95" stroke="#fde047" stroke-width="1.5" stroke-dasharray="6 8" opacity="0.4" />
+  <circle cx="1360" cy="140" r="70" stroke="#f59e0b" stroke-width="1.2" opacity="0.5" />
+  <circle cx="1360" cy="140" r="46" fill="url(#sunCore)" filter="url(#softShadow)" />
 
-  <!-- PCB & Microcontroller Bus Line Traces (Hardware Topology Flow) -->
-  <g opacity="0.35">
-    <!-- Top Left Inflow Bus -->
-    <path d="M -20 180 L 180 180 L 260 260 L 480 260 L 520 300 L 720 300" stroke="url(#busLineGrad)" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="6 4" fill="none" />
-    <circle cx="180" cy="180" r="3" fill="#38bdf8" />
-    <circle cx="260" cy="260" r="2.5" fill="#10b981" />
-    <circle cx="520" cy="300" r="2.5" fill="#38bdf8" />
-
-    <!-- Top Right Telemetry Bus -->
-    <path d="M 1620 160 L 1400 160 L 1320 240 L 1140 240 L 1080 300 L 920 300" stroke="url(#busLineGrad)" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="6 4" fill="none" />
-    <circle cx="1400" cy="160" r="3" fill="#10b981" />
-    <circle cx="1320" cy="240" r="2.5" fill="#38bdf8" />
-    <circle cx="1080" cy="300" r="2.5" fill="#10b981" />
+  <!-- Soft Stylized Sunrays -->
+  <g stroke="#fef08a" stroke-width="2" stroke-linecap="round" opacity="0.45">
+    <line x1="1360" y1="65" x2="1360" y2="40" />
+    <line x1="1360" y1="215" x2="1360" y2="240" />
+    <line x1="1285" y1="140" x2="1260" y2="140" />
+    <line x1="1435" y1="140" x2="1460" y2="140" />
+    <line x1="1307" y1="87" x2="1290" y2="70" />
+    <line x1="1413" y1="193" x2="1430" y2="210" />
+    <line x1="1307" y1="193" x2="1290" y2="210" />
+    <line x1="1413" y1="87" x2="1430" y2="70" />
   </g>
 
-  <!-- Dynamic 60Hz Alternating Current Harmonic Waves (IoT Energy Waveforms) -->
+  <!-- ==========================================
+       2. PUFFY CARTOON CLOUDS
+       ========================================== -->
+  <!-- Cloud 1 (Left High Sky) -->
+  <g transform="translate(140, 80)" filter="url(#softShadow)" opacity="0.88">
+    <path d="M 40 50 C 40 32 55 18 74 18 C 82 18 90 21 96 26 C 104 12 120 2 138 2 C 163 2 183 20 185 44 C 193 42 201 44 207 50 C 216 57 220 68 217 78 C 215 88 206 96 195 96 L 45 96 C 26 96 10 82 10 64 C 10 49 22 36 37 34 C 38 34 39 34 40 50 Z" fill="url(#cloudGrad)" />
+    <!-- Underbelly Shading Accent -->
+    <path d="M 28 80 C 40 88 70 94 110 94 C 150 94 180 88 200 78 C 196 88 185 96 172 96 L 45 96 C 36 96 28 90 28 80 Z" fill="url(#cloudShadow)" />
+  </g>
+
+  <!-- Cloud 2 (Mid-Left Ambient Horizon) -->
+  <g transform="translate(620, 65)" filter="url(#softShadow)" opacity="0.82">
+    <path d="M 30 40 C 30 26 42 15 56 15 C 62 15 68 17 73 21 C 79 10 91 2 105 2 C 124 2 139 16 141 34 C 147 33 153 34 158 39 C 165 44 168 53 166 61 C 164 69 157 75 149 75 L 35 75 C 20 75 8 64 8 50 C 8 38 17 28 29 26 Z" fill="url(#cloudGrad)" />
+  </g>
+
+  <!-- Cloud 3 (Mid-Right Foreground) -->
+  <g transform="translate(1010, 95)" filter="url(#softShadow)" opacity="0.85">
+    <path d="M 35 44 C 35 28 48 16 64 16 C 71 16 78 19 83 23 C 90 11 104 2 120 2 C 142 2 159 18 161 38 C 168 37 175 38 180 43 C 188 49 191 59 189 68 C 187 76 179 83 170 83 L 39 83 C 23 83 9 71 9 55 C 9 42 19 31 32 29 Z" fill="url(#cloudGrad)" />
+  </g>
+
+  <!-- ==========================================
+       3. MULTI-TIER ROLLING ECO HILLS
+       ========================================== -->
+  <!-- Distant Hill Crest (Soft Emerald & Teal) -->
+  <path d="M -20 560 Q 280 480 620 510 T 1280 490 Q 1460 480 1620 520 L 1620 900 L -20 900 Z" fill="url(#hillDistantGrad)" />
+
+  <!-- Clean Eco Wind Turbines on Distant Hill Crest -->
+  <!-- Primary Wind Turbine -->
+  <g transform="translate(490, 360)">
+    <!-- Tower Mast -->
+    <path d="M -3 150 L -1.5 0 L 1.5 0 L 3 150 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" />
+    <!-- Center Hub Nacelle -->
+    <circle cx="0" cy="0" r="4.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1" />
+    <circle cx="0" cy="0" r="2" fill="#0ea5e9" />
+    <!-- 3 Aerodynamic Rotor Blades (Angled 120 deg) -->
+    <!-- Blade 1 (Upright) -->
+    <path d="M 0 0 C -2 -22 -3 -48 0 -62 C 3 -48 2 -22 0 0 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.75" />
+    <!-- Blade 2 (Lower Right) -->
+    <path d="M 0 0 C 18 12 39 28 52 34 C 44 38 24 30 0 0 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.75" />
+    <!-- Blade 3 (Lower Left) -->
+    <path d="M 0 0 C -18 12 -39 28 -52 34 C -44 38 -24 30 0 0 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.75" />
+  </g>
+
+  <!-- Secondary Wind Turbine (Smaller, Deeper Perspective) -->
+  <g transform="translate(580, 395) scale(0.68)">
+    <path d="M -3 140 L -1.5 0 L 1.5 0 L 3 140 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" />
+    <circle cx="0" cy="0" r="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1" />
+    <circle cx="0" cy="0" r="1.8" fill="#10b981" />
+    <path d="M 0 0 C -2 -20 -3 -42 0 -54 C 3 -42 2 -20 0 0 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.75" transform="rotate(35)" />
+    <path d="M 0 0 C -2 -20 -3 -42 0 -54 C 3 -42 2 -20 0 0 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.75" transform="rotate(155)" />
+    <path d="M 0 0 C -2 -20 -3 -42 0 -54 C 3 -42 2 -20 0 0 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.75" transform="rotate(275)" />
+  </g>
+
+  <!-- Distant Hill Pine / Cypress Trees -->
+  <g transform="translate(420, 500)">
+    <path d="M 0 25 L 8 25 L 4 0 Z" fill="#047857" />
+    <path d="M 12 28 L 19 28 L 15.5 5 Z" fill="#059669" />
+    <path d="M 24 24 L 30 24 L 27 3 Z" fill="#047857" />
+  </g>
+
+  <!-- Midground Rolling Hill (Vibrant Mint & Fresh Green) -->
+  <path d="M -20 620 Q 320 540 740 590 T 1620 570 L 1620 900 L -20 900 Z" fill="url(#hillMidGrad)" />
+
+  <!-- Foreground Main Landscape Hill (Deep Rich Grass Foundation) -->
+  <path d="M -20 680 Q 360 620 840 660 T 1620 620 L 1620 900 L -20 900 Z" fill="url(#hillForeGrad)" />
+
+  <!-- ==========================================
+       4. 60HZ HARMONIC AC ENERGY FLOW WAVES
+       ========================================== -->
   <g filter="url(#bloomGlow)">
-    <!-- Baseline Reference Harmonic Wave -->
-    <path d="M -40 760 C 220 720, 380 820, 640 760 C 900 700, 1080 810, 1340 750 C 1480 720, 1560 760, 1640 740" stroke="#0ea5e9" stroke-width="1.2" stroke-dasharray="4 6" stroke-linecap="round" fill="none" opacity="0.3" />
-
-    <!-- Secondary Harmonic Sine Wave (Current Flow) -->
-    <path d="M -40 710 C 200 640, 420 780, 720 690 C 1020 600, 1220 760, 1460 670 C 1540 640, 1600 680, 1640 660" stroke="url(#waveGrad2)" stroke-width="2" stroke-dasharray="10 8" stroke-linecap="round" fill="none" />
-
-    <!-- Primary Pure Sine Wave (Active Power Delivery) -->
-    <path d="M -40 660 C 240 570, 480 730, 800 620 C 1120 510, 1320 710, 1640 590" stroke="url(#waveGrad1)" stroke-width="2.8" stroke-linecap="round" fill="none" />
+    <path d="M -40 735 C 240 680 440 790 720 730 C 1000 670 1240 760 1640 705" stroke="url(#wave1Grad)" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0.65" />
+    <path d="M -40 760 C 280 705 520 815 820 755 C 1120 695 1360 785 1640 730" stroke="url(#wave2Grad)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="14 10" fill="none" opacity="0.55" />
+    <path d="M -40 785 C 320 735 600 835 940 780 C 1280 725 1460 815 1640 760" stroke="#34d399" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.45" />
   </g>
 
-  <!-- Live Pulse Nodes & Radar Rings on Waveform Peaks -->
-  <g opacity="0.85">
-    <!-- Node 1 (Peak Power) -->
-    <circle cx="480" cy="730" r="14" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 3" opacity="0.5" />
-    <circle cx="480" cy="730" r="7" stroke="#38bdf8" stroke-width="1.5" opacity="0.75" />
-    <circle cx="480" cy="730" r="3" fill="#38bdf8" />
+  <!-- Telemetry Node Highlights on Waves -->
+  <g filter="url(#bloomGlow)">
+    <circle cx="440" cy="748" r="16" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.6" />
+    <circle cx="440" cy="748" r="7" fill="#38bdf8" fill-opacity="0.3" stroke="#0284c7" stroke-width="2" />
+    <circle cx="440" cy="748" r="3" fill="#ffffff" />
 
-    <!-- Node 2 (Zero Crossing / Ingestion Point) -->
-    <circle cx="800" cy="620" r="18" stroke="#10b981" stroke-width="1" stroke-dasharray="4 4" opacity="0.6" />
-    <circle cx="800" cy="620" r="9" stroke="#10b981" stroke-width="1.5" opacity="0.8" />
-    <circle cx="800" cy="620" r="3.5" fill="#10b981" />
+    <circle cx="820" cy="755" r="20" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.7" />
+    <circle cx="820" cy="755" r="9" fill="#10b981" fill-opacity="0.35" stroke="#059669" stroke-width="2" />
+    <circle cx="820" cy="755" r="3.5" fill="#ffffff" />
 
-    <!-- Node 3 (Output Stage) -->
-    <circle cx="1120" cy="510" r="14" stroke="#34d399" stroke-width="1" stroke-dasharray="3 3" opacity="0.5" />
-    <circle cx="1120" cy="510" r="7" stroke="#34d399" stroke-width="1.5" opacity="0.75" />
-    <circle cx="1120" cy="510" r="3" fill="#34d399" />
+    <circle cx="1200" cy="742" r="15" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.6" />
+    <circle cx="1200" cy="742" r="6.5" fill="#0ea5e9" fill-opacity="0.35" stroke="#0284c7" stroke-width="2" />
+    <circle cx="1200" cy="742" r="3" fill="#ffffff" />
   </g>
 
-  <!-- High-Tech Telemetry Legend Labels & Coordinate Markers -->
-  <g font-family="monospace" font-size="10" font-weight="600" opacity="0.4" letter-spacing="1.5">
-    <text x="56" y="84" fill="#0284c7">AC_BUS: 220.0V / 60HZ</text>
-    <text x="56" y="100" fill="#10b981">TELEMETRY_REF: PZEM-004T</text>
+  <!-- Floating Energy Spark Motes -->
+  <circle cx="680" cy="530" r="3.5" fill="#38bdf8" opacity="0.75" filter="url(#bloomGlow)" />
+  <circle cx="940" cy="480" r="4" fill="#34d399" opacity="0.8" filter="url(#bloomGlow)" />
+  <circle cx="340" cy="590" r="3" fill="#10b981" opacity="0.6" filter="url(#bloomGlow)" />
+  <circle cx="1060" cy="520" r="3.5" fill="#38bdf8" opacity="0.7" filter="url(#bloomGlow)" />
+  <circle cx="1320" cy="480" r="4" fill="#fde047" opacity="0.85" filter="url(#bloomGlow)" />
 
-    <text x="1380" y="84" text-anchor="end" fill="#0ea5e9">STATUS: 1HZ LIVE STREAM</text>
-    <text x="1380" y="100" text-anchor="end" fill="#10b981">SYS: HARDWARE LEASE ACTIVE</text>
+  <!-- ==========================================
+       5. ENHANCED SMART HOME ARCHITECTURE CLIPART
+       (Placed on Right Background: x ~ 1060..1520)
+       ========================================== -->
+  <g transform="translate(1060, 160)" filter="url(#softShadow)">
+
+    <!-- Ambient Harmonic Pillar Behind House -->
+    <rect x="60" y="20" width="400" height="460" rx="36" fill="url(#sunAura)" opacity="0.5" />
+
+    <!-- Modern Architecture Ground Terrace / Patio Base -->
+    <path d="M 40 450 L 460 450 L 480 475 L 20 475 Z" fill="#334155" opacity="0.95" />
+    <rect x="35" y="446" width="430" height="6" rx="3" fill="#94a3b8" />
+
+    <!-- Main House Left Wing (Modern Cube Studio Facade) -->
+    <path d="M 60 250 L 190 250 L 190 450 L 60 450 Z" fill="url(#houseWallSideGrad)" stroke="#cbd5e1" stroke-width="2" />
+    <!-- Architectural Wood Slat Accent Panel on Left Wing -->
+    <g fill="#92400e" opacity="0.85">
+      <rect x="72" y="265" width="4" height="170" rx="1.5" />
+      <rect x="82" y="265" width="4" height="170" rx="1.5" />
+      <rect x="92" y="265" width="4" height="170" rx="1.5" />
+      <rect x="102" y="265" width="4" height="170" rx="1.5" />
+    </g>
+    <!-- Left Wing Corner Window -->
+    <rect x="120" y="275" width="55" height="110" rx="6" fill="url(#windowGlowGrad)" stroke="#334155" stroke-width="2" />
+    <rect x="120" y="275" width="55" height="110" rx="6" fill="url(#glassReflectionGrad)" opacity="0.5" />
+    <line x1="120" y1="330" x2="175" y2="330" stroke="#334155" stroke-width="2" />
+
+    <!-- Main Two-Story Gable House Body -->
+    <path d="M 170 210 L 320 120 L 450 210 V 450 H 170 Z" fill="url(#houseWallGrad)" stroke="#cbd5e1" stroke-width="2.5" />
+
+    <!-- Modern Angled Roof Fascia / Eaves -->
+    <path d="M 155 212 L 320 112 L 465 212" stroke="url(#roofFasciaGrad)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Inner Fascia Shadow Line -->
+    <path d="M 166 216 L 320 122 L 454 216" stroke="#0369a1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- High-Fidelity Monocrystalline Rooftop Solar Array (6-Cell Array) -->
+    <!-- Solar Array Frame Polygon -->
+    <polygon points="188,202 320,126 432,202 414,212 320,146 206,212" fill="url(#solarPanelGrad)" stroke="#0284c7" stroke-width="2" />
+    <!-- Glint Gloss Highlight along Top Slope -->
+    <polygon points="194,200 320,128 426,200 418,204 320,135 202,204" fill="url(#solarGlintGrad)" />
+
+    <!-- Solar Cell Grid Dividers -->
+    <!-- Longitudinal String Dividers -->
+    <line x1="320" y1="128" x2="320" y2="204" stroke="#7dd3fc" stroke-width="1.8" />
+    <line x1="254" y1="165" x2="254" y2="208" stroke="#7dd3fc" stroke-width="1.5" />
+    <line x1="376" y1="165" x2="376" y2="208" stroke="#7dd3fc" stroke-width="1.5" />
+    <!-- Latitudinal Cross Lines -->
+    <line x1="220" y1="184" x2="410" y2="184" stroke="#38bdf8" stroke-width="1.2" opacity="0.8" />
+    <line x1="242" y1="162" x2="398" y2="162" stroke="#38bdf8" stroke-width="1.2" opacity="0.8" />
+    <line x1="280" y1="144" x2="360" y2="144" stroke="#38bdf8" stroke-width="1.2" opacity="0.8" />
+
+    <!-- Solar Conduit Bus Routing Down to Smart Meter -->
+    <path d="M 424 208 L 438 218 V 320 H 422" stroke="#0ea5e9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+    <circle cx="424" cy="208" r="3" fill="#38bdf8" />
+
+    <!-- Modern Second-Story Panoramic Clerestory Window -->
+    <polygon points="275,185 320,158 365,185 365,225 275,225" fill="url(#windowGlowGrad)" stroke="#334155" stroke-width="2" />
+    <polygon points="275,185 320,158 365,185 365,225 275,225" fill="url(#glassReflectionGrad)" opacity="0.55" />
+    <line x1="320" y1="158" x2="320" y2="225" stroke="#334155" stroke-width="2" />
+
+    <!-- Ground Floor Grand Panoramic Living Room Energy Glass -->
+    <rect x="200" y="260" width="125" height="155" rx="10" fill="url(#windowGlowGrad)" stroke="#334155" stroke-width="2.5" />
+    <rect x="200" y="260" width="125" height="155" rx="10" fill="url(#glassReflectionGrad)" opacity="0.6" />
+    <!-- Architectural Window Frame Mullions -->
+    <line x1="262" y1="260" x2="262" y2="415" stroke="#334155" stroke-width="2" />
+    <line x1="200" y1="335" x2="325" y2="335" stroke="#334155" stroke-width="2" />
+    <!-- Cozy Interior Silhouette: Pendant Lamp & Plant -->
+    <line x1="235" y1="260" x2="235" y2="295" stroke="#64748b" stroke-width="1.5" />
+    <path d="M 226 295 C 226 290 244 290 244 295 Z" fill="#475569" />
+    <circle cx="235" cy="298" r="3.5" fill="#fde047" filter="url(#bloomGlow)" />
+    <!-- Interior Potted Monstera Plant Silhouette on Sill -->
+    <path d="M 288 395 C 288 385 298 380 305 385 C 310 375 320 380 318 395 Z" fill="#047857" opacity="0.7" />
+    <rect x="296" y="395" width="16" height="18" rx="2" fill="#92400e" opacity="0.8" />
+
+    <!-- Modern Architectural Entrance Porch -->
+    <rect x="345" y="275" width="75" height="175" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+    <!-- Entrance Door Canopy Rooflet -->
+    <rect x="338" y="268" width="90" height="7" rx="3.5" fill="#334155" />
+    <circle cx="382" cy="273" r="3" fill="#fde047" />
+
+    <!-- Modern Wood Entry Door with Vertical Steel Handle -->
+    <rect x="355" y="285" width="55" height="165" rx="4" fill="url(#woodDoorGrad)" stroke="#451a03" stroke-width="1.5" />
+    <!-- Vertical Brushed Steel Door Pull -->
+    <rect x="362" y="345" width="3.5" height="38" rx="1.5" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8" />
+    <!-- Modern Entry Step -->
+    <rect x="340" y="445" width="85" height="8" rx="3" fill="#94a3b8" />
+
+    <!-- ==========================================
+         HERO CLIPART: SMART IOT ENERGY METER / PLUG
+         Mounted on Exterior Wall (x=420, y=340)
+         ========================================== -->
+    <!-- High-Tech Wall Mounting Box -->
+    <rect x="408" y="315" width="34" height="48" rx="6" fill="#0f172a" stroke="#0ea5e9" stroke-width="1.5" />
+    <!-- Meter LCD Telemetry Screen -->
+    <rect x="413" y="321" width="24" height="14" rx="2" fill="#022c22" stroke="#059669" stroke-width="0.8" />
+    <!-- LCD Segment Lines (Active Telemetry Pulse) -->
+    <line x1="416" y1="326" x2="431" y2="326" stroke="#34d399" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="416" y1="330" x2="426" y2="330" stroke="#38bdf8" stroke-width="1" stroke-linecap="round" />
+
+    <!-- Glowing IoT Smart Plug / Meter Node -->
+    <circle cx="425" cy="347" r="12" fill="#10b981" fill-opacity="0.25" stroke="#10b981" stroke-width="2" filter="url(#bloomGlow)" />
+    <circle cx="425" cy="347" r="5" fill="#10b981" />
+    <circle cx="425" cy="347" r="2" fill="#ffffff" />
+
+    <!-- Concentric Wireless Telemetry Broadcast Pulse Waves -->
+    <g stroke="#34d399" stroke-linecap="round" opacity="0.85">
+      <path d="M 436 341 C 439 344 439 350 436 353" stroke-width="1.5" fill="none" />
+      <path d="M 441 337 C 446 343 446 351 441 357" stroke-width="1.5" stroke-dasharray="3 3" fill="none" />
+      <path d="M 447 333 C 454 341 454 353 447 361" stroke-width="1.2" fill="none" opacity="0.6" />
+    </g>
+
+    <!-- Circuit Conduit from Smart Meter Down to Sub-Panel and Ground -->
+    <path d="M 425 363 V 440 C 425 450 415 458 395 458 H 120 C 60 458 20 480 -40 510" stroke="#10b981" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="7 5" fill="none" />
+
+    <!-- ==========================================
+         BOTANICAL CLIPART: GARDEN, TREES & BUSHES
+         ========================================== -->
+    <!-- Large Stylized Scandinavian Deciduous Tree (Left of House) -->
+    <g transform="translate(-10, 310)">
+      <!-- Woody Tree Trunk & Branches -->
+      <path d="M 38 140 L 40 70 L 48 40 L 42 70 L 46 140 Z" fill="url(#treeTrunkGrad)" />
+      <path d="M 41 85 L 26 65 L 28 85 Z" fill="url(#treeTrunkGrad)" />
+      <!-- Multi-Tier Volumetric Foliage Globes -->
+      <circle cx="44" cy="55" r="38" fill="url(#treeLushGrad)" />
+      <circle cx="24" cy="45" r="28" fill="url(#treeMintGrad)" />
+      <circle cx="62" cy="48" r="26" fill="url(#treeLushGrad)" />
+      <circle cx="42" cy="22" r="28" fill="url(#treeMintGrad)" />
+      <!-- Sunlit Highlight Beads -->
+      <circle cx="36" cy="18" r="10" fill="#a7f3d0" opacity="0.75" />
+      <circle cx="20" cy="38" r="7" fill="#a7f3d0" opacity="0.7" />
+    </g>
+
+    <!-- Slender Modern Cypress / Poplar Tree (Right of House) -->
+    <g transform="translate(470, 320)">
+      <rect x="18" y="90" width="8" height="60" rx="3" fill="url(#treeTrunkGrad)" />
+      <!-- Layered Ovoid Foliage -->
+      <path d="M 22 10 C 6 45 6 95 22 105 C 38 95 38 45 22 10 Z" fill="url(#treeLushGrad)" />
+      <path d="M 22 18 C 10 48 10 90 22 98 C 34 90 34 48 22 18 Z" fill="url(#treeMintGrad)" opacity="0.8" />
+    </g>
+
+    <!-- Flowering Shrubs & Eco Garden Along Foundation -->
+    <g transform="translate(50, 430)">
+      <!-- Bush 1 -->
+      <circle cx="20" cy="18" r="18" fill="#10b981" />
+      <circle cx="32" cy="22" r="14" fill="#34d399" />
+      <circle cx="12" cy="24" r="12" fill="#059669" />
+      <!-- Blossom Dots -->
+      <circle cx="16" cy="14" r="2.5" fill="#f43f5e" />
+      <circle cx="28" cy="18" r="2.5" fill="#fbbf24" />
+      <circle cx="22" cy="24" r="2" fill="#ffffff" />
+
+      <!-- Bush 2 (Center Porch Bed) -->
+      <circle cx="140" cy="18" r="16" fill="#059669" />
+      <circle cx="152" cy="22" r="12" fill="#10b981" />
+      <circle cx="144" cy="14" r="2.5" fill="#38bdf8" />
+      <circle cx="154" cy="18" r="2" fill="#fbbf24" />
+
+      <!-- Bush 3 (Right Bed) -->
+      <circle cx="390" cy="18" r="16" fill="#10b981" />
+      <circle cx="402" cy="20" r="14" fill="#34d399" />
+      <circle cx="414" cy="22" r="12" fill="#059669" />
+      <circle cx="396" cy="14" r="2.5" fill="#fbbf24" />
+      <circle cx="408" cy="16" r="2" fill="#f43f5e" />
+    </g>
   </g>
-
-  <!-- Ground Plane Horizon Line -->
-  <line x1="0" y1="840" x2="1600" y2="840" stroke="#0ea5e9" stroke-width="1" stroke-opacity="0.15" />
-  <line x1="0" y1="844" x2="1600" y2="844" stroke="#10b981" stroke-width="0.5" stroke-opacity="0.12" stroke-dasharray="8 12" />
 </svg>
