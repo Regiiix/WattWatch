@@ -149,10 +149,14 @@ assert.match(dashboardSource2, /activeStep/);
 assert.match(dashboardSource2, /step-card-active/);
 assert.match(dashboardSource2, /step-card-beacon/);
 assert.match(dashboardSource2, /setup-checklist-card/);
+assert.match(dashboardSource2, /isNewUser/);
+assert.match(dashboardSource2, /isApplianceActive/);
+assert.match(dashboardSource2, /step-beacon-amber/);
 assert.match(globalsCss2, /\.setup-checklist-card/);
 assert.match(globalsCss2, /\.step-card-active/);
+assert.match(globalsCss2, /\.step-beacon-amber/);
 assert.match(globalsCss2, /\.toast-container/);
-console.log("✔ Test 13: First-time user onboarding journey & Luminora action feedback passed");
+console.log("✔ Test 13: First-time user onboarding journey, adaptive lifecycle stepper & Luminora action feedback passed");
 
 // 14. Multi-Appliance Accumulation & Anti-Overwrite Safety
 const pageSource2 = fs.readFileSync("src/app/page.tsx", "utf8");

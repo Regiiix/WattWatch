@@ -1535,6 +1535,7 @@ html[data-theme="dark"] .setup-checklist-card {
 }
 
 .setup-step-card {
+  position: relative;
   padding: 14px 16px;
   border-radius: 14px;
   border: 1px solid var(--border);
@@ -1543,12 +1544,40 @@ html[data-theme="dark"] .setup-checklist-card {
   flex-direction: column;
   justify-content: space-between;
   gap: 8px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.setup-step-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+.setup-step-card:active {
+  transform: scale(0.985);
+}
+
+.setup-step-card:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
 }
 
 html[data-theme="dark"] .setup-step-card {
   background: #1e293b;
   border-color: rgba(148, 163, 184, 0.2);
+}
+
+html[data-theme="dark"] .setup-step-card:hover {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.setup-step-card.setup-step-pending {
+  opacity: 0.9;
+}
+
+.setup-step-card.setup-step-pending:hover {
+  opacity: 1;
 }
 
 .setup-step-card.setup-step-done {
@@ -1563,35 +1592,35 @@ html[data-theme="dark"] .setup-step-card.setup-step-done {
 
 .setup-step-card.setup-step-active,
 .step-card-active {
-  background: #f0f9ff !important;
-  border-color: #0284c7 !important;
-  box-shadow: 0 0 0 1px #0284c7, 0 4px 14px rgba(2, 132, 199, 0.18) !important;
+  background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%) !important;
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(16, 185, 129, 0.38), 0 8px 24px rgba(16, 185, 129, 0.18) !important;
 }
 
 .setup-step-card.step-card-highlighted {
-  border-color: #0284c7 !important;
-  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.4), 0 8px 24px rgba(2, 132, 199, 0.3) !important;
-  animation: stepCardGlow 2s ease-in-out infinite alternate;
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.5), 0 8px 28px rgba(16, 185, 129, 0.35) !important;
+  animation: stepCardGlow 1.8s ease-in-out infinite alternate;
 }
 
 html[data-theme="dark"] .setup-step-card.setup-step-active,
 html[data-theme="dark"] .step-card-active {
-  background: #0c2338 !important;
-  border-color: #38bdf8 !important;
-  box-shadow: 0 0 0 1px #38bdf8, 0 4px 18px rgba(14, 165, 233, 0.28) !important;
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.45) 0%, #0f172a 100%) !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px rgba(16, 185, 129, 0.52), 0 8px 28px rgba(16, 185, 129, 0.3) !important;
 }
 
 html[data-theme="dark"] .setup-step-card.step-card-highlighted {
-  border-color: #38bdf8 !important;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45), 0 8px 26px rgba(56, 189, 248, 0.35) !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.6), 0 8px 30px rgba(16, 185, 129, 0.42) !important;
 }
 
 @keyframes stepCardGlow {
   0% {
-    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.3), 0 4px 12px rgba(2, 132, 199, 0.15);
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.3), 0 4px 12px rgba(16, 185, 129, 0.15);
   }
   100% {
-    box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.6), 0 8px 28px rgba(2, 132, 199, 0.4);
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.6), 0 8px 28px rgba(16, 185, 129, 0.38);
   }
 }
 
@@ -1611,7 +1640,7 @@ html[data-theme="dark"] .setup-step-desc {
   font-size: 12px;
   font-family: var(--font-mono);
   font-weight: 700;
-  color: #0284c7;
+  color: #059669;
   background: transparent;
   border: none;
   padding: 0;
@@ -1622,12 +1651,16 @@ html[data-theme="dark"] .setup-step-desc {
 }
 
 html[data-theme="dark"] .setup-step-link {
-  color: #38bdf8;
+  color: #10b981;
 }
 
 .setup-step-link:hover {
-  color: #0369a1;
+  color: #047857;
   text-decoration: underline;
+}
+
+html[data-theme="dark"] .setup-step-link:hover {
+  color: #34d399;
 }
 
 .step-card-beacon {
@@ -1639,18 +1672,32 @@ html[data-theme="dark"] .setup-step-link {
   font-size: 10px;
   font-family: var(--font-mono);
   font-weight: 800;
-  background: #0284c7;
+  background: #059669;
   color: #ffffff;
-  border: 1px solid #0284c7;
+  border: 1px solid #059669;
   letter-spacing: 0.04em;
-  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.35);
+  box-shadow: 0 1px 4px rgba(5, 150, 105, 0.35);
 }
 
 html[data-theme="dark"] .step-card-beacon {
-  background: #0284c7;
-  color: #ffffff;
-  border-color: #38bdf8;
-  box-shadow: 0 1px 6px rgba(56, 189, 248, 0.4);
+  background: #10b981;
+  color: #042f1a;
+  border-color: #34d399;
+  box-shadow: 0 1px 8px rgba(16, 185, 129, 0.45);
+}
+
+.step-card-beacon.step-beacon-amber {
+  background: #d97706 !important;
+  color: #ffffff !important;
+  border-color: #f59e0b !important;
+  box-shadow: 0 1px 8px rgba(245, 158, 11, 0.45) !important;
+}
+
+html[data-theme="dark"] .step-card-beacon.step-beacon-amber {
+  background: #f59e0b !important;
+  color: #451a03 !important;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 1px 10px rgba(245, 158, 11, 0.5) !important;
 }
 
 /* Pulsating Live Circuit Dot */
