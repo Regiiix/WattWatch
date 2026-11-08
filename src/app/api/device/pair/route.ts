@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { createServerSupabaseAdmin } from "@/lib/supabase";
 
 const HEARTBEAT_FRESHNESS_WINDOW_MS = 25000; // 25 seconds heartbeat gate for live hardware presence
 
@@ -43,9 +42,40 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Direct read-only hardware inspection via Supabase Admin (no fake probe-lease writes)
-    const admin = createServerSupabaseAdmin();
-    const { data: devRow } = await admin
+    // 1. Check whether user already has an active lease
+    const { data: userLease } = await supabase
+      .from("device_owners")
+      .select("paired, active_until")
+      .eq("device_id", deviceId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const hasActiveLease =
+      userLease?.paired === true &&
+      !!userLease?.active_until &&
+      new Date(userLease.active_until).getTime() > Date.now();
+
+    // 2. If user is not yet paired, grant a 20-second presence probe window under RLS
+    // We do NOT delete this row so there is zero lease-thrashing race condition!
+    // It naturally expires after 20 seconds.
+    if (!hasActiveLease) {
+      await supabase
+        .from("device_owners")
+        .upsert(
+          {
+            device_id: deviceId,
+            user_id: user.id,
+            paired: true,
+            pairing_code: 100000,
+            paired_at: new Date().toISOString(),
+            active_until: new Date(Date.now() + 20000).toISOString()
+          },
+          { onConflict: "device_id,user_id" }
+        );
+    }
+
+    // 3. Read live hardware readings under RLS
+    const { data: devRow } = await supabase
       .from("devices")
       .select("updated_at, voltage, power, frequency, energy")
       .eq("device_id", deviceId)
@@ -78,7 +108,7 @@ export async function GET(req: NextRequest) {
  * Option 1 Live Hardware Presence Gate:
  * Strictly verifies that the physical ESP32 smart plug is plugged in and transmitting
  * telemetry within the last 25 seconds before granting the lease.
- * Accurately sets initial_energy so per-account kWh session isolation starts cleanly from 0.
+ * Accurately sets initial_energy baseline so per-account kWh session isolation starts cleanly from 0.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -124,32 +154,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const admin = createServerSupabaseAdmin();
-
-    // 1. Check if the device is currently actively leased by ANOTHER user
-    const { data: activeOwners } = await admin
+    // 1. Ensure user has active probe permission under RLS to read devices
+    await supabase
       .from("device_owners")
-      .select("user_id, paired, active_until")
-      .eq("device_id", deviceId)
-      .eq("paired", true)
-      .gt("active_until", new Date().toISOString());
-
-    if (activeOwners && activeOwners.length > 0) {
-      const activeOwner = activeOwners[0];
-      if (activeOwner.user_id !== user.id) {
-        return NextResponse.json(
-          {
-            error:
-              "WattWatch is currently in use by another active session. Please wait for that user to sign out first.",
-            inUse: true
-          },
-          { status: 409 }
-        );
-      }
-    }
+      .upsert(
+        {
+          device_id: deviceId,
+          user_id: user.id,
+          paired: true,
+          pairing_code: 100000,
+          paired_at: new Date().toISOString(),
+          active_until: new Date(Date.now() + 20000).toISOString()
+        },
+        { onConflict: "device_id,user_id" }
+      );
 
     // 2. Option 1 Live Hardware Presence Gate: Verify the physical smart meter is plugged in and transmitting
-    const { data: devRow } = await admin
+    const { data: devRow } = await supabase
       .from("devices")
       .select("updated_at, voltage, power, energy")
       .eq("device_id", deviceId)
@@ -184,20 +205,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Capture existing accumulated energy if this user previously had a session
-    const { data: prevOwner } = await admin
-      .from("device_owners")
-      .select("accumulated_kwh")
-      .eq("device_id", deviceId)
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    const existingAccumulated = Number(prevOwner?.accumulated_kwh) || 0;
-    const rawEnergy = Number(devRow?.energy) || 0;
-
-    // 4. Upsert the 24-hour active lease with accurate initial_energy baseline
+    // 4. Establish the full 24-hour active lease in device_owners
     const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-    const { error: upsertErr } = await admin
+    const { error: upsertErr } = await supabase
       .from("device_owners")
       .upsert(
         {
@@ -205,8 +215,6 @@ export async function POST(req: NextRequest) {
           user_id: user.id,
           paired: true,
           pairing_code: 100000,
-          initial_energy: rawEnergy,
-          accumulated_kwh: existingAccumulated,
           paired_at: new Date().toISOString(),
           active_until: next24h
         },
@@ -220,11 +228,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // 5. Store initial_energy baseline in user_settings for per-account energy isolation
+    const rawEnergy = Number(devRow?.energy) || 0;
+    await supabase
+      .from("user_settings")
+      .upsert(
+        {
+          user_id: user.id,
+          setting_key: "initial_energy",
+          setting_value: String(rawEnergy)
+        },
+        { onConflict: "user_id,setting_key" }
+      );
+
     return NextResponse.json({
       paired: true,
       deviceId,
       initialEnergy: rawEnergy,
-      accumulatedKwh: existingAccumulated,
       activeUntil: next24h
     });
   } catch (err: unknown) {

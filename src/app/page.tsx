@@ -166,26 +166,27 @@ function WattWatchDashboardContent() {
     // Step B: Fetch authoritative cloud state from Supabase for this user
     async function syncUserData() {
       try {
-        // 1. Fetch hardware pairing lease with initial energy baseline and accumulated energy
+        // 1. Fetch hardware pairing lease
         const { data: leaseData } = await supabase
           .from("device_owners")
-          .select("paired, active_until, initial_energy, accumulated_kwh")
+          .select("paired, active_until")
           .eq("device_id", "smart-wire-01")
           .eq("user_id", userId)
           .maybeSingle();
 
         if (isCancelled) return;
 
-        const isLeaseActive =
-          !!leaseData?.paired &&
-          !!leaseData?.active_until &&
-          new Date(leaseData.active_until).getTime() > Date.now();
+        const remainingMs = leaseData?.active_until
+          ? new Date(leaseData.active_until).getTime() - Date.now()
+          : 0;
+
+        // A confirmed paired lease has more than 1 minute remaining (24-hour lease),
+        // cleanly distinguishing from a transient 20-second presence probe.
+        const isLeaseActive = !!leaseData?.paired && remainingMs > 60000;
 
         if (isLeaseActive) {
           setIsPaired(true);
           setIsReturningUser(true);
-          setUserInitialEnergy(Number(leaseData.initial_energy) || 0);
-          setUserAccumulatedKwh(Number(leaseData.accumulated_kwh) || 0);
           // Touch active_until to 24 hours immediately so returning sessions stay alive seamlessly
           const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
           supabase
@@ -232,6 +233,10 @@ function WattWatchDashboardContent() {
                 localStorage.setItem(getUserStorageKey("baseline", userId), String(row.setting_value));
                 localStorage.setItem(getUserStorageKey("baseline-measured", userId), "true");
               } catch (_) {}
+            } else if (row.setting_key === "initial_energy") {
+              setUserInitialEnergy(Number(row.setting_value) || 0);
+            } else if (row.setting_key === "accumulated_kwh") {
+              setUserAccumulatedKwh(Number(row.setting_value) || 0);
             }
           }
         }
@@ -593,18 +598,11 @@ function WattWatchDashboardContent() {
         localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
         const supabase = createBrowserSupabaseClient();
         const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-        const { data: updatedLease } = await supabase
+        await supabase
           .from("device_owners")
           .update({ active_until: next24h, paired: true })
           .eq("device_id", "smart-wire-01")
-          .eq("user_id", user.id)
-          .select("initial_energy, accumulated_kwh")
-          .maybeSingle();
-
-        if (updatedLease) {
-          setUserInitialEnergy(Number(updatedLease.initial_energy) || 0);
-          setUserAccumulatedKwh(Number(updatedLease.accumulated_kwh) || 0);
-        }
+          .eq("user_id", user.id);
       } catch (_) {}
     }
   };
