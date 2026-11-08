@@ -2025,7 +2025,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     <label htmlFor="review-daily-hours-input" className="text-xs text-[var(--text-muted)] font-medium select-none">
                       Daily use:
                     </label>
-                    <div className="h-8 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-hover)] focus-within:border-sky-500 transition-all shadow-sm overflow-hidden">
+                    <div className="daily-hours-stepper h-8 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-sky-500 transition-all shadow-sm overflow-hidden">
                       <button
                         type="button"
                         onClick={() => {
@@ -2049,7 +2049,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         step="0.5"
                         inputMode="decimal"
                         aria-label="Daily operating hours"
-                        className="w-11 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="daily-hours-input w-11 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        style={{ border: "none", outline: "none", boxShadow: "none", background: "transparent", backgroundColor: "transparent" }}
                         value={dailyHoursInput}
                         onChange={(e) => setDailyHoursInput(e.target.value)}
                       />

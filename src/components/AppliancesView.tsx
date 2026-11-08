@@ -71,7 +71,7 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
 
   return (
     <div className="inline-flex items-center gap-2">
-      <div className="h-8 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all shadow-sm overflow-hidden">
+      <div className="daily-hours-stepper h-8 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all shadow-sm overflow-hidden">
         <button
           type="button"
           onClick={() => handleStep(-0.5)}
@@ -90,8 +90,8 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
           step="0.5"
           inputMode="decimal"
           aria-label={`Daily hours for ${applianceName}`}
-          className="w-12 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-          style={{ border: "none", outline: "none", boxShadow: "none" }}
+          className="daily-hours-input w-12 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          style={{ border: "none", outline: "none", boxShadow: "none", background: "transparent", backgroundColor: "transparent" }}
           value={val}
           onFocus={() => setIsFocused(true)}
           onChange={(e) => setVal(e.target.value)}

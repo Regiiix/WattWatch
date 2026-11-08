@@ -2564,6 +2564,50 @@ input[type="number"] {
   -moz-appearance: textfield;
 }
 
+/* Global Utility: Transparent Background */
+.bg-transparent {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* Daily Hours & Table Stepper Number Inputs (Dark & Light Mode Fix) */
+.daily-hours-stepper {
+  background: var(--surface) !important;
+  background-color: var(--surface) !important;
+}
+
+.daily-hours-input,
+input.daily-hours-input,
+.daily-hours-stepper input,
+.daily-hours-stepper input[type="number"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--text-heading) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-appearance: none;
+  -moz-appearance: textfield;
+}
+
+.daily-hours-input:focus,
+.daily-hours-stepper input:focus,
+.daily-hours-stepper input[type="number"]:focus {
+  background: transparent !important;
+  background-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .daily-hours-input,
+html[data-theme="dark"] input.daily-hours-input,
+html[data-theme="dark"] .daily-hours-stepper input,
+html[data-theme="dark"] .daily-hours-stepper input[type="number"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #f8fafc !important;
+}
+
 /* Accessible Currency Input Wrapper */
 .currency-input-wrap {
   position: relative;
