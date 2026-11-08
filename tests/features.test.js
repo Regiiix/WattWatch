@@ -223,8 +223,19 @@ assert.match(combosSource, /"predator"/);
 assert.match(combosSource, /"legion"/);
 console.log("✔ Test 16: Appliance editing modal & brand-aware category re-classification passed");
 
+// 17. NILM Multi-Candidate Disaggregation & Same-Wattage Collision Resolution
+assert.match(calcSource, /export function disaggregateActiveLoad/);
+assert.match(calcSource, /NilmMatchResult/);
+assert.match(dashboardSource, /disaggregateActiveLoad/);
+assert.match(dashboardSource, /userDisambiguatedId/);
+assert.match(dashboardSource, /nilmCandidates/);
+assert.match(dashboardSource, /isAmbiguous/);
+assert.match(dashboardSource, /Similar Loads/);
+assert.match(dashboardSource, /Tap to confirm active/);
+console.log("✔ Test 17: NILM load disaggregation, collision detection & user disambiguation passed");
+
 console.log("\n========================================================");
-console.log("🎉 ALL 16 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
+console.log("🎉 ALL 17 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
 console.log("========================================================\n");
 
 process.exit(0);

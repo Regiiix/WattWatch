@@ -10,7 +10,8 @@ import {
   HARDWARE_CAUTION_LIMIT_WATTS,
   HARDWARE_CRITICAL_LIMIT_WATTS,
   HARDWARE_PROHIBITED_LIMIT_WATTS,
-  getApplianceSafetyRisk
+  getApplianceSafetyRisk,
+  disaggregateActiveLoad
 } from "../src/lib/calculations.ts";
 import {
   getApplianceCategory,
@@ -181,4 +182,53 @@ const prohibitedAircon = getApplianceSafetyRisk(1100, "Inverter Air Conditioner"
 assert.equal(prohibitedAircon.tier, "prohibited");
 assert.equal(prohibitedAircon.requiresAcknowledgment, true);
 
-console.log("Unit tests passed: 31 assertions");
+// --- NILM Active Load Disaggregation & Collision Resolution Tests ---
+const sameWattAppA = {
+  id: "app-a",
+  name: "Asus Vivobook Charger",
+  signatureWatts: 65,
+  minWatts: 55,
+  maxWatts: 75,
+  tolerancePct: 0.15
+};
+const sameWattAppB = {
+  id: "app-b",
+  name: "Tough Mama Electric Fan",
+  signatureWatts: 64,
+  minWatts: 54,
+  maxWatts: 74,
+  tolerancePct: 0.15
+};
+const sameWattAppC = {
+  id: "app-c",
+  name: "Predator Eco Mode",
+  signatureWatts: 67,
+  minWatts: 57,
+  maxWatts: 77,
+  tolerancePct: 0.15
+};
+const sameWattGroup = [sameWattAppA, sameWattAppB, sameWattAppC];
+
+// 1. Idle test (< 2W)
+const idleResult = disaggregateActiveLoad(0.8, sameWattGroup);
+assert.equal(idleResult.status, "idle");
+assert.equal(idleResult.primaryMatch, null);
+assert.equal(idleResult.candidates.length, 0);
+
+// 2. Unrecognized test (e.g. 250W load not matching any profile)
+const unrecResult = disaggregateActiveLoad(250, sameWattGroup);
+assert.equal(unrecResult.status, "unrecognized");
+assert.equal(unrecResult.primaryMatch, null);
+
+// 3. Collision test: 64.2W matches all three, but app-b is closest!
+const collisionResult = disaggregateActiveLoad(64.2, sameWattGroup);
+assert.equal(collisionResult.isAmbiguous, true, "Should detect ambiguous collision when 3 appliances match");
+assert.equal(collisionResult.candidates.length, 3);
+assert.equal(collisionResult.primaryMatch.id, "app-b", "Should rank app-b first because 64W is closest to 64.2W");
+assert.ok(collisionResult.confidenceScore < 85, "Ambiguity penalty should lower confidence below 85%");
+
+// 4. User-Assisted Disambiguation Override: User selects app-a
+const overriddenResult = disaggregateActiveLoad(64.2, sameWattGroup, "app-a");
+assert.equal(overriddenResult.primaryMatch.id, "app-a", "Active override must prioritize user-confirmed appliance");
+
+console.log("Unit tests passed: 37 assertions");

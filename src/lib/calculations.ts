@@ -1,3 +1,5 @@
+import type { ApplianceRecord } from "@/types";
+
 export interface NormalizedReading {
   applianceId: string;
   applianceName: string;
@@ -215,3 +217,100 @@ export const getApplianceSafetyRisk = (
     maxWatts: normalizedWatts
   };
 };
+
+/**
+ * NILM Active Load Disaggregation Engine
+ * Resolves signature ambiguity when multiple appliances draw similar wattage.
+ */
+export interface NilmMatchResult {
+  status: "idle" | "unrecognized" | "matched" | "ambiguous";
+  primaryMatch: ApplianceRecord | null;
+  candidates: ApplianceRecord[];
+  confidenceScore: number; // 0 - 100 percentage
+  powerDelta: number; // absolute difference in Watts
+  isAmbiguous: boolean;
+}
+
+export function disaggregateActiveLoad(
+  livePower: number,
+  appliances: ApplianceRecord[],
+  activeOverrideId?: string | null
+): NilmMatchResult {
+  const p = Math.max(0, Number(livePower) || 0);
+  if (p < 2 || !appliances || appliances.length === 0) {
+    return {
+      status: "idle",
+      primaryMatch: null,
+      candidates: [],
+      confidenceScore: 0,
+      powerDelta: 0,
+      isAmbiguous: false
+    };
+  }
+
+  // 1. Find all candidate appliances whose tolerance window covers the live power draw
+  const candidates = appliances
+    .filter((a) => {
+      // Check multi-mode states if present
+      if (a.modes && a.modes.length > 0) {
+        return a.modes.some((m) => {
+          const tol = a.tolerancePct || 0.15;
+          const minW = Math.max(0, m.watts * (1 - tol));
+          const maxW = m.watts * (1 + tol);
+          return p >= minW && p <= maxW;
+        });
+      }
+      const tol = a.tolerancePct || 0.15;
+      const minW = a.minWatts ?? Math.max(0, a.signatureWatts * (1 - tol));
+      const maxW = a.maxWatts ?? a.signatureWatts * (1 + tol);
+      return p >= minW && p <= maxW;
+    })
+    .sort((a, b) => {
+      // Sort candidates by closest euclidean distance to live power
+      const distA = Math.abs(a.signatureWatts - p);
+      const distB = Math.abs(b.signatureWatts - p);
+      return distA - distB;
+    });
+
+  if (candidates.length === 0) {
+    return {
+      status: p > 5 ? "unrecognized" : "idle",
+      primaryMatch: null,
+      candidates: [],
+      confidenceScore: 0,
+      powerDelta: 0,
+      isAmbiguous: false
+    };
+  }
+
+  // 2. If user manually confirmed one of the candidates for this session, prioritize it
+  let primary = candidates[0];
+  if (activeOverrideId) {
+    const overridden = candidates.find((c) => c.id === activeOverrideId);
+    if (overridden) {
+      primary = overridden;
+    }
+  }
+
+  // 3. Compute dynamic mathematical confidence score
+  const powerDelta = Math.abs(primary.signatureWatts - p);
+  const baselineConfidence = Math.max(
+    50,
+    Math.round(100 - (powerDelta / Math.max(1, primary.signatureWatts)) * 100)
+  );
+
+  // If 2+ appliances share this band, apply an ambiguity penalty
+  const isAmbiguous = candidates.length > 1;
+  const confidenceScore = isAmbiguous
+    ? Math.max(50, Math.round(baselineConfidence * 0.75)) // 25% penalty for overlap
+    : baselineConfidence;
+
+  return {
+    status: isAmbiguous ? "ambiguous" : "matched",
+    primaryMatch: primary,
+    candidates,
+    confidenceScore: Math.min(99.4, confidenceScore),
+    powerDelta: parseFloat(powerDelta.toFixed(1)),
+    isAmbiguous
+  };
+}

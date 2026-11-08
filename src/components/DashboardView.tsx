@@ -10,7 +10,8 @@ import {
 } from "@/lib/formatters";
 import {
   HARDWARE_CAUTION_LIMIT_WATTS,
-  HARDWARE_CRITICAL_LIMIT_WATTS
+  HARDWARE_CRITICAL_LIMIT_WATTS,
+  disaggregateActiveLoad
 } from "@/lib/calculations";
 import { LiveSparkline } from "@/components/LiveSparkline";
 import {
@@ -202,6 +203,16 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     }
   }, [power, isLive]);
 
+  // User-assisted session disambiguation override for same-wattage appliances
+  const [userDisambiguatedId, setUserDisambiguatedId] = useState<string | null>(null);
+
+  // Auto-reset manual disambiguation selection when power drops to idle / unplugged (< 2 W)
+  useEffect(() => {
+    if (power < 2 && userDisambiguatedId !== null) {
+      setUserDisambiguatedId(null);
+    }
+  }, [power, userDisambiguatedId]);
+
   // Semantic severity tiers
   const loadSeverity = getLoadSeverity(power);
   const costPerMonth = (power * rate * 8 * 30) / 1000;
@@ -210,17 +221,18 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const avgWatts =
     history.length > 0 ? history.reduce((sum, val) => sum + val, 0) / history.length : 0;
 
-  // Active Appliance NILM Disaggregation
-  const matchedAppliance = useMemo(() => {
-    if (!isLive || power < 2 || !appliances || appliances.length === 0) return null;
-    return (
-      appliances.find((a) => {
-        const minW = a.minWatts ?? a.signatureWatts * 0.85;
-        const maxW = a.maxWatts ?? a.signatureWatts * 1.15;
-        return power >= minW && power <= maxW;
-      }) ?? null
-    );
-  }, [isLive, power, appliances]);
+  // Active Appliance NILM Disaggregation with Multi-Candidate Collision Resolution
+  const nilmResult = useMemo(() => {
+    if (!isLive) return null;
+    return disaggregateActiveLoad(power, appliances, userDisambiguatedId);
+  }, [isLive, power, appliances, userDisambiguatedId]);
+
+  const matchedAppliance = nilmResult?.primaryMatch ?? null;
+  const isAmbiguous = nilmResult?.isAmbiguous ?? false;
+  const nilmCandidates = nilmResult?.candidates ?? [];
+  const nilmConfidence = nilmResult && nilmResult.confidenceScore > 0
+    ? `${nilmResult.confidenceScore.toFixed(1)}%`
+    : "99.8%";
 
   // Total household monthly cost based on calibrated appliances
   const totalCalibratedMonthlyCost = useMemo(() => {
@@ -805,9 +817,16 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   </span>
                 </div>
                 <div>
-                  <span className="luminora-metric-val block">
-                    {matchedAppliance ? "94.2%" : "99.8%"}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="luminora-metric-val block">
+                      {matchedAppliance ? nilmConfidence : "99.8%"}
+                    </span>
+                    {isAmbiguous && (
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold uppercase tracking-wider">
+                        Overlap
+                      </span>
+                    )}
+                  </div>
                   <span className="luminora-metric-sub block" title="How closely this reading matches your saved appliance profile">
                     Recognition Confidence
                   </span>
@@ -850,56 +869,106 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               {/* Active Appliance Detection State */}
               <div className="p-3 sm:p-4 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] mb-3 sm:mb-4">
                 {matchedAppliance ? (
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 flex items-center justify-center shrink-0 shadow-sm">
-                        {getApplianceIcon(matchedAppliance.name, 24)}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-base text-[var(--text-heading)] truncate">
-                            {matchedAppliance.name}
-                          </span>
-                          <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold">
-                            Appliance Detected
-                          </span>
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 flex items-center justify-center shrink-0 shadow-sm">
+                          {getApplianceIcon(matchedAppliance.name, 24, "", matchedAppliance.category)}
                         </div>
-                        <div className="flex items-center gap-2 mt-1 flex-wrap text-xs font-mono text-[var(--text-muted)]">
-                          {(() => {
-                            const closestMode =
-                              matchedAppliance.modes && matchedAppliance.modes.length > 0
-                                ? matchedAppliance.modes.reduce((prev, curr) =>
-                                    Math.abs(curr.watts - power) < Math.abs(prev.watts - power) ? curr : prev
-                                  )
-                                : null;
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-base text-[var(--text-heading)] truncate">
+                              {matchedAppliance.name}
+                            </span>
+                            <span className={`text-xs font-mono px-2.5 py-0.5 rounded-full font-bold border ${
+                              isAmbiguous
+                                ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
+                                : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
+                            }`}>
+                              {isAmbiguous
+                                ? (userDisambiguatedId ? "Confirmed Match" : `Similar Loads (${nilmCandidates.length})`)
+                                : "Appliance Detected"}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 mt-1 flex-wrap text-xs font-mono text-[var(--text-muted)]">
+                            {(() => {
+                              const closestMode =
+                                matchedAppliance.modes && matchedAppliance.modes.length > 0
+                                  ? matchedAppliance.modes.reduce((prev, curr) =>
+                                      Math.abs(curr.watts - power) < Math.abs(prev.watts - power) ? curr : prev
+                                    )
+                                  : null;
 
-                            if (closestMode) {
+                              if (closestMode) {
+                                return (
+                                  <>
+                                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                                      Setting: {closestMode.name}
+                                    </span>
+                                    <span>·</span>
+                                    <span className="font-semibold text-[var(--text-heading)]">Saved Power: ~{closestMode.watts.toFixed(0)} W</span>
+                                  </>
+                                );
+                              }
                               return (
-                                <>
-                                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                                    Setting: {closestMode.name}
-                                  </span>
-                                  <span>·</span>
-                                  <span className="font-semibold text-[var(--text-heading)]">Saved Power: ~{closestMode.watts.toFixed(0)} W</span>
-                                </>
+                                <span className="font-semibold text-[var(--text-heading)]">Saved Power: ~{matchedAppliance.signatureWatts.toFixed(0)} W</span>
                               );
-                            }
-                            return (
-                              <span className="font-semibold text-[var(--text-heading)]">Saved Power: ~{matchedAppliance.signatureWatts.toFixed(0)} W</span>
-                            );
-                          })()}
+                            })()}
+                          </div>
                         </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <span className={`text-xs font-mono font-bold block ${
+                          isAmbiguous ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
+                        }`}>
+                          {nilmConfidence} Match
+                        </span>
+                        <span className="text-xs font-mono text-[var(--text-muted)] block">
+                          {isAmbiguous ? "Signature Overlap" : "Current Power Draw"}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0">
-                      <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold block">
-                        94.2% Match
-                      </span>
-                      <span className="text-xs font-mono text-[var(--text-muted)] block">
-                        Current Power Draw
-                      </span>
-                    </div>
+                    {/* Interactive 1-Click Candidate Switcher / Disambiguation Tray when overlapping signatures exist */}
+                    {isAmbiguous && nilmCandidates.length > 1 && (
+                      <div className="mt-3 pt-2.5 border-t border-[var(--border)] animate-fade-in">
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                            <AlertTriangleIcon size={14} className="shrink-0" />
+                            <span>{nilmCandidates.length} appliances share this power level (~{formatWatts(power)})</span>
+                          </div>
+                          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden xs:inline">
+                            Tap to confirm active:
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {nilmCandidates.map((cand) => {
+                            const isSelected = cand.id === matchedAppliance.id;
+                            return (
+                              <button
+                                key={cand.id}
+                                type="button"
+                                onClick={() => setUserDisambiguatedId(cand.id)}
+                                className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium inline-flex items-center gap-1.5 transition-all select-none ${
+                                  isSelected
+                                    ? "bg-emerald-500 text-white font-bold shadow-sm ring-2 ring-emerald-500/30"
+                                    : "bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] text-[var(--text-heading)] border border-[var(--border)] hover:border-emerald-500/40"
+                                }`}
+                                title={`Confirm ${cand.name} is currently running`}
+                              >
+                                {getApplianceIcon(cand.name, 13, isSelected ? "text-white" : "", cand.category)}
+                                <span className="truncate max-w-[140px] sm:max-w-[200px]">{cand.name}</span>
+                                <span className={`text-[10px] ${isSelected ? "text-emerald-100" : "text-[var(--text-muted)]"}`}>
+                                  (~{formatWatts(cand.signatureWatts)})
+                                </span>
+                                {isSelected && <CheckIcon size={12} className="stroke-[3] text-white shrink-0 ml-0.5" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ) : power > 5 ? (
                   <div className="flex items-center justify-between gap-3">
@@ -947,7 +1016,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
             {/* Appliance Detection Diagnostic Status Strip */}
             <div className="pt-2.5 sm:pt-3 border-t border-[var(--border)] grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 font-semibold">
-              <span>Detection Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? "Active Match" : isLive && power > 5 ? "Unrecognized" : "Standby (Idle)"}</strong></span>
+              <span>Detection Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? (isAmbiguous ? (userDisambiguatedId ? "Confirmed Match" : "Ambiguous Match") : "Active Match") : isLive && power > 5 ? "Unrecognized" : "Standby (Idle)"}</strong></span>
               <span>Plug Idle Deducted: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
               <span className="hidden xs:inline">Refresh Rate: <strong className="text-[var(--text-heading)] font-bold">1 Second</strong></span>
               <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? (isLive ? "Linked & Streaming" : "Offline (Unplugged)") : isLive ? "Online (Unpaired)" : "Pending"}</strong></span>
