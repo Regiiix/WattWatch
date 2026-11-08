@@ -124,23 +124,23 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
         setShowPrintReport(false);
       }
     };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    document.body.classList.add("modal-open");
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.classList.remove("modal-open");
+      document.body.style.overflow = "";
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [showPrintReport]);
 
   const handlePrint = () => {
     // Release body scroll lock so browser print engine renders full document height
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "visible";
+    document.body.classList.remove("modal-open");
+    document.body.style.overflow = "";
     window.print();
     setTimeout(() => {
       if (showPrintReport) {
-        document.body.style.overflow = "hidden";
+        document.body.classList.add("modal-open");
       }
     }, 500);
   };

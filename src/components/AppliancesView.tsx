@@ -190,11 +190,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
         setShowBulkDeleteModal(false);
       }
     };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    document.body.classList.add("modal-open");
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.classList.remove("modal-open");
+      document.body.style.overflow = "";
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [showBulkDeleteModal]);

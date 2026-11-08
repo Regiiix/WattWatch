@@ -93,6 +93,21 @@ function WattWatchDashboardContent() {
     };
   }, []);
 
+  // Safety unlock: Guarantee body overflow is never stuck or frozen from HMR or lingering modal state
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.body.classList.remove("modal-open");
+      document.body.style.overflow = "";
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof document !== "undefined" && !isPairOpen && !isAccountOpen && !isCalibrationOpen && !isBaselineOpen) {
+      document.body.classList.remove("modal-open");
+      document.body.style.overflow = "";
+    }
+  }, [isPairOpen, isAccountOpen, isCalibrationOpen, isBaselineOpen]);
+
   // Reactive per-user cloud synchronization & multi-device realtime channel
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
