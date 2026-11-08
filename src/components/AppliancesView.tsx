@@ -21,6 +21,8 @@ import {
   ChevronRightIcon,
   SearchIcon,
   FileTextIcon,
+  SparklesIcon,
+  TrendingDownIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
@@ -536,17 +538,63 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
 
       {/* Tracked Appliances Data Table or Minimalist Empty State */}
       {appliances.length === 0 ? (
-        <div className="bento-card empty-state-card">
-          <div className="empty-state-icon-wrap">
-            <ZapIcon size={24} className="text-sky-500 dark:text-sky-400" />
+        <div className="bento-card empty-state-card appliance-empty-hero relative overflow-hidden text-center p-6 sm:p-10 lg:p-12">
+          {/* Subtle background ambient glow */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-48 bg-gradient-to-b from-emerald-500/10 via-sky-500/5 to-transparent blur-3xl pointer-events-none" aria-hidden="true" />
+
+          {/* Luminous Center Icon Orb with Live State Dot */}
+          <div className="relative inline-flex mb-6">
+            <div className="empty-state-icon-wrap w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-emerald-500/15 to-sky-500/15 border-2 border-emerald-500/30 flex items-center justify-center shadow-lg shadow-emerald-500/10 relative">
+              <ZapIcon size={36} className="text-emerald-500 dark:text-emerald-400 stroke-[2.2]" />
+              <span
+                className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center ${
+                  isLive ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" : "bg-slate-400"
+                }`}
+                title={isLive ? "Smart plug is connected and live" : "Smart plug in standby"}
+              >
+                {isLive && <span className="w-2 h-2 rounded-full bg-white animate-ping" />}
+              </span>
+            </div>
           </div>
-          <h2 className="empty-state-title">
-            No appliances tracked yet
-          </h2>
-          <p className="empty-state-description">
-            Plug in an appliance and calibrate it to track its net wattage and calculate exact daily, weekly, and monthly electricity costs.
-          </p>
-          <div className="flex flex-col items-center gap-2">
+
+          {/* Dynamic Real-Time Smart Plug Live Detection Notification Banner */}
+          {isLive && rawPower > 5 && (
+            <div className="max-w-xl mx-auto mb-6 p-3.5 rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-between gap-3 animate-fade-in shadow-sm">
+              <div className="flex items-center gap-2.5 text-left">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
+                <span>
+                  <strong>Active Device Detected ({formatWatts(rawPower)}):</strong> Your smart plug is streaming live power. Calibrate this device now to track its costs.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenCalibration();
+                }}
+                className="btn-vercel-primary text-xs !h-8 !py-1 !px-3 font-semibold shrink-0 whitespace-nowrap"
+              >
+                Calibrate Now →
+              </button>
+            </div>
+          )}
+
+          {/* Heading & Subtitle */}
+          <div className="max-w-xl mx-auto space-y-2 mb-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1">
+              <SparklesIcon size={13} className="text-emerald-500" />
+              <span>Step 3 of 4 · Appliance Energy Profile</span>
+            </div>
+            <h2 className="empty-state-title text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">
+              No appliances tracked yet
+            </h2>
+            <p className="empty-state-description text-sm sm:text-base text-[var(--text-muted)] leading-relaxed max-w-lg mx-auto">
+              Plug in an appliance and calibrate it to track its net wattage and calculate exact daily, weekly, and monthly electricity costs.
+            </p>
+          </div>
+
+          {/* Primary Action Buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto mb-10 w-full">
             <button
               id={canCalibrate ? "calibrate-appliance-empty-btn" : "zero-out-plug-btn"}
               type="button"
@@ -558,23 +606,143 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                   onMeasureBaseline();
                 }
               }}
-              className="btn-vercel-primary text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm inline-flex items-center gap-2"
+              className="btn-vercel-primary text-sm font-bold px-6 py-3 rounded-xl shadow-md w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] active:scale-95 transition-transform"
               title={
                 !canCalibrate
                   ? "Zero out the smart plug first with no appliance plugged in"
                   : "Calibrate a new appliance"
               }
             >
-              <PlusIcon size={15} />
+              <PlusIcon size={16} />
               <span>{canCalibrate ? "Calibrate Appliance" : "Zero Out Plug First (Step 1)"}</span>
               <span className="sr-only">Calibrate Appliance</span>
             </button>
-            {!canCalibrate && (
-              <p className="text-xs font-mono text-[var(--text-muted)] flex items-center gap-1.5 mt-2.5">
-                <span className="w-2 h-2 rounded-full bg-sky-400" />
-                <span>Zero out the plug background draw first to unlock 100% net accuracy.</span>
-              </p>
+
+            {canCalibrate && (
+              <button
+                type="button"
+                onClick={handleBaselineClick}
+                className="btn-vercel-ghost text-xs font-mono font-semibold px-4 py-3 rounded-xl border border-[var(--border)] hover:bg-[var(--surface-hover)] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[48px]"
+                title="Re-measure smart plug background idle draw"
+              >
+                <RotateCwIcon size={13} />
+                <span>Recheck Plug Idle ({isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "Pending"})</span>
+                <span className="sr-only">Measure ESP32 Baseline</span>
+              </button>
             )}
+          </div>
+
+          {!canCalibrate && (
+            <p className="text-xs font-mono text-[var(--text-muted)] flex items-center justify-center gap-1.5 mb-10">
+              <span className="w-2 h-2 rounded-full bg-sky-400" />
+              <span>Zero out the plug background draw first to unlock 100% net accuracy.</span>
+            </p>
+          )}
+
+          {/* 3-Step "How Calibration Works" Visual Journey Cards */}
+          <div className="pt-8 border-t border-[var(--border)] max-w-4xl mx-auto w-full">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-5">
+              How Appliance Tracking Works in 3 Simple Steps
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 text-left">
+              {/* Step 1 */}
+              <div className="p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-emerald-500/30 transition-all flex flex-col justify-between">
+                <div>
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-mono font-bold text-xs mb-3 border border-emerald-500/20">
+                    1
+                  </div>
+                  <h3 className="font-bold text-sm text-[var(--text-heading)] mb-1">
+                    Plug In &amp; Turn On
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    Insert any household device into the smart plug outlet and switch the appliance on.
+                  </p>
+                </div>
+                <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center gap-1.5 text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                  <CheckIcon size={12} />
+                  <span>Works with any cord</span>
+                </div>
+              </div>
+
+              {/* Step 2 */}
+              <div className="p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-emerald-500/30 transition-all flex flex-col justify-between">
+                <div>
+                  <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center font-mono font-bold text-xs mb-3 border border-sky-500/20">
+                    2
+                  </div>
+                  <h3 className="font-bold text-sm text-[var(--text-heading)] mb-1">
+                    10-Second Test
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    WattWatch measures live wattage and automatically deducts the smart plug's idle power.
+                  </p>
+                </div>
+                <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center gap-1.5 text-[11px] font-mono text-sky-600 dark:text-sky-400">
+                  <RotateCwIcon size={12} />
+                  <span>10 high-precision samples</span>
+                </div>
+              </div>
+
+              {/* Step 3 */}
+              <div className="p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-emerald-500/30 transition-all flex flex-col justify-between">
+                <div>
+                  <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-mono font-bold text-xs mb-3 border border-amber-500/20">
+                    3
+                  </div>
+                  <h3 className="font-bold text-sm text-[var(--text-heading)] mb-1">
+                    Track Real Costs
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    See exact ₱/day, ₱/week, and ₱/month costs and enjoy automated device recognition.
+                  </p>
+                </div>
+                <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center gap-1.5 text-[11px] font-mono text-amber-600 dark:text-amber-400">
+                  <TrendingDownIcon size={12} />
+                  <span>Automatic recognition</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Popular Home Appliances Preview Strip */}
+          <div className="mt-8 pt-6 border-t border-[var(--border)] max-w-4xl mx-auto w-full">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-3">
+              Common Household Appliances You Can Test:
+            </span>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {[
+                { name: "Electric Fan", watts: 65, hours: 8 },
+                { name: "Refrigerator", watts: 150, hours: 24 },
+                { name: "Television", watts: 95, hours: 5 },
+                { name: "Rice Cooker", watts: 700, hours: 1.5 },
+                { name: "Electric Kettle", watts: 1200, hours: 0.5 },
+                { name: "Air Conditioner", watts: 950, hours: 6 }
+              ].map((sample) => {
+                const sampleMonthlyCost = ((sample.watts * sample.hours * 30) / 1000) * rate;
+                return (
+                  <button
+                    key={sample.name}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (canCalibrate) {
+                        onOpenCalibration();
+                      } else {
+                        onMeasureBaseline();
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-emerald-500/40 hover:bg-emerald-500/5 transition-all text-xs font-mono text-[var(--text-heading)] group cursor-pointer"
+                    title={`Click to calibrate a ${sample.name}. Estimated monthly cost: ${formatPhp(sampleMonthlyCost)}`}
+                  >
+                    <span className="text-emerald-500 group-hover:scale-110 transition-transform">
+                      {getApplianceIcon(sample.name, 14)}
+                    </span>
+                    <span className="font-semibold">{sample.name}</span>
+                    <span className="text-[var(--text-dim)] font-normal">(~{sample.watts} W · {formatPhp(sampleMonthlyCost)}/mo)</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       ) : (
