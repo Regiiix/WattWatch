@@ -148,8 +148,8 @@ export const getManilaDateKey = (offsetDays = 0): string => {
 };
 
 /**
- * WattWatch Hardware Limits for Prototype Extension Cord & Taped Splices
- * (Based on 18 AWG Zip Cord & Hand-Twisted Vinyl Tape Splice Limits)
+ * WattWatch Hardware Limits for Smart Plug Prototype & Spliced Connections
+ * (Based on 14 AWG Appliance Wiring & WAGO 221 Lever Nut Splicing Specifications)
  */
 export const HARDWARE_SAFE_LIMIT_WATTS = 600;
 export const HARDWARE_CAUTION_LIMIT_WATTS = 800;
@@ -186,7 +186,7 @@ export const getApplianceSafetyRisk = (
       tier: "prohibited",
       level: "danger",
       title: "Prohibited High Load (Melt & Fire Hazard)",
-      message: `At ${normalizedWatts.toFixed(0)} W, load current exceeds 5.5 A. Hand-twisted taped splices and 18 AWG wires will rapidly overheat, melt vinyl electrical tape, and present an electric fire hazard. Do NOT plug this into the prototype extension without heavy-duty 14 AWG wire and terminal blocks!`,
+      message: `At ${normalizedWatts.toFixed(0)} W, load current exceeds 5.5 A. High thermal dissipation over extended testing presents an electrical safety risk. Ensure all junctions use genuine WAGO 221 lever nuts and minimum 14 AWG wire. Keep testing time strictly under 15 seconds.`,
       badge: "Melt & Fire Hazard (≥1200W)",
       requiresAcknowledgment: true,
       maxWatts: normalizedWatts
@@ -198,7 +198,7 @@ export const getApplianceSafetyRisk = (
       tier: "caution",
       level: "warning",
       title: "High Load Caution (Monitor Temperature)",
-      message: `At ${normalizedWatts.toFixed(0)} W, load current is ~${(normalizedWatts / 220).toFixed(1)} A. Keep testing time brief (10–30s max). Touch the electrical tape splice periodically to ensure it does not get hot.`,
+      message: `At ${normalizedWatts.toFixed(0)} W, load current is ~${(normalizedWatts / 220).toFixed(1)} A. Keep testing time brief (10–30s max). Inspect WAGO lever nut junctions periodically to ensure connections remain secure and cool.`,
       badge: "High Load Caution (≥800W)",
       requiresAcknowledgment: false,
       maxWatts: normalizedWatts
@@ -209,7 +209,7 @@ export const getApplianceSafetyRisk = (
     tier: "safe",
     level: "info",
     title: "Safe Load for Current Prototype",
-    message: `At ${normalizedWatts.toFixed(0)} W (~${(normalizedWatts / 220).toFixed(1)} A), current draw is well within the continuous thermal limit of your prototype setup. Wires and taped splices will remain cool.`,
+    message: `At ${normalizedWatts.toFixed(0)} W (~${(normalizedWatts / 220).toFixed(1)} A), current draw is well within the continuous thermal limit of your prototype setup. Wires and WAGO junctions will remain cool.`,
     badge: "Prototype Safe",
     requiresAcknowledgment: false,
     maxWatts: normalizedWatts

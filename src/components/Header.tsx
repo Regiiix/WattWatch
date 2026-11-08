@@ -82,7 +82,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   }, [isTariffOpen]);
 
   useEffect(() => {
-    const savedTheme = (localStorage.getItem("wattwatch-theme") as "dark" | "light") || "light";
+    const savedTheme = (localStorage.getItem("wattwatch-theme") as "dark" | "light") || "dark";
     setTheme(savedTheme);
     document.documentElement.setAttribute("data-theme", savedTheme);
     if (savedTheme === "dark") {

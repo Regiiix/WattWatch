@@ -51,13 +51,8 @@ function WattWatchDashboardContent() {
 
   // Purge legacy un-namespaced keys on mount & listen to Supabase Auth state transitions
   useEffect(() => {
-    // 1. Purge legacy global keys that previously caused cross-account data leakage & legacy persistent auth tokens
+    // 1. Purge legacy global keys that previously caused cross-account data leakage
     try {
-      Object.keys(localStorage).forEach((key) => {
-        if (key.startsWith("sb-") && key.endsWith("-auth-token")) {
-          localStorage.removeItem(key);
-        }
-      });
       localStorage.removeItem("wattwatch-rate");
       localStorage.removeItem("wattwatch-rate-confirmed");
       localStorage.removeItem("wattwatch-baseline");
@@ -171,10 +166,10 @@ function WattWatchDashboardContent() {
     // Step B: Fetch authoritative cloud state from Supabase for this user
     async function syncUserData() {
       try {
-        // 1. Fetch hardware pairing lease
+        // 1. Fetch hardware pairing lease with initial energy baseline and accumulated energy
         const { data: leaseData } = await supabase
           .from("device_owners")
-          .select("paired, active_until")
+          .select("paired, active_until, initial_energy, accumulated_kwh")
           .eq("device_id", "smart-wire-01")
           .eq("user_id", userId)
           .maybeSingle();
@@ -189,6 +184,8 @@ function WattWatchDashboardContent() {
         if (isLeaseActive) {
           setIsPaired(true);
           setIsReturningUser(true);
+          setUserInitialEnergy(Number(leaseData.initial_energy) || 0);
+          setUserAccumulatedKwh(Number(leaseData.accumulated_kwh) || 0);
           // Touch active_until to 24 hours immediately so returning sessions stay alive seamlessly
           const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
           supabase
@@ -596,11 +593,18 @@ function WattWatchDashboardContent() {
         localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
         const supabase = createBrowserSupabaseClient();
         const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-        await supabase
+        const { data: updatedLease } = await supabase
           .from("device_owners")
           .update({ active_until: next24h, paired: true })
           .eq("device_id", "smart-wire-01")
-          .eq("user_id", user.id);
+          .eq("user_id", user.id)
+          .select("initial_energy, accumulated_kwh")
+          .maybeSingle();
+
+        if (updatedLease) {
+          setUserInitialEnergy(Number(updatedLease.initial_energy) || 0);
+          setUserAccumulatedKwh(Number(updatedLease.accumulated_kwh) || 0);
+        }
       } catch (_) {}
     }
   };

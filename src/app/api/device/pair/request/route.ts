@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { createServerSupabaseAdmin } from "@/lib/supabase";
 
 /**
  * POST /api/device/pair/request
@@ -8,7 +9,7 @@ import { createClient } from "@supabase/supabase-js";
  * 1. Verifies the caller is an authenticated Supabase user.
  * 2. Checks whether device `smart-wire-01` is actively paired to another user.
  * 3. Generates a fresh cryptographically random 6-digit code.
- * 4. Updates `devices.pairing_code` in Supabase using the device API key.
+ * 4. Updates `devices.pairing_code` via Supabase Admin without zeroing live telemetry sensors.
  * 5. Returns `{ ok: true, deviceId, pairingCode }` exclusively to the authenticated user.
  */
 export async function POST(req: NextRequest) {
@@ -19,7 +20,6 @@ export async function POST(req: NextRequest) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
     const deviceId = process.env.DEVICE_ID || "smart-wire-01";
-    const deviceApiKey = process.env.DEVICE_API_KEY || "ww_live_smart_wire_01_secret_key_2026";
 
     // 1. Verify user identity
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
@@ -39,7 +39,8 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Check if the device is currently actively leased by someone else
-    const { data: owners } = await supabase
+    const admin = createServerSupabaseAdmin();
+    const { data: owners } = await admin
       .from("device_owners")
       .select("user_id, paired, active_until")
       .eq("device_id", deviceId)
@@ -63,22 +64,20 @@ export async function POST(req: NextRequest) {
     // 3. Generate a fresh 6-digit random code between 100000 and 999999
     const freshCode = Math.floor(100000 + Math.random() * 900000);
 
-    // 4. Update devices.pairing_code via ingest_device_telemetry RPC
-    const { error: rpcErr } = await supabase.rpc("ingest_device_telemetry", {
-      p_device_id: deviceId,
-      p_device_key: deviceApiKey,
-      p_voltage: 220,
-      p_current: 0,
-      p_power: 0,
-      p_energy: 0,
-      p_frequency: 60,
-      p_pf: 1,
-      p_pairing_code: freshCode
-    });
+    // 4. Update devices.pairing_code directly without overwriting live telemetry (voltage, power, energy)
+    const { error: updateErr } = await admin
+      .from("devices")
+      .update({
+        pairing_code: freshCode,
+        pairing_requested: true,
+        pairing_requested_at: new Date().toISOString(),
+        pairing_requested_by: user.id
+      })
+      .eq("device_id", deviceId);
 
-    if (rpcErr) {
+    if (updateErr) {
       return NextResponse.json(
-        { error: `Database sync failed: ${rpcErr.message}` },
+        { error: `Database sync failed: ${updateErr.message}` },
         { status: 500 }
       );
     }

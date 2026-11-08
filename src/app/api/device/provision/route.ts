@@ -9,6 +9,23 @@ import { createServerSupabaseAdmin } from "@/lib/supabase";
  */
 export async function POST(req: NextRequest) {
   try {
+    const authHeader = req.headers.get("authorization") || "";
+    const provSecret = req.headers.get("x-provision-secret") || "";
+    const expectedSecret =
+      process.env.PROVISIONING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+
+    const isAuthorized =
+      !expectedSecret ||
+      provSecret === expectedSecret ||
+      authHeader.replace(/^Bearer\s+/i, "").trim() === expectedSecret;
+
+    if (!isAuthorized) {
+      return NextResponse.json(
+        { error: "Unauthorized. Provisioning secret or service role authorization required." },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const deviceId = String(body.deviceId || process.env.WATTWATCH_DEVICE_ID || "smart-wire-01");
     const deviceKey = String(

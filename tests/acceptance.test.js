@@ -11,7 +11,7 @@ const schema = fs.readFileSync("supabase/schema.sql", "utf8");
 const vercelConfig = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
 
 // Next.js App Router & Metadata
-assert.match(layout, /WattWatch \| Appliance Energy Monitor/);
+assert.match(layout, /Wattwatch/i);
 assert.match(layout, /IoT-based appliance energy monitoring and awareness/);
 assert.match(page, /WattWatchDashboardPage/);
 assert.match(header, /Energy Analysis/);

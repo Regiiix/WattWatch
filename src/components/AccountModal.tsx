@@ -102,9 +102,15 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     setLoading(true);
     try {
       const supabase = createBrowserSupabaseClient();
-      // Revoke the physical hardware pairing lease immediately so the ESP32 display locks
+      // Revoke the physical hardware pairing lease for this specific user so the ESP32 display locks
       try {
-        await supabase.from("device_owners").delete().eq("device_id", "smart-wire-01");
+        if (user) {
+          await supabase
+            .from("device_owners")
+            .delete()
+            .eq("device_id", "smart-wire-01")
+            .eq("user_id", user.id);
+        }
       } catch (_) {
         // Fallback if network or lease deletion fails
       }
