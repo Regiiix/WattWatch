@@ -536,14 +536,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
 
       {/* Tracked Appliances Data Table or Minimalist Empty State */}
       {appliances.length === 0 ? (
-        <div className="bento-card py-16 px-6 text-center flex flex-col items-center justify-center">
-          <div className="w-12 h-12 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--text-muted)] mb-4">
-            <ZapIcon size={20} className="text-sky-400" />
+        <div className="bento-card empty-state-card">
+          <div className="empty-state-icon-wrap">
+            <ZapIcon size={24} className="text-sky-500 dark:text-sky-400" />
           </div>
-          <h2 className="text-base sm:text-lg font-semibold tracking-tight text-[var(--text-heading)]">
+          <h2 className="empty-state-title">
             No appliances tracked yet
           </h2>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-lg mt-2.5 mb-5 leading-relaxed">
+          <p className="empty-state-description">
             Plug in an appliance and calibrate it to track its net wattage and calculate exact daily, weekly, and monthly electricity costs.
           </p>
           <div className="flex flex-col items-center gap-2">
@@ -558,19 +558,19 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
                   onMeasureBaseline();
                 }
               }}
-              className="btn-vercel-primary text-xs px-4 py-2"
+              className="btn-vercel-primary text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm inline-flex items-center gap-2"
               title={
                 !canCalibrate
                   ? "Measure ESP32 baseline first with no appliance plugged in"
                   : "Calibrate a new appliance"
               }
             >
-              <PlusIcon size={14} />
+              <PlusIcon size={15} />
               <span>{canCalibrate ? "Calibrate Appliance" : "Zero Out Plug First (Step 1)"}</span>
               <span className="sr-only">Calibrate Appliance</span>
             </button>
             {!canCalibrate && (
-              <p className="text-xs font-mono text-[var(--text-muted)] flex items-center gap-1.5 mt-1">
+              <p className="text-xs font-mono text-[var(--text-muted)] flex items-center gap-1.5 mt-2.5">
                 <span className="w-2 h-2 rounded-full bg-sky-400" />
                 <span>Zero out the plug background draw first to unlock 100% net accuracy.</span>
               </p>
