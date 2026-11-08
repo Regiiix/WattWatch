@@ -59,7 +59,7 @@ export const CALIBRATION_TIERS: TierConfig[] = [
     label: "Quick Test (10s)",
     durationSec: 10,
     shortDesc: "Fast test for steady, simple appliances",
-    recommendedFor: "Phone charger, LED bulb, electric kettle, desk lamp",
+    recommendedFor: "Smartphone charger, LED study lamp, electric kettle, rice cooker",
     mode: "constant"
   },
   {
@@ -67,7 +67,7 @@ export const CALIBRATION_TIERS: TierConfig[] = [
     label: "Standard Test (1 min)",
     durationSec: 60,
     shortDesc: "1-minute test for electronic devices",
-    recommendedFor: "Laptop charger, television, PC, electric fan",
+    recommendedFor: "Electric fan (stand/desk), study laptop, Wi-Fi router, LED television",
     mode: "variable"
   },
   {
@@ -75,7 +75,7 @@ export const CALIBRATION_TIERS: TierConfig[] = [
     label: "Full Dynamic Cycle (2 mins)",
     durationSec: 120,
     shortDesc: "Tracks startup surge, running power, and idle draw",
-    recommendedFor: "Refrigerator, air conditioner, water pump, washing machine",
+    recommendedFor: "Refrigerator / mini-fridge, window aircon, washing machine, water dispenser",
     mode: "variable"
   }
 ];
@@ -117,111 +117,67 @@ const VARIABLE_PRESETS: VariablePreset[] = [
     mode2: "Speed 3 (High)",
     w2: 55,
     h2: 2,
-    tip: "Test fan on Speed 1 first (Low). Then switch to Speed 3 / Maximum (High) for peak power."
+    tip: "Common in every Filipino room and boarding house. Test fan on Speed 1 first (Low), then switch to Speed 3 (High) for peak power."
   },
   {
-    name: "Gaming Laptop / PC",
+    name: "Rice Cooker",
+    badge: "Cooker",
+    mode1: "Keep Warm",
+    w1: 35,
+    h1: 4,
+    mode2: "Cooking Rice",
+    w2: 550,
+    h2: 1,
+    tip: "Filipino staple: Keep Warm maintains rice temperature at ~35W. Cooking mode draws ~550W during the boiling cycle."
+  },
+  {
+    name: "Study / Gaming Laptop",
     badge: "Laptop",
-    mode1: "Standby / Web Browsing",
+    mode1: "Online Classes / Browsing",
     w1: 25,
     h1: 6,
-    mode2: "High Performance / Gaming",
-    w2: 95,
+    mode2: "Gaming / Heavy Workload",
+    w2: 85,
     h2: 2,
-    tip: "Test with laptop idle or web browsing first (Low). Then run a heavy task or game (High)."
+    tip: "Essential for dorm students. Test laptop during normal browsing/modules first, then run a game or video project for peak wattage."
   },
   {
-    name: "Inverter Air Conditioner",
+    name: "Window / Inverter Aircon",
     badge: "Aircon",
     mode1: "Eco Mode / 26°C",
     w1: 350,
     h1: 6,
-    mode2: "Turbo Cool / 18°C",
-    w2: 1100,
+    mode2: "Cool Mode / 20°C",
+    w2: 850,
     h2: 2,
-    tip: "High Power Alert: Aircon reaches 1100W+. Ensure heavy-duty wiring is used. Test in Eco mode first (Low), then Turbo cooling (High)."
+    tip: "Common in airconditioned dorms and rooms. Test Eco mode first (compressor cycling), then Cool/Turbo for high cooling power."
   },
   {
-    name: "Smart Television",
-    badge: "TV",
-    mode1: "Standard / Eco",
-    w1: 65,
-    h1: 4,
-    mode2: "Vivid / HDR Max",
-    w2: 115,
-    h2: 2,
-    tip: "Test normal brightness first (Low). Then switch to HDR or max brightness (High)."
-  },
-  {
-    name: "Refrigerator",
+    name: "Dorm Mini-Fridge / Refrigerator",
     badge: "Fridge",
     mode1: "Resting / Idle",
     w1: 5,
     h1: 16,
-    mode2: "Compressor Cooling",
-    w2: 130,
+    mode2: "Compressor Active",
+    w2: 85,
     h2: 8,
-    tip: "Test when quiet/resting (Low). Then open door or set cold to trigger compressor (High)."
+    tip: "Personal dorm mini-ref or household fridge. Test when quiet (idle), then set colder or open the door to measure compressor draw."
   }
 ];
 
 const PRESETS: PresetItem[] = [
-  { name: "Phone Charger", watts: 18, hours: 2.5, tier: "quick" },
-  {
-    name: "Laptop (Browsing vs Gaming)",
-    watts: 55,
-    hours: 8,
-    tier: "standard",
-    isMulti: true,
-    mode1: "Browsing / Idle",
-    w1: 25,
-    h1: 6,
-    mode2: "Gaming / Heavy",
-    w2: 95,
-    h2: 2
-  },
-  {
-    name: "Electric Fan (Low vs High)",
-    watts: 45,
-    hours: 8,
-    tier: "standard",
-    isMulti: true,
-    mode1: "Speed 1 (Low)",
-    w1: 35,
-    h1: 4,
-    mode2: "Speed 3 (High)",
-    w2: 55,
-    h2: 4
-  },
-  { name: "Television", watts: 95, hours: 5, tier: "standard" },
-  {
-    name: "Refrigerator (Cycle)",
-    watts: 120,
-    hours: 12,
-    tier: "dynamic",
-    isMulti: true,
-    mode1: "Idle / Off-Cycle",
-    w1: 5,
-    h1: 16,
-    mode2: "Compressor Active",
-    w2: 150,
-    h2: 8
-  },
-  {
-    name: "Air Conditioner",
-    watts: 1100,
-    hours: 8,
-    tier: "dynamic",
-    warningTag: "Heavy-Duty Cord"
-  },
-  {
-    name: "Electric Kettle",
-    watts: 1500,
-    hours: 0.5,
-    tier: "quick",
-    warningTag: "High Electric Load"
-  },
-  { name: "Rice Cooker", watts: 650, hours: 1.5, tier: "quick" }
+  { name: "Electric Fan (Stand / Desk)", watts: 45, hours: 8, tier: "standard" },
+  { name: "Rice Cooker (Standard Cook)", watts: 550, hours: 1.5, tier: "quick" },
+  { name: "Electric Flat Iron (Plantsa)", watts: 800, hours: 1, tier: "quick", warningTag: "High Heat Element" },
+  { name: "Electric Kettle (Takure)", watts: 1000, hours: 0.5, tier: "quick", warningTag: "High Electric Load" },
+  { name: "Study Laptop", watts: 50, hours: 6, tier: "standard" },
+  { name: "Smartphone Charger", watts: 18, hours: 3, tier: "quick" },
+  { name: "LED Study Lamp", watts: 9, hours: 6, tier: "quick" },
+  { name: "Wi-Fi Router / Modem", watts: 10, hours: 24, tier: "standard" },
+  { name: "Personal Mini-Fridge", watts: 75, hours: 24, tier: "dynamic" },
+  { name: "Air Fryer / Induction Cooker", watts: 950, hours: 0.5, tier: "quick", warningTag: "High Electric Load" },
+  { name: "Window Aircon (0.5 – 0.75 HP)", watts: 750, hours: 6, tier: "dynamic", warningTag: "Dedicated Circuit" },
+  { name: "LED Television (32\" TV)", watts: 55, hours: 4, tier: "standard" }
 ];
 
 export const CalibrationModal: React.FC<CalibrationModalProps> = ({
@@ -800,8 +756,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </div>
               <p className="text-xs text-[var(--text-muted)] px-1 leading-relaxed">
                 {!isMultiMode
-                  ? "For devices running at one constant wattage (e.g. Kettle, Microwave, TV, Lamp, Phone Charger)."
-                  : "For devices with different speeds, heat levels, or modes (e.g. Electric Fan, Blender, Air Conditioner, Laptop)."}
+                  ? "For devices running at one constant wattage (e.g. Rice Cooker, Electric Kettle, Study Lamp, Phone Charger, Flat Iron)."
+                  : "For devices with different speeds, heat levels, or modes (e.g. Electric Fan, Rice Cooker Cook vs Warm, Window Aircon, Study Laptop)."}
               </p>
             </div>
 
@@ -948,7 +904,11 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <input
                 id="appliance-name-input"
                 type="text"
-                placeholder={isMultiMode ? "e.g. Electric Fan, Gaming Laptop" : "e.g. Electric Kettle, Desk Lamp"}
+                placeholder={
+                  isMultiMode
+                    ? "e.g. Stand Fan, Rice Cooker (Cook vs Warm), Study Laptop"
+                    : "e.g. Electric Kettle, Study Lamp, Flat Iron, Phone Charger"
+                }
                 className="form-input text-sm w-full"
                 value={applianceName}
                 onChange={(e) => setApplianceName(e.target.value)}
