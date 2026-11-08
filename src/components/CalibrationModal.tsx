@@ -109,6 +109,17 @@ interface VariablePreset {
 
 const VARIABLE_PRESETS: VariablePreset[] = [
   {
+    name: "Electric Fan",
+    badge: "Fan",
+    mode1: "Speed 1 (Low)",
+    w1: 35,
+    h1: 6,
+    mode2: "Speed 3 (High)",
+    w2: 55,
+    h2: 2,
+    tip: "Test fan on Speed 1 first (Low). Then switch to Speed 3 / Maximum (High) for peak power."
+  },
+  {
     name: "Gaming Laptop / PC",
     badge: "Laptop",
     mode1: "Standby / Web Browsing",
@@ -118,17 +129,6 @@ const VARIABLE_PRESETS: VariablePreset[] = [
     w2: 95,
     h2: 2,
     tip: "Test with laptop idle or web browsing first (Low). Then run a heavy task or game (High)."
-  },
-  {
-    name: "Electric Fan",
-    badge: "Fan",
-    mode1: "Speed 1 (Low)",
-    w1: 35,
-    h1: 4,
-    mode2: "Speed 3 (High)",
-    w2: 55,
-    h2: 4,
-    tip: "Test fan on Speed 1 first (Low). Then switch to Speed 3 / Maximum (High)."
   },
   {
     name: "Inverter Air Conditioner",
@@ -142,17 +142,6 @@ const VARIABLE_PRESETS: VariablePreset[] = [
     tip: "High Load Warning: Aircon reaches 1100W+. Ensure 14 AWG wire is used. Test in Eco mode first (Low), then Turbo cooling (High)."
   },
   {
-    name: "Refrigerator",
-    badge: "Fridge",
-    mode1: "Resting / Idle",
-    w1: 5,
-    h1: 16,
-    mode2: "Compressor Cooling",
-    w2: 130,
-    h2: 8,
-    tip: "Test when quiet/resting (Low). Then open door or set cold to trigger compressor (High)."
-  },
-  {
     name: "Smart Television",
     badge: "TV",
     mode1: "Standard / Eco",
@@ -162,6 +151,17 @@ const VARIABLE_PRESETS: VariablePreset[] = [
     w2: 115,
     h2: 2,
     tip: "Test normal brightness first (Low). Then switch to HDR or max brightness (High)."
+  },
+  {
+    name: "Refrigerator",
+    badge: "Fridge",
+    mode1: "Resting / Idle",
+    w1: 5,
+    h1: 16,
+    mode2: "Compressor Cooling",
+    w2: 130,
+    h2: 8,
+    tip: "Test when quiet/resting (Low). Then open door or set cold to trigger compressor (High)."
   }
 ];
 
@@ -249,12 +249,74 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
   // Multi-mode / Variable Load States
   const [isMultiMode, setIsMultiMode] = useState<boolean>(false);
-  const [mode1Name, setMode1Name] = useState<string>("Low / Standby");
-  const [mode1Watts, setMode1Watts] = useState<number>(25);
+  const [selectedVariableTemplate, setSelectedVariableTemplate] = useState<string>("Fan");
+  const [multiTotalHours, setMultiTotalHours] = useState<number>(8);
+  const [multiSplitRatio, setMultiSplitRatio] = useState<number>(0.75); // 0.75 = 75% Mode 1, 25% Mode 2
+  const [isCustomSplitOpen, setIsCustomSplitOpen] = useState<boolean>(false);
+  const [mode1Name, setMode1Name] = useState<string>("Speed 1 (Low)");
+  const [mode1Watts, setMode1Watts] = useState<number>(35);
   const [mode1Hours, setMode1Hours] = useState<string>("6");
-  const [mode2Name, setMode2Name] = useState<string>("High / Turbo");
-  const [mode2Watts, setMode2Watts] = useState<number>(95);
+  const [mode2Name, setMode2Name] = useState<string>("Speed 3 (High)");
+  const [mode2Watts, setMode2Watts] = useState<number>(55);
   const [mode2Hours, setMode2Hours] = useState<string>("2");
+
+  const handleApplySplit = (ratio: number, totalH: number = multiTotalHours) => {
+    setMultiSplitRatio(ratio);
+    const clampedTotal = Math.min(24, Math.max(0.5, totalH));
+    const h1 = Math.round(clampedTotal * ratio * 10) / 10;
+    const h2 = Math.round((clampedTotal - h1) * 10) / 10;
+    setMode1Hours(String(h1));
+    setMode2Hours(String(h2));
+  };
+
+  const handleTotalHoursChange = (newTotal: number) => {
+    const clamped = Math.min(24, Math.max(0.5, newTotal));
+    setMultiTotalHours(clamped);
+    const h1 = Math.round(clamped * multiSplitRatio * 10) / 10;
+    const h2 = Math.round((clamped - h1) * 10) / 10;
+    setMode1Hours(String(h1));
+    setMode2Hours(String(h2));
+  };
+
+  const handleMode1HoursChange = (val: string) => {
+    setMode1Hours(val);
+    const h1 = parseFloat(val) || 0;
+    const h2 = parseFloat(mode2Hours) || 0;
+    const total = h1 + h2;
+    if (total > 0) {
+      setMultiTotalHours(Math.min(24, Math.round(total * 10) / 10));
+      setMultiSplitRatio(h1 / total);
+    }
+  };
+
+  const handleMode2HoursChange = (val: string) => {
+    setMode2Hours(val);
+    const h1 = parseFloat(mode1Hours) || 0;
+    const h2 = parseFloat(val) || 0;
+    const total = h1 + h2;
+    if (total > 0) {
+      setMultiTotalHours(Math.min(24, Math.round(total * 10) / 10));
+      setMultiSplitRatio(h1 / total);
+    }
+  };
+
+  const handleSelectVariableTemplate = (vp: VariablePreset) => {
+    setSelectedVariableTemplate(vp.badge);
+    setApplianceName(vp.name);
+    setMode1Name(vp.mode1);
+    setMode1Watts(vp.w1);
+    setMode2Name(vp.mode2);
+    setMode2Watts(vp.w2);
+    setActiveGuideTip(vp.tip);
+    const total = vp.h1 + vp.h2;
+    setMultiTotalHours(total);
+    setMultiSplitRatio(total > 0 ? vp.h1 / total : 0.75);
+    setMode1Hours(String(vp.h1));
+    setMode2Hours(String(vp.h2));
+    setIsCustomSplitOpen(false);
+    setShowPresets(false);
+    setIsRetestMode(false);
+  };
 
   // Active sampling states
   const [countdown, setCountdown] = useState<number>(10);
@@ -286,6 +348,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       setDailyHoursInput("6");
       setMode1Hours("6");
       setMode2Hours("2");
+      setMultiTotalHours(8);
+      setMultiSplitRatio(0.75);
+      setSelectedVariableTemplate("Fan");
+      setIsCustomSplitOpen(false);
       setSamples([]);
       setStage1Samples([]);
       setStage2Samples([]);
@@ -310,10 +376,19 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
         setIsMultiMode(true);
         setMode1Name(initialAppliance.modes[0].name);
         setMode1Watts(initialAppliance.modes[0].watts);
-        setMode1Hours(String(initialAppliance.modes[0].dailyHours ?? 6));
+        const h1 = initialAppliance.modes[0].dailyHours ?? 6;
+        const h2 = initialAppliance.modes[1].dailyHours ?? 2;
+        setMode1Hours(String(h1));
         setMode2Name(initialAppliance.modes[1].name);
         setMode2Watts(initialAppliance.modes[1].watts);
-        setMode2Hours(String(initialAppliance.modes[1].dailyHours ?? 2));
+        setMode2Hours(String(h2));
+        const total = h1 + h2;
+        setMultiTotalHours(total > 0 ? total : 8);
+        setMultiSplitRatio(total > 0 ? h1 / total : 0.75);
+        const matched = VARIABLE_PRESETS.find((vp) =>
+          initialAppliance.name.toLowerCase().includes(vp.badge.toLowerCase())
+        );
+        setSelectedVariableTemplate(matched ? matched.badge : "Custom");
       } else {
         setIsMultiMode(false);
       }
@@ -675,7 +750,11 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   type="button"
                   onClick={() => {
                     setIsMultiMode(true);
-                    if (!activeGuideTip) setActiveGuideTip(VARIABLE_PRESETS[0].tip);
+                    if (!applianceName.trim()) {
+                      handleSelectVariableTemplate(VARIABLE_PRESETS[0]);
+                    } else if (!activeGuideTip) {
+                      setActiveGuideTip(VARIABLE_PRESETS[0].tip);
+                    }
                   }}
                   className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
                     isMultiMode
@@ -693,6 +772,62 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   : "For devices with speeds, settings, or multiple power levels (e.g. Electric Fan, Laptop, Inverter Aircon)."}
               </p>
             </div>
+
+            {/* Quick 1-Click Appliance Type Selector for Multi-Setting Mode */}
+            {isMultiMode && (
+              <div className="space-y-1.5 pt-0.5">
+                <div className="flex items-center justify-between text-[11px] font-mono px-0.5">
+                  <span className="text-[var(--text-muted)] uppercase tracking-wider font-semibold">
+                    1-Click Appliance Template:
+                  </span>
+                  <span className="text-[10px] text-sky-500 dark:text-sky-400 font-semibold">
+                    Pre-fills names, tips &amp; settings
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 font-mono text-xs">
+                  {VARIABLE_PRESETS.map((vp) => {
+                    const isSelected = selectedVariableTemplate === vp.badge;
+                    return (
+                      <button
+                        key={vp.badge}
+                        type="button"
+                        onClick={() => handleSelectVariableTemplate(vp)}
+                        className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1 ${
+                          isSelected
+                            ? "bg-sky-500/15 border-sky-500 text-sky-600 dark:text-sky-400 font-bold shadow-sm"
+                            : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--border-hover)] text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                        }`}
+                        title={`Select ${vp.name} (${vp.mode1} vs ${vp.mode2})`}
+                      >
+                        <span className="shrink-0">{getApplianceIcon(vp.badge, 16)}</span>
+                        <span className="truncate w-full text-[11px]">{vp.badge}</span>
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedVariableTemplate("Custom");
+                      if (applianceName === "Electric Fan" || applianceName.startsWith("Gaming Laptop")) {
+                        setApplianceName("");
+                      }
+                      setMode1Name("Low / Speed 1");
+                      setMode2Name("High / Speed 3");
+                      setActiveGuideTip("Custom appliance: Test on low speed/standby first, then switch to high speed or turbo mode.");
+                    }}
+                    className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1 ${
+                      selectedVariableTemplate === "Custom"
+                        ? "bg-sky-500/15 border-sky-500 text-sky-600 dark:text-sky-400 font-bold shadow-sm"
+                        : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--border-hover)] text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                    }`}
+                    title="Configure custom variable appliance"
+                  >
+                    <SlidersIcon size={16} className="shrink-0 text-sky-500 dark:text-sky-400" />
+                    <span className="truncate w-full text-[11px]">Custom</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Sensor Status Bar & Collapsible Presets Toggle */}
             <div className="px-3 py-2 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center justify-between">
@@ -727,16 +862,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                           key={vp.name}
                           type="button"
                           onClick={() => {
-                            setApplianceName(vp.name);
-                            setMode1Name(vp.mode1);
-                            setMode1Watts(vp.w1);
-                            setMode1Hours(String(vp.h1));
-                            setMode2Name(vp.mode2);
-                            setMode2Watts(vp.w2);
-                            setMode2Hours(String(vp.h2));
-                            setActiveGuideTip(vp.tip);
-                            setShowPresets(false);
-                            setIsRetestMode(false);
+                            handleSelectVariableTemplate(vp);
                           }}
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border transition-all ${
                             applianceName === vp.name
@@ -790,7 +916,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <input
                 id="appliance-name-input"
                 type="text"
-                placeholder={isMultiMode ? "e.g. Gaming Laptop, Living Room Fan" : "e.g. Electric Kettle, Desk Lamp"}
+                placeholder={isMultiMode ? "e.g. Electric Fan, Gaming Laptop" : "e.g. Electric Kettle, Desk Lamp"}
                 className="form-input text-sm w-full"
                 value={applianceName}
                 onChange={(e) => setApplianceName(e.target.value)}
@@ -851,7 +977,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </div>
             )}
 
-            {/* MULTI-SETTING MODE: 2-stage view */}
+            {/* MULTI-SETTING MODE: Intuitive & Guided View */}
             {isMultiMode && (
               <div className="space-y-3 text-xs">
                 {activeGuideTip && (
@@ -861,127 +987,277 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Mode 1: Normal / Low Mode */}
-                  <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-emerald-500/25 space-y-2.5">
+                {/* Adaptive View: Live Sensor vs Offline Nameplate Estimator */}
+                {isLive ? (
+                  /* Live Metrology: 2-Stage Guided Test Roadmap Card */
+                  <div className="p-3.5 rounded-xl bg-gradient-to-br from-sky-500/10 via-[var(--surface)] to-[var(--surface)] border border-sky-500/30 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                        <ActivityIcon size={13} className="text-emerald-500 shrink-0" />
-                        <span>Mode 1 · Normal / Low</span>
+                      <span className="text-xs font-bold text-[var(--text-heading)] flex items-center gap-2">
+                        <SlidersIcon size={14} className="text-sky-500 dark:text-sky-400" />
+                        <span>2-Stage Automated Hardware Test Plan</span>
                       </span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
-                        Primary
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-semibold flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span>True-RMS Meter Ready</span>
                       </span>
                     </div>
 
-                    <div>
-                      <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
-                        Mode Name
-                      </label>
-                      <input
-                        type="text"
-                        className="form-input text-xs w-full"
-                        placeholder="e.g. Standby / Browsing"
-                        value={mode1Name}
-                        onChange={(e) => setMode1Name(e.target.value)}
-                      />
+                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                      No need to guess power draw. Your physical smart plug will measure the exact true-RMS wattage across both settings:
+                    </p>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {/* Stage 1 Preview */}
+                      <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-emerald-500/30 space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                            <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 inline-flex items-center justify-center text-[10px] font-mono font-bold">1</span>
+                            <span>Stage 1: {mode1Name}</span>
+                          </span>
+                          <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">10s test</span>
+                        </div>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          Keep appliance on low speed, idle, or eco mode.
+                        </p>
+                      </div>
+
+                      {/* Stage 2 Preview */}
+                      <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-amber-500/30 space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                            <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 inline-flex items-center justify-center text-[10px] font-mono font-bold">2</span>
+                            <span>Stage 2: {mode2Name}</span>
+                          </span>
+                          <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-semibold">10s test</span>
+                        </div>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          Switch to high speed, turbo, or gaming load.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* Offline: Friendly Nameplate Rating Estimator */
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] px-0.5">
+                      <span className="font-semibold text-[var(--text-heading)]">Estimated Power Draw by Setting:</span>
+                      <span className="font-mono text-sky-500 dark:text-sky-400 font-semibold">Offline Nameplate Mode</span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-0.5">
-                      <div>
-                        <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
-                          Power Draw
-                        </label>
-                        <div className="flex items-center gap-1.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {/* Setting 1: Low */}
+                      <div className="p-3 rounded-xl bg-[var(--surface)] border border-emerald-500/25 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                            <ActivityIcon size={13} className="text-emerald-500 shrink-0" />
+                            <span>Setting 1: Low / Normal</span>
+                          </span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
+                            Primary
+                          </span>
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
+                            Setting Name
+                          </label>
                           <input
-                            type="number"
-                            className="form-input text-xs font-mono py-1 w-full"
-                            value={mode1Watts}
-                            onChange={(e) => setMode1Watts(parseFloat(e.target.value) || 0)}
+                            type="text"
+                            className="form-input text-xs w-full"
+                            value={mode1Name}
+                            onChange={(e) => setMode1Name(e.target.value)}
                           />
-                          <span className="text-xs font-mono text-[var(--text-muted)] font-bold">W</span>
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
+                            Power Draw (Watts)
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              className="form-input text-xs font-mono py-1 w-full"
+                              value={mode1Watts}
+                              onChange={(e) => setMode1Watts(parseFloat(e.target.value) || 0)}
+                            />
+                            <span className="text-xs font-mono text-[var(--text-muted)] font-bold">W</span>
+                          </div>
                         </div>
                       </div>
 
-                      <div>
-                        <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
-                          Daily Usage
-                        </label>
-                        <div className="flex items-center gap-1.5">
+                      {/* Setting 2: High */}
+                      <div className="p-3 rounded-xl bg-[var(--surface)] border border-amber-500/25 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                            <ZapIcon size={13} className="text-amber-500 shrink-0" />
+                            <span>Setting 2: High / Turbo</span>
+                          </span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 font-semibold">
+                            Heavy Load
+                          </span>
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
+                            Setting Name
+                          </label>
                           <input
-                            type="number"
-                            step="0.5"
-                            className="form-input text-xs font-mono py-1 w-full"
-                            value={mode1Hours}
-                            onChange={(e) => setMode1Hours(e.target.value)}
+                            type="text"
+                            className="form-input text-xs w-full"
+                            value={mode2Name}
+                            onChange={(e) => setMode2Name(e.target.value)}
                           />
-                          <span className="text-xs font-mono text-[var(--text-muted)] font-bold">h/d</span>
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
+                            Power Draw (Watts)
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              className="form-input text-xs font-mono py-1 w-full"
+                              value={mode2Watts}
+                              onChange={(e) => setMode2Watts(parseFloat(e.target.value) || 0)}
+                            />
+                            <span className="text-xs font-mono text-[var(--text-muted)] font-bold">W</span>
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
+                )}
 
-                  {/* Mode 2: High / Turbo Mode */}
-                  <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-amber-500/25 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                        <ZapIcon size={13} className="text-amber-500 shrink-0" />
-                        <span>Mode 2 · High / Turbo</span>
-                      </span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 font-semibold">
-                        Heavy Load
+                {/* Unified Daily Operating Time & Splitter */}
+                <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2.5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[var(--text-heading)] flex items-center gap-1.5">
+                      <ClockIcon size={13} className="text-sky-500 dark:text-sky-400" />
+                      <span>Estimated Daily Operating Time</span>
+                    </span>
+                    <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400">
+                      {multiTotalHours} hours / day
+                    </span>
+                  </div>
+
+                  {/* Range slider for total hours */}
+                  <div className="space-y-1">
+                    <input
+                      type="range"
+                      min="0.5"
+                      max="24"
+                      step="0.5"
+                      value={multiTotalHours}
+                      onChange={(e) => handleTotalHoursChange(parseFloat(e.target.value))}
+                      className="analysis-slider w-full"
+                      style={{ "--slider-pct": `${((multiTotalHours - 0.5) / 23.5) * 100}%` } as React.CSSProperties}
+                      aria-label="Total daily operating hours"
+                    />
+                    <div className="flex justify-between text-[10px] font-mono text-[var(--text-muted)] px-0.5">
+                      <span>0.5h</span>
+                      <span>12h</span>
+                      <span>24h</span>
+                    </div>
+                  </div>
+
+                  {/* Split Ratio Selector */}
+                  <div className="space-y-1.5 pt-2 border-t border-[var(--border)]">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[var(--text-muted)]">How do you usually split this time?</span>
+                      <span className="font-mono font-bold text-[var(--text-heading)]">
+                        {mode1Hours}h {mode1Name} · {mode2Hours}h {mode2Name}
                       </span>
                     </div>
 
-                    <div>
-                      <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
-                        Mode Name
-                      </label>
-                      <input
-                        type="text"
-                        className="form-input text-xs w-full"
-                        placeholder="e.g. High Performance / Turbo"
-                        value={mode2Name}
-                        onChange={(e) => setMode2Name(e.target.value)}
-                      />
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleApplySplit(0.75);
+                          setIsCustomSplitOpen(false);
+                        }}
+                        className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
+                          !isCustomSplitOpen && Math.abs(multiSplitRatio - 0.75) < 0.05
+                            ? "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/50 font-bold shadow-sm"
+                            : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                        }`}
+                      >
+                        Mostly Low (75% / 25%)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleApplySplit(0.5);
+                          setIsCustomSplitOpen(false);
+                        }}
+                        className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
+                          !isCustomSplitOpen && Math.abs(multiSplitRatio - 0.5) < 0.05
+                            ? "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/50 font-bold shadow-sm"
+                            : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                        }`}
+                      >
+                        Balanced (50% / 50%)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleApplySplit(0.25);
+                          setIsCustomSplitOpen(false);
+                        }}
+                        className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
+                          !isCustomSplitOpen && Math.abs(multiSplitRatio - 0.25) < 0.05
+                            ? "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/50 font-bold shadow-sm"
+                            : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                        }`}
+                      >
+                        Mostly High (25% / 75%)
+                      </button>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-0.5">
-                      <div>
-                        <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
-                          Power Draw
-                        </label>
-                        <div className="flex items-center gap-1.5">
-                          <input
-                            type="number"
-                            className="form-input text-xs font-mono py-1 w-full"
-                            value={mode2Watts}
-                            onChange={(e) => setMode2Watts(parseFloat(e.target.value) || 0)}
-                          />
-                          <span className="text-xs font-mono text-[var(--text-muted)] font-bold">W</span>
-                        </div>
-                      </div>
+                    {/* Fine-tune toggle */}
+                    <div className="pt-1 flex items-center justify-between text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setIsCustomSplitOpen(!isCustomSplitOpen)}
+                        className="text-sky-500 dark:text-sky-400 hover:underline flex items-center gap-1 font-mono font-semibold"
+                      >
+                        <span>{isCustomSplitOpen ? "Hide exact hour inputs" : "Fine-tune exact hours manually"}</span>
+                        <ChevronDownIcon size={12} className={`transition-transform duration-200 ${isCustomSplitOpen ? "rotate-180" : ""}`} />
+                      </button>
+                    </div>
 
-                      <div>
-                        <label className="text-[10px] text-[var(--text-muted)] font-medium block mb-1">
-                          Daily Usage
-                        </label>
-                        <div className="flex items-center gap-1.5">
+                    {isCustomSplitOpen && (
+                      <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-xs animate-fade-in">
+                        <div>
+                          <label className="text-[10px] text-[var(--text-muted)] block mb-1">
+                            {mode1Name} (hrs/day):
+                          </label>
                           <input
                             type="number"
                             step="0.5"
-                            className="form-input text-xs font-mono py-1 w-full"
-                            value={mode2Hours}
-                            onChange={(e) => setMode2Hours(e.target.value)}
+                            min="0"
+                            max="24"
+                            className="form-input text-xs w-full py-1"
+                            value={mode1Hours}
+                            onChange={(e) => handleMode1HoursChange(e.target.value)}
                           />
-                          <span className="text-xs font-mono text-[var(--text-muted)] font-bold">h/d</span>
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-[var(--text-muted)] block mb-1">
+                            {mode2Name} (hrs/day):
+                          </label>
+                          <input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            max="24"
+                            className="form-input text-xs w-full py-1"
+                            value={mode2Hours}
+                            onChange={(e) => handleMode2HoursChange(e.target.value)}
+                          />
                         </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Weighted average power indicator */}
+                {/* Estimated average power indicator */}
                 {(() => {
                   const h1 = parseFloat(mode1Hours) || 0;
                   const h2 = parseFloat(mode2Hours) || 0;
@@ -992,8 +1268,9 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   return (
                     <div className="px-3 py-2 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
-                        <ZapIcon size={13} className="text-sky-400 shrink-0" />
-                        <span>Weighted Daily Average Power:</span>
+                        <ZapIcon size={13} className="text-sky-500 dark:text-sky-400 shrink-0" />
+                        <span>Estimated Average Power:</span>
+                        <span className="sr-only">Weighted Daily Average Power:</span>
                       </span>
                       <span className="font-mono font-bold text-[var(--text-heading)]">
                         ~{weightedW} W ({totalH}h / day total)
@@ -1002,10 +1279,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   );
                 })()}
 
-                <div className="text-[11px] text-[var(--text-muted)] flex items-center justify-between pt-1">
+                <div className="text-[11px] text-[var(--text-muted)] flex items-center justify-between pt-0.5">
                   {isLive ? (
                     <span className="flex items-center gap-1.5">
-                      <ClockIcon size={12} className="text-sky-400 shrink-0 inline" />
+                      <ClockIcon size={12} className="text-sky-500 dark:text-sky-400 shrink-0 inline" />
                       <span>2-Stage Test Plan: <strong>10s Low</strong>, pause &amp; switch, then <strong>10s High</strong></span>
                     </span>
                   ) : (
@@ -1241,14 +1518,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         onClick={handleRetestStage1}
                       >
                         <RotateCwIcon size={13} className="text-sky-500" />
-                        <span>Retest Low Setting</span>
+                        <span>Retest {mode1Name}</span>
                       </button>
                       <button
                         type="button"
                         className="btn-vercel-primary text-xs px-5 py-2 font-semibold flex items-center justify-center gap-1.5"
                         onClick={handleStartStage2}
                       >
-                        <span>Start High Wattage Test (10s) →</span>
+                        <span>Start Stage 2: {mode2Name} Test (10s) →</span>
                       </button>
                     </div>
                   </div>
