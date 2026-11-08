@@ -32,12 +32,6 @@ const TABS: Array<"dashboard" | "analysis" | "appliances"> = [
   "appliances"
 ];
 
-const HEADER_RATE_PRESETS = [
-  { label: "Meralco (~₱11.85)", value: 11.85 },
-  { label: "Standard (₱14.83)", value: 14.83 },
-  { label: "Co-op (~₱16.50)", value: 16.5 }
-];
-
 export const Header: React.FC<HeaderProps> = React.memo(({
   activeTab,
   onTabChange,
@@ -291,29 +285,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                     </button>
                   </div>
 
-                  <div className="tariff-presets-wrap">
-                    <span className="tariff-presets-label">Quick Utility Presets:</span>
-                    <div className="tariff-presets-grid">
-                      {HEADER_RATE_PRESETS.map((preset) => {
-                        const isSelected = Math.abs(rate - preset.value) < 0.01;
-                        return (
-                          <button
-                            key={preset.label}
-                            type="button"
-                            onClick={() => {
-                              setRateDraft(String(preset.value));
-                              if (onRateChange) onRateChange(preset.value);
-                              setIsTariffOpen(false);
-                            }}
-                            className={`tariff-preset-item ${isSelected ? "is-selected" : ""}`}
-                          >
-                            <span className="tariff-preset-name">{preset.label}</span>
-                            <span className="tariff-preset-price">₱{preset.value.toFixed(2)}/kWh</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <p className="text-[11px] font-mono text-[var(--text-muted)] pt-1 border-t border-[var(--border)] leading-relaxed">
+                    Enter rate in ₱/kWh from your electric bill.
+                  </p>
                 </div>
               )}
             </div>

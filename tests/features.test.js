@@ -69,6 +69,7 @@ assert.match(analysisSource, /print-modal-content/);
 assert.match(combosSource, /export function getApplianceCategory/);
 assert.match(combosSource, /export function calculateCombinedAppliances/);
 assert.match(combosSource, /export function generateComboSavingTips/);
+assert.match(combosSource, /export function getSingleApplianceSavingTips/);
 console.log("✔ Test 6: Energy analysis, electric bill forecast, combined appliances & combo tips passed");
 
 // 7. Appliances View & Baseline Subtraction

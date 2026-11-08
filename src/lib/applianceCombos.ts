@@ -25,7 +25,10 @@ export interface ComboSavingTip {
     | "stagger_high_heat"
     | "gan_charger_consolidation"
     | "dominant_power_hog"
-    | "group_reduction";
+    | "group_reduction"
+    | "maintenance_cleaning"
+    | "habit_timing"
+    | "power_settings";
   categoryBadge: string;
   description: string;
   actionableStep: string;
@@ -239,7 +242,10 @@ export function calculateCombinedAppliances(
     }
   }
 
-  const tips = generateComboSavingTips(appliances, rate);
+  const tips =
+    appliances.length === 1
+      ? getSingleApplianceSavingTips(appliances[0], rate)
+      : generateComboSavingTips(appliances, rate);
 
   return {
     appliances,
@@ -258,6 +264,320 @@ export function calculateCombinedAppliances(
 }
 
 /**
+ * Produces friendly, tailored energy-saving advice for an individual appliance.
+ * Written in accessible, practical language specifically for Filipino households and student dorms.
+ */
+export function getSingleApplianceSavingTips(
+  appliance: ApplianceRecord,
+  rate = 14.83
+): ComboSavingTip[] {
+  if (!appliance) return [];
+  const tips: ComboSavingTip[] = [];
+  const cat = appliance.category || getApplianceCategory(appliance.name);
+  const lowerName = (appliance.name || "").toLowerCase();
+  const hours = appliance.dailyHours ?? 4;
+  const watts = appliance.signatureWatts || 0;
+  const monthlyCost = calculateMonthlyCost(calculateMonthlyEnergyKwh(watts, hours), rate);
+
+  // 1. Electric Fan (Desk / Stand / Clip Fan)
+  if (cat === "fan") {
+    tips.push({
+      id: `tip-fan-dust-${appliance.id}`,
+      category: "maintenance_cleaning",
+      categoryBadge: "Clean & Maintain",
+      title: "Wipe Dust Off Fan Blades Every Month",
+      description: `Dust and lint build up quickly on the fan blades and wire grill. This adds friction to the motor and slows down the breeze, making it draw more electricity while blowing less air.`,
+      actionableStep: `Unplug the fan and wipe the blades and grill clean with a damp cloth once a month to restore full, cool airflow.`,
+      impactBadge: "Blows cooler breeze with less power",
+      involvedAppliances: [appliance.name]
+    });
+
+    const speedDiffWatts = Math.max(15, Math.round(watts * 0.35));
+    const speedMonthlySavings = (speedDiffWatts * hours * 30 * rate) / 1000;
+
+    tips.push({
+      id: `tip-fan-speed-${appliance.id}`,
+      category: "power_settings",
+      categoryBadge: "Speed Setting",
+      title: "Use Speed 1 When Sitting Close",
+      description: `Running your fan on Speed 1 (Low) uses significantly less power than Speed 3 (High), while providing a quiet and comfortable breeze when working at your desk or sleeping.`,
+      actionableStep: `Switch to Speed 1 when the fan is close to you to stay comfortably cool while saving around ${formatPhp(speedMonthlySavings)} every month.`,
+      impactBadge: `Saves ~${formatPhp(speedMonthlySavings)}/mo`,
+      involvedAppliances: [appliance.name]
+    });
+
+    tips.push({
+      id: `tip-fan-crossbreeze-${appliance.id}`,
+      category: "habit_timing",
+      categoryBadge: "Room Airflow",
+      title: "Point Fan Toward Open Window or Door for Fresh Air",
+      description: `In the early morning or evening when outside air is cooler, pointing your fan towards an open doorway or window pulls in fresh outdoor air across your room.`,
+      actionableStep: `Position your fan facing open spaces to push out trapped warm air and naturally ventilate your living space.`,
+      impactBadge: "Naturally cools down your room",
+      involvedAppliances: [appliance.name]
+    });
+    return tips;
+  }
+
+  // 2. Cooking & Thermal (Rice Cooker, Kettle, Induction, Air Fryer)
+  if (cat === "cooking_thermal") {
+    if (lowerName.includes("rice") || lowerName.includes("cooker")) {
+      const keepWarmWatts = 35;
+      const keepWarmHours = 16;
+      const keepWarmSavings = (keepWarmWatts * keepWarmHours * 30 * rate) / 1000;
+
+      tips.push({
+        id: `tip-rice-warm-${appliance.id}`,
+        category: "habit_timing",
+        categoryBadge: "Unplug Habit",
+        title: "Unplug Rice Cooker Once Rice is Cooked",
+        description: `Leaving your rice cooker on "Keep Warm" mode draws 35W to 50W continuously. Keeping it plugged in all day can waste more electricity than cooking the rice itself!`,
+        actionableStep: `Once the switch clicks to Warm, unplug the unit from the wall. The heavy inner pot and lid will keep your rice hot and fresh for 1 to 2 hours.`,
+        impactBadge: `Saves up to ~${formatPhp(keepWarmSavings)}/mo`,
+        involvedAppliances: [appliance.name]
+      });
+
+      tips.push({
+        id: `tip-rice-timing-${appliance.id}`,
+        category: "habit_timing",
+        categoryBadge: "Meal Timing",
+        title: "Cook Rice 30 Minutes Before Mealtime",
+        description: `Cooking rice right before you eat means your rice is fresh and hot straight from the cooking cycle, with zero need for keep-warm mode.`,
+        actionableStep: `Start cooking rice around 30 minutes before your meal when you begin preparing your dishes.`,
+        impactBadge: "Zero keep-warm power waste",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
+    if (lowerName.includes("kettle") || lowerName.includes("takure") || lowerName.includes("water")) {
+      tips.push({
+        id: `tip-kettle-volume-${appliance.id}`,
+        category: "habit_timing",
+        categoryBadge: "Water Amount",
+        title: "Only Boil the Exact Amount of Water You Need",
+        description: `Boiling a full 1.5-liter kettle takes 4 to 5 minutes at heavy 1000W power. If you only need water for 1 mug of coffee or instant noodles, boiling 1 mug takes just 1 minute.`,
+        actionableStep: `Measure water using your mug or bowl first before pouring into the kettle. You get boiling water 3 times faster and save up to 60% electricity.`,
+        impactBadge: "Boils 3x faster & saves electricity",
+        involvedAppliances: [appliance.name]
+      });
+
+      tips.push({
+        id: `tip-kettle-descale-${appliance.id}`,
+        category: "maintenance_cleaning",
+        categoryBadge: "Descaling",
+        title: "Clean White Scale with Calamansi or Vinegar",
+        description: `White mineral scale builds up on the kettle heating plate over time. This crust insulates the heating element and makes water take much longer to boil.`,
+        actionableStep: `Boil water with a splash of vinegar or calamansi juice once a month to dissolve mineral scale and keep heating fast.`,
+        impactBadge: "Restores fast boiling speed",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
+    // Generic cooking appliance (Air Fryer, Induction, Microwave)
+    tips.push({
+      id: `tip-cook-lid-${appliance.id}`,
+      category: "habit_timing",
+      categoryBadge: "Cooking Efficiency",
+      title: "Cover Pots with Lids While Cooking",
+      description: `Trapping heat inside with a lid cooks food up to 30% faster and stops excess heat and moisture from escaping into your room.`,
+      actionableStep: `Keep pot lids on while boiling or simmering to cook faster and cut power draw.`,
+      impactBadge: "Cuts cooking time by 30%",
+      involvedAppliances: [appliance.name]
+    });
+    return tips;
+  }
+
+  // 3. Laundry & Flat Iron
+  if (cat === "laundry") {
+    if (lowerName.includes("iron") || lowerName.includes("plantsa")) {
+      const batchSavings = monthlyCost * 0.35;
+      tips.push({
+        id: `tip-iron-batch-${appliance.id}`,
+        category: "habit_timing",
+        categoryBadge: "Batch Habit",
+        title: "Iron Clothes in One Weekly Batch (\"Isahang Plantsahan\")",
+        description: `Heating the metal iron plate from cold room temperature takes the most electricity (800W–1000W). Turning on the iron every morning for just 1 shirt wastes power.`,
+        actionableStep: `Iron all your school uniforms, work clothes, and shirts together in one weekly session instead of heating up the iron every single day.`,
+        impactBadge: `Saves ~${formatPhp(batchSavings)}/mo`,
+        involvedAppliances: [appliance.name]
+      });
+
+      tips.push({
+        id: `tip-iron-residual-${appliance.id}`,
+        category: "power_settings",
+        categoryBadge: "Stored Heat",
+        title: "Unplug 5 Minutes Early for Thin Garments",
+        description: `The metal soleplate holds strong heat for several minutes after being unplugged from the wall.`,
+        actionableStep: `Unplug the iron before your last 2 or 3 lightweight clothes (handkerchiefs, thin shirts, school neckties) and finish them using the remaining stored heat.`,
+        impactBadge: "Free heat for your last clothes",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+  }
+
+  // 4. Refrigerator / Mini-Ref
+  if (cat === "refrigerator") {
+    tips.push({
+      id: `tip-fridge-defrost-${appliance.id}`,
+      category: "maintenance_cleaning",
+      categoryBadge: "Defrosting",
+      title: "Defrost When Ice Gets Thicker Than a Pencil",
+      description: `In personal dorm fridges, thick frost acts like a heavy blanket over the cooling coils, forcing the motor to run non-stop to keep food cold.`,
+      actionableStep: `Defrost your freezer whenever ice exceeds 1/4 inch (about the thickness of a pencil) to keep the motor running efficiently.`,
+      impactBadge: "Prevents motor from running non-stop",
+      involvedAppliances: [appliance.name]
+    });
+
+    tips.push({
+      id: `tip-fridge-clearance-${appliance.id}`,
+      category: "maintenance_cleaning",
+      categoryBadge: "Air Clearance",
+      title: "Leave 2–3 Inches of Space Behind the Fridge",
+      description: `The back coils need room to release heat. If pushed flat against the wall, heat gets trapped and the cooling motor has to work overtime.`,
+      actionableStep: `Pull your fridge 2 to 3 inches away from the wall so warm air can circulate freely away from the coils.`,
+      impactBadge: "Keeps motor cool & saves electricity",
+      involvedAppliances: [appliance.name]
+    });
+
+    tips.push({
+      id: `tip-fridge-leftovers-${appliance.id}`,
+      category: "habit_timing",
+      categoryBadge: "Food Prep",
+      title: "Let Cooked Meals Cool Down Before Storing",
+      description: `Putting steaming hot food directly into the fridge immediately warms up the interior, forcing the compressor to run continuously for hours.`,
+      actionableStep: `Let leftovers sit on the counter until they reach room temperature before placing them inside the fridge.`,
+      impactBadge: "Protects cooling motor from straining",
+      involvedAppliances: [appliance.name]
+    });
+    return tips;
+  }
+
+  // 5. Computing & Laptop
+  if (cat === "computing") {
+    tips.push({
+      id: `tip-laptop-eco-${appliance.id}`,
+      category: "power_settings",
+      categoryBadge: "Power Setting",
+      title: "Use \"Balanced\" or \"Eco\" Mode for Study & Reading",
+      description: `When researching online, reading PDFs, or typing documents, your laptop doesn't need high-performance mode. Eco or Balanced mode cuts plug power by half.`,
+      actionableStep: `Click your battery or power icon and choose "Best Power Efficiency" or "Balanced" while doing schoolwork or browsing.`,
+      impactBadge: "Cuts laptop power by half & stays cool",
+      involvedAppliances: [appliance.name]
+    });
+
+    tips.push({
+      id: `tip-laptop-brightness-${appliance.id}`,
+      category: "power_settings",
+      categoryBadge: "Screen Brightness",
+      title: "Lower Screen Brightness to 70%",
+      description: `Maximum screen brightness (100%) drains extra electricity and strains your eyes in room lighting.`,
+      actionableStep: `Lower your brightness to 70%–80% for comfortable study while reducing power draw by 5W to 10W.`,
+      impactBadge: "Saves 5W–10W & eases eye strain",
+      involvedAppliances: [appliance.name]
+    });
+
+    tips.push({
+      id: `tip-laptop-sleep-${appliance.id}`,
+      category: "habit_timing",
+      categoryBadge: "Screen Timeout",
+      title: "Set Screen to Turn Off After 5 Minutes",
+      description: `Leaving your screen glowing while stepping away for lunch or talking with dorm-mates wastes continuous power.`,
+      actionableStep: `Set your screen to automatically turn off after 5 minutes of inactivity in your system display settings.`,
+      impactBadge: "Zero waste when away from desk",
+      involvedAppliances: [appliance.name]
+    });
+    return tips;
+  }
+
+  // 6. Air Conditioning (Window / Split AC)
+  if (cat === "ac") {
+    const timerSavings = (monthlyCost * 2.5) / Math.max(1, hours);
+
+    tips.push({
+      id: `tip-ac-timer-${appliance.id}`,
+      category: "habit_timing",
+      categoryBadge: "Timer Habit",
+      title: "Set Aircon Timer to 4:00 AM & Switch to Fan",
+      description: `Outdoor air is coolest right before dawn. Your room is already cold, so running the heavy compressor until morning is unnecessary.`,
+      actionableStep: `Set your aircon timer to turn off at 4:00 AM and keep your electric fan running on low until you wake up.`,
+      impactBadge: `Saves ~${formatPhp(timerSavings)}/month`,
+      involvedAppliances: [appliance.name]
+    });
+
+    tips.push({
+      id: `tip-ac-thermostat-${appliance.id}`,
+      category: "airflow_thermostat_convection",
+      categoryBadge: "Thermostat Sweet Spot",
+      title: "Set Temperature to 25°C with an Electric Fan",
+      description: `Setting your aircon to 18°C forces the motor to run non-stop. Setting it to 25°C while running an electric fan feels just as cool with much less power.`,
+      actionableStep: `Set your thermostat to 24°C–25°C and let an electric fan circulate the breeze evenly around the room.`,
+      impactBadge: "Each 1°C higher saves ~8% electricity",
+      involvedAppliances: [appliance.name]
+    });
+
+    tips.push({
+      id: `tip-ac-mesh-${appliance.id}`,
+      category: "maintenance_cleaning",
+      categoryBadge: "Filter Rinse",
+      title: "Rinse Air Filter Mesh Every 2 Weeks",
+      description: `Dust clogs the front mesh filter quickly, choking airflow and making the aircon take twice as long to cool your room.`,
+      actionableStep: `Pop off the front grill, rinse the plastic mesh filter under the tap, let it air dry, and snap it back in.`,
+      impactBadge: "Cools room much faster & saves electricity",
+      involvedAppliances: [appliance.name]
+    });
+    return tips;
+  }
+
+  // 7. Smartphone Charger & Powerbank
+  if (cat === "charger") {
+    tips.push({
+      id: `tip-charger-vampire-${appliance.id}`,
+      category: "phantom_vampire_load",
+      categoryBadge: "Unplug Habit",
+      title: "Unplug Charger After Phone Reaches 100%",
+      description: `Fast chargers continue drawing a small amount of idle electricity and stay warm even after your phone finishes charging or is disconnected.`,
+      actionableStep: `Unplug the adapter from the wall or turn off the extension strip switch once your device reaches full battery.`,
+      impactBadge: "Protects charger lifespan & cuts waste",
+      involvedAppliances: [appliance.name]
+    });
+    return tips;
+  }
+
+  // 8. Television & Media
+  if (cat === "tv_media") {
+    tips.push({
+      id: `tip-tv-standby-${appliance.id}`,
+      category: "entertainment_standby",
+      categoryBadge: "Wall Switch",
+      title: "Turn Off TV at Wall Switch, Not Just Remote",
+      description: `Turning off the TV with a remote leaves it in active standby mode listening for signals, quietly consuming power 24/7.`,
+      actionableStep: `Flip off the wall socket or extension switch when you finish watching for the night.`,
+      impactBadge: "Eliminates 24/7 standby power draw",
+      involvedAppliances: [appliance.name]
+    });
+    return tips;
+  }
+
+  // 9. General / Custom Appliance
+  const oneHourDailySavings = ((watts / 1000) * 30 * rate);
+  tips.push({
+    id: `tip-general-unplug-${appliance.id}`,
+    category: "habit_timing",
+    categoryBadge: "Daily Habit",
+    title: "Turn Off and Unplug When Not in Active Use",
+    description: `Electronics left plugged into wall outlets quietly draw standby electricity throughout the day even when idle.`,
+    actionableStep: `Make it a routine to switch off the outlet or unplug this device whenever you leave your room.`,
+    impactBadge: `Saves ~${formatPhp(oneHourDailySavings)}/mo (cut 1 hr/day)`,
+    involvedAppliances: [appliance.name]
+  });
+
+  return tips;
+}
+
+/**
  * Intelligent rule engine producing unique, context-aware saving tips
  * based specifically on the combination of calibrated appliances.
  */
@@ -265,7 +585,10 @@ export function generateComboSavingTips(
   appliances: ApplianceRecord[],
   rate = 14.83
 ): ComboSavingTip[] {
-  if (!appliances || appliances.length < 2) return [];
+  if (!appliances || appliances.length === 0) return [];
+  if (appliances.length === 1) {
+    return getSingleApplianceSavingTips(appliances[0], rate);
+  }
 
   const tips: ComboSavingTip[] = [];
 
@@ -416,6 +739,47 @@ export function generateComboSavingTips(
       actionableStep: `Use a single multi-port USB charger to charge your devices efficiently from one outlet.`,
       impactBadge: "Cuts transformer loss & cord clutter",
       involvedAppliances: [chgA.name, chgB.name]
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // RULE 7: Flat Iron + Aircon Conflict (Thermal Conflict)
+  // --------------------------------------------------------------------------
+  const irons = laundries.filter((l) => (l.name || "").toLowerCase().includes("iron") || (l.name || "").toLowerCase().includes("plantsa"));
+  if (irons.length > 0 && acs.length > 0) {
+    const ironApp = irons[0];
+    const acApp = acs[0];
+
+    tips.push({
+      id: "tip-iron-ac-conflict",
+      category: "heat_buffer_compressor",
+      categoryBadge: "Room Thermal Comfort",
+      title: "Iron Clothes Before Turning On Aircon",
+      description: `A hot flat iron radiates 800W–1000W of heat directly into your room, forcing the air conditioner to work twice as hard to keep the room cool.`,
+      actionableStep: `Iron your school or work clothes in an open, well-ventilated area with windows open before you turn on your aircon.`,
+      impactBadge: "Eases heavy aircon compressor strain",
+      involvedAppliances: [ironApp.name, acApp.name]
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // RULE 8: Kettle + Rice Cooker High-Draw Staggering
+  // --------------------------------------------------------------------------
+  const kettles = cooking.filter((c) => (c.name || "").toLowerCase().includes("kettle") || (c.name || "").toLowerCase().includes("takure"));
+  const riceCookers = cooking.filter((c) => (c.name || "").toLowerCase().includes("rice"));
+  if (kettles.length > 0 && riceCookers.length > 0) {
+    const kettleApp = kettles[0];
+    const riceApp = riceCookers[0];
+
+    tips.push({
+      id: "tip-kettle-rice-stagger",
+      category: "stagger_high_heat",
+      categoryBadge: "Safe Circuit Staggering",
+      title: "Avoid Running Kettle & Rice Cooker at the Same Time",
+      description: `Both pull heavy heating power (around 1500W combined). Running them together on the same wall socket or extension cord can trip dorm circuit breakers or overheat cords.`,
+      actionableStep: `Finish boiling water in your kettle first before clicking your rice cooker on to cook.`,
+      impactBadge: "Prevents tripped breakers & hot wires",
+      involvedAppliances: [kettleApp.name, riceApp.name]
     });
   }
 

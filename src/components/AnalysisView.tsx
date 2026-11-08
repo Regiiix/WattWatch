@@ -12,7 +12,8 @@ import {
 import { calculateMonthlyEnergyKwh, calculateMonthlyCost } from "@/lib/calculations";
 import {
   calculateCombinedAppliances,
-  generateComboSavingTips
+  generateComboSavingTips,
+  getSingleApplianceSavingTips
 } from "@/lib/applianceCombos";
 import {
   TrendingDownIcon,
@@ -42,12 +43,6 @@ interface AnalysisViewProps {
   onClearFocusTarget?: () => void;
   isLive?: boolean;
 }
-
-const RATE_PRESETS = [
-  { label: "Meralco (~₱11.85)", value: 11.85 },
-  { label: "Standard (₱14.83)", value: 14.83 },
-  { label: "Co-op (~₱16.50)", value: 16.5 }
-];
 
 export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   rate,
@@ -198,13 +193,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
     onRateChange(finalVal);
   };
 
-  const handlePresetRate = (presetVal: number) => {
-    setIsTariffFocused(false);
-    onClearFocusTarget?.();
-    setRateInput(String(presetVal));
-    onRateChange(presetVal);
-  };
-
   // Multi-selection state for combined appliances mode
   const [selectedComboIds, setSelectedComboIds] = useState<string[]>([]);
 
@@ -252,6 +240,21 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
     isCombined || selectedId === "live"
       ? null
       : appliances.find((a) => a.id === selectedId) || null;
+
+  // Compute active tips: If an individual appliance is selected, generate friendly tailored tips for it.
+  // If combined mode is selected, use comboSummary.tips.
+  const activeTips = useMemo(() => {
+    if (selectedAppliance) {
+      return getSingleApplianceSavingTips(selectedAppliance, rate);
+    }
+    if (isCombined && comboSummary.tips.length > 0) {
+      return comboSummary.tips;
+    }
+    if (appliances.length > 0) {
+      return getSingleApplianceSavingTips(appliances[0], rate);
+    }
+    return [];
+  }, [selectedAppliance, isCombined, comboSummary.tips, appliances, rate]);
 
   // Single unified daily operating hours state
   const [hours, setHours] = useState<number>(selectedAppliance?.dailyHours ?? 8);
@@ -1110,27 +1113,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-[var(--border)]">
-                  <span className="text-[11px] font-mono font-bold text-[var(--text-muted)] mr-0.5">Presets:</span>
-                  {RATE_PRESETS.map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => {
-                        handlePresetRate(preset.value);
-                        setIsMobileRateEditorOpen(false);
-                      }}
-                      aria-pressed={Math.abs(rate - preset.value) < 0.01}
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border transition-colors ${
-                        Math.abs(rate - preset.value) < 0.01
-                          ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30 font-bold"
-                          : "bg-[var(--surface-card)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
+                <p className="text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border)] leading-relaxed">
+                  Enter your electricity tariff rate in ₱/kWh (found on your electric bill or room submeter).
+                </p>
               </div>
             </div>
           </div>
@@ -1296,7 +1281,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           {/* Column 1: Cost Breakdown by Calibrated Appliance */}
           <div
             className={`bento-card p-2.5 sm:p-4 flex flex-col justify-between h-full ${
-              isCombined && comboSummary.tips.length > 0 ? "col-span-1 md:col-span-6 lg:col-span-7" : "col-span-1 md:col-span-12 lg:col-span-12"
+              activeTips.length > 0 ? "col-span-1 md:col-span-6 lg:col-span-7" : "col-span-1 md:col-span-12 lg:col-span-12"
             }`}
             aria-label="Monthly bill share by appliance"
           >
@@ -1402,11 +1387,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
           </div>
 
-          {/* Column 2: Smart Combo Energy-Saving Tips (rendered in combined mode) */}
-          {isCombined && comboSummary.tips.length > 0 && (
+          {/* Column 2: Energy-Saving Tips (rendered in both combined and single-appliance mode) */}
+          {activeTips.length > 0 && (
             <div
               className="bento-card card-accent-cyan col-span-1 md:col-span-6 lg:col-span-5 p-2.5 sm:p-4 flex flex-col justify-between h-full"
-              aria-label="Smart combo energy-saving tips"
+              aria-label="Smart energy-saving tips"
             >
               <div className="flex flex-col h-full justify-between">
                 <div>
@@ -1417,22 +1402,25 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       </div>
                       <div>
                         <h2 className="text-xs sm:text-sm font-semibold tracking-tight text-[var(--text-heading)]">
-                          Smart Combo Energy-Saving Tips
+                          {isCombined
+                            ? "Smart Combo Energy-Saving Tips"
+                            : `Saving Tips for ${selectedAppliance?.name || "This Device"}`}
                         </h2>
                         <span className="text-[11px] text-[var(--text-muted)] block">
-                          <span className="sm:hidden">Recommendations for active combo</span>
-                          <span className="hidden sm:inline">Actionable recommendations for active combination</span>
+                          {isCombined
+                            ? "Actionable recommendations for active combination"
+                            : "Practical, friendly ways to lower your electricity bill"}
                         </span>
                       </div>
                     </div>
                     <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-bold shrink-0">
-                      {comboSummary.tips.length} Tips
+                      {activeTips.length} Tips
                     </span>
                   </div>
 
                   <div className="max-h-none lg:max-h-[300px] lg:overflow-y-auto space-y-1.5 pr-0.5 custom-scrollbar">
                     {/* On mobile (< lg), show 1 tip unless expanded */}
-                    {(isTipsExpanded ? comboSummary.tips : comboSummary.tips.slice(0, 1)).map((tip) => (
+                    {(isTipsExpanded ? activeTips : activeTips.slice(0, 1)).map((tip) => (
                       <div
                         key={tip.id}
                         className="p-2 sm:p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] space-y-1 hover:border-[var(--border-hover)] transition-colors"
@@ -1460,14 +1448,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   </div>
 
                   {/* Mobile Tip Expansion Toggle (< lg) */}
-                  {comboSummary.tips.length > 1 && (
+                  {activeTips.length > 1 && (
                     <button
                       type="button"
                       onClick={() => setIsTipsExpanded((prev) => !prev)}
                       className="w-full lg:hidden mt-2 py-1.5 px-2.5 rounded-lg bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] flex items-center justify-between transition-colors shadow-sm"
                     >
                       <span className="text-sky-600 dark:text-sky-400 font-semibold">
-                        {isTipsExpanded ? "Show Top Recommendation Only ↑" : `+ ${comboSummary.tips.length - 1} More Recommendations ↓`}
+                        {isTipsExpanded ? "Show Top Recommendation Only ↑" : `+ ${activeTips.length - 1} More Recommendations ↓`}
                       </span>
                     </button>
                   )}
@@ -1477,10 +1465,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 <div className="mt-2 pt-1.5 border-t border-[var(--border)] flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
                   <span className="flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                    <span>Appliance Synergy</span>
+                    <span>{isCombined ? "Appliance Synergy" : "Device Efficiency"}</span>
                   </span>
                   <span className="text-cyan-600 dark:text-cyan-400 font-semibold">
-                    {effectiveComboAppliances.length} active devices
+                    {isCombined ? `${effectiveComboAppliances.length} active devices` : (selectedAppliance?.name || "1 device")}
                   </span>
                 </div>
               </div>
@@ -1818,8 +1806,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   Recommended Energy Conservation Actions
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  {comboSummary.tips.length > 0 ? (
-                    comboSummary.tips.slice(0, 4).map((tip) => (
+                  {activeTips.length > 0 ? (
+                    activeTips.slice(0, 4).map((tip) => (
                       <div key={tip.id} className="p-3 rounded-xl bg-[var(--surface)] print-bg-light border border-[var(--border)] print-border-light space-y-1">
                         <div className="flex items-center justify-between">
                           <strong className="text-[var(--text-heading)] print-text-dark">{tip.title}</strong>
