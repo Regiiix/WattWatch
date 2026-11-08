@@ -137,7 +137,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           {/* Luminora Minimalist Clean Brand Logo with Ergonomic Touch Padding */}
           <button
             type="button"
-            className="flex items-center gap-2.5 px-3 py-1.5 -ml-3 rounded-2xl cursor-pointer text-left transition-all hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-emerald-500 shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 px-2 sm:px-3 py-1.5 -ml-1 sm:-ml-3 rounded-2xl cursor-pointer text-left transition-all hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-emerald-500 shrink-0"
             onClick={() => onTabChange("dashboard")}
             title="WattWatch Home"
             aria-label="WattWatch Home"
@@ -220,7 +220,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         </div>
 
         {/* Right: Luminora Minimalist Action Bar */}
-        <div className="flex items-center gap-2.5 sm:gap-3.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3.5">
           {/* Subtle Tariff Rate Pill */}
           {user && (
             <div className="relative" ref={tariffPopoverRef}>

@@ -382,15 +382,15 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   highlightStep === 1 ? "step-card-highlighted" : ""
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep1Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 1 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
-                    {isStep1Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : null}
-                    <span>Step 1 · Rate</span>
+                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep1Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 1 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
+                    {isStep1Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" /> : null}
+                    <span className="truncate">Step 1 · Rate</span>
                   </span>
                   {(activeStep === 1 && !isStep1Done) || highlightStep === 1 ? (
-                    <span className="step-card-beacon animate-pulse">NEXT ACTION</span>
+                    <span className="step-card-beacon animate-pulse shrink-0">NEXT ACTION</span>
                   ) : (
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">₱{rate.toFixed(2)}/kWh</span>
+                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white shrink-0">₱{rate.toFixed(2)}/kWh</span>
                   )}
                 </div>
                 <p className="setup-step-desc">Confirm electricity tariff rate for accurate costs.</p>
@@ -413,15 +413,15 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   highlightStep === 2 ? "step-card-highlighted" : ""
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep2Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 2 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
-                    {isStep2Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : null}
-                    <span>Step 2 · Smart Plug</span>
+                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep2Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 2 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
+                    {isStep2Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" /> : null}
+                    <span className="truncate">Step 2 · Smart Plug</span>
                   </span>
                   {(activeStep === 2 && !isStep2Done) || highlightStep === 2 ? (
-                    <span className="step-card-beacon animate-pulse">NEXT ACTION</span>
+                    <span className="step-card-beacon animate-pulse shrink-0">NEXT ACTION</span>
                   ) : (
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white shrink-0">
                       {isPaired ? "Paired" : isLive ? "Online" : "Plug In"}
                     </span>
                   )}
@@ -452,19 +452,19 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   highlightStep === 3 ? "step-card-highlighted" : ""
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep3Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 3 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
-                    {isStep3Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : null}
-                    <span>{step3Title}</span>
+                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep3Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 3 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
+                    {isStep3Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" /> : null}
+                    <span className="truncate">{step3Title}</span>
                   </span>
                   {isStep3Done ? (
-                    <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">Active Match</span>
+                    <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 shrink-0">Active Match</span>
                   ) : !isNewUser && isLive && power > 5 ? (
-                    <span className="step-card-beacon step-beacon-amber animate-pulse">CALIBRATE LOAD</span>
+                    <span className="step-card-beacon step-beacon-amber animate-pulse shrink-0">CALIBRATE LOAD</span>
                   ) : (activeStep === 3 && !isStep3Done) || highlightStep === 3 ? (
-                    <span className="step-card-beacon animate-pulse">{!isNewUser ? "TURN ON DEVICE" : "NEXT ACTION"}</span>
+                    <span className="step-card-beacon animate-pulse shrink-0">{!isNewUser ? "TURN ON DEVICE" : "NEXT ACTION"}</span>
                   ) : (
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">{appliancesCount} Saved</span>
+                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white shrink-0">{appliancesCount} Saved</span>
                   )}
                 </div>
                 <p className="setup-step-desc">{step3Desc}</p>
@@ -487,17 +487,17 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   highlightStep === 4 ? "step-card-highlighted" : ""
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep4Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 4 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
-                    {isStep4Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : <TrendingDownIcon size={13} />}
-                    <span>Step 4 · Lower Bill</span>
+                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep4Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 4 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
+                    {isStep4Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" /> : <TrendingDownIcon size={13} className="shrink-0" />}
+                    <span className="truncate">Step 4 · Lower Bill</span>
                   </span>
                   {activeStep === 4 || highlightStep === 4 ? (
-                    <span className="step-card-beacon animate-pulse">FINAL STEP</span>
+                    <span className="step-card-beacon animate-pulse shrink-0">FINAL STEP</span>
                   ) : isStep4Done ? (
-                    <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300">Ready</span>
+                    <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 shrink-0">Ready</span>
                   ) : (
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">Simulate</span>
+                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white shrink-0">Simulate</span>
                   )}
                 </div>
                 <p className="setup-step-desc">Simulate bill savings by trimming daily usage hours.</p>
