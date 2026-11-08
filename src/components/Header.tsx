@@ -115,6 +115,16 @@ export const Header: React.FC<HeaderProps> = ({
       const prevTab = TABS[(currentIndex - 1 + TABS.length) % TABS.length];
       onTabChange(prevTab);
       tabRefs.current[prevTab]?.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      const firstTab = TABS[0];
+      onTabChange(firstTab);
+      tabRefs.current[firstTab]?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      const lastTab = TABS[TABS.length - 1];
+      onTabChange(lastTab);
+      tabRefs.current[lastTab]?.focus();
     }
   };
 
@@ -166,8 +176,23 @@ export const Header: React.FC<HeaderProps> = ({
                 tabIndex={activeTab === "dashboard" ? 0 : -1}
                 className={`segmented-tab tab-btn ${activeTab === "dashboard" ? "is-active" : ""}`}
                 onClick={() => onTabChange("dashboard")}
+                title="Dashboard Overview"
               >
-                Dashboard
+                <ActivityIcon
+                  size={14}
+                  className={`shrink-0 transition-colors ${
+                    activeTab === "dashboard"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-slate-400 dark:text-slate-500"
+                  }`}
+                />
+                <span>Dashboard</span>
+                {activeTab === "dashboard" && (
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.9)] shrink-0 animate-fade-in"
+                    aria-hidden="true"
+                  />
+                )}
               </button>
 
               <button
@@ -182,7 +207,21 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => onTabChange("analysis")}
                 title="Energy Analysis"
               >
-                Energy Analysis
+                <TrendingDownIcon
+                  size={14}
+                  className={`shrink-0 transition-colors ${
+                    activeTab === "analysis"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-slate-400 dark:text-slate-500"
+                  }`}
+                />
+                <span>Energy Analysis</span>
+                {activeTab === "analysis" && (
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.9)] shrink-0 animate-fade-in"
+                    aria-hidden="true"
+                  />
+                )}
               </button>
 
               <button
@@ -197,7 +236,21 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => onTabChange("appliances")}
                 title="My Appliances"
               >
-                My Appliances
+                <ZapIcon
+                  size={14}
+                  className={`shrink-0 transition-colors ${
+                    activeTab === "appliances"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-slate-400 dark:text-slate-500"
+                  }`}
+                />
+                <span>My Appliances</span>
+                {activeTab === "appliances" && (
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.9)] shrink-0 animate-fade-in"
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             </nav>
           ) : (
@@ -366,8 +419,11 @@ export const Header: React.FC<HeaderProps> = ({
             className={`mobile-bottom-nav-item ${activeTab === "dashboard" ? "active" : ""}`}
             onClick={() => onTabChange("dashboard")}
           >
-            <ActivityIcon size={18} />
+            <ActivityIcon size={18} className={activeTab === "dashboard" ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"} />
             <span>Dashboard</span>
+            {activeTab === "dashboard" && (
+              <span className="w-1 h-1 rounded-full bg-emerald-500 shadow-[0_0_4px_rgba(16,185,129,0.9)] shrink-0" aria-hidden="true" />
+            )}
           </button>
           <button
             type="button"
@@ -376,8 +432,11 @@ export const Header: React.FC<HeaderProps> = ({
             className={`mobile-bottom-nav-item ${activeTab === "analysis" ? "active" : ""}`}
             onClick={() => onTabChange("analysis")}
           >
-            <TrendingDownIcon size={18} />
+            <TrendingDownIcon size={18} className={activeTab === "analysis" ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"} />
             <span>Analysis</span>
+            {activeTab === "analysis" && (
+              <span className="w-1 h-1 rounded-full bg-emerald-500 shadow-[0_0_4px_rgba(16,185,129,0.9)] shrink-0" aria-hidden="true" />
+            )}
           </button>
           <button
             type="button"
@@ -386,8 +445,11 @@ export const Header: React.FC<HeaderProps> = ({
             className={`mobile-bottom-nav-item ${activeTab === "appliances" ? "active" : ""}`}
             onClick={() => onTabChange("appliances")}
           >
-            <ZapIcon size={18} />
+            <ZapIcon size={18} className={activeTab === "appliances" ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"} />
             <span>Appliances</span>
+            {activeTab === "appliances" && (
+              <span className="w-1 h-1 rounded-full bg-emerald-500 shadow-[0_0_4px_rgba(16,185,129,0.9)] shrink-0" aria-hidden="true" />
+            )}
           </button>
         </nav>
       )}

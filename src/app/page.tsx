@@ -319,6 +319,17 @@ function WattWatchDashboardContent() {
     };
   }, [user?.id]);
 
+  const handleTabChange = (tab: "dashboard" | "analysis" | "appliances") => {
+    setActiveTab(tab);
+    setFocusTarget(null);
+    if (tab !== "dashboard") {
+      setHighlightStep(null);
+    }
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   const handleNavigateTab = (
     tab: "dashboard" | "analysis" | "appliances",
     target?: "tariff" | "simulator" | "calibrate" | "baseline"
@@ -327,6 +338,9 @@ function WattWatchDashboardContent() {
     setFocusTarget(target ?? null);
     if (tab !== "dashboard") {
       setHighlightStep(null);
+    }
+    if (!target && typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -677,7 +691,7 @@ function WattWatchDashboardContent() {
 
       <Header
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         isLive={hardwareIsLive}
         isPaired={isPaired}
         user={user}
