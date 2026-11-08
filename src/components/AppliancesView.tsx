@@ -802,7 +802,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           )}
 
           {/* Mobile Card List View (< 768px): Touch-friendly, zero horizontal scrolling */}
-          <div className="block md:hidden space-y-3">
+          <div className="calibrated-mobile-cards space-y-3">
             {paginatedAppliances.length === 0 ? (
               <div className="py-12 text-center text-xs font-mono text-[var(--text-muted)] bg-[var(--surface)] rounded-xl border border-[var(--border)] p-4">
                 {searchQuery ? (
@@ -997,7 +997,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
           {/* Desktop Table View (>= 768px): Full 8-column high density table */}
           <div
-            className="hidden md:block overflow-x-auto table-responsive rounded-xl border border-[var(--border)] calibrated-table-container min-h-[385px]"
+            className="calibrated-table-container overflow-x-auto table-responsive rounded-xl border border-[var(--border)] min-h-[385px]"
             style={{ minHeight: 385 }}
           >
             <table className="w-full min-w-[900px] text-left border-collapse table-fixed">

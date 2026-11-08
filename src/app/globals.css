@@ -3449,6 +3449,8 @@ html[data-theme="light"] .border-amber-800\/40 {
   .md\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .md\:col-span-6 { grid-column: span 6 / span 6; }
   .md\:col-span-12 { grid-column: span 12 / span 12; }
+  .md\:block { display: block !important; }
+  .md\:inline-block { display: inline-block !important; }
   .md\:flex { display: flex !important; }
   .md\:inline { display: inline !important; }
   .md\:inline-flex { display: inline-flex !important; }
@@ -3471,6 +3473,11 @@ html[data-theme="light"] .border-amber-800\/40 {
   .lg\:col-span-7 { grid-column: span 7 / span 7; }
   .lg\:col-span-8 { grid-column: span 8 / span 8; }
   .lg\:col-span-12 { grid-column: span 12 / span 12; }
+  .lg\:block { display: block !important; }
+  .lg\:flex { display: flex !important; }
+  .lg\:inline { display: inline !important; }
+  .lg\:inline-flex { display: inline-flex !important; }
+  .lg\:hidden { display: none !important; }
   .lg\:px-10 { padding-left: 40px; padding-right: 40px; }
   .lg\:px-12 { padding-left: 48px; padding-right: 48px; }
   .lg\:gap-4 { gap: 16px !important; }
@@ -3482,6 +3489,25 @@ html[data-theme="light"] .border-amber-800\/40 {
   .lg\:p-5 { padding: 20px !important; }
   .lg\:p-6 { padding: 24px !important; }
   .lg\:p-8 { padding: 32px !important; }
+}
+
+/* Responsive Calibrated Appliances Views (Rock-Solid Multi-Device Rendering) */
+.calibrated-table-container {
+  display: none;
+}
+@media (min-width: 768px) {
+  .calibrated-table-container {
+    display: block !important;
+  }
+}
+
+.calibrated-mobile-cards {
+  display: block;
+}
+@media (min-width: 768px) {
+  .calibrated-mobile-cards {
+    display: none !important;
+  }
 }
 
 /* Mobile Narrow & Tablet Adjustments */
@@ -3512,15 +3538,11 @@ html[data-theme="light"] .border-amber-800\/40 {
 
   .horizon-switcher {
     width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-  }
-  .horizon-switcher::-webkit-scrollbar {
-    display: none;
+    overflow: visible !important;
+    padding-bottom: 2px;
   }
 
   .horizon-tab {

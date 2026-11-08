@@ -428,7 +428,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
         {/* ====================================================================
             Appliance Quick-Picker Bar
             ==================================================================== */}
-      <section className="bento-card p-2.5 sm:p-3.5 flex flex-col gap-2 sm:gap-2.5" aria-label="Select appliance to analyze">
+      <section
+        className={`bento-card p-2.5 sm:p-3.5 flex flex-col gap-2 sm:gap-2.5 transition-all ${
+          isApplianceMenuOpen || isComboFilterOpen ? "relative z-30" : "relative z-10"
+        }`}
+        aria-label="Select appliance to analyze"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
             <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] shrink-0">
@@ -486,7 +491,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
                   {/* Appliance Popover Dropdown Menu */}
                   {isApplianceMenuOpen && (
-                    <div className="absolute left-0 top-full mt-1.5 z-50 w-[calc(100vw-36px)] max-w-xs sm:max-w-none sm:w-88 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xl p-2.5 backdrop-blur-md animate-fade-in font-sans">
+                    <div className="absolute left-0 top-full mt-1.5 z-50 w-[calc(100vw-36px)] max-w-xs sm:max-w-none sm:w-88 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl p-2.5 backdrop-blur-xl animate-fade-in font-sans">
                       <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-[var(--border)] px-1">
                         <span className="text-xs font-semibold text-[var(--text-heading)]">
                           Select Appliance ({appliances.length})
@@ -509,7 +514,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         </div>
                       )}
 
-                      <div className="max-h-[172px] overflow-y-auto space-y-1 pr-1 custom-scrollbar">
+                      <div className="max-h-64 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
                         {filteredAppliances.length === 0 ? (
                           <div className="py-4 text-center text-xs text-[var(--text-muted)] font-mono">
                             No matching appliances found
@@ -637,7 +642,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
               {/* Combo Filter Popover Checklist */}
               {isComboFilterOpen && (
-                <div className="absolute right-0 top-full mt-1.5 z-50 w-[calc(100vw-36px)] max-w-xs sm:max-w-none sm:w-80 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xl p-2 backdrop-blur-md animate-fade-in font-sans">
+                <div className="absolute right-0 top-full mt-1.5 z-50 w-[calc(100vw-36px)] max-w-xs sm:max-w-none sm:w-80 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl p-2 backdrop-blur-xl animate-fade-in font-sans">
                   <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-[var(--border)] px-1.5">
                     <span className="text-xs font-semibold text-[var(--text-heading)]">
                       Active Contributing Devices
@@ -725,7 +730,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
       {/* ====================================================================
           Household Monthly Electricity Budget Progress Bar
           ==================================================================== */}
-      <section className="bento-card p-2.5 sm:p-3.5 flex flex-col gap-2 sm:gap-2.5" aria-label="Monthly electricity budget progress">
+      <section className="bento-card p-2.5 sm:p-3.5 flex flex-col gap-2 sm:gap-2.5 relative z-10" aria-label="Monthly electricity budget progress">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className={`w-2.5 h-2.5 rounded-full ${isBudgetExceeded ? "bg-red-500 animate-pulse" : budgetPct > 80 ? "bg-amber-400" : "bg-emerald-400"}`} />
