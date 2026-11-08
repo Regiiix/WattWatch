@@ -854,7 +854,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 </p>
               </div>
               <span className="text-xs font-mono px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text-heading)] font-semibold">
-                {isCombined ? `Combined: ${netWatts.toFixed(1)} Watts` : `Net Load: ${netWatts.toFixed(1)} Watts`}
+                {isCombined ? `Combined: ${netWatts.toFixed(1)} Watts` : `Appliance Power: ${netWatts.toFixed(1)} Watts`}
               </span>
             </div>
 
@@ -1047,7 +1047,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           </div>
 
           <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)]">
-            <span>ESP32 baseline ignored: -{formatWatts(baselineWatts)}</span>
+            <span>Smart plug idle power deducted: -{formatWatts(baselineWatts)}</span>
             <span>Active rate: ₱{rate.toFixed(2)}/kWh</span>
           </div>
         </div>
@@ -1584,7 +1584,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                     <span>·</span>
                     <span>Tariff: <strong className="text-[var(--text-heading)] print-text-dark">₱{rate.toFixed(2)}/kWh</strong></span>
                     <span>·</span>
-                    <span>Zero-Out Baseline: <strong className="text-[var(--text-heading)] print-text-dark">-{formatWatts(baselineWatts)}</strong></span>
+                    <span>Plug Idle Deducted: <strong className="text-[var(--text-heading)] print-text-dark">-{formatWatts(baselineWatts)}</strong></span>
                   </div>
                 </div>
 
@@ -1647,7 +1647,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                     Calibrated Appliance Inventory &amp; Cost Contribution
                   </h3>
                   <span className="text-[11px] font-mono text-[var(--text-muted)] print-text-dark">
-                    Zero-Baseline Subtracted
+                    Plug Idle Power Deducted
                   </span>
                 </div>
                 <div className="overflow-x-auto border border-[var(--border)] print-border-light rounded-xl">
@@ -1655,7 +1655,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                     <thead className="bg-[var(--surface)] print-bg-light border-b border-[var(--border)] print-border-light font-mono text-[var(--text-muted)] print-text-dark uppercase">
                       <tr>
                         <th className="p-3">Appliance &amp; Load Profile</th>
-                        <th className="p-3">Net Load</th>
+                        <th className="p-3">Appliance Power</th>
                         <th className="p-3">Daily Use</th>
                         <th className="p-3">Monthly kWh</th>
                         <th className="p-3">Monthly Cost</th>
@@ -1699,7 +1699,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                       ) : (
                         <tr>
                           <td colSpan={6} className="p-4 text-center text-[var(--text-muted)] print-text-dark">
-                            No appliances calibrated yet. Baseline plug load active.
+                            No appliances saved yet. Smart plug idle power active.
                           </td>
                         </tr>
                       )}

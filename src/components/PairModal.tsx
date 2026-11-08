@@ -327,7 +327,7 @@ export const PairModal: React.FC<PairModalProps> = ({
             }`}
             onClick={handleConnectDevice}
             disabled={loading || success || !hardwareLive}
-            title={!hardwareLive ? "Please plug your ESP32 smart plug into a wall outlet first" : undefined}
+            title={!hardwareLive ? "Please plug your smart plug into a wall outlet first" : undefined}
           >
             {loading ? "Connecting..." : success ? "Connected!" : !hardwareLive ? "Plug In Smart Plug to Connect" : "Connect Smart Plug →"}
           </button>

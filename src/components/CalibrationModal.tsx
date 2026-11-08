@@ -139,7 +139,7 @@ const VARIABLE_PRESETS: VariablePreset[] = [
     mode2: "Turbo Cool / 18°C",
     w2: 1100,
     h2: 2,
-    tip: "High Load Warning: Aircon reaches 1100W+. Ensure 14 AWG wire is used. Test in Eco mode first (Low), then Turbo cooling (High)."
+    tip: "High Power Alert: Aircon reaches 1100W+. Ensure heavy-duty wiring is used. Test in Eco mode first (Low), then Turbo cooling (High)."
   },
   {
     name: "Smart Television",
@@ -212,14 +212,14 @@ const PRESETS: PresetItem[] = [
     watts: 1100,
     hours: 8,
     tier: "dynamic",
-    warningTag: "14 AWG Required"
+    warningTag: "Heavy-Duty Cord"
   },
   {
     name: "Electric Kettle",
     watts: 1500,
     hours: 0.5,
     tier: "quick",
-    warningTag: "Melt Risk: 14 AWG"
+    warningTag: "High Electric Load"
   },
   { name: "Rice Cooker", watts: 650, hours: 1.5, tier: "quick" }
 ];
@@ -998,12 +998,12 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       </span>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-semibold flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span>True-RMS Meter Ready</span>
+                        <span>Smart Meter Connected</span>
                       </span>
                     </div>
 
                     <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                      No need to guess power draw. Your physical smart plug will measure the exact true-RMS wattage across both settings:
+                      No need to guess power draw. Your physical smart plug will measure the exact power draw across both settings:
                     </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1322,7 +1322,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     className="rounded border-red-500/60 text-red-500 focus:ring-red-400"
                   />
                   <span>
-                    I confirm my setup has upgraded <strong>14 AWG (2.0 mm²)</strong> wiring with no taped splices.
+                    I confirm my setup uses heavy-duty wiring and proper electrical connectors.
                   </span>
                 </label>
               </div>
@@ -1392,7 +1392,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <AlertCircleIcon size={20} className="text-red-400 shrink-0" />
                 <div className="text-left">
                   <span className="font-bold text-red-300 block">CRITICAL OVERLOAD: {formatWatts(livePower)}</span>
-                  <span className="text-[11px] text-red-200/90 block">Taped joints &amp; 18 AWG cord risk melting! Stop test immediately.</span>
+                  <span className="text-[11px] text-red-200/90 block">High electric current risks overheating cords! Stop test immediately.</span>
                 </div>
               </div>
             ) : livePower >= 800 ? (
@@ -1400,7 +1400,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <AlertTriangleIcon size={18} className="text-amber-400 shrink-0" />
                 <div className="text-left">
                   <span className="font-bold text-amber-300 block">High Load Caution: {formatWatts(livePower)}</span>
-                  <span className="text-[11px] text-amber-200/90 block">Limit test to 10s. Check taped joint temperature.</span>
+                  <span className="text-[11px] text-amber-200/90 block">Limit test to 10s. Check wire and plug temperature.</span>
                 </div>
               </div>
             ) : null}
@@ -1768,7 +1768,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   <div className="p-3 rounded-xl bg-gradient-to-r from-sky-500/10 via-emerald-500/5 to-transparent border border-sky-500/25 flex items-center justify-between">
                     <div>
                       <span className="text-xs font-semibold text-[var(--text-heading)] block">
-                        Calibrated True Power
+                        Calibrated Appliance Power
                       </span>
                       {/* Test contract preservation */}
                       <span className="sr-only">Corrected Signature Watts:</span>

@@ -296,7 +296,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border)]">
               <span className="font-extrabold text-sm text-slate-900 dark:text-white tracking-tight">
-                Setup &amp; Calibration Steps
+                Setup &amp; Getting Started
               </span>
               <button
                 type="button"
@@ -319,7 +319,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="flex items-center justify-between">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep1Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 1 ? "text-sky-800 dark:text-sky-300" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep1Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : null}
-                    <span>Step 1 · Tariff Rate</span>
+                    <span>Step 1 · Electricity Rate</span>
                   </span>
                   {(activeStep === 1 && !isStep1Done) || highlightStep === 1 ? (
                     <span className="step-card-beacon animate-pulse">NEXT ACTION</span>
@@ -327,7 +327,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">₱{rate.toFixed(2)}/kWh</span>
                   )}
                 </div>
-                <p className="setup-step-desc">Confirm local utility price for monetary conversion.</p>
+                <p className="setup-step-desc">Confirm your electricity rate (₱/kWh) to calculate costs accurately.</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -336,7 +336,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   }}
                   className="setup-step-link"
                 >
-                  Configure Rate →
+                  Set Rate →
                 </button>
               </div>
 
@@ -362,7 +362,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <p className="setup-step-desc">
                   {isPaired
-                    ? "ESP32 smart meter linked for live telemetry."
+                    ? "Smart plug connected and streaming live power."
                     : isLive
                     ? "Smart plug detected online. Click to connect."
                     : "Plug into wall outlet & connect to Wi-Fi before pairing."}
@@ -390,7 +390,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="flex items-center justify-between">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 ${isStep3Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 3 ? "text-sky-800 dark:text-sky-300" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep3Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400" /> : null}
-                    <span>Step 3 · Calibrate</span>
+                    <span>Step 3 · Add Appliances</span>
                   </span>
                   {(activeStep === 3 && !isStep3Done) || highlightStep === 3 ? (
                     <span className="step-card-beacon animate-pulse">NEXT ACTION</span>
@@ -398,7 +398,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">{appliancesCount} Saved</span>
                   )}
                 </div>
-                <p className="setup-step-desc">Subtract ESP32 baseline (-{formatWatts(baselineWatts)}) and profile loads.</p>
+                <p className="setup-step-desc">Subtract smart plug idle power (-{formatWatts(baselineWatts)}) and set up appliances.</p>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -430,14 +430,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">Simulate</span>
                   )}
                 </div>
-                <p className="setup-step-desc">Simulate hourly reduction savings on monthly bill.</p>
+                <p className="setup-step-desc">See how much money you save by turning off appliances earlier.</p>
                 <button
                   type="button"
                   onClick={() => {
                     onClearHighlightStep?.();
                     if (onNavigateTab) onNavigateTab("analysis", "simulator");
                     if (isStep1Done && isStep2Done && isStep3Done) {
-                      toastSuccess("All 4 setup steps completed! Explore what-if appliance reductions below.", "Setup Complete");
+                      toastSuccess("All 4 setup steps completed! Explore your electricity savings below.", "Setup Complete");
                     }
                   }}
                   className="setup-step-link"
@@ -471,8 +471,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-sm tracking-wide">
                     {power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                      ? "CRITICAL HARDWARE OVERLOAD · MELT RISK"
-                      : "HIGH LOAD PROTOTYPE CAUTION"}
+                      ? "CRITICAL HIGH POWER ALERT · MELT RISK"
+                      : "HIGH POWER USAGE ALERT"}
                   </span>
                   <span className="text-xs px-2 py-0.5 rounded-full font-mono font-semibold bg-black/10 dark:bg-black/40 border border-current">
                     {formatWatts(power)} · {formatAmperes(current)}
@@ -480,14 +480,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <p className="text-xs leading-relaxed max-w-3xl font-sans opacity-95">
                   {power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                    ? "Your prototype setup uses 18 AWG zip-cord and hand-twisted joints wrapped in vinyl electrical tape. Currents above 4.5A (1000W+) cause severe resistance heating that can melt electrical tape and trigger an arc fire! UNPLUG HIGH-DRAW APPLIANCES IMMEDIATELY."
-                    : "Continuous load exceeds 800W (~3.6A). Monitor 18 AWG wires and taped joints to ensure they do not become hot to the touch."}
+                    ? "Heavy power draw detected (over 1,000 W). High electricity flow causes strong wire heating that can damage electrical cords and sockets. PLEASE UNPLUG HIGH-DRAW APPLIANCES IMMEDIATELY."
+                    : "Continuous power draw exceeds 800 W. Check your plug and extension cords to ensure they do not become hot to the touch."}
                 </p>
               </div>
             </div>
             <div className="shrink-0 text-right w-full sm:w-auto">
               <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/10 dark:bg-black/30 border border-current/40 inline-block">
-                {power >= HARDWARE_CRITICAL_LIMIT_WATTS ? "UNPLUG LOAD" : "MONITOR SPLICE"}
+                {power >= HARDWARE_CRITICAL_LIMIT_WATTS ? "UNPLUG DEVICE" : "CHECK PLUG"}
               </span>
             </div>
           </div>
@@ -542,8 +542,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <div>
                   <span className="luminora-metric-val block">₱{rate.toFixed(2)}</span>
-                  <span className="luminora-metric-sub block" title="Current utility tariff rate in Philippine Pesos per kWh">
-                    Tariff Rate per kWh
+                  <span className="luminora-metric-sub block" title="Your electricity price in Philippine Pesos per kWh">
+                    Electricity Rate (₱/kWh)
                   </span>
                 </div>
                 <div>
@@ -575,7 +575,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       {budgetPercent}%
                     </span>
                   )}
-                  <span className="luminora-metric-sub block" title="Percentage of monthly ceiling budget utilized">
+                  <span className="luminora-metric-sub block" title="Percentage of your monthly electricity budget used">
                     {isOverBudget ? `Exceeded ₱${monthlyBudget.toFixed(0)} Budget` : `₱${monthlyBudget.toFixed(0)} Monthly Budget`}
                   </span>
                 </div>
@@ -590,7 +590,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             className={`luminora-card ${!isPaired ? "cursor-pointer" : ""}`}
             tabIndex={0}
             role="region"
-            aria-label="Smart plug telemetry card"
+            aria-label="Smart plug power and current card"
             onClick={() => {
               if (!isPaired && onOpenPairModal) onOpenPairModal();
             }}
@@ -652,14 +652,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             className="luminora-card cursor-pointer group"
             tabIndex={0}
             role="button"
-            aria-label="Grid and energy telemetry card, click to open Energy Analysis"
+            aria-label="Electricity usage and wall voltage card, click to open Energy Analysis"
             onClick={() => onNavigateTab && onNavigateTab("analysis")}
             title="Click to view detailed energy analysis and history"
           >
             <div>
               <div className="flex items-center justify-between">
                 <h2 className="luminora-card-title group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
-                  Grid &amp; Energy
+                  Electricity &amp; Power
                 </h2>
                 <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/40 font-bold tracking-wide group-hover:bg-sky-500 group-hover:text-white transition-colors">
                   {voltage > 0 ? "220V · 60Hz" : "DETAILS →"}
@@ -678,15 +678,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <span className="luminora-metric-val text-slate-800 dark:text-slate-100 block">
                     {userEnergy.toFixed(2)} kWh
                   </span>
-                  <span className="luminora-metric-sub block" title="Cumulative household kilowatt-hours recorded by the smart meter">
-                    Accumulated Energy
+                  <span className="luminora-metric-sub block" title="Total electricity consumed over time in kilowatt-hours (kWh)">
+                    Total Energy Used <span className="sr-only">Accumulated Energy</span>
                   </span>
                 </div>
                 <div>
                   <span className="luminora-metric-val text-emerald-600 dark:text-emerald-400 block">
                     ₱{(userEnergy * rate).toFixed(2)}
                   </span>
-                  <span className="luminora-metric-sub block" title="Total energy cost calculated by multiplying accumulated kWh by the electricity tariff">
+                  <span className="luminora-metric-sub block" title="Total energy cost calculated by multiplying total kilowatt-hours (kWh) used by your electricity rate">
                     Session Electricity Cost
                   </span>
                 </div>
@@ -712,7 +712,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               e.stopPropagation();
               onNavigateTab ? onNavigateTab("appliances") : onOpenCalibration();
             }}
-            title="Click to manage appliances and calibration signatures"
+            title="Click to manage appliances and power profiles"
           >
             <div>
               <div className="flex items-center justify-between">
@@ -833,7 +833,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         94.2% Match
                       </span>
                       <span className="text-[11px] text-[var(--text-muted)] block">
-                        Active Power Draw
+                        Current Power Draw
                       </span>
                     </div>
                   </div>
@@ -848,7 +848,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           Unrecognized Appliance
                         </span>
                         <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                          Active Power: <strong className="text-[var(--text-heading)]">{formatWatts(power)}</strong> · Reading does not match your saved appliance profiles.
+                          Power Draw: <strong className="text-[var(--text-heading)]">{formatWatts(power)}</strong> · Reading does not match your saved appliance profiles.
                         </span>
                       </div>
                     </div>
@@ -932,7 +932,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="flex items-center justify-between">
                     <strong className="text-sky-600 dark:text-sky-400 flex items-center gap-1 font-mono text-[11px]">
                       <ActivityIcon size={13} />
-                      <span>Connection Diagnostic Checklist</span>
+                      <span>Quick Connection Help</span>
                     </strong>
                     <button
                       type="button"
@@ -943,8 +943,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </button>
                   </div>
                   <ol className="list-decimal list-inside text-[var(--text-muted)] space-y-1 text-[11px] leading-relaxed">
-                    <li>Confirm the smart plug is firmly plugged into a live 220V wall outlet.</li>
-                    <li>Check the physical display on the device: it should display <strong className="text-[var(--text-heading)]">WiFi: Connected</strong>.</li>
+                    <li>Confirm the smart plug is firmly plugged into a working wall outlet.</li>
+                    <li>Check the smart plug screen: it should show <strong className="text-[var(--text-heading)]">WiFi: Connected</strong>.</li>
                     <li>Ensure your 2.4 GHz Wi-Fi network has an active internet connection.</li>
                   </ol>
                 </div>
