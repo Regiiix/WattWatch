@@ -88,6 +88,18 @@ html[data-theme="dark"] {
   padding: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
 /* Universal Button Reset */
 button {
   background: transparent;
@@ -110,9 +122,12 @@ button {
   outline-offset: 2px;
 }
 
-/* Smooth Tab Panel View Transition */
+/* Smooth Hardware-Accelerated Tab Panel View Transition */
 .tab-panel-fade {
-  animation: tabFadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: tabFadeIn 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 @keyframes tabFadeIn {
@@ -214,6 +229,8 @@ html[data-theme="dark"] .dot-canvas {
   justify-content: space-between;
   padding: 0 clamp(20px, 4vw, 48px);
   transition: padding 0.15s ease, background-color 0.2s ease;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 html[data-theme="dark"] .sticky-header,
@@ -512,6 +529,8 @@ html[data-theme="dark"] .horizon-tab-offline-badge {
   position: relative;
   box-shadow: 0 10px 30px -4px rgba(15, 23, 42, 0.05), 0 4px 12px -2px rgba(15, 23, 42, 0.02);
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 @media (min-width: 640px) {
@@ -539,6 +558,16 @@ html[data-theme="dark"] .card-panel:hover {
   border-color: rgba(56, 189, 248, 0.45);
 }
 
+/* Off-Screen Section Virtualization for 60-120fps Smooth Scrolling */
+.section-content-visibility,
+.simulator-container,
+.audit-table-wrapper,
+.combo-tips-wrapper,
+.appliances-list-container {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 420px;
+}
+
 /* ==========================================================================
    Luminora Eco-Modern UI Layout Classes (Masthead, Segmented Meter, Bento Cards)
    ========================================================================== */
@@ -560,6 +589,8 @@ html[data-theme="dark"] .card-panel:hover {
   display: flex;
   flex-direction: column;
   gap: 28px;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 @media (max-width: 640px) {
@@ -724,6 +755,8 @@ html[data-theme="dark"] .luminora-hero-stat-label {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 html[data-theme="dark"] .luminora-card {

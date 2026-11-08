@@ -38,7 +38,7 @@ const HEADER_RATE_PRESETS = [
   { label: "Co-op (~₱16.50)", value: 16.5 }
 ];
 
-export const Header: React.FC<HeaderProps> = ({
+export const Header: React.FC<HeaderProps> = React.memo(({
   activeTab,
   onTabChange,
   isLive,
@@ -61,6 +61,7 @@ export const Header: React.FC<HeaderProps> = ({
   }, [rate]);
 
   useEffect(() => {
+    if (!isTariffOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       if (tariffPopoverRef.current && !tariffPopoverRef.current.contains(target)) {
@@ -78,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
       window.removeEventListener("mousedown", handleClickOutside);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);
+  }, [isTariffOpen]);
 
   useEffect(() => {
     const savedTheme = (localStorage.getItem("wattwatch-theme") as "dark" | "light") || "light";
@@ -403,4 +404,5 @@ export const Header: React.FC<HeaderProps> = ({
       )}
     </header>
   );
-};
+});
+Header.displayName = "Header";

@@ -10,7 +10,7 @@ interface LiveSparklineProps {
   max?: number;
 }
 
-export const LiveSparkline: React.FC<LiveSparklineProps> = ({
+export const LiveSparkline: React.FC<LiveSparklineProps> = React.memo(({
   data,
   color = "#10B981", // Emerald Vercel live accent
   height = 50,
@@ -71,4 +71,5 @@ export const LiveSparkline: React.FC<LiveSparklineProps> = ({
       </svg>
     </div>
   );
-};
+});
+LiveSparkline.displayName = "LiveSparkline";

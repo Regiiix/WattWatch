@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useTransition } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Header } from "@/components/Header";
 import { DashboardView } from "@/components/DashboardView";
@@ -24,6 +24,7 @@ function getUserStorageKey(key: string, userId?: string | null): string {
 
 function WattWatchDashboardContent() {
   const { success, info } = useToast();
+  const [, startTransition] = useTransition();
   const [activeTab, setActiveTab] = useState<"dashboard" | "analysis" | "appliances">("dashboard");
   const [focusTarget, setFocusTarget] = useState<"tariff" | "simulator" | "calibrate" | "baseline" | null>(null);
   const [highlightStep, setHighlightStep] = useState<number | null>(null);
@@ -319,32 +320,34 @@ function WattWatchDashboardContent() {
     };
   }, [user?.id]);
 
-  const handleTabChange = (tab: "dashboard" | "analysis" | "appliances") => {
-    setActiveTab(tab);
+  const handleTabChange = useCallback((tab: "dashboard" | "analysis" | "appliances") => {
+    startTransition(() => {
+      setActiveTab(tab);
+    });
     setFocusTarget(null);
-    if (tab !== "dashboard") {
-      setHighlightStep(null);
-    }
-    if (typeof window !== "undefined") {
+    setHighlightStep(null);
+    if (typeof window !== "undefined" && window.scrollY > 150) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  };
+  }, []);
 
-  const handleNavigateTab = (
+  const handleNavigateTab = useCallback((
     tab: "dashboard" | "analysis" | "appliances",
     target?: "tariff" | "simulator" | "calibrate" | "baseline"
   ) => {
-    setActiveTab(tab);
+    startTransition(() => {
+      setActiveTab(tab);
+    });
     setFocusTarget(target ?? null);
     if (tab !== "dashboard") {
       setHighlightStep(null);
     }
-    if (!target && typeof window !== "undefined") {
+    if (!target && typeof window !== "undefined" && window.scrollY > 150) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  };
+  }, []);
 
-  const handleRateChange = (newRate: number) => {
+  const handleRateChange = useCallback((newRate: number) => {
     setRate(newRate);
     setIsRateConfirmed(true);
     if (user) {
@@ -370,9 +373,9 @@ function WattWatchDashboardContent() {
     // Direct focus to the next incomplete setup step (Step 2: Smart Plug)
     setHighlightStep(2);
     setActiveTab("dashboard");
-  };
+  }, [user, success]);
 
-  const handleBudgetChange = (newBudget: number) => {
+  const handleBudgetChange = useCallback((newBudget: number) => {
     setMonthlyBudget(newBudget);
     if (user) {
       try {
@@ -393,7 +396,7 @@ function WattWatchDashboardContent() {
       } catch (_) {}
     }
     success(`Monthly ceiling budget set to ₱${newBudget.toFixed(0)}. Real-time alerts enabled.`, "Budget Target Saved");
-  };
+  }, [user, success]);
 
   const persistAppliances = (nextList: ApplianceRecord[]) => {
     setAppliances(nextList);
@@ -587,7 +590,7 @@ function WattWatchDashboardContent() {
     }
   };
 
-  const handleDeleteMultipleAppliances = (ids: string[]) => {
+  const handleDeleteMultipleAppliances = useCallback((ids: string[]) => {
     if (!ids || ids.length === 0) return;
     const count = ids.length;
     const target = count === 1 ? appliances.find((a) => a.id === ids[0]) : null;
@@ -622,13 +625,13 @@ function WattWatchDashboardContent() {
           .then(() => {});
       } catch (_) {}
     }
-  };
+  }, [appliances, user, info]);
 
-  const handleDeleteAppliance = (id: string) => {
+  const handleDeleteAppliance = useCallback((id: string) => {
     handleDeleteMultipleAppliances([id]);
-  };
+  }, [handleDeleteMultipleAppliances]);
 
-  const handleUpdateApplianceHours = (id: string, hours: number) => {
+  const handleUpdateApplianceHours = useCallback((id: string, hours: number) => {
     const safeHours = Math.min(24, Math.max(0.1, parseFloat(hours.toFixed(1))));
     let updatedModesToPersist: any = undefined;
 
@@ -681,7 +684,12 @@ function WattWatchDashboardContent() {
           .then(() => {});
       } catch (_) {}
     }
-  };
+  }, [appliances, user]);
+
+  const handleClearHighlightStep = useCallback(() => setHighlightStep(null), []);
+  const handleClearFocusTarget = useCallback(() => setFocusTarget(null), []);
+  const handleOpenPairModal = useCallback(() => setIsPairOpen(true), []);
+  const handleOpenAccountModal = useCallback(() => setIsAccountOpen(true), []);
 
   return (
     <div className={`min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col ${!user ? "auth-page-root" : ""}`}>
@@ -698,8 +706,8 @@ function WattWatchDashboardContent() {
         rate={rate}
         isRateConfirmed={isRateConfirmed}
         onRateChange={handleRateChange}
-        onOpenPairModal={() => setIsPairOpen(true)}
-        onOpenAccountModal={() => setIsAccountOpen(true)}
+        onOpenPairModal={handleOpenPairModal}
+        onOpenAccountModal={handleOpenAccountModal}
       />
 
       <main id="main-content" className={`flex-1 ${!user ? "auth-main-container" : "pb-24 md:pb-8"}`}>
@@ -751,7 +759,7 @@ function WattWatchDashboardContent() {
                 onOpenCalibration={handleOpenCalibration}
                 onNavigateTab={handleNavigateTab}
                 highlightStep={highlightStep}
-                onClearHighlightStep={() => setHighlightStep(null)}
+                onClearHighlightStep={handleClearHighlightStep}
               />
             )}
 
@@ -766,7 +774,7 @@ function WattWatchDashboardContent() {
                 appliances={appliances}
                 onUpdateApplianceHours={handleUpdateApplianceHours}
                 focusTarget={focusTarget}
-                onClearFocusTarget={() => setFocusTarget(null)}
+                onClearFocusTarget={handleClearFocusTarget}
                 isLive={hardwareIsLive}
               />
             )}
@@ -787,7 +795,7 @@ function WattWatchDashboardContent() {
                 onUpdateApplianceHours={handleUpdateApplianceHours}
                 onRetestAppliance={handleRetestAppliance}
                 focusTarget={focusTarget}
-                onClearFocusTarget={() => setFocusTarget(null)}
+                onClearFocusTarget={handleClearFocusTarget}
               />
             )}
           </div>

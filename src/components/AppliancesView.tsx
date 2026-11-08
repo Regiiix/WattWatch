@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import type { ApplianceRecord } from "@/types";
 import {
   formatWatts,
@@ -32,7 +32,7 @@ interface DailyHoursInputProps {
   onUpdate?: (id: string, hours: number) => void;
 }
 
-const DailyHoursInput: React.FC<DailyHoursInputProps> = ({
+const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
   applianceId,
   applianceName,
   currentHours,
@@ -126,7 +126,8 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = ({
       </span>
     </div>
   );
-};
+});
+DailyHoursInput.displayName = "DailyHoursInput";
 
 interface AppliancesViewProps {
   appliances: ApplianceRecord[];
@@ -146,7 +147,7 @@ interface AppliancesViewProps {
   onClearFocusTarget?: () => void;
 }
 
-export const AppliancesView: React.FC<AppliancesViewProps> = ({
+export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   appliances,
   baselineWatts,
   isBaselineMeasured = false,
@@ -272,84 +273,92 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
   const totalMonthlyCost = totalDailyCost * 30;
   const totalMonthlySeverity = getMonthlyCostSeverity(totalMonthlyCost);
 
-  const highestCostAppliance =
-    appliances.length > 0
-      ? [...appliances].sort(
-          (a, b) =>
-            b.signatureWatts * (b.dailyHours ?? 4) -
-            a.signatureWatts * (a.dailyHours ?? 4)
-        )[0]
-      : null;
+  const highestCostAppliance = useMemo(() => {
+    if (appliances.length === 0) return null;
+    return [...appliances].sort(
+      (a, b) =>
+        b.signatureWatts * (b.dailyHours ?? 4) -
+        a.signatureWatts * (a.dailyHours ?? 4)
+    )[0] ?? null;
+  }, [appliances]);
 
   // Real-time Net Live Power
   const netLiveWatts = isLive ? Math.max(0, rawPower - baselineWatts) : 0;
 
   // Sort appliances by monthly cost descending (biggest bill impact first)
-  const sortedAppliances = [...appliances].sort((a, b) => {
-    const aDaily =
-      a.modes && a.modes.length > 0
-        ? a.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0)
-        : a.signatureWatts * (a.dailyHours ?? 4);
-    const bDaily =
-      b.modes && b.modes.length > 0
-        ? b.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0)
-        : b.signatureWatts * (b.dailyHours ?? 4);
-    return bDaily - aDaily;
-  });
+  const sortedAppliances = useMemo(() => {
+    return [...appliances].sort((a, b) => {
+      const aDaily =
+        a.modes && a.modes.length > 0
+          ? a.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0)
+          : a.signatureWatts * (a.dailyHours ?? 4);
+      const bDaily =
+        b.modes && b.modes.length > 0
+          ? b.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0)
+          : b.signatureWatts * (b.dailyHours ?? 4);
+      return bDaily - aDaily;
+    });
+  }, [appliances]);
 
-  const activeCount = sortedAppliances.filter((app) => {
-    return (
-      isLive &&
-      netLiveWatts > 5 &&
-      (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
-        (app.modes &&
-          app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
-        (app.minWatts > 0 &&
-          app.maxWatts > 0 &&
-          netLiveWatts >= app.minWatts * 0.85 &&
-          netLiveWatts <= app.maxWatts * 1.15))
-    );
-  }).length;
+  const activeCount = useMemo(() => {
+    return sortedAppliances.filter((app) => {
+      return (
+        isLive &&
+        netLiveWatts > 5 &&
+        (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
+          (app.modes &&
+            app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
+          (app.minWatts > 0 &&
+            app.maxWatts > 0 &&
+            netLiveWatts >= app.minWatts * 0.85 &&
+            netLiveWatts <= app.maxWatts * 1.15))
+      );
+    }).length;
+  }, [sortedAppliances, isLive, netLiveWatts]);
 
-  const highCostCount = sortedAppliances.filter((app) => {
-    const dailyHours = app.dailyHours ?? 4;
-    const estDailyCost =
-      app.modes && app.modes.length > 0
-        ? (app.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0) * rate) / 1000
-        : (app.signatureWatts * dailyHours * rate) / 1000;
-    return estDailyCost * 30 >= 250;
-  }).length;
-
-  const filteredAppliances = sortedAppliances.filter((app) => {
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      if (!app.name.toLowerCase().includes(q)) return false;
-    }
-
-    const isAppActive =
-      isLive &&
-      netLiveWatts > 5 &&
-      (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
-        (app.modes &&
-          app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
-        (app.minWatts > 0 &&
-          app.maxWatts > 0 &&
-          netLiveWatts >= app.minWatts * 0.85 &&
-          netLiveWatts <= app.maxWatts * 1.15));
-
-    if (categoryFilter === "active") return isAppActive;
-
-    if (categoryFilter === "high_cost") {
+  const highCostCount = useMemo(() => {
+    return sortedAppliances.filter((app) => {
       const dailyHours = app.dailyHours ?? 4;
       const estDailyCost =
         app.modes && app.modes.length > 0
           ? (app.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0) * rate) / 1000
           : (app.signatureWatts * dailyHours * rate) / 1000;
       return estDailyCost * 30 >= 250;
-    }
+    }).length;
+  }, [sortedAppliances, rate]);
 
-    return true;
-  });
+  const filteredAppliances = useMemo(() => {
+    return sortedAppliances.filter((app) => {
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        if (!app.name.toLowerCase().includes(q)) return false;
+      }
+
+      const isAppActive =
+        isLive &&
+        netLiveWatts > 5 &&
+        (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
+          (app.modes &&
+            app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
+          (app.minWatts > 0 &&
+            app.maxWatts > 0 &&
+            netLiveWatts >= app.minWatts * 0.85 &&
+            netLiveWatts <= app.maxWatts * 1.15));
+
+      if (categoryFilter === "active") return isAppActive;
+
+      if (categoryFilter === "high_cost") {
+        const dailyHours = app.dailyHours ?? 4;
+        const estDailyCost =
+          app.modes && app.modes.length > 0
+            ? (app.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0) * rate) / 1000
+            : (app.signatureWatts * dailyHours * rate) / 1000;
+        return estDailyCost * 30 >= 250;
+      }
+
+      return true;
+    });
+  }, [sortedAppliances, searchQuery, isLive, netLiveWatts, categoryFilter, rate]);
 
   const totalPages = Math.max(1, Math.ceil(filteredAppliances.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -1452,4 +1461,5 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
       )}
     </div>
   );
-};
+});
+AppliancesView.displayName = "AppliancesView";

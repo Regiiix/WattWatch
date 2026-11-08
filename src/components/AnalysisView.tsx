@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import type { ApplianceRecord } from "@/types";
 import {
   formatPhp,
@@ -49,7 +49,7 @@ const RATE_PRESETS = [
   { label: "Co-op (~₱16.50)", value: 16.5 }
 ];
 
-export const AnalysisView: React.FC<AnalysisViewProps> = ({
+export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   rate,
   onRateChange,
   monthlyBudget = 500,
@@ -236,13 +236,17 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   }, [appliances, selectedId]);
 
   const isCombined = selectedId === "combined" && appliances.length >= 2;
-  const activeComboAppliances = appliances.filter((a) =>
-    selectedComboIds.includes(a.id)
-  );
-  const effectiveComboAppliances =
-    activeComboAppliances.length > 0 ? activeComboAppliances : appliances;
+  const activeComboAppliances = useMemo(() => {
+    return appliances.filter((a) => selectedComboIds.includes(a.id));
+  }, [appliances, selectedComboIds]);
 
-  const comboSummary = calculateCombinedAppliances(effectiveComboAppliances, rate);
+  const effectiveComboAppliances = useMemo(() => {
+    return activeComboAppliances.length > 0 ? activeComboAppliances : appliances;
+  }, [activeComboAppliances, appliances]);
+
+  const comboSummary = useMemo(() => {
+    return calculateCombinedAppliances(effectiveComboAppliances, rate);
+  }, [effectiveComboAppliances, rate]);
 
   const selectedAppliance =
     isCombined || selectedId === "live"
@@ -325,11 +329,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     };
   }, [isApplianceMenuOpen, isComboFilterOpen]);
 
-  const filteredAppliances = [...appliances]
-    .filter((a) =>
-      a.name.toLowerCase().includes(applianceSearchQuery.toLowerCase().trim())
-    )
-    .sort((a, b) => b.signatureWatts - a.signatureWatts);
+  const filteredAppliances = useMemo(() => {
+    return [...appliances]
+      .filter((a) =>
+        a.name.toLowerCase().includes(applianceSearchQuery.toLowerCase().trim())
+      )
+      .sort((a, b) => b.signatureWatts - a.signatureWatts);
+  }, [appliances, applianceSearchQuery]);
 
   const netWatts = isCombined
     ? comboSummary.totalWatts
@@ -385,23 +391,25 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
   const savedMonthlyCost = Math.max(0, projectedMonthlyCost - newMonthlyCost);
 
   // Daily, Weekly, and Monthly cost share breakdown across all calibrated appliances
-  const applianceBreakdown = appliances.map((app) => {
-    const appHours = Number(app.dailyHours) || 4;
-    const sigWatts = Number(app.signatureWatts) || 0;
-    const appDailyKwh = (sigWatts * appHours) / 1000;
-    const appDailyCost = appDailyKwh * rate;
-    const appWeeklyCost = appDailyCost * 7;
-    const monthlyKwh = calculateMonthlyEnergyKwh(sigWatts, appHours);
-    const monthlyCost = calculateMonthlyCost(monthlyKwh, rate);
-    return {
-      ...app,
-      appHours,
-      appDailyCost,
-      appWeeklyCost,
-      monthlyKwh,
-      monthlyCost
-    };
-  });
+  const applianceBreakdown = useMemo(() => {
+    return appliances.map((app) => {
+      const appHours = Number(app.dailyHours) || 4;
+      const sigWatts = Number(app.signatureWatts) || 0;
+      const appDailyKwh = (sigWatts * appHours) / 1000;
+      const appDailyCost = appDailyKwh * rate;
+      const appWeeklyCost = appDailyCost * 7;
+      const monthlyKwh = calculateMonthlyEnergyKwh(sigWatts, appHours);
+      const monthlyCost = calculateMonthlyCost(monthlyKwh, rate);
+      return {
+        ...app,
+        appHours,
+        appDailyCost,
+        appWeeklyCost,
+        monthlyKwh,
+        monthlyCost
+      };
+    });
+  }, [appliances, rate]);
   const totalAppliancesMonthlyCost = applianceBreakdown.reduce((s, a) => s + a.monthlyCost, 0);
   const totalSeverity = getMonthlyCostSeverity(totalAppliancesMonthlyCost);
 
@@ -1773,4 +1781,5 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       )}
     </div>
   );
-};
+});
+AnalysisView.displayName = "AnalysisView";

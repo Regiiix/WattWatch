@@ -56,7 +56,32 @@ interface DashboardViewProps {
   onClearHighlightStep?: () => void;
 }
 
-export const DashboardView: React.FC<DashboardViewProps> = ({
+interface LiveFreshnessBadgeProps {
+  lastPacketTime: number;
+}
+
+const LiveFreshnessBadge: React.FC<LiveFreshnessBadgeProps> = React.memo(({ lastPacketTime }) => {
+  const [secondsAgo, setSecondsAgo] = useState<number>(0);
+
+  useEffect(() => {
+    const update = () => {
+      setSecondsAgo(Math.max(0, Math.floor((Date.now() - lastPacketTime) / 1000)));
+    };
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, [lastPacketTime]);
+
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold">
+      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+      Live · {secondsAgo <= 1 ? "Just now" : `${secondsAgo}s`}
+    </span>
+  );
+});
+LiveFreshnessBadge.displayName = "LiveFreshnessBadge";
+
+export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   reading,
   isLive,
   rate,
@@ -86,8 +111,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [showGuide, setShowGuide] = useState<boolean>(isFirstTime);
 
   // Telemetry freshness & heartbeat signal
-  const lastPacketTimeRef = useRef<number>(Date.now());
-  const [secondsAgo, setSecondsAgo] = useState<number>(0);
+  const [lastPacketTime, setLastPacketTime] = useState<number>(Date.now());
   const [showTroubleshoot, setShowTroubleshoot] = useState<boolean>(false);
 
   // Inline monthly budget editing state
@@ -101,19 +125,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // Keep track of data packet arrival
   useEffect(() => {
     if (isLive && reading) {
-      lastPacketTimeRef.current = Date.now();
-      setSecondsAgo(0);
+      setLastPacketTime(Date.now());
     }
   }, [reading, isLive]);
-
-  // Second-by-second freshness counter with stable interval
-  useEffect(() => {
-    if (!isLive) return;
-    const timer = setInterval(() => {
-      setSecondsAgo(Math.max(0, Math.floor((Date.now() - lastPacketTimeRef.current) / 1000)));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [isLive]);
 
   useEffect(() => {
     try {
@@ -942,10 +956,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     Live Power Usage Graph
                   </h3>
                   {isLive ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                      Live · {secondsAgo <= 1 ? "Just now" : `${secondsAgo}s`}
-                    </span>
+                    <LiveFreshnessBadge lastPacketTime={lastPacketTime} />
                   ) : (
                     <div className="inline-flex items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 text-xs font-mono px-2.5 py-0.5 rounded-full bg-[var(--surface-card)] text-slate-700 dark:text-slate-300 border border-[var(--border)] font-bold">
@@ -1002,4 +1013,5 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
     </div>
   );
-};
+});
+DashboardView.displayName = "DashboardView";
