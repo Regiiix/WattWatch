@@ -369,6 +369,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <ChevronUpIcon size={13} />
               </button>
             </div>
+            {/* Visual Step Progress Bar */}
+            <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden my-1">
+              <div
+                className="h-full bg-emerald-500 rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                style={{ width: `${Math.max(6, (completedSteps / 4) * 100)}%` }}
+              />
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
               {/* Step 1 */}
               <div

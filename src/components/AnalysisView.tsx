@@ -750,17 +750,17 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               </div>
             )}
 
-            {/* Quick preset chips */}
-            <div className="hidden sm:flex items-center gap-1">
+            {/* Quick preset chips (Visible & touch-friendly on both mobile & desktop) */}
+            <div className="flex flex-wrap items-center gap-1.5 mt-1 sm:mt-0">
               {[500, 1000, 1500, 2000, 3000].map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => handlePresetBudget(preset)}
-                  className={`px-2 py-0.5 rounded text-[11px] font-mono border transition-colors ${
+                  className={`px-2.5 py-1 min-h-[32px] rounded-lg text-xs font-mono border transition-all active:scale-95 ${
                     targetBudget === preset
-                      ? "bg-sky-500/20 text-sky-400 border-sky-400/50 font-bold"
-                      : "text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                      ? "bg-sky-500/20 text-sky-400 border-sky-400/50 font-bold shadow-sm"
+                      : "text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)] bg-[var(--surface)]"
                   }`}
                 >
                   ₱{preset}

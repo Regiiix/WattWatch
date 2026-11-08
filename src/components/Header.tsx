@@ -408,7 +408,7 @@ export const Header: React.FC<HeaderProps> = ({
       {user && (
         <nav
           className="mobile-bottom-nav"
-          style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}
+          style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
           role="tablist"
           aria-label="Mobile bottom navigation"
         >

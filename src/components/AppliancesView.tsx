@@ -904,8 +904,203 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
             </div>
           )}
 
+          {/* Mobile Card List View (< 768px): Touch-friendly, zero horizontal scrolling */}
+          <div className="block md:hidden space-y-3">
+            {paginatedAppliances.length === 0 ? (
+              <div className="py-12 text-center text-xs font-mono text-[var(--text-muted)] bg-[var(--surface)] rounded-xl border border-[var(--border)] p-4">
+                {searchQuery ? (
+                  <div className="space-y-2">
+                    <p>No appliances matching "{searchQuery}"</p>
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="text-xs font-mono text-sky-500 hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>Clear search filter</span>
+                    </button>
+                  </div>
+                ) : (
+                  "No appliances found in this category filter."
+                )}
+              </div>
+            ) : (
+              paginatedAppliances.map((app) => {
+                const dailyHours = app.dailyHours ?? 4;
+                const isSelected = selectedIds.has(app.id);
+                const estDailyCost =
+                  app.modes && app.modes.length > 0
+                    ? (app.modes.reduce((sum, m) => sum + m.watts * (m.dailyHours ?? 0), 0) * rate) / 1000
+                    : (app.signatureWatts * dailyHours * rate) / 1000;
+                const estMonthlyCost = estDailyCost * 30;
+                const costSeverity = getMonthlyCostSeverity(estMonthlyCost);
+                const netLiveWatts = isLive ? Math.max(0, rawPower - baselineWatts) : 0;
+                const isApplianceActive =
+                  isLive &&
+                  netLiveWatts > 5 &&
+                  (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
+                    (app.modes &&
+                      app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
+                    (app.minWatts > 0 &&
+                      app.maxWatts > 0 &&
+                      netLiveWatts >= app.minWatts * 0.85 &&
+                      netLiveWatts <= app.maxWatts * 1.15));
+
+                return (
+                  <div
+                    key={`mobile-${app.id}`}
+                    className={`p-4 rounded-xl border transition-all ${
+                      isSelected
+                        ? "bg-sky-500/10 border-sky-500/40 shadow-sm"
+                        : isApplianceActive
+                        ? "bg-emerald-500/10 border-emerald-500/40 shadow-sm"
+                        : "bg-[var(--surface)] border-[var(--border)]"
+                    }`}
+                  >
+                    {/* Top row: Checkbox, Icon, Name, Active Badge & Cost */}
+                    <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${app.name}`}
+                          checked={isSelected}
+                          onChange={() => {
+                            const next = new Set(selectedIds);
+                            if (next.has(app.id)) next.delete(app.id);
+                            else next.add(app.id);
+                            setSelectedIds(next);
+                          }}
+                          className="w-5 h-5 rounded border-[var(--border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer shrink-0"
+                        />
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                            isApplianceActive
+                              ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40"
+                              : "bg-[var(--surface-card)] border border-[var(--border)] text-sky-500"
+                          }`}
+                        >
+                          {getApplianceIcon(app.name, 18)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h3 className="font-bold text-sm text-[var(--text-heading)] truncate">
+                              {app.name}
+                            </h3>
+                            {isApplianceActive && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0">
+                                LIVE ACTIVE
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[var(--text-muted)]">
+                            Calibrated: {new Date(app.calibratedAt).toLocaleDateString()}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Monthly Cost Pill */}
+                      <div className="text-right shrink-0">
+                        <span className={`text-base font-bold font-mono block ${costSeverity.textClass}`}>
+                          {formatPhp(estMonthlyCost)}
+                        </span>
+                        <span className="text-[10px] font-mono text-[var(--text-muted)]">per month</span>
+                      </div>
+                    </div>
+
+                    {/* Middle row: Net Power Draw & Daily Hours Stepper */}
+                    <div className="grid grid-cols-2 gap-3 py-3 border-b border-[var(--border)] items-center">
+                      <div>
+                        <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
+                          Power Draw
+                        </span>
+                        <span className="text-base font-bold font-mono text-[var(--text-heading)] block mt-0.5">
+                          {formatWatts(app.signatureWatts)}
+                        </span>
+                        <span className="text-[10px] text-[var(--text-dim)] font-mono block">
+                          Idle: -{formatWatts(app.baselineWatts)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                          Daily Hours
+                        </span>
+                        <DailyHoursInput
+                          applianceId={app.id}
+                          applianceName={app.name}
+                          currentHours={dailyHours}
+                          onUpdate={onUpdateApplianceHours}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Bottom row: Cost breakdown & Actions */}
+                    <div className="flex items-center justify-between pt-3 gap-2 flex-wrap">
+                      <div className="flex items-center gap-3 text-xs font-mono text-[var(--text-muted)]">
+                        <span>Day: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost)}</strong></span>
+                        <span>·</span>
+                        <span>Week: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost * 7)}</strong></span>
+                      </div>
+
+                      {/* Action buttons with minimum 44px touch target */}
+                      <div className="flex items-center gap-2">
+                        {confirmDeleteId === app.id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onDeleteAppliance(app.id);
+                                setConfirmDeleteId(null);
+                              }}
+                              className="btn-danger text-xs font-mono !h-8 !py-1 !px-3 rounded-lg shadow-sm font-semibold"
+                              aria-label={`Confirm delete ${app.name}`}
+                            >
+                              Confirm Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="btn-vercel-ghost text-xs font-mono !h-8 !py-1 !px-2.5 rounded-lg"
+                              aria-label="Cancel delete"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1.5">
+                            {onRetestAppliance && (
+                              <button
+                                type="button"
+                                onClick={() => onRetestAppliance(app)}
+                                className="h-9 px-2.5 rounded-lg text-sky-600 dark:text-sky-400 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1 transition-colors active:scale-95"
+                                title={`Retest ${app.name} power`}
+                                aria-label={`Retest ${app.name}`}
+                              >
+                                <RotateCwIcon size={13} />
+                                <span>Retest</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(app.id)}
+                              className="h-9 px-2.5 rounded-lg text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1 transition-colors active:scale-95"
+                              title="Remove appliance profile"
+                              aria-label={`Remove ${app.name}`}
+                            >
+                              <TrashIcon size={14} />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table View (>= 768px): Full 8-column high density table */}
           <div
-            className="overflow-x-auto table-responsive rounded-xl border border-[var(--border)] calibrated-table-container min-h-[385px]"
+            className="hidden md:block overflow-x-auto table-responsive rounded-xl border border-[var(--border)] calibrated-table-container min-h-[385px]"
             style={{ minHeight: 385 }}
           >
             <table className="w-full min-w-[900px] text-left border-collapse table-fixed">
@@ -1342,6 +1537,29 @@ export const AppliancesView: React.FC<AppliancesViewProps> = ({
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* Mobile Floating Action Button (FAB) for Instant Calibration */}
+      {appliances.length > 0 && (
+        <div className="block md:hidden fixed right-4 bottom-20 z-30 pointer-events-auto">
+          <button
+            type="button"
+            disabled={!canCalibrate}
+            onClick={(e) => {
+              if (canCalibrate) {
+                e.stopPropagation();
+                onOpenCalibration();
+              } else {
+                onMeasureBaseline();
+              }
+            }}
+            className="h-12 px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xl shadow-emerald-900/30 flex items-center gap-2 active:scale-95 border border-emerald-400/40 transition-all"
+            aria-label="Calibrate new appliance"
+            title="Calibrate a new appliance"
+          >
+            <PlusIcon size={16} className="stroke-[2.5]" />
+            <span>+ Test Appliance</span>
+          </button>
         </div>
       )}
     </div>

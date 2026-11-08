@@ -774,23 +774,51 @@ html[data-theme="dark"] .luminora-watermark {
   .luminora-card {
     border-radius: 20px;
     padding: 18px 16px 16px 16px;
-    min-height: 200px;
+    min-height: 190px;
   }
   .luminora-card-art {
-    width: 70px;
-    height: 70px;
+    width: 64px;
+    height: 64px;
     right: 8px;
     bottom: 8px;
-    opacity: 0.85;
+    opacity: 0.8;
   }
   .luminora-metric-val {
     font-size: 1.25rem;
   }
   .luminora-watermark {
-    font-size: 92px;
+    font-size: 84px;
     right: 8px;
     bottom: 4px;
-    opacity: 0.28;
+    opacity: 0.22;
+  }
+}
+
+@media (max-width: 480px) {
+  .luminora-card {
+    border-radius: 18px;
+    padding: 16px 14px;
+    min-height: 175px;
+  }
+  .luminora-card-art {
+    width: 52px;
+    height: 52px;
+    right: 6px;
+    bottom: 6px;
+    opacity: 0.65;
+  }
+  .luminora-metric-val {
+    font-size: 1.15rem;
+  }
+  .luminora-card-metrics {
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .luminora-watermark {
+    font-size: 72px;
+    right: 6px;
+    bottom: 4px;
+    opacity: 0.18;
   }
 }
 
@@ -3360,7 +3388,21 @@ html[data-theme="light"] .border-amber-800\/40 {
   .btn-vercel-primary, .btn-primary,
   .btn-vercel-secondary,
   .btn-vercel-ghost, .btn-secondary {
-    min-height: 42px;
+    min-height: 44px;
+  }
+
+  .btn-vercel-primary, .btn-primary {
+    min-height: 48px;
+  }
+
+  /* Safe area padding clearance so sticky mobile bottom dock never overlaps content */
+  body, main, #panel-dashboard, #panel-analysis, #panel-appliances {
+    padding-bottom: max(88px, calc(72px + env(safe-area-inset-bottom))) !important;
+  }
+
+  .luminora-hero-title {
+    font-size: clamp(1.4rem, 5.5vw, 2.2rem) !important;
+    line-height: 1.2 !important;
   }
 }
 
