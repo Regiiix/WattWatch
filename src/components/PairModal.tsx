@@ -301,10 +301,15 @@ export const PairModal: React.FC<PairModalProps> = ({
         )}
 
         {success && (
-          <p role="status" className="text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/30 mb-4 flex items-center gap-2">
-            <CheckIcon size={15} />
-            <span>Smart plug connected successfully! Syncing live readings...</span>
-          </p>
+          <div role="status" className="overflow-hidden rounded-xl bg-emerald-500/10 border border-emerald-500/30 mb-4 animate-fade-in">
+            <div className="p-3 text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+              <CheckIcon size={15} />
+              <span>Smart plug connected successfully! Syncing live readings...</span>
+            </div>
+            <div className="h-1 w-full bg-emerald-500/20 overflow-hidden" aria-hidden="true">
+              <div className="h-full bg-emerald-500 animate-progress-dismiss" />
+            </div>
+          </div>
         )}
 
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
