@@ -108,10 +108,27 @@ export async function GET(req: NextRequest) {
     const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
     const isLive = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
 
+    // 5. Automatic stale lease cleanup: If user held a confirmed lease, but the physical smart plug
+    // has been unplugged/offline for > 60 seconds (e.g. user unplugged it 1 hour ago),
+    // automatically delete the dead lease so neither web dashboard nor ESP32 OLED is trapped in a false paired state.
+    let isStaleCleaned = false;
+    if (hasConfirmedLease && ageMs > 60000) {
+      await supabase
+        .from("device_owners")
+        .delete()
+        .eq("device_id", deviceId)
+        .eq("user_id", user.id);
+      isStaleCleaned = true;
+    }
+
+    const isEffectivelyPaired = hasConfirmedLease && !isStaleCleaned;
+
     return NextResponse.json({
       ok: true,
       deviceId,
       isLive,
+      isPaired: isEffectivelyPaired,
+      isStaleCleaned,
       ageMs: Math.round(ageMs),
       voltage: isLive ? (devRow?.voltage ?? 0) : 0,
       power: isLive ? (devRow?.power ?? 0) : 0,
@@ -279,6 +296,70 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Pairing failed";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+/**
+ * DELETE /api/device/pair
+ * Releases and unpairs the active device ownership lease in `public.device_owners`
+ * for the authenticated user and specified deviceId.
+ */
+export async function DELETE(req: NextRequest) {
+  try {
+    const authHeader = req.headers.get("authorization") || "";
+    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+
+    if (!token) {
+      return NextResponse.json(
+        { error: "Please sign in with your email and password account first." },
+        { status: 401 }
+      );
+    }
+
+    const { searchParams } = new URL(req.url);
+    const body = await req.json().catch(() => ({}));
+    const deviceId = searchParams.get("deviceId") || body.deviceId || "smart-wire-01";
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } }
+    });
+
+    const {
+      data: { user },
+      error: userErr
+    } = await supabase.auth.getUser(token);
+
+    if (userErr || !user) {
+      return NextResponse.json(
+        { error: "Please sign in with your email and password account first." },
+        { status: 401 }
+      );
+    }
+
+    const { error: delErr } = await supabase
+      .from("device_owners")
+      .delete()
+      .eq("device_id", deviceId)
+      .eq("user_id", user.id);
+
+    if (delErr) {
+      return NextResponse.json(
+        { error: `Failed to unpair device: ${delErr.message}` },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      uncoupled: true,
+      deviceId,
+      unpairedAt: new Date().toISOString()
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to unpair device";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

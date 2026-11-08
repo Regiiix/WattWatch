@@ -16,7 +16,9 @@ interface PairModalProps {
   isOpen: boolean;
   onClose: () => void;
   onPairedSuccess: () => void;
+  onUnpair?: () => void;
   deviceId?: string;
+  isPaired?: boolean;
   isLive?: boolean;
   rawPower?: number;
 }
@@ -25,12 +27,15 @@ export const PairModal: React.FC<PairModalProps> = ({
   isOpen,
   onClose,
   onPairedSuccess,
+  onUnpair,
   deviceId = "smart-wire-01",
+  isPaired = false,
   isLive = false,
   rawPower = 0
 }) => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [unpairing, setUnpairing] = useState(false);
   const [success, setSuccess] = useState(false);
   const [hardwareLive, setHardwareLive] = useState<boolean>(isLive);
   const [hardwareVoltage, setHardwareVoltage] = useState<number | null>(null);
@@ -155,6 +160,33 @@ export const PairModal: React.FC<PairModalProps> = ({
     }
   };
 
+  const handleUnpairClick = async () => {
+    setUnpairing(true);
+    setError("");
+    try {
+      const supabase = createBrowserSupabaseClient();
+      const {
+        data: { session }
+      } = await supabase.auth.getSession();
+
+      if (session?.access_token) {
+        await fetch(`/api/device/pair?deviceId=${encodeURIComponent(deviceId)}`, {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`
+          }
+        });
+      }
+      onUnpair?.();
+      onClose();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Unpairing failed.";
+      setError(msg);
+    } finally {
+      setUnpairing(false);
+    }
+  };
+
   // Optional direct PIN RPC fallback (pair_device with p_pairing_code)
   const handlePinSubmit = async (pinValue: string) => {
     const cleanCode = pinValue.trim();
@@ -215,7 +247,7 @@ export const PairModal: React.FC<PairModalProps> = ({
             </div>
             <div>
               <h2 id="pair-modal-title" className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
-                Connect Smart Plug
+                {isPaired ? "Smart Plug Settings" : "Connect Smart Plug"}
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
                 Device ID: <span className="font-mono text-sky-400 font-medium">{deviceId}</span>
@@ -245,7 +277,9 @@ export const PairModal: React.FC<PairModalProps> = ({
               </span>
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Your WattWatch smart plug is unplugged or offline. Plug it into a wall outlet and ensure its screen turns on. The connect button will enable automatically as soon as an AC signal is detected.
+              {isPaired
+                ? "Your WattWatch smart plug is unplugged. Plug it into a wall outlet to stream power, or unpair it below to release it."
+                : "Your WattWatch smart plug is unplugged or offline. Plug it into a wall outlet and ensure its screen turns on. The connect button will enable automatically as soon as an AC signal is detected."}
             </p>
           </div>
         ) : (
@@ -261,7 +295,9 @@ export const PairModal: React.FC<PairModalProps> = ({
               </span>
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Wall outlet connection verified with active Wi-Fi. Ready to link this smart plug to your account.
+              {isPaired
+                ? "Wall outlet connection verified. Actively linked to your account and streaming live electricity telemetry."
+                : "Wall outlet connection verified with active Wi-Fi. Ready to link this smart plug to your account."}
             </p>
           </div>
         )}
@@ -281,7 +317,7 @@ export const PairModal: React.FC<PairModalProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-[var(--text-muted)]">Smart Plug Status:</span>
             <span className={`font-mono font-semibold ${hardwareLive ? "text-emerald-600 dark:text-emerald-400" : "text-amber-800 dark:text-amber-300"}`}>
-              {hardwareLive ? "Connected & Ready" : "Unplugged / Offline"}
+              {hardwareLive ? (isPaired ? "Paired & Streaming" : "Connected & Ready") : (isPaired ? "Paired (Unplugged)" : "Unplugged / Offline")}
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -292,7 +328,9 @@ export const PairModal: React.FC<PairModalProps> = ({
           </div>
           <div className="flex items-center justify-between">
             <span className="text-[var(--text-muted)]">Connected Session:</span>
-            <span className="font-mono text-[var(--text-heading)] font-semibold">24 Hours (Auto-Renewing)</span>
+            <span className="font-mono text-[var(--text-heading)] font-semibold">
+              {isPaired ? "Active Lease (Auto-Releases on Disconnect)" : "24 Hours (Active While Online)"}
+            </span>
           </div>
         </div>
 
@@ -315,25 +353,47 @@ export const PairModal: React.FC<PairModalProps> = ({
           </div>
         )}
 
-        <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
-          <button
-            type="button"
-            className="btn-vercel-ghost w-full sm:w-auto"
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className={`btn-vercel-primary w-full sm:w-auto ${
-              !hardwareLive ? "opacity-60 cursor-not-allowed" : ""
-            }`}
-            onClick={handleConnectDevice}
-            disabled={loading || success || !hardwareLive}
-            title={!hardwareLive ? "Please plug your smart plug into a wall outlet first" : undefined}
-          >
-            {loading ? "Connecting..." : success ? "Connected!" : !hardwareLive ? "Plug In Smart Plug to Connect" : "Connect Smart Plug →"}
-          </button>
+        <div className="flex flex-col-reverse sm:flex-row justify-between items-center gap-2.5 pt-2 border-t border-[var(--border)]">
+          {isPaired ? (
+            <>
+              <button
+                type="button"
+                className="btn-danger w-full sm:w-auto"
+                onClick={handleUnpairClick}
+                disabled={unpairing || loading}
+              >
+                {unpairing ? "Unpairing..." : "Unpair Device"}
+              </button>
+              <button
+                type="button"
+                className="btn-vercel-ghost w-full sm:w-auto ml-auto"
+                onClick={onClose}
+              >
+                Close
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn-vercel-ghost w-full sm:w-auto"
+                onClick={onClose}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={`btn-vercel-primary w-full sm:w-auto ${
+                  !hardwareLive ? "opacity-60 cursor-not-allowed" : ""
+                }`}
+                onClick={handleConnectDevice}
+                disabled={loading || success || !hardwareLive}
+                title={!hardwareLive ? "Please plug your smart plug into a wall outlet first" : undefined}
+              >
+                {loading ? "Connecting..." : success ? "Connected!" : !hardwareLive ? "Plug In Smart Plug to Connect" : "Connect Smart Plug →"}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

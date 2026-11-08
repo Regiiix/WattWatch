@@ -46,7 +46,7 @@ assert.match(dashboardSource, /Active Power/);
 assert.match(dashboardSource, /Accumulated Energy/);
 assert.match(dashboardSource, /Mains Voltage/);
 assert.match(dashboardSource, /Load Current/);
-assert.match(dashboardSource, /const isStep2Done = isPaired;/);
+assert.match(dashboardSource, /const isStep2Done = isPaired && isLive;/);
 assert.doesNotMatch(dashboardSource, /isStep2Done = isPaired \|\| isLive/);
 assert.doesNotMatch(dashboardSource, /Electric Bill Forecast/);
 assert.doesNotMatch(dashboardSource, /Your Tracked Appliances/);
@@ -82,9 +82,14 @@ console.log("✔ Test 7: Appliance profiles & baseline subtraction passed");
 
 // 8. 6-Digit Pair Modal & Supabase RPC
 const pairSource = fs.readFileSync("src/components/PairModal.tsx", "utf8");
+const pairRouteSource = fs.readFileSync("src/app/api/device/pair/route.ts", "utf8");
 assert.match(pairSource, /pair_device/);
 assert.match(pairSource, /p_pairing_code/);
-console.log("✔ Test 8: 6-digit hardware pairing modal passed");
+assert.match(pairSource, /handleUnpairClick/);
+assert.match(pairSource, /Unpair Device/);
+assert.match(pairRouteSource, /export async function DELETE/);
+assert.match(pairRouteSource, /isStaleCleaned/);
+console.log("✔ Test 8: 6-digit hardware pairing modal & DELETE unpair route passed");
 
 // 9. Supabase Auth Modal & Modern AuthView (Zero Anonymous, Password Visibility Toggle)
 const accountSource = fs.readFileSync("src/components/AccountModal.tsx", "utf8");

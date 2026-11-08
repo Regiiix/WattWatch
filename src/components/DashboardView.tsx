@@ -239,7 +239,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const budgetDifference = Math.abs(effectiveMonthlyForecast - monthlyBudget);
 
   const isStep1Done = isRateConfirmed;
-  const isStep2Done = isPaired;
+  const isStep2Done = isPaired && isLive;
   const isNewUser = appliancesCount === 0;
   const isApplianceActive = matchedAppliance !== null;
   const isStep3Done = isNewUser ? appliancesCount > 0 : isApplianceActive;
@@ -419,16 +419,20 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     <span className="truncate"><span className="sm:hidden">Step 2 · Plug</span><span className="hidden sm:inline">Step 2 · Smart Plug</span></span>
                   </span>
                   {(activeStep === 2 && !isStep2Done) || highlightStep === 2 ? (
-                    <span className="step-card-beacon animate-pulse shrink-0">NEXT ACTION</span>
+                    <span className="step-card-beacon animate-pulse shrink-0">
+                      {isPaired && !isLive ? "PLUG IN DEVICE" : "NEXT ACTION"}
+                    </span>
                   ) : (
                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-white shrink-0">
-                      {isPaired ? "Paired" : isLive ? "Online" : "Plug In"}
+                      {isStep2Done ? "Paired" : isPaired && !isLive ? "Unplugged" : isLive ? "Online" : "Plug In"}
                     </span>
                   )}
                 </div>
                 <p className="setup-step-desc">
-                  {isPaired
+                  {isStep2Done
                     ? "Streaming live telemetry."
+                    : isPaired && !isLive
+                    ? "Smart plug is offline. Plug it into wall outlet to stream."
                     : isLive
                     ? "Plug online. Tap to pair."
                     : "Plug in & connect to Wi-Fi."}
@@ -647,14 +651,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
           {/* Card 2: Smart Plug (Active Power & Current) */}
           <div
-            className={`luminora-card ${!isPaired ? "cursor-pointer" : ""}`}
+            className="luminora-card cursor-pointer"
             tabIndex={0}
             role="region"
             aria-label="Smart plug power and current card"
             onClick={() => {
-              if (!isPaired && onOpenPairModal) onOpenPairModal();
+              if (onOpenPairModal) onOpenPairModal();
             }}
-            title={!isPaired ? "Click to pair physical smart plug device" : "Active physical smart plug"}
+            title={isPaired ? (isLive ? "Smart plug linked & streaming. Click to manage." : "Smart plug paired but offline. Click to view.") : "Click to connect smart plug"}
           >
             <div>
               <div className="flex items-center justify-between">
@@ -946,7 +950,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <span>Detection Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? "Active Match" : isLive && power > 5 ? "Unrecognized" : "Standby (Idle)"}</strong></span>
               <span>Plug Idle Deducted: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
               <span className="hidden xs:inline">Refresh Rate: <strong className="text-[var(--text-heading)] font-bold">1 Second</strong></span>
-              <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? "Linked & Ready" : "Pending"}</strong></span>
+              <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? (isLive ? "Linked & Streaming" : "Offline (Unplugged)") : isLive ? "Online (Unpaired)" : "Pending"}</strong></span>
             </div>
           </div>
 

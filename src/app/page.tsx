@@ -166,23 +166,38 @@ function WattWatchDashboardContent() {
     // Step B: Fetch authoritative cloud state from Supabase for this user
     async function syncUserData() {
       try {
-        // 1. Fetch hardware pairing lease
-        const { data: leaseData } = await supabase
-          .from("device_owners")
-          .select("paired, active_until")
-          .eq("device_id", "smart-wire-01")
-          .eq("user_id", userId)
-          .maybeSingle();
+        // 1. Fetch hardware pairing lease & verify physical hardware freshness
+        const [leaseRes, devRes] = await Promise.all([
+          supabase
+            .from("device_owners")
+            .select("paired, active_until")
+            .eq("device_id", "smart-wire-01")
+            .eq("user_id", userId)
+            .maybeSingle(),
+          supabase
+            .from("devices")
+            .select("updated_at")
+            .eq("device_id", "smart-wire-01")
+            .maybeSingle()
+        ]);
 
         if (isCancelled) return;
+
+        const leaseData = leaseRes.data;
+        const devRow = devRes.data;
+        const devUpdatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
+        const devAgeMs = devUpdatedAtMs > 0 ? Math.abs(Date.now() - devUpdatedAtMs) : Infinity;
+        // 60-second hardware presence window: device must have transmitted within the last 60 seconds
+        const isDeviceAlive = devUpdatedAtMs > 0 && devAgeMs <= 60000;
 
         const remainingMs = leaseData?.active_until
           ? new Date(leaseData.active_until).getTime() - Date.now()
           : 0;
 
         // A confirmed paired lease has more than 1 minute remaining (24-hour lease),
-        // cleanly distinguishing from a transient 20-second presence probe.
-        const isLeaseActive = !!leaseData?.paired && remainingMs > 60000;
+        // AND the physical smart plug must have been online within the last 60 seconds.
+        // If the plug was unplugged > 60 seconds ago (e.g. 1 hour ago), the stale lease is purged!
+        const isLeaseActive = !!leaseData?.paired && remainingMs > 60000 && isDeviceAlive;
 
         if (isLeaseActive) {
           setIsPaired(true);
@@ -196,7 +211,7 @@ function WattWatchDashboardContent() {
             .eq("user_id", userId)
             .then(() => {});
         } else {
-          // New or expired user: requires explicit Step 2 pairing via Connect Device / PairModal
+          // New, expired, or unplugged > 60s: requires explicit Step 2 pairing via Connect Device / PairModal
           setIsPaired(false);
           if (leaseData) {
             // Clean up expired or stale probe lease so OLED displays 'Needs Pairing'
@@ -436,12 +451,15 @@ function WattWatchDashboardContent() {
   // Real-time telemetry hook connecting to Supabase PostgreSQL table `devices`
   const { reading: liveReading, isLive: hardwareIsLive } = useDeviceTelemetry({ deviceId: "smart-wire-01" });
 
-  // Continuous 15-minute background lease heartbeat: keeps active_until 24 hours in the future while dashboard is open
+  // Continuous 15-minute background lease heartbeat: keeps active_until 24 hours in the future
+  // ONLY while the dashboard is open AND the physical hardware is actively online & streaming
   useEffect(() => {
     if (!user || !isPaired) return;
     const supabase = createBrowserSupabaseClient();
 
     const touchLease = async () => {
+      // Never renew lease if the smart plug is physically unplugged or offline!
+      if (!hardwareIsLive) return;
       try {
         const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
         await supabase
@@ -455,7 +473,29 @@ function WattWatchDashboardContent() {
     touchLease();
     const interval = setInterval(touchLease, 15 * 60 * 1000);
     return () => clearInterval(interval);
-  }, [user, isPaired]);
+  }, [user, isPaired, hardwareIsLive]);
+
+  // Watchdog: Auto-unpair if smart plug is unplugged and stays offline for > 60 seconds
+  useEffect(() => {
+    if (!user || !isPaired) return;
+    if (hardwareIsLive) return;
+
+    // Hardware went offline while paired: start 60s disconnect grace period
+    const timer = setTimeout(async () => {
+      try {
+        const supabase = createBrowserSupabaseClient();
+        await supabase
+          .from("device_owners")
+          .delete()
+          .eq("device_id", "smart-wire-01")
+          .eq("user_id", user.id);
+        setIsPaired(false);
+        info("Smart plug was unplugged. Device unlinked.", "Device Disconnected");
+      } catch (_) {}
+    }, 60000);
+
+    return () => clearTimeout(timer);
+  }, [user, isPaired, hardwareIsLive, info]);
 
   const handleOpenBaseline = useCallback(() => setIsBaselineOpen(true), []);
   const handleCloseBaseline = useCallback(() => setIsBaselineOpen(false), []);
@@ -615,6 +655,21 @@ function WattWatchDashboardContent() {
       } catch (_) {}
     }
   };
+
+  const handleUnpairDevice = useCallback(async () => {
+    try {
+      if (user) {
+        const supabase = createBrowserSupabaseClient();
+        await supabase
+          .from("device_owners")
+          .delete()
+          .eq("device_id", "smart-wire-01")
+          .eq("user_id", user.id);
+      }
+      setIsPaired(false);
+      info("Smart plug unlinked from your account.", "Device Unpaired");
+    } catch (_) {}
+  }, [user, info]);
 
   const handleDeleteMultipleAppliances = useCallback((ids: string[]) => {
     if (!ids || ids.length === 0) return;
@@ -832,7 +887,9 @@ function WattWatchDashboardContent() {
         isOpen={isPairOpen}
         onClose={handleClosePair}
         onPairedSuccess={handlePairSuccess}
+        onUnpair={handleUnpairDevice}
         deviceId="smart-wire-01"
+        isPaired={isPaired}
         isLive={hardwareIsLive}
         rawPower={liveReading?.power ?? 0}
       />
