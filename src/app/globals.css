@@ -2783,6 +2783,7 @@ td {
 .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
 
 .col-span-1 { grid-column: span 1 / span 1; }
@@ -3527,6 +3528,27 @@ html[data-theme="light"] .border-amber-800\/40 {
 
   .btn-vercel-primary, .btn-primary {
     min-height: 44px;
+  }
+
+  .sticky-header, .app-header {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .tariff-rate-btn {
+    padding: 4px 8px;
+    gap: 4px;
+    font-size: 11px;
+    min-height: 32px;
+  }
+
+  .user-avatar-pill {
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    justify-content: center;
+    border-radius: 9999px;
   }
 
   /* Safe area padding clearance so sticky mobile bottom dock never overlaps content */

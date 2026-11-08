@@ -416,7 +416,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 <div className="flex items-center justify-between gap-1.5 flex-wrap">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep2Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 2 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep2Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" /> : null}
-                    <span className="truncate">Step 2 · Smart Plug</span>
+                    <span className="truncate"><span className="sm:hidden">Step 2 · Plug</span><span className="hidden sm:inline">Step 2 · Smart Plug</span></span>
                   </span>
                   {(activeStep === 2 && !isStep2Done) || highlightStep === 2 ? (
                     <span className="step-card-beacon animate-pulse shrink-0">NEXT ACTION</span>
@@ -455,7 +455,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 <div className="flex items-center justify-between gap-1.5 flex-wrap">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep3Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 3 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep3Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" /> : null}
-                    <span className="truncate">{step3Title}</span>
+                    <span className="truncate"><span className="sm:hidden">Step 3 · Device</span><span className="hidden sm:inline">{step3Title}</span></span>
                   </span>
                   {isStep3Done ? (
                     <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 shrink-0">Active Match</span>
@@ -490,7 +490,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 <div className="flex items-center justify-between gap-1.5 flex-wrap">
                   <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep4Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 4 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
                     {isStep4Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" /> : <TrendingDownIcon size={13} className="shrink-0" />}
-                    <span className="truncate">Step 4 · Lower Bill</span>
+                    <span className="truncate"><span className="sm:hidden">Step 4 · Save</span><span className="hidden sm:inline">Step 4 · Lower Bill</span></span>
                   </span>
                   {activeStep === 4 || highlightStep === 4 ? (
                     <span className="step-card-beacon animate-pulse shrink-0">FINAL STEP</span>
@@ -555,9 +555,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           {/* Card 1: Overview (Financial & Bill Management) */}
           <div className="luminora-card" tabIndex={0} role="region" aria-label="Overview card">
             <div>
-              <div className="flex items-center justify-between">
-                <h2 className="luminora-card-title">Overview</h2>
-                <div className="flex items-center gap-2">
+              <div className="flex items-center justify-between gap-1">
+                <h2 className="luminora-card-title shrink-0">Overview</h2>
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => onNavigateTab && onNavigateTab("analysis")}
@@ -566,22 +566,25 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   >
                     <span>Analysis →</span>
                   </button>
-                  <span className="text-slate-300 dark:text-slate-700">·</span>
                   {isEditingBudget ? (
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingBudget(false)}
-                      className="text-xs font-mono text-[var(--text-muted)] hover:underline"
-                    >
-                      Cancel
-                    </button>
+                    <>
+                      <span className="text-slate-300 dark:text-slate-700">·</span>
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingBudget(false)}
+                        className="text-xs font-mono text-[var(--text-muted)] hover:underline"
+                      >
+                        Cancel
+                      </button>
+                    </>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setIsEditingBudget(true)}
-                      className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 z-10"
+                      className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline hidden sm:inline-flex items-center gap-1 z-10"
                       title="Set Monthly Electricity Budget"
                     >
+                      <span className="text-slate-300 dark:text-slate-700 mr-1">·</span>
                       <SlidersIcon size={11} />
                       <span>Set Budget</span>
                     </button>
