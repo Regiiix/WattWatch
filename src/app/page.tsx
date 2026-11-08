@@ -616,12 +616,10 @@ function WattWatchDashboardContent() {
 
   const handleUpdateApplianceHours = (id: string, hours: number) => {
     const safeHours = Math.min(24, Math.max(0.1, parseFloat(hours.toFixed(1))));
-    let targetName = "";
     let updatedModesToPersist: any = undefined;
 
     const updated = appliances.map((a) => {
       if (a.id !== id) return a;
-      targetName = a.name;
       let updatedModes = a.modes;
       if (a.modes && a.modes.length > 0) {
         const currentTotal = a.modes.reduce((s, m) => s + (m.dailyHours ?? 0), 0) || 1;
@@ -636,9 +634,6 @@ function WattWatchDashboardContent() {
     });
 
     persistAppliances(updated);
-    if (targetName) {
-      info(`Set ${targetName} usage to ${safeHours} hrs/day`);
-    }
 
     if (user) {
       try {
