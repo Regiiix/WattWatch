@@ -554,12 +554,16 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               >
                 <span
                   className={`w-2 h-2 rounded-full shrink-0 ${
-                    !isPlugOffline ? "bg-emerald-500 animate-pulse" : "bg-amber-500/70 dark:bg-amber-400/70"
+                    !isPlugOffline
+                      ? "bg-emerald-500 animate-pulse"
+                      : selectedId === "live"
+                      ? "bg-amber-300 shadow-[0_0_6px_rgba(252,211,77,0.9)]"
+                      : "bg-amber-500"
                   }`}
                 />
                 <span>Live Smart Plug ({formatWatts(Math.max(0, averagePower - baselineWatts))})</span>
                 {isPlugOffline && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-bold ml-0.5">
+                  <span className="horizon-tab-offline-badge">
                     Offline
                   </span>
                 )}
@@ -860,10 +864,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
             {/* Contextual Warning Banner if Live Smart Plug is selected while unplugged/offline */}
             {selectedId === "live" && isPlugOffline && (
-              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-700 dark:text-amber-300 animate-fade-in mb-3.5">
-                <AlertTriangleIcon size={15} className="text-amber-500 shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200 animate-fade-in mb-3.5">
+                <AlertTriangleIcon size={15} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block font-semibold text-amber-600 dark:text-amber-400">
+                  <strong className="block font-semibold text-amber-900 dark:text-amber-300">
                     Smart Plug Offline or Unplugged (0.0 W)
                   </strong>
                   <span className="text-[var(--text-muted)] mt-0.5 block">

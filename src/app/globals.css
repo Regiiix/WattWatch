@@ -358,6 +358,46 @@ html[data-theme="light"] .horizon-tab.active {
   box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
 }
 
+/* Live Smart Plug Offline Status Badge (High-Contrast AA/AAA) */
+.horizon-tab-offline-badge {
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  padding: 1.5px 6px;
+  border-radius: 6px;
+  margin-left: 4px;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  display: inline-flex;
+  align-items: center;
+  transition: all 0.15s ease;
+  background-color: #fef3c7;
+  color: #78350f;
+  border: 1px solid #fde68a;
+}
+
+/* When the parent tab is active in Light Mode (high contrast on blue background) */
+html[data-theme="light"] .horizon-tab.active .horizon-tab-offline-badge {
+  background-color: #ffffff !important;
+  color: #78350f !important;
+  border: 1px solid rgba(254, 243, 199, 0.9) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* When the parent tab is active in Dark Mode */
+html[data-theme="dark"] .horizon-tab.active .horizon-tab-offline-badge {
+  background-color: rgba(69, 26, 3, 0.9) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(245, 158, 11, 0.5) !important;
+}
+
+/* In Dark Mode (general) */
+html[data-theme="dark"] .horizon-tab-offline-badge {
+  background-color: rgba(69, 26, 3, 0.75);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
 /* Action Buttons */
 .btn-vercel-primary, .btn-primary {
   display: inline-flex;

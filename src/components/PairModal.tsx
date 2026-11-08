@@ -277,7 +277,7 @@ export const PairModal: React.FC<PairModalProps> = ({
         <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] mb-4 space-y-1.5 text-xs">
           <div className="flex items-center justify-between">
             <span className="text-[var(--text-muted)]">Smart Plug Status:</span>
-            <span className={`font-mono font-semibold ${hardwareLive ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
+            <span className={`font-mono font-semibold ${hardwareLive ? "text-emerald-600 dark:text-emerald-400" : "text-amber-800 dark:text-amber-300"}`}>
               {hardwareLive ? "Connected & Ready" : "Unplugged / Offline"}
             </span>
           </div>
