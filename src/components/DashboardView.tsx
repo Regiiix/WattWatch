@@ -651,7 +651,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
           {/* Card 2: Smart Plug (Active Power & Current) */}
           <div
-            className="luminora-card cursor-pointer"
+            className="luminora-card cursor-pointer group"
             tabIndex={0}
             role="region"
             aria-label="Smart plug power and current card"
@@ -662,7 +662,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           >
             <div>
               <div className="flex items-center justify-between">
-                <h2 className="luminora-card-title">Smart Plug</h2>
+                <h2 className="luminora-card-title group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Smart Plug</h2>
                 <span className={`text-[11px] font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1.5 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"}`}>
                   {isLive ? (
                     <>
@@ -706,7 +706,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <img
                 src="/images/3d-smart-plug.svg"
                 alt="3D Smart Plug"
-                className="w-full h-full max-w-full max-h-full object-contain drop-shadow-md select-none pointer-events-none"
+                className="w-full h-full max-w-full max-h-full object-contain drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform duration-300"
               />
             </div>
           </div>
