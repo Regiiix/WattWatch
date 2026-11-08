@@ -1923,7 +1923,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       <input
                         type="number"
                         inputMode="decimal"
-                        step="0.5"
+                        step="any"
                         min="0"
                         max="24"
                         className="form-input text-xs w-full font-mono"
@@ -1941,7 +1941,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       <input
                         type="number"
                         inputMode="decimal"
-                        step="0.5"
+                        step="any"
                         min="0"
                         max="24"
                         className="form-input text-xs w-full font-mono"
@@ -2046,7 +2046,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         type="number"
                         min="0.1"
                         max="24"
-                        step="0.5"
+                        step="any"
                         inputMode="decimal"
                         aria-label="Daily operating hours"
                         className="daily-hours-input w-11 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"

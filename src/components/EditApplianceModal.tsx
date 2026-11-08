@@ -9,6 +9,7 @@ import {
   CheckIcon,
   MinusIcon,
   PlusIcon,
+  AlertCircleIcon,
   LaptopIcon,
   SmartphoneIcon,
   FanIcon,
@@ -19,6 +20,7 @@ import {
   KettleIcon,
   ZapIcon
 } from "@/components/ui/icons";
+import { useToast } from "@/components/ui/Toast";
 
 export interface EditApplianceModalProps {
   isOpen: boolean;
@@ -107,10 +109,11 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
   onClose,
   onSave
 }) => {
+  const { error: toastError } = useToast();
   const [name, setName] = useState("");
   const [category, setCategory] = useState<ApplianceCategory>("general");
   const [watts, setWatts] = useState<string>("0");
-  const [hours, setHours] = useState<number>(4);
+  const [hours, setHours] = useState<string>("4");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -119,7 +122,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
       const detectedCat = (appliance.category as ApplianceCategory) || getApplianceCategory(appliance.name);
       setCategory(detectedCat);
       setWatts(String(appliance.signatureWatts || 0));
-      setHours(appliance.dailyHours ?? 4);
+      setHours(String(appliance.dailyHours ?? 4));
       setError(null);
     }
   }, [appliance, isOpen]);
@@ -137,30 +140,46 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
   if (!isOpen || !appliance) return null;
 
   const handleStepHours = (delta: number) => {
-    const next = Math.min(24, Math.max(0.1, parseFloat((hours + delta).toFixed(1))));
-    setHours(next);
+    const cur = parseFloat(hours) || 4;
+    const next = Math.min(24, Math.max(0.1, parseFloat((cur + delta).toFixed(1))));
+    setHours(String(next));
+    setError(null);
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = name.trim();
     if (!cleanName) {
-      setError("Appliance name cannot be empty.");
+      const msg = "Appliance name cannot be empty.";
+      setError(msg);
+      toastError(msg, "Invalid Name");
       return;
     }
 
     const parsedWatts = parseFloat(watts);
     if (Number.isNaN(parsedWatts) || parsedWatts <= 0) {
-      setError("Please enter a valid power rating in Watts.");
+      const msg = "Please enter a valid power rating in Watts (greater than 0 W).";
+      setError(msg);
+      toastError(msg, "Invalid Power Rating");
       return;
     }
+
+    const parsedHours = parseFloat(hours);
+    if (Number.isNaN(parsedHours) || parsedHours < 0.1 || parsedHours > 24) {
+      const msg = "Daily operating hours must be between 0.1 and 24 hours per day.";
+      setError(msg);
+      toastError(msg, "Invalid Daily Hours");
+      return;
+    }
+
+    const safeHours = Math.min(24, Math.max(0.1, parseFloat(parsedHours.toFixed(1))));
 
     const updatedRecord: ApplianceRecord = {
       ...appliance,
       name: cleanName,
       category,
       signatureWatts: parseFloat(parsedWatts.toFixed(1)),
-      dailyHours: Math.min(24, Math.max(0.1, parseFloat(hours.toFixed(1))))
+      dailyHours: safeHours
     };
 
     onSave(updatedRecord);
@@ -208,10 +227,25 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
         </div>
 
         {/* Modal Body Form */}
-        <form onSubmit={handleSave} className="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <form onSubmit={handleSave} noValidate className="p-4 sm:p-5 overflow-y-auto space-y-4">
           {error && (
-            <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-xs font-semibold text-red-600 dark:text-red-400">
-              {error}
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-red-500/10 dark:bg-red-950/40 border border-red-500/30 text-red-600 dark:text-red-400 flex items-start gap-2.5 animate-fade-in shadow-sm font-sans"
+            >
+              <AlertCircleIcon size={16} className="shrink-0 mt-0.5 text-red-500" />
+              <div className="flex-1 text-xs leading-relaxed">
+                <strong className="font-bold block text-red-700 dark:text-red-300 mb-0.5">Please check your inputs</strong>
+                <span>{error}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="text-red-400 hover:text-red-600 dark:hover:text-red-300 p-0.5 rounded transition-colors"
+                aria-label="Dismiss error notification"
+              >
+                <XIcon size={14} />
+              </button>
             </div>
           )}
 
@@ -295,11 +329,15 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                 <input
                   id="edit-app-watts"
                   type="number"
-                  step="0.1"
+                  step="any"
                   min="0.1"
                   max="10000"
+                  inputMode="decimal"
                   value={watts}
-                  onChange={(e) => setWatts(e.target.value)}
+                  onChange={(e) => {
+                    setWatts(e.target.value);
+                    setError(null);
+                  }}
                   className="w-full form-input text-sm font-mono font-bold px-2.5 py-1.5 rounded-lg bg-[var(--surface)] text-[var(--text-heading)] border border-[var(--border)] focus:border-sky-500"
                 />
                 <span className="text-xs font-mono font-bold text-[var(--text-muted)]">
@@ -313,7 +351,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
 
             {/* Daily Usage Hours Stepper */}
             <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border)]">
-              <label className="block text-xs font-mono uppercase font-bold text-[var(--text-muted)] mb-1">
+              <label htmlFor="edit-app-hours" className="block text-xs font-mono uppercase font-bold text-[var(--text-muted)] mb-1">
                 Daily Operating Hours
               </label>
               <div className="flex items-center gap-2">
@@ -321,22 +359,31 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleStepHours(-0.5)}
-                    disabled={hours <= 0.5}
+                    disabled={parseFloat(hours) <= 0.5}
                     title="Decrease daily hours by 0.5h"
+                    aria-label="Decrease daily operating hours"
                     className="w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                   >
                     <MinusIcon size={12} className="stroke-[2.5]" />
                   </button>
                   <div className="h-4 w-px bg-[var(--border)] shrink-0" />
                   <input
+                    id="edit-app-hours"
                     type="number"
                     min="0.1"
                     max="24"
-                    step="0.5"
+                    step="any"
+                    inputMode="decimal"
                     value={hours}
                     onChange={(e) => {
-                      const val = parseFloat(e.target.value);
-                      if (!Number.isNaN(val)) setHours(Math.min(24, Math.max(0.1, val)));
+                      setHours(e.target.value);
+                      setError(null);
+                    }}
+                    onBlur={() => {
+                      const parsed = parseFloat(hours);
+                      if (!Number.isNaN(parsed)) {
+                        setHours(String(Math.min(24, Math.max(0.1, parseFloat(parsed.toFixed(1))))));
+                      }
                     }}
                     className="daily-hours-input w-12 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none p-0 m-0"
                     style={{ border: "none", outline: "none", boxShadow: "none", background: "transparent", backgroundColor: "transparent" }}
@@ -345,8 +392,9 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleStepHours(0.5)}
-                    disabled={hours >= 24}
+                    disabled={parseFloat(hours) >= 24}
                     title="Increase daily hours by 0.5h"
+                    aria-label="Increase daily operating hours"
                     className="w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                   >
                     <PlusIcon size={12} className="stroke-[2.5]" />

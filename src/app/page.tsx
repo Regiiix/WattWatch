@@ -813,7 +813,7 @@ function WattWatchDashboardContent() {
           .then(() => {});
       } catch (_) {}
     }
-    success(`Updated ${updatedAppliance.name} profile`);
+    success(`Updated "${updatedAppliance.name}" profile (${cleanHours} hrs/day · ${updatedAppliance.signatureWatts.toFixed(1)}W).`, "Appliance Saved");
   }, [appliances, user, persistAppliances, success]);
 
   const handleClearHighlightStep = useCallback(() => setHighlightStep(null), []);
