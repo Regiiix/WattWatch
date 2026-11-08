@@ -26,10 +26,10 @@ The Data Flow Diagram (DFD) Level 0 shows the entire **WattWatch** system broken
   - `Save Live Readings`: Sent to store **D1: devices** in the cloud database.
 
 ### Process 2.0: Connect Meter to Account
-- **What it does**: Allows the user to pair their smart meter to their personal account with one click in the web app, after checking that the meter has sent a fresh signal in the last 25 seconds.
+- **What it does**: Allows the user to pair their smart meter to their personal account with one click in the web app, after checking that the meter has sent a fresh signal in the last 6 seconds.
 - **Incoming Data**:
   - `Click Pair`: User request from the web application.
-  - `Recent Meter Signal (25s)`: Read from store **D1: devices** to verify the meter is online.
+  - `Recent Meter Signal (6s)`: Read from store **D1: devices** to verify the meter is online.
 - **Outgoing Data**:
   - `Save User Link`: Written to store **D2: device_owners** to lock the meter to the user for 24 hours.
   - `Pair Success`: Confirmation message sent back to the user.

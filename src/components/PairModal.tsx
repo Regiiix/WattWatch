@@ -76,9 +76,12 @@ export const PairModal: React.FC<PairModalProps> = ({
 
         if (res.ok && isMounted) {
           const data = await res.json();
-          setHardwareLive(Boolean(data.isLive));
-          if (typeof data.voltage === "number" && data.voltage > 0) {
+          const live = Boolean(data.isLive);
+          setHardwareLive(live);
+          if (live && typeof data.voltage === "number" && data.voltage > 0) {
             setHardwareVoltage(data.voltage);
+          } else if (!live) {
+            setHardwareVoltage(0);
           }
         }
       } catch (_) {
@@ -89,7 +92,7 @@ export const PairModal: React.FC<PairModalProps> = ({
     };
 
     probePresence();
-    const interval = setInterval(probePresence, 2500);
+    const interval = setInterval(probePresence, 1200);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCloseRef.current();

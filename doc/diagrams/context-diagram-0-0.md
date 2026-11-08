@@ -29,7 +29,7 @@ The Context Diagram establishes the highest-level operational boundary of **Watt
 ### 2. Household User / Consumer
 - **Input Flows to System**:
   - Wi-Fi captive portal configuration (`192.168.4.1`).
-  - 1-Click cloud pairing via Web App within 25-second active telemetry presence gate.
+  - 1-Click cloud pairing via Web App within 6-second active telemetry presence gate.
   - Appliance calibration initiation (Single Power or Multi-Setting).
   - Monthly budget cap configuration (PHP).
 - **Output Flows from System**:

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-const HEARTBEAT_FRESHNESS_WINDOW_MS = 25000; // 25 seconds heartbeat gate for live hardware presence
+const HEARTBEAT_FRESHNESS_WINDOW_MS = 6000; // 6 seconds high-responsiveness gate for live hardware presence
 
 /**
  * GET /api/device/pair
  * Live hardware presence probe for the PairModal.
  * Checks whether the physical ESP32 smart plug is plugged in, connected to Wi-Fi,
- * and actively transmitting telemetry within the last 25 seconds.
+ * and actively transmitting telemetry within the last 6 seconds.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -55,9 +55,9 @@ export async function GET(req: NextRequest) {
       !!userLease?.active_until &&
       new Date(userLease.active_until).getTime() > Date.now();
 
-    // 2. If user is not yet paired, grant a 20-second presence probe window under RLS
+    // 2. If user is not yet paired, grant a 12-second presence probe window under RLS
     // We do NOT delete this row so there is zero lease-thrashing race condition!
-    // It naturally expires after 20 seconds.
+    // It naturally expires after 12 seconds.
     if (!hasActiveLease) {
       await supabase
         .from("device_owners")
@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
             paired: true,
             pairing_code: 100000,
             paired_at: new Date().toISOString(),
-            active_until: new Date(Date.now() + 20000).toISOString()
+            active_until: new Date(Date.now() + 12000).toISOString()
           },
           { onConflict: "device_id,user_id" }
         );
@@ -90,10 +90,10 @@ export async function GET(req: NextRequest) {
       deviceId,
       isLive,
       ageMs: Math.round(ageMs),
-      voltage: devRow?.voltage ?? 0,
-      power: devRow?.power ?? 0,
+      voltage: isLive ? (devRow?.voltage ?? 0) : 0,
+      power: isLive ? (devRow?.power ?? 0) : 0,
       energy: devRow?.energy ?? 0,
-      frequency: devRow?.frequency ?? 60,
+      frequency: isLive ? (devRow?.frequency ?? 60) : 0,
       lastSeen: devRow?.updated_at || null
     });
   } catch (err: unknown) {
@@ -164,7 +164,7 @@ export async function POST(req: NextRequest) {
           paired: true,
           pairing_code: 100000,
           paired_at: new Date().toISOString(),
-          active_until: new Date(Date.now() + 20000).toISOString()
+          active_until: new Date(Date.now() + 12000).toISOString()
         },
         { onConflict: "device_id,user_id" }
       );

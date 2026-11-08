@@ -9,7 +9,7 @@ interface UseDeviceTelemetryOptions {
   initialReading?: TelemetryReading | null;
 }
 
-const HEARTBEAT_TIMEOUT_MS = 15000;
+const HEARTBEAT_TIMEOUT_MS = 6000;
 
 export function useDeviceTelemetry({
   deviceId = "smart-wire-01",
@@ -29,9 +29,9 @@ export function useDeviceTelemetry({
       if (!isMounted || !data) return;
       const row = data as DeviceRow;
       const rowTime = row.updated_at ? new Date(row.updated_at).getTime() : 0;
-      // Fresh if updated within the last 60 seconds (absorbing client/server NTP skew)
+      // Fresh if updated within the last 8 seconds (absorbing client/server NTP skew while ensuring fast disconnect detection)
       const diff = Math.abs(Date.now() - rowTime);
-      const isFresh = rowTime > 0 && diff <= 60000;
+      const isFresh = rowTime > 0 && diff <= 8000;
 
       if (isFresh) {
         lastHeartbeatRef.current = Date.now();
@@ -109,7 +109,7 @@ export function useDeviceTelemetry({
         }
       });
 
-    // Continuous 2.5s polling loop to guarantee telemetry delivery even if WebSocket drops or before Realtime binds
+    // Continuous 1.5s polling loop to guarantee telemetry delivery even if WebSocket drops or before Realtime binds
     const pollInterval = setInterval(() => {
       if (!isMounted) return;
       supabase
@@ -121,9 +121,9 @@ export function useDeviceTelemetry({
           if (!isMounted || fetchErr || !data) return;
           processDeviceRow(data);
         });
-    }, 2500);
+    }, 1500);
 
-    // Heartbeat watchdog: transition to offline & mask stale state if ESP32 stops reporting
+    // Heartbeat watchdog: transition to offline & mask stale state within 6s if ESP32 stops reporting
     const watchdog = setInterval(() => {
       if (!isMounted) return;
       if (
@@ -133,7 +133,7 @@ export function useDeviceTelemetry({
         setIsLive(false);
         setReading(null);
       }
-    }, 5000);
+    }, 1500);
 
     return () => {
       isMounted = false;
