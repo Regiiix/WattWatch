@@ -123,10 +123,20 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const showToast = useCallback(
     (message: string, type: ToastType = "info", title?: string, duration?: number) => {
-      const id = `toast_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-      const newToast: ToastItem = { id, type, title, message, duration };
+      setToasts((prev) => {
+        // Prevent stacking identical duplicate toast messages on screen
+        const isDuplicate = prev.some(
+          (t) => t.message === message && t.type === type && t.title === title
+        );
+        if (isDuplicate) {
+          return prev;
+        }
 
-      setToasts((prev) => [...prev.slice(-3), newToast]); // Keep at most 4 toasts
+        const id = `toast_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+        const newToast: ToastItem = { id, type, title, message, duration };
+
+        return [...prev.slice(-3), newToast]; // Keep at most 4 toasts
+      });
     },
     []
   );

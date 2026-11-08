@@ -548,12 +548,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                   handleSelectAppliance("live");
                   setIsApplianceMenuOpen(false);
                   setIsComboFilterOpen(false);
-                  if (selectedId === "live" && isPlugOffline) {
-                    toastError(
-                      "Smart plug is offline or not plugged in (0.0 W). Connect it to an active AC outlet to stream live load telemetry.",
-                      "Smart Plug Offline"
-                    );
-                  }
                 }}
                 className={`horizon-tab flex items-center gap-1.5 ${selectedId === "live" ? "active" : ""}`}
                 title={isPlugOffline ? "Smart plug is currently offline or unplugged" : "Stream live telemetry from smart plug"}
