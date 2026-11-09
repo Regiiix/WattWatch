@@ -22,7 +22,7 @@
   </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
   <text x="60" y="46" class="title">DFD Level 1: Process 5.0 - Overload &amp; Safety Warning System</text>
-  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: Evaluating 800W Caution &amp; 1000W Critical Thresholds, High-Load Combo Checks &amp; Web Alert Banners</text>
+  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: Evaluating 1800W Caution &amp; 2200W Critical Thresholds, High-Load Combo Checks &amp; Web Alert Banners</text>
 
   <!-- Data Store D1: devices (Meter & Pair State) -->
   <g transform="translate(60, 186)">
@@ -38,8 +38,8 @@
     <path d="M 0,28 L 280,28" stroke="#111827" stroke-width="1.6" />
     <text x="140" y="20" class="proc-num">5.1</text>
     <text x="140" y="55" class="proc-title">Check Active Power Limits</text>
-    <text x="140" y="80" class="proc-sub">Evaluates 600W Safe &amp; 800W Caution</text>
-    <text x="140" y="102" class="proc-sub">Flags 1000W+ Critical Overload Risk</text>
+    <text x="140" y="80" class="proc-sub">Evaluates 1500W Safe &amp; 1800W Caution</text>
+    <text x="140" y="102" class="proc-sub">Flags 2200W+ Critical Overload Risk</text>
   </g>
 
   <!-- Process 5.2: Assess High-Load Risk & Combos -->
@@ -58,15 +58,15 @@
     <path d="M 0,28 L 270,28" stroke="#111827" stroke-width="1.6" />
     <text x="135" y="20" class="proc-num">5.3</text>
     <text x="135" y="55" class="proc-title">Show Web Safety Alert Banners</text>
-    <text x="135" y="80" class="proc-sub">Displays Yellow 800W Caution Banner</text>
-    <text x="135" y="102" class="proc-sub">Displays Red 1000W+ Critical Alert</text>
+    <text x="135" y="80" class="proc-sub">Displays Yellow 1800W Caution Banner</text>
+    <text x="135" y="102" class="proc-sub">Displays Red 2200W+ Critical Alert</text>
   </g>
 
   <!-- External Entity E2: Household Consumer -->
   <g transform="translate(800, 430)">
     <rect x="0" y="0" width="270" height="100" class="entity-box" />
     <text x="135" y="38" class="entity-hdr">HOUSEHOLD CONSUMER</text>
-    <text x="135" y="65" class="entity-sub">Sees 800W / 1000W Safety Banners</text>
+    <text x="135" y="65" class="entity-sub">Sees 1800W / 2200W Safety Banners</text>
     <text x="135" y="85" class="entity-sub">Follows Safe Load &amp; Combo Guidance</text>
   </g>
 
@@ -89,5 +89,5 @@
 
   <!-- P5.3 -> E2 (Screen Banner) -->
   <path d="M 1295,270 L 1295,480 L 1070,480" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1105" y="467" width="175" height="26" class="flow-badge" /><text x="1192" y="484" class="flow-label">Safety Banner (800W / 1000W)</text>
+  <rect x="1100" y="467" width="185" height="26" class="flow-badge" /><text x="1192" y="484" class="flow-label">Safety Banner (1800W / 2200W)</text>
 </svg>

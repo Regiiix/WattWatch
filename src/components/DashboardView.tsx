@@ -544,7 +544,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-sm tracking-wide">
                     {power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                      ? "CRITICAL HIGH POWER ALERT · MELT RISK"
+                      ? "CRITICAL HIGH POWER ALERT · OVERLOAD RISK"
                       : "HIGH POWER USAGE ALERT"}
                   </span>
                   <span className="text-xs px-2 py-0.5 rounded-full font-mono font-semibold bg-black/10 dark:bg-black/40 border border-current">
@@ -553,8 +553,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 </div>
                 <p className="text-xs leading-relaxed max-w-3xl font-sans opacity-95">
                   {power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                    ? "Heavy power draw detected (over 1,000 W). High electricity flow causes strong wire heating that can damage electrical cords and sockets. PLEASE UNPLUG HIGH-DRAW APPLIANCES IMMEDIATELY."
-                    : "Continuous power draw exceeds 800 W. Check your plug and extension cords to ensure they do not become hot to the touch."}
+                    ? "Heavy power draw detected (over 2,200 W, ~9.6 A). This approaches the 10 A ceiling of your extension cord. PLEASE UNPLUG HIGH-DRAW APPLIANCES IMMEDIATELY."
+                    : "Continuous power draw exceeds 1,800 W (~7.8 A). Check your 10A extension cord and sockets to ensure they do not become hot to the touch."}
                 </p>
               </div>
             </div>

@@ -35,7 +35,7 @@ The Context Diagram establishes the highest-level operational boundary of **Watt
   - Monthly budget cap and tariff rate configuration (PHP/kWh).
 - **Output Flows from System (`LCD 1602 Live V/A/W, Status & 6-Digit Code`)**:
   - Real-time V, A, W metrics, network status, and ephemeral 6-digit pairing codes displayed on the I2C LCD 1602 display board.
-  - Digital overload and thermal safety warning banners on the web dashboard at 800W (High Load Caution) and 1000W+ (Critical Overload / Fire Hazard).
+  - Digital overload and thermal safety warning banners on the web dashboard at 1,800W (High Load Caution) and 2,200W+ (Critical Overload / 10A Cord Ceiling).
   - Interactive Next.js 15 Web Dashboard with real-time gauges, disaggregated appliance sessions, historical charts, bill-reduction projections, and CSV/PDF report downloads.
 
 ### 3. Supabase Cloud Infrastructure

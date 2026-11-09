@@ -150,13 +150,13 @@ export const getManilaDateKey = (offsetDays = 0): string => {
 };
 
 /**
- * WattWatch Hardware Limits for Smart Plug Prototype & Spliced Connections
- * (Based on 14 AWG Appliance Wiring & WAGO 221 Lever Nut Splicing Specifications)
+ * WattWatch Hardware Limits for Smart Plug & Extension Cord Setup
+ * (Based on 10A 240V Extension Cord, 18 AWG PZEM Voltage Sensing & WAGO 221 Splicing Specifications)
  */
-export const HARDWARE_SAFE_LIMIT_WATTS = 600;
-export const HARDWARE_CAUTION_LIMIT_WATTS = 800;
-export const HARDWARE_CRITICAL_LIMIT_WATTS = 1000;
-export const HARDWARE_PROHIBITED_LIMIT_WATTS = 1200;
+export const HARDWARE_SAFE_LIMIT_WATTS = 1500;
+export const HARDWARE_CAUTION_LIMIT_WATTS = 1800;
+export const HARDWARE_CRITICAL_LIMIT_WATTS = 2200;
+export const HARDWARE_PROHIBITED_LIMIT_WATTS = 2400;
 
 export interface ApplianceSafetyAssessment {
   tier: "safe" | "caution" | "prohibited";
@@ -183,25 +183,25 @@ export const getApplianceSafetyRisk = (
   ];
   const isHighRiskName = dangerousKeywords.some((kw) => normalizedName.includes(kw));
 
-  if (normalizedWatts >= HARDWARE_PROHIBITED_LIMIT_WATTS || (isHighRiskName && normalizedWatts >= 1000)) {
+  if (normalizedWatts >= HARDWARE_PROHIBITED_LIMIT_WATTS || (isHighRiskName && normalizedWatts >= HARDWARE_CRITICAL_LIMIT_WATTS)) {
     return {
       tier: "prohibited",
       level: "danger",
-      title: "Prohibited High Load (Melt & Fire Hazard)",
-      message: `At ${normalizedWatts.toFixed(0)} W, load current exceeds 5.5 A. High thermal dissipation over extended testing presents an electrical safety risk. Ensure all junctions use genuine WAGO 221 lever nuts and minimum 14 AWG wire. Keep testing time strictly under 15 seconds.`,
-      badge: "Melt & Fire Hazard (≥1200W)",
+      title: "Prohibited High Load (Extension Cord Overload)",
+      message: `At ${normalizedWatts.toFixed(0)} W, load current exceeds 10 A (~${(normalizedWatts / 230).toFixed(1)} A). This exceeds the maximum manufacturer rating of your 10A 240V extension cord. Ensure all junctions use genuine WAGO 221 lever nuts. Keep testing time strictly under 15 seconds.`,
+      badge: "Cord Overload (≥2400W)",
       requiresAcknowledgment: true,
       maxWatts: normalizedWatts
     };
   }
 
-  if (normalizedWatts >= HARDWARE_CAUTION_LIMIT_WATTS || (isHighRiskName && normalizedWatts >= 400)) {
+  if (normalizedWatts >= HARDWARE_CAUTION_LIMIT_WATTS || (isHighRiskName && normalizedWatts >= 1500)) {
     return {
       tier: "caution",
       level: "warning",
-      title: "High Load Caution (Monitor Temperature)",
-      message: `At ${normalizedWatts.toFixed(0)} W, load current is ~${(normalizedWatts / 220).toFixed(1)} A. Keep testing time brief (10–30s max). Inspect WAGO lever nut junctions periodically to ensure connections remain secure and cool.`,
-      badge: "High Load Caution (≥800W)",
+      title: "High Load Caution (Approaching 10A Limit)",
+      message: `At ${normalizedWatts.toFixed(0)} W, load current is ~${(normalizedWatts / 230).toFixed(1)} A. Operating above 1,800 W approaches the 80% continuous safety limit (8 A) of your 10A extension cord. Inspect plug contacts periodically to ensure they remain secure and cool.`,
+      badge: "High Load Caution (≥1800W)",
       requiresAcknowledgment: false,
       maxWatts: normalizedWatts
     };
@@ -210,9 +210,9 @@ export const getApplianceSafetyRisk = (
   return {
     tier: "safe",
     level: "info",
-    title: "Safe Load for Current Prototype",
-    message: `At ${normalizedWatts.toFixed(0)} W (~${(normalizedWatts / 220).toFixed(1)} A), current draw is well within the continuous thermal limit of your prototype setup. Wires and WAGO junctions will remain cool.`,
-    badge: "Prototype Safe",
+    title: "Safe Load for 10A Setup",
+    message: `At ${normalizedWatts.toFixed(0)} W (~${(normalizedWatts / 230).toFixed(1)} A), current draw is well within the 10A continuous rating of your extension cord and 18 AWG PZEM voltage connection. Wires and junctions will remain cool.`,
+    badge: "Safe Load (<1800W)",
     requiresAcknowledgment: false,
     maxWatts: normalizedWatts
   };

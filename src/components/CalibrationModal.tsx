@@ -7,6 +7,7 @@ import {
   calculateWeightedMonthlyEnergyKwh,
   HARDWARE_SAFE_LIMIT_WATTS,
   HARDWARE_CAUTION_LIMIT_WATTS,
+  HARDWARE_CRITICAL_LIMIT_WATTS,
   HARDWARE_PROHIBITED_LIMIT_WATTS,
   getApplianceSafetyRisk,
   type ApplianceSafetyAssessment
@@ -1312,7 +1313,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </div>
             )}
 
-            {/* Hardware Safety Guard Card (18 AWG & Spliced Wire Thermal Protection) */}
+            {/* Hardware Safety Guard Card (10A Cord & WAGO 221 Thermal Protection) */}
             {safetyRisk.tier === "prohibited" ? (
               <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/60 text-red-300 font-mono text-xs space-y-2.5 animate-fade-in">
                 <div className="flex items-start gap-2.5">
@@ -1320,10 +1321,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-red-400 text-xs tracking-wide uppercase">
-                        Prohibited High Load · Melt &amp; Fire Hazard
+                        {safetyRisk.title}
                       </span>
                       <span className="text-xs font-mono px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40 font-bold">
-                        ≥1200W
+                        ≥{HARDWARE_PROHIBITED_LIMIT_WATTS}W
                       </span>
                     </div>
                     <p className="text-xs leading-relaxed text-red-200/90 font-sans">
@@ -1349,10 +1350,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-amber-400 text-xs tracking-wide uppercase">
-                      High Load Caution · Monitor Wire Temp
+                      {safetyRisk.title}
                     </span>
                     <span className="text-xs font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">
-                      ≥800W
+                      ≥{HARDWARE_CAUTION_LIMIT_WATTS}W
                     </span>
                   </div>
                   <p className="text-xs leading-relaxed text-amber-200/90 font-sans">
@@ -1364,10 +1365,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <div className="px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-xs flex items-center justify-between font-semibold">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheckIcon size={14} className="text-emerald-500 dark:text-emerald-400 shrink-0" />
-                  <span>Safe Operating Load (&lt;800W)</span>
+                  <span>Safe Operating Load (&lt;{HARDWARE_CAUTION_LIMIT_WATTS}W)</span>
                 </span>
                 <span className="text-xs text-[var(--text-muted)] font-medium">
-                  Appliance power is well within smart plug safety limits
+                  Appliance power is well within 10A extension cord limits
                 </span>
               </div>
             )}
@@ -1402,20 +1403,20 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
         {step === 2 && (
           <div className="py-6 space-y-5 text-center" role="status" aria-live="polite">
             {/* Live Hardware Safety Overload Alert */}
-            {livePower >= 1000 ? (
+            {livePower >= HARDWARE_CRITICAL_LIMIT_WATTS ? (
               <div className="p-3 rounded-xl bg-red-950/80 border-2 border-red-500 text-red-200 font-mono text-xs max-w-md mx-auto flex items-center justify-center gap-2.5 animate-pulse shadow-lg">
                 <AlertCircleIcon size={20} className="text-red-400 shrink-0" />
                 <div className="text-left">
                   <span className="font-bold text-red-300 block">CRITICAL OVERLOAD: {formatWatts(livePower)}</span>
-                  <span className="text-xs text-red-200/90 block font-medium">High electric current risks overheating cords! Stop test immediately.</span>
+                  <span className="text-xs text-red-200/90 block font-medium">High electric current risks overheating the 10A cord! Stop test immediately.</span>
                 </div>
               </div>
-            ) : livePower >= 800 ? (
+            ) : livePower >= HARDWARE_CAUTION_LIMIT_WATTS ? (
               <div className="p-2.5 rounded-xl bg-amber-950/70 border border-amber-500 text-amber-200 font-mono text-xs max-w-md mx-auto flex items-center justify-center gap-2 shadow">
                 <AlertTriangleIcon size={18} className="text-amber-400 shrink-0" />
                 <div className="text-left">
                   <span className="font-bold text-amber-300 block">High Load Caution: {formatWatts(livePower)}</span>
-                  <span className="text-xs text-amber-200/90 block font-medium">Limit test to 10s. Check wire and plug temperature.</span>
+                  <span className="text-xs text-amber-200/90 block font-medium">Approaches 80% continuous rating of 10A cord. Limit test to 10s and check plug temperature.</span>
                 </div>
               </div>
             ) : null}
