@@ -161,8 +161,10 @@ function WattWatchDashboardContent() {
 
   useEffect(() => {
     if (typeof document !== "undefined" && !isPairOpen && !isAccountOpen && !isCalibrationOpen && !isBaselineOpen) {
-      document.body.classList.remove("modal-open");
-      document.body.style.overflow = "";
+      if (!document.querySelector(".modal-backdrop") && !document.querySelector("[role='dialog']")) {
+        document.body.classList.remove("modal-open");
+        document.body.style.overflow = "";
+      }
     }
   }, [isPairOpen, isAccountOpen, isCalibrationOpen, isBaselineOpen]);
 

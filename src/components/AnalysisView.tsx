@@ -1631,12 +1631,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   footer,
                   .skip-link,
                   a[href="#main-content"],
+                  a.skip-link,
                   #dot-canvas,
                   .toast-container,
                   .print-hide,
                   .luminora-ambient-glow,
                   .luminora-spotlight {
                     display: none !important;
+                    visibility: hidden !important;
+                    opacity: 0 !important;
                   }
 
                   /* Reset the backdrop from a dark screen overlay into natural print flow */
