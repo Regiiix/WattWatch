@@ -10,33 +10,35 @@
 The Context Diagram establishes the highest-level operational boundary of **WattWatch**, defining the external entities interacting with the central system (Process 0.0).
 
 ### Central Process 0.0
-**WattWatch Smart Electricity Monitoring & Appliance Recognition System**
+**WattWatch Smart Electricity Monitoring & Disaggregation System**
 - **Microcontroller**: ESP32 NodeMCU-32S dual-core Xtensa LX6 @ 240MHz, hardware watchdog timer.
 - **Metrology Module**: Peacefair PZEM-004T v3.0 true-RMS sensor with optical isolation.
 - **Mains Electrical Connections**: 18 AWG copper insulated wiring (Red for Line/Live, Black for Neutral) spliced securely using WAGO 221-413 3-conductor compact lever nuts.
-- **Local Display**: I2C IIC LCD 1602 display board (16 columns × 2 rows, PCF8574 I2C backpack) showing live V, A, W, and Wi-Fi status.
-- **Protective Housing**: Heavy-duty IP65 waterproof ABS enclosure replacing initial cardboard prototyping.
-- **Calibration Subsystem**: Zero-load idle baseline capture (~0.8W) with two operational modes: Single Power Appliance Option and Multi-Setting (Variable) Appliance Option.
+- **Local Display**: I2C IIC LCD 1602 display board (16 columns × 2 rows, PCF8574 I2C backpack) showing live V, A, W, network status, and on-demand 6-digit pairing codes.
+- **Protective Housing**: Heavy-duty IP65 waterproof ABS enclosure.
+- **Hardware Lease & Pairing**: On-demand 6-digit LCD pairing handshake (`100000`–`999999`) with a 25-second live telemetry presence gate and a 24-hour sliding hardware lease (`active_until`).
+- **Calibration & NILM Subsystem**: Zero-load idle baseline capture (~0.8W) with Single Power and Multi-Setting (Variable) calibration modes, multi-appliance subset-sum disaggregation, and active-session continuity.
 
 ---
 
 ## 3. External Entities & Data Flows
 
-### 1. Monitored Electrical Appliance / Load
-- **Input Flow to System**: 230V 60Hz single-phase AC current waveform passing through the split-core Current Transformer (CT) and voltage sensed across 18 AWG tap lines.
-- **Supported Profiles**: Single power appliances (heaters, irons, kettles) and variable/multi-step appliances (fans, inverter compressors).
+### 1. Electrical Load / Monitored Appliance
+- **Input Flow to System (`230V AC Current Waveform via CT`)**: 230V 60Hz single-phase AC current waveform passing through the split-core Current Transformer (CT) and voltage sensed across 18 AWG tap lines.
+- **Supported Profiles**: Fixed single-power loads (heaters, irons, kettles), multi-setting loads (electric fans), and variable/inverter appliances.
 
-### 2. Household User / Consumer
-- **Input Flows to System**:
+### 2. Household User / Residential Consumer
+- **Input Flows to System (`6-Digit Pairing, Calibration & Budget Config`)**:
   - Wi-Fi captive portal configuration (`192.168.4.1`).
-  - 1-Click cloud pairing via Web App within 6-second active telemetry presence gate.
-  - Appliance calibration initiation (Single Power or Multi-Setting).
-  - Monthly budget cap configuration (PHP).
-- **Output Flows from System**:
-  - Real-time V, A, W metrics and network status displayed on the I2C LCD 1602 display board.
-  - Acoustic pulsed alarm from local piezo buzzer at 800W Caution and 1000W Critical Overload.
-  - Interactive Next.js 15 Web Dashboard with real-time gauges, historical charts, and CSV/PDF report downloads.
+  - On-demand 6-digit pairing request and code submission within a 25-second active telemetry presence gate.
+  - Appliance calibration initiation (Single Power or Variable/Multi-Setting) and daily usage hours configuration.
+  - Monthly budget cap and tariff rate configuration (PHP/kWh).
+- **Output Flows from System (`LCD 1602 V/A/W, 6-Digit Code & Buzzer Alert`)**:
+  - Real-time V, A, W metrics, network status, and ephemeral 6-digit pairing codes displayed on the I2C LCD 1602 display board.
+  - Acoustic pulsed alarm from local piezo buzzer at 800W Caution and continuous alarm at 1000W Critical Overload.
+  - Interactive Next.js 15 Web Dashboard with real-time gauges, disaggregated appliance sessions, historical charts, bill-reduction projections, and CSV/PDF report downloads.
 
 ### 3. Supabase Cloud Infrastructure
-- **Output Flows to Cloud**: Authenticated JSON telemetry batches dispatched over HTTPS to PostgreSQL RPC function `public.ingest_device_telemetry`.
-- **Input Flows to System**: Realtime WebSocket subscriptions, multi-tenant Row-Level Security verification, and active 24-hour lease management in `device_owners`.
+- **Output Flows to Cloud (`HTTPS Telemetry & Pair RPC`)**: Authenticated JSON telemetry batches dispatched over HTTPS to PostgreSQL RPC `public.ingest_device_telemetry`, and pairing handshake calls (`request_device_pairing_code`, `claim_device_with_code`).
+- **Input Flows to System (`6-Digit Code & 24h Lease State`)**: Ephemeral 6-digit pairing code delivery to ESP32 firmware, multi-tenant Row-Level Security verification, per-user energy baseline snapshots (`initial_energy`, `accumulated_kwh`), and 24-hour sliding lease management in `device_owners`.
+- **Output Flows to Consumer (`Realtime Web Dashboard, NILM Sessions & CSV/PDF Reports`)**: Live WebSocket telemetry stream, recognized appliance sessions, daily consumption rollups, and downloadable reports.

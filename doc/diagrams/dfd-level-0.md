@@ -7,63 +7,76 @@
 ---
 
 ## 2. Overview in Plain Language
-The Data Flow Diagram (DFD) Level 0 shows the entire **WattWatch** system broken down into 6 main functional steps. Each step has clear inputs (incoming data) and outputs (outgoing data), showing exactly how electricity information travels from the appliance to the user's phone or computer screen.
+The Data Flow Diagram (DFD) Level 0 decomposes the **WattWatch** system (`Process 0.0`) into **6 core processes** (`1.0` to `6.0`) and **7 data stores** (`D1` to `D7`). Every process has balanced inputs and outputs that trace how electrical telemetry, 6-digit LCD pairing codes, 24-hour multi-tenant leases, NILM appliance profiles, calibration trials, and disaggregated usage sessions flow through the system.
 
 ### External Entities
-- **ELECTRICAL APPLIANCE**: The physical appliance (electric fan, kettle, iron, refrigerator) plugged into the WattWatch socket.
-- **HOUSEHOLD CONSUMER**: The homeowner, student, or tenant who views the meter screen, pairs the device, and uses the web app to manage electricity costs.
+- **ELECTRICAL APPLIANCE**: The physical household load (electric fan, kettle, flat iron, rice cooker, refrigerator) plugged into the WattWatch smart socket.
+- **HOUSEHOLD CONSUMER**: The homeowner, student, or tenant who reads the physical 16x2 LCD screen, pairs the meter using the 6-digit code, calibrates appliances, and monitors electricity usage and costs on the web dashboard.
+
+### Data Stores (`D1` – `D7`)
+- **D1: `devices` (Meter & Pair State)**: Stores real-time electrical readings (`voltage`, `current`, `power`, `energy`, `frequency`, `pf`) alongside on-demand 6-digit LCD pairing state (`pairing_code`, `pairing_code_expires_at`, `pairing_requested`, `pairing_requested_at`).
+- **D2: `device_owners` (24h Lease)**: Stores the active 24-hour user lease (`active_until`) and per-user energy isolation baselines (`initial_energy`, `accumulated_kwh`).
+- **D3: `user_devices` (Appliances)**: Stores calibrated appliance signatures (`watts`, `min_watts`, `max_watts`, `modes`, `daily_hours`, `category`).
+- **D4: `user_history` (Daily Rollup)**: Stores daily energy consumption rollups (`date`, `kwh`) per user.
+- **D5: `user_settings` (Rate & Budget)**: Stores the user's electricity tariff (`rate`, Pesos/kWh) and monthly target budget (`budget`).
+- **D6: `user_calibrations` (Trials)**: Stores raw and baseline-subtracted calibration trial logs (`baseline_w`, `net_w`, `raw_samples`) for accuracy auditing.
+- **D7: `user_sessions` (NILM Log)**: Stores disaggregated appliance runtime sessions (`started_at`, `ended_at`, `duration_seconds`, `avg_watts`, `estimated_kwh`).
 
 ---
 
 ## 3. The 6 Core Processes
 
 ### Process 1.0: Measure Power & Send to Cloud
-- **What it does**: Reads live electricity from the wall outlet every second (Volts, Amps, Watts, and Kilowatt-Hours), updates the local meter screen, and sends measurements over home Wi-Fi to the online database.
+- **What it does**: Samples 230V AC electricity every second via the PZEM-004T sensor, sends readings over Wi-Fi to the cloud (`ingest_device_telemetry`), receives any active 6-digit pairing code from the cloud response, and updates the 16x2 I2C LCD screen.
 - **Incoming Data**:
-  - `Electricity Draw`: AC power signals from the monitored appliance.
+  - `Electricity Draw`: 230V AC load current and voltage from **ELECTRICAL APPLIANCE**.
+  - `6-Digit Pair Code`: Active pairing code and request flag returned from **D1: `devices`** during telemetry ingestion when pairing is requested.
 - **Outgoing Data**:
-  - `Meter Screen Numbers (W/V)`: Sent to the household consumer on the physical 16x2 character screen.
-  - `Save Live Readings`: Sent to store **D1: devices** in the cloud database.
+  - `Save Live Readings`: Real-time V, A, W, kWh, Hz, and PF written to **D1: `devices`**.
+  - `LCD V/W & 6-Digit Code`: Real-time voltage/wattage readings or the temporary 6-digit pairing code displayed on the physical LCD for **HOUSEHOLD CONSUMER**.
 
 ### Process 2.0: Connect Meter to Account
-- **What it does**: Allows the user to pair their smart meter to their personal account with one click in the web app, after checking that the meter has sent a fresh signal in the last 6 seconds.
+- **What it does**: Generates an on-demand 6-digit pairing code after verifying the meter sent telemetry within the last 25 seconds, validates the user-entered 6-digit code, binds a 24-hour sliding lease with per-user energy baselines, and banks session kWh upon unpair or lease expiration.
 - **Incoming Data**:
-  - `Click Pair`: User request from the web application.
-  - `Recent Meter Signal (6s)`: Read from store **D1: devices** to verify the meter is online.
+  - `6-Digit Pair Code`: Pairing code request and 6-digit code submission from **HOUSEHOLD CONSUMER**.
+  - `25s Signal & Code Match`: Fresh telemetry heartbeat check (`<= 25s`) and stored pairing code verification from **D1: `devices`**.
 - **Outgoing Data**:
-  - `Save User Link`: Written to store **D2: device_owners** to lock the meter to the user for 24 hours.
-  - `Pair Success`: Confirmation message sent back to the user.
+  - `Save 24h Lease & kWh`: Writes `active_until` (+24h), `initial_energy` snapshot, and banked `accumulated_kwh` to **D2: `device_owners`**.
+  - `24h Lease Active`: Pairing confirmation and lease status returned to **HOUSEHOLD CONSUMER**.
 
 ### Process 3.0: Learn Appliance Power Use
-- **What it does**: Measures how much electricity the meter itself uses when idle (~0.8 Watts), tests the running appliance (using Single Power mode for steady loads or Variable mode for multi-speed loads), and subtracts the idle draw to find true appliance power.
+- **What it does**: Captures the 10-second idle baseline (`~0.8W`), samples active appliance power across single or multi-setting modes (`modes`), subtracts the baseline, saves the appliance profile with typical daily usage hours, and records the calibration trial log.
 - **Incoming Data**:
-  - `Calibrate Appliance`: User command selecting appliance name and mode.
-  - `Live Power Samples`: Active wattage readings streamed from store **D1: devices**.
+  - `Calibrate / Edit Load`: Appliance name, category, daily usage hours, and calibration commands from **HOUSEHOLD CONSUMER**.
+  - `Live Power Samples (W)`: Active wattage stream from **D1: `devices`**.
 - **Outgoing Data**:
-  - `Save Appliance Profile`: Written to store **D3: user_devices** (saving real appliance wattage).
-  - `Calibration Done`: Notice sent to the user when calibration is complete.
+  - `Save Appliance Profile`: Writes net wattage, min/max bounds, `modes` JSONB, `daily_hours`, and `category` to **D3: `user_devices`**.
+  - `Save Calibration Trial`: Writes raw samples, baseline watts, and net watts to **D6: `user_calibrations`**.
+  - `Calibration Saved`: Confirmation returned to **HOUSEHOLD CONSUMER**.
 
 ### Process 4.0: Calculate Electric Bill & Usage
-- **What it does**: Tracks daily kilowatt-hours used and multiplies by the user's local electricity rate (e.g. PHP 11.50/kWh) to show daily cost and estimate the full 30-day electric bill.
+- **What it does**: Computes isolated per-user energy consumption (`accumulated_kwh + max(0, energy - initial_energy)`), multiplies by the user's local electricity tariff (Pesos/kWh), forecasts 30-day costs, and records daily energy rollups.
 - **Incoming Data**:
-  - `Total Kilowatt-Hours`: Read from store **D1: devices**.
-  - `Electricity Price (Pesos/kWh)`: Read from store **D5: user_settings**.
+  - `Total Meter kWh`: Cumulative hardware kWh register from **D1: `devices`**.
+  - `User Lease Baseline`: `initial_energy` and `accumulated_kwh` from **D2: `device_owners`**.
+  - `Price (Pesos/kWh)`: Local utility tariff from **D5: `user_settings`**.
 - **Outgoing Data**:
-  - `Save Daily History`: Logged into store **D4: user_history** for charts and budgeting.
+  - `Save Daily History`: Daily kWh rollup written to **D4: `user_history`**.
 
 ### Process 5.0: Overload Warning & Safety Alarm
-- **What it does**: Continuously checks running watts against two safety thresholds: **800 Watts for Caution** and **1000 Watts for Critical Danger**.
+- **What it does**: Continuously evaluates active wattage against the **800W Caution** and **1000W Critical Danger** safety thresholds, triggering both the physical piezo buzzer on the meter and high-contrast warning banners on the web app.
 - **Incoming Data**:
-  - `Live Active Watts`: Streamed continuously from store **D1: devices**.
+  - `Live Active Watts`: Real-time power readings from **D1: `devices`**.
 - **Outgoing Data**:
-  - `Loud Buzzer Alarm & Screen Warning`: Immediate acoustic beeping on the physical meter and yellow/red warning message on the user's web app.
+  - `Loud Buzzer Alarm & Screen Warning (800W / 1000W)`: Acoustic alarm and visual safety alert delivered to **HOUSEHOLD CONSUMER**.
 
 ### Process 6.0: Show Web Dashboard & Reports
-- **What it does**: Updates the live power dial in the web app, matches running watts to saved appliance names, and creates daily usage charts and PDF reports.
+- **What it does**: Renders real-time gauges, disaggregates running appliances via subset-sum and active-session continuity (`useNilmDisaggregation`), logs appliance runtime sessions, computes bill-reduction savings projections, and exports CSV/PDF reports.
 - **Incoming Data**:
-  - `Live Volts & Watts`: Streamed from store **D1: devices**.
-  - `Saved Appliance List`: Loaded from store **D3: user_devices**.
-  - `Daily History Log`: Loaded from store **D4: user_history**.
-  - `Monthly Peso Budget`: Loaded from store **D5: user_settings**.
+  - `Live Volts & Watts`: Real-time telemetry from **D1: `devices`**.
+  - `Saved Appliance Profiles`: Calibrated appliance signatures and `daily_hours` from **D3: `user_devices`**.
+  - `Daily History Log`: Historical daily kWh records from **D4: `user_history`**.
+  - `Monthly Peso Budget`: Target budget and tariff settings from **D5: `user_settings`**.
 - **Outgoing Data**:
-  - `Live Web Dashboard, Daily Usage Charts & PDF Report`: Delivered interactively to the household consumer.
+  - `Save Usage Session`: Disaggregated appliance runtime sessions written to **D7: `user_sessions`**.
+  - `Live Web Dashboard, NILM Sessions, Savings & PDF/CSV Reports`: Interactive analytics, appliance breakdown, and downloadable reports delivered to **HOUSEHOLD CONSUMER**.
