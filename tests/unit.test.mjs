@@ -165,25 +165,25 @@ assert.equal(computeDisplayPower(0.8, 0, false), 0.8, "Uncalibrated 0.8W idle pl
 assert.equal(computeDisplayPower(1.0, 1.0, true), 0.0, "Calibrated 1.0W with 1.0W baseline must net out to 0.0W for empty plug");
 assert.equal(computeDisplayPower(13.0, 1.0, true), 12.0, "13.0W phone charger minus 1.0W baseline must net out to 12.0W");
 
-// Hardware Thermal Limits & Safety Assessment Tests
-assert.equal(HARDWARE_SAFE_LIMIT_WATTS, 600);
-assert.equal(HARDWARE_CAUTION_LIMIT_WATTS, 800);
-assert.equal(HARDWARE_CRITICAL_LIMIT_WATTS, 1000);
-assert.equal(HARDWARE_PROHIBITED_LIMIT_WATTS, 1200);
+// Hardware Thermal Limits & Safety Assessment Tests (10A 240V Extension Cord Setup)
+assert.equal(HARDWARE_SAFE_LIMIT_WATTS, 1500);
+assert.equal(HARDWARE_CAUTION_LIMIT_WATTS, 1800);
+assert.equal(HARDWARE_CRITICAL_LIMIT_WATTS, 2200);
+assert.equal(HARDWARE_PROHIBITED_LIMIT_WATTS, 2400);
 
 const safeLaptop = getApplianceSafetyRisk(65, "Gaming Laptop");
 assert.equal(safeLaptop.tier, "safe");
 assert.equal(safeLaptop.requiresAcknowledgment, false);
 
-const cautionMicrowave = getApplianceSafetyRisk(850, "Microwave Oven");
+const cautionMicrowave = getApplianceSafetyRisk(1900, "Microwave Oven");
 assert.equal(cautionMicrowave.tier, "caution");
 assert.equal(cautionMicrowave.requiresAcknowledgment, false);
 
-const prohibitedKettle = getApplianceSafetyRisk(1500, "Electric Kettle");
+const prohibitedKettle = getApplianceSafetyRisk(2500, "Electric Kettle");
 assert.equal(prohibitedKettle.tier, "prohibited");
 assert.equal(prohibitedKettle.requiresAcknowledgment, true);
 
-const prohibitedAircon = getApplianceSafetyRisk(1100, "Inverter Air Conditioner");
+const prohibitedAircon = getApplianceSafetyRisk(2300, "Inverter Air Conditioner");
 assert.equal(prohibitedAircon.tier, "prohibited");
 assert.equal(prohibitedAircon.requiresAcknowledgment, true);
 
