@@ -767,11 +767,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
           </div>
 
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-            <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-              {isEditingBudget ? (
-                <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--surface-card)] border border-sky-500 shadow-sm animate-fade-in">
-                  <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400">₱</span>
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+            {isEditingBudget ? (
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-1.5 sm:p-2 rounded-xl bg-[var(--surface-card)] border border-sky-500/50 shadow-md animate-fade-in w-full sm:w-auto">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 pl-1">₱</span>
                   <input
                     type="number"
                     min="100"
@@ -786,14 +786,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         setIsEditingBudget(false);
                       }
                     }}
-                    className="w-20 px-1.5 py-0.5 rounded bg-[var(--surface-sunken)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-1 focus:ring-sky-500"
-                    placeholder="5000"
+                    className="w-24 px-2 py-1 rounded-lg bg-[var(--surface-sunken)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    placeholder="1500"
                     autoFocus
                   />
                   <button
                     type="button"
                     onClick={handleBudgetSubmit}
-                    className="btn-vercel-primary text-[11px] px-2.5 py-0.5 rounded-md font-semibold cursor-pointer"
+                    className="btn-vercel-primary text-xs px-3 py-1 rounded-md font-semibold cursor-pointer shrink-0"
                   >
                     Save
                   </button>
@@ -803,51 +803,51 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       setBudgetInput(String(monthlyBudget));
                       setIsEditingBudget(false);
                     }}
-                    className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-heading)] px-1 py-0.5 cursor-pointer"
+                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-heading)] px-2 py-1 cursor-pointer shrink-0"
                   >
                     Cancel
                   </button>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsEditingBudget(true)}
-                  className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-sky-500/40 text-xs transition-all shadow-xs cursor-pointer select-none"
-                  title="Click to set custom monthly budget"
-                >
-                  <span className="text-[11px] text-[var(--text-muted)] font-medium">Budget:</span>
-                  <strong className="font-mono font-bold text-[var(--text-heading)] tabular-nums">
-                    ₱{targetBudget.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </strong>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400 group-hover:underline ml-0.5">
-                    <SlidersIcon size={11} />
-                    <span>Set Budget</span>
-                  </span>
-                </button>
-              )}
-            </div>
 
-            {/* Quick preset chips - unified segmented capsule */}
-            <div className="grid grid-cols-5 sm:flex sm:items-center p-0.5 rounded-lg bg-[var(--surface-sunken)] border border-[var(--border)] shadow-xs w-full sm:w-auto">
-              {[500, 1000, 2000, 3000, 5000].map((preset) => {
-                const isActive = Math.round(targetBudget) === preset;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => handlePresetBudget(preset)}
-                    className={`py-1 sm:py-0.5 px-1 sm:px-2 min-h-[26px] text-center rounded-md text-[11px] font-mono transition-all active:scale-95 cursor-pointer tabular-nums select-none ${
-                      isActive
-                        ? "bg-[var(--surface-card)] text-sky-700 dark:text-sky-300 border border-sky-500/35 font-bold shadow-xs"
-                        : "text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] border border-transparent font-medium"
-                    }`}
-                    title={`Set monthly budget to ₱${preset.toLocaleString("en-PH")}`}
-                  >
-                    ₱{preset.toLocaleString("en-PH")}
-                  </button>
-                );
-              })}
-            </div>
+                <div className="flex items-center gap-1 pt-1.5 sm:pt-0 sm:pl-2 sm:border-l border-[var(--border)] overflow-x-auto pb-0.5 sm:pb-0">
+                  <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold mr-0.5 shrink-0">Quick:</span>
+                  {[500, 1000, 1500, 2000, 3000, 5000].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => {
+                        setBudgetInput(String(preset));
+                        if (onBudgetChange) onBudgetChange(preset);
+                        setIsEditingBudget(false);
+                      }}
+                      className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition-all cursor-pointer shrink-0 ${
+                        Math.round(targetBudget) === preset
+                          ? "bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/40"
+                          : "bg-[var(--surface-sunken)] hover:bg-sky-500/10 border border-[var(--border)] hover:border-sky-500/30 text-[var(--text-muted)] hover:text-sky-700 dark:hover:text-sky-300"
+                      }`}
+                    >
+                      ₱{preset.toLocaleString("en-PH")}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsEditingBudget(true)}
+                className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-sky-500/40 text-xs transition-all shadow-xs cursor-pointer select-none"
+                title="Click to change monthly electricity budget"
+              >
+                <span className="text-[11px] text-[var(--text-muted)] font-medium">Monthly Budget:</span>
+                <strong className="font-mono font-bold text-[var(--text-heading)] tabular-nums text-xs">
+                  ₱{targetBudget.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </strong>
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400 group-hover:underline ml-1">
+                  <SlidersIcon size={12} />
+                  <span>Set Budget</span>
+                </span>
+              </button>
+            )}
           </div>
         </div>
 
