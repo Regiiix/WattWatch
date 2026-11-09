@@ -67,6 +67,69 @@ function WattWatchDashboardContent() {
     supabase.auth
       .getSession()
       .then(({ data }) => {
+        if (typeof window !== "undefined") {
+          const p = new URLSearchParams(window.location.search);
+          if (p.get("demo") === "true" || p.get("preview") === "true") {
+            setUser({ id: "demo-user-1", email: "researcher@sjc-maasin.edu.ph" } as User);
+            setIsBaselineMeasured(true);
+            setBaselineWatts(1.0);
+            setIsPaired(true);
+            setIsRateConfirmed(true);
+            setRate(14.83);
+            setMonthlyBudget(1500);
+            setAppliances([
+              {
+                id: "demo-app-1",
+                name: "Tough Mama Electric Fan",
+                category: "fan",
+                signatureWatts: 43.9,
+                baselineWatts: 1.0,
+                minWatts: 37,
+                maxWatts: 50,
+                monthlyCap: 0,
+                dailyHours: 24,
+                tolerancePct: 15,
+                calibratedAt: new Date().toISOString(),
+                modes: [
+                  { name: "Speed 1", watts: 38.2, dailyHours: 18 },
+                  { name: "Speed 3", watts: 54.1, dailyHours: 6 }
+                ]
+              },
+              {
+                id: "demo-app-2",
+                name: "Predator Laptop Charger",
+                category: "computing",
+                signatureWatts: 70.6,
+                baselineWatts: 1.0,
+                minWatts: 60,
+                maxWatts: 81,
+                monthlyCap: 0,
+                dailyHours: 14,
+                tolerancePct: 15,
+                calibratedAt: new Date().toISOString()
+              },
+              {
+                id: "demo-app-3",
+                name: "Standard Rice Cooker",
+                category: "cooking",
+                signatureWatts: 550,
+                baselineWatts: 1.0,
+                minWatts: 467,
+                maxWatts: 632,
+                monthlyCap: 0,
+                dailyHours: 1.5,
+                tolerancePct: 15,
+                calibratedAt: new Date().toISOString(),
+                modes: [
+                  { name: "Keep Warm", watts: 35, dailyHours: 4 },
+                  { name: "Cooking Rice", watts: 550, dailyHours: 1.5 }
+                ]
+              }
+            ]);
+            setAuthLoading(false);
+            return;
+          }
+        }
         const initialUser =
           data?.session?.user && !data.session.user.is_anonymous ? data.session.user : null;
         setUser(initialUser);
@@ -102,6 +165,25 @@ function WattWatchDashboardContent() {
       document.body.style.overflow = "";
     }
   }, [isPairOpen, isAccountOpen, isCalibrationOpen, isBaselineOpen]);
+
+  // Handle URL query parameters for seamless tab & modal deep linking
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      const tabParam = p.get("tab");
+      if (tabParam === "dashboard" || tabParam === "analysis" || tabParam === "appliances") {
+        setActiveTab(tabParam);
+      }
+      const modalParam = p.get("modal");
+      if (modalParam === "calibrate") {
+        setIsCalibrationOpen(true);
+      } else if (modalParam === "account") {
+        setIsAccountOpen(true);
+      } else if (modalParam === "pair") {
+        setIsPairOpen(true);
+      }
+    }
+  }, []);
 
   // Reactive per-user cloud synchronization & multi-device realtime channel
   useEffect(() => {

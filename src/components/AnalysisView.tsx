@@ -119,6 +119,16 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   const [showPrintReport, setShowPrintReport] = useState<boolean>(false);
   const reportBackdropMouseDownRef = useRef(false);
 
+  // Deep-link trigger for Executive Report modal
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get("report") === "true") {
+        setShowPrintReport(true);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     if (!showPrintReport) return;
     const handleKeyDown = (e: KeyboardEvent) => {

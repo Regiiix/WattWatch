@@ -205,6 +205,16 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
     }
   };
 
+  // Deep-link trigger for Testing Guide modal
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get("guide") === "true") {
+        setIsTestingGuideOpen(true);
+      }
+    }
+  }, []);
+
   // Scalable Multi-Appliance Search & Category Filter State
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<"all" | "active" | "high_cost">("all");
