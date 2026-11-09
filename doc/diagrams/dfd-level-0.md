@@ -63,12 +63,12 @@ The Data Flow Diagram (DFD) Level 0 decomposes the **WattWatch** system (`Proces
 - **Outgoing Data**:
   - `Save Daily History`: Daily kWh rollup written to **D4: `user_history`**.
 
-### Process 5.0: Overload Warning & Safety Alarm
-- **What it does**: Continuously evaluates active wattage against the **800W Caution** and **1000W Critical Danger** safety thresholds, triggering both the physical piezo buzzer on the meter and high-contrast warning banners on the web app.
+### Process 5.0: Overload & Safety Warning System
+- **What it does**: Continuously evaluates active wattage against the **800W High Load Caution** and **1000W+ Critical Overload / Fire Hazard** thresholds, displaying high-contrast visual safety banners and load combination warnings on the web application.
 - **Incoming Data**:
   - `Live Active Watts`: Real-time power readings from **D1: `devices`**.
 - **Outgoing Data**:
-  - `Loud Buzzer Alarm & Screen Warning (800W / 1000W)`: Acoustic alarm and visual safety alert delivered to **HOUSEHOLD CONSUMER**.
+  - `Overload Caution (800W) & Critical Safety Alert (1000W)`: Digital safety warning banners and high-load guidance delivered to **HOUSEHOLD CONSUMER**.
 
 ### Process 6.0: Show Web Dashboard & Reports
 - **What it does**: Renders real-time gauges, disaggregates running appliances via subset-sum and active-session continuity (`useNilmDisaggregation`), logs appliance runtime sessions, computes bill-reduction savings projections, and exports CSV/PDF reports.

@@ -33,9 +33,9 @@ The Context Diagram establishes the highest-level operational boundary of **Watt
   - On-demand 6-digit pairing request and code submission within a 25-second active telemetry presence gate.
   - Appliance calibration initiation (Single Power or Variable/Multi-Setting) and daily usage hours configuration.
   - Monthly budget cap and tariff rate configuration (PHP/kWh).
-- **Output Flows from System (`LCD 1602 V/A/W, 6-Digit Code & Buzzer Alert`)**:
+- **Output Flows from System (`LCD 1602 Live V/A/W, Status & 6-Digit Code`)**:
   - Real-time V, A, W metrics, network status, and ephemeral 6-digit pairing codes displayed on the I2C LCD 1602 display board.
-  - Acoustic pulsed alarm from local piezo buzzer at 800W Caution and continuous alarm at 1000W Critical Overload.
+  - Digital overload and thermal safety warning banners on the web dashboard at 800W (High Load Caution) and 1000W+ (Critical Overload / Fire Hazard).
   - Interactive Next.js 15 Web Dashboard with real-time gauges, disaggregated appliance sessions, historical charts, bill-reduction projections, and CSV/PDF report downloads.
 
 ### 3. Supabase Cloud Infrastructure

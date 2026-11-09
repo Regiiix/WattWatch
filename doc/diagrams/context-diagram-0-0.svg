@@ -92,10 +92,10 @@
   <rect x="435" y="702" width="200" height="26" class="flow-badge" />
   <text x="535" y="719" class="flow-label">6-Digit Pair, Calibrate &amp; Budget</text>
 
-  <!-- Flow 3: System -> User [LCD 1602 Status, 6-Digit Code & Overload Alarm] -->
+  <!-- Flow 3: System -> User [LCD 1602 Live V/A/W, Status & 6-Digit Code] -->
   <path d="M 760,620 L 760,785 L 420,785" class="flow-line" marker-end="url(#arr)" />
   <rect x="455" y="772" width="280" height="26" class="flow-badge" />
-  <text x="595" y="789" class="flow-label">LCD 1602 V/A/W, 6-Digit Code &amp; Buzzer Alert</text>
+  <text x="595" y="789" class="flow-label">LCD 1602 Live V/A/W, Status &amp; 6-Digit Code</text>
 
   <!-- Flow 4: System -> Supabase [Signed Telemetry & Pairing RPCs] -->
   <path d="M 1060,440 L 1300,440" class="flow-line" marker-end="url(#arr)" />

@@ -48,7 +48,7 @@
     <text x="140" y="130" class="entity-sub">• Requests &amp; Enters 6-Digit Pair Code</text>
     <text x="140" y="165" class="entity-sub">• Calibrates &amp; Edits Home Appliances</text>
     <text x="140" y="200" class="entity-sub">• Sets Monthly Peso Budget &amp; Rate</text>
-    <text x="140" y="235" class="entity-sub">• Receives Overload Buzzer Alarms</text>
+    <text x="140" y="235" class="entity-sub">• Receives 800W / 1000W Safety Warnings</text>
     <text x="140" y="270" class="entity-sub">• Monitors Live Web Dashboard</text>
     <text x="140" y="305" class="entity-sub">• Downloads CSV &amp; PDF Reports</text>
   </g>
@@ -127,14 +127,14 @@
   <!-- COLUMN 4: PROCESSES 5.0, 4.0, 6.0 (Middle-Right: x=1480..1830)            -->
   <!-- ========================================================================= -->
 
-  <!-- P5.0: Overload Warning & Safety Alarm (x=1480, y=150, w=350, h=120) -->
+  <!-- P5.0: Overload & Safety Warning System (x=1480, y=150, w=350, h=120) -->
   <g transform="translate(1480, 150)">
     <rect x="0" y="0" width="350" height="120" class="proc-box" />
     <path d="M 0,30 L 350,30" stroke="#111827" stroke-width="1.8" />
     <text x="175" y="22" class="proc-num">5.0</text>
-    <text x="175" y="58" class="proc-title">Overload Warning &amp; Safety Alarm</text>
-    <text x="175" y="82" class="proc-sub">Checks for 800W Caution &amp; 1000W Danger</text>
-    <text x="175" y="102" class="proc-sub">Beeps Buzzer &amp; Sends Screen Warning</text>
+    <text x="175" y="58" class="proc-title">Overload &amp; Safety Warning System</text>
+    <text x="175" y="82" class="proc-sub">Checks 800W Caution &amp; 1000W Critical Limits</text>
+    <text x="175" y="102" class="proc-sub">Displays Web Safety Banners &amp; Load Warnings</text>
   </g>
 
   <!-- P4.0: Calculate Electric Bill & Usage (x=1480, y=420, w=350, h=120) -->
@@ -307,9 +307,9 @@
   <rect x="730" y="1177" width="380" height="26" class="flow-badge" />
   <text x="920" y="1194" class="flow-label">Live Web Dashboard, NILM Sessions, Savings &amp; PDF/CSV Reports</text>
 
-  <!-- 24. P5.0 -> E2 (Loud Buzzer Alarm & Screen Warning) [Right Highway & Bottom Corridor 2: y=95 -> x=2370 -> y=1265 -> x=170] -->
+  <!-- 24. P5.0 -> E2 (Overload Caution & Critical Safety Alert) [Right Highway & Bottom Corridor 2: y=95 -> x=2370 -> y=1265 -> x=170] -->
   <path d="M 1655,150 L 1655,95 L 2370,95 L 2370,1265 L 170,1265 L 170,910" class="flow-line" marker-end="url(#arr)" />
-  <rect x="775" y="1252" width="290" height="26" class="flow-badge" />
-  <text x="920" y="1269" class="flow-label">Loud Buzzer Alarm &amp; Screen Warning (800W / 1000W)</text>
+  <rect x="745" y="1252" width="350" height="26" class="flow-badge" />
+  <text x="920" y="1269" class="flow-label">Overload Caution (800W) &amp; Critical Safety Alert (1000W)</text>
 
 </svg>
