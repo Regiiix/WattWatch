@@ -238,8 +238,35 @@ assert.match(dashboardSource, /Similar Loads/);
 assert.match(dashboardSource, /Tap to confirm active/);
 console.log("✔ Test 17: NILM load disaggregation, collision detection & user disambiguation passed");
 
+// 18. Appliance Testing Guidance & State Recommendations
+const guideSource = fs.readFileSync("src/lib/applianceTestingGuide.ts", "utf8");
+const guideModalSource = fs.readFileSync("src/components/ApplianceTestingGuideModal.tsx", "utf8");
+const calibModalSource = fs.readFileSync("src/components/CalibrationModal.tsx", "utf8");
+
+assert.match(guideSource, /export const APPLIANCE_TESTING_GUIDES/);
+assert.match(guideSource, /export function findTestingGuide/);
+assert.match(guideSource, /rice-cooker/);
+assert.match(guideSource, /air-conditioner/);
+assert.match(guideSource, /washing-machine/);
+assert.match(guideSource, /television/);
+
+assert.match(guideModalSource, /ApplianceTestingGuideModal/);
+assert.match(guideModalSource, /Recommended Setting/);
+assert.match(guideModalSource, /Use This Setting/);
+assert.match(guideModalSource, /Search appliance/);
+
+assert.match(calibModalSource, /How to test appliance\?/);
+assert.match(calibModalSource, /Recommended Test Setting:/);
+assert.match(calibModalSource, /ApplianceTestingGuideModal/);
+assert.match(calibModalSource, /Set Appliance Switch \/ Dial/);
+
+assert.match(appsViewSource, /Testing Guide/);
+assert.match(appsViewSource, /ApplianceTestingGuideModal/);
+assert.match(iconsSource, /export const HelpCircleIcon/);
+console.log("✔ Test 18: Appliance testing recommendations, operational guidance & testing guide directory passed");
+
 console.log("\n========================================================");
-console.log("🎉 ALL 17 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
+console.log("🎉 ALL 18 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
 console.log("========================================================\n");
 
 process.exit(0);

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   getCorrectedCalibrationWatts,
   getCalibrationQuality,
@@ -28,8 +28,11 @@ import {
   AlertCircleIcon,
   AlertTriangleIcon,
   ChevronDownIcon,
+  HelpCircleIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
+import { findTestingGuide, type ApplianceTestingGuide } from "@/lib/applianceTestingGuide";
+import { ApplianceTestingGuideModal } from "@/components/ApplianceTestingGuideModal";
 
 interface CalibrationModalProps {
   isOpen: boolean;
@@ -203,6 +206,33 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   const [activeGuideTip, setActiveGuideTip] = useState<string | null>(null);
   const [showPresets, setShowPresets] = useState<boolean>(false);
   const [hasSafetyAcknowledged, setHasSafetyAcknowledged] = useState<boolean>(false);
+  const [isTestingGuideOpen, setIsTestingGuideOpen] = useState<boolean>(false);
+  const currentTestingGuide = useMemo(() => findTestingGuide(applianceName), [applianceName]);
+
+  const handleApplyGuideAppliance = (guide: ApplianceTestingGuide) => {
+    setApplianceName(guide.name);
+    setCustomWattsInput(String(guide.defaultWatts));
+    setDailyHoursInput(String(guide.defaultHours));
+    setSelectedTier(guide.recommendedTier);
+
+    if (guide.isMultiModeRecommended && guide.multiModeDetails) {
+      setIsMultiMode(true);
+      setMode1Name(guide.multiModeDetails.mode1);
+      setMode1Watts(guide.multiModeDetails.w1);
+      setMode1Hours(String(guide.multiModeDetails.h1));
+      setMode2Name(guide.multiModeDetails.mode2);
+      setMode2Watts(guide.multiModeDetails.w2);
+      setMode2Hours(String(guide.multiModeDetails.h2));
+      const total = guide.multiModeDetails.h1 + guide.multiModeDetails.h2;
+      setMultiTotalHours(total > 0 ? total : 8);
+      setMultiSplitRatio(total > 0 ? guide.multiModeDetails.h1 / total : 0.75);
+      setActiveGuideTip(guide.multiModeDetails.tip);
+      setSelectedVariableTemplate(guide.category === "fan" ? "Fan" : "Custom");
+    } else {
+      setIsMultiMode(false);
+      setActiveGuideTip(null);
+    }
+  };
 
   // Multi-mode / Variable Load States
   const [isMultiMode, setIsMultiMode] = useState<boolean>(false);
@@ -898,9 +928,20 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
             {/* Appliance Name */}
             <div>
-              <label htmlFor="appliance-name-input" className="text-xs font-medium text-[var(--text-heading)] block mb-1">
-                Appliance Name
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="appliance-name-input" className="text-xs font-medium text-[var(--text-heading)]">
+                  Appliance Name
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setIsTestingGuideOpen(true)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:text-sky-500 hover:underline"
+                  title="View recommended switch, temperature, and cycle settings before testing"
+                >
+                  <HelpCircleIcon size={13} className="text-sky-500" />
+                  <span>How to test appliance?</span>
+                </button>
+              </div>
               <input
                 id="appliance-name-input"
                 type="text"
@@ -914,6 +955,53 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 onChange={(e) => setApplianceName(e.target.value)}
                 autoFocus
               />
+
+              {/* Contextual In-Flow Appliance Testing Guidance */}
+              {currentTestingGuide && (
+                <div className="mt-2 p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs space-y-1.5 animate-fade-in">
+                  <div className="flex items-center justify-between gap-1 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-sky-700 dark:text-sky-300">
+                      <LightbulbIcon size={13} className="text-amber-500 shrink-0" />
+                      <span>Recommended Test Setting:</span>
+                    </span>
+                    <span className="font-mono text-[11px] font-bold text-sky-600 dark:text-sky-400">
+                      Expected: {currentTestingGuide.expectedWattsRange}
+                    </span>
+                  </div>
+                  <p className="text-slate-800 dark:text-slate-200 font-medium leading-relaxed">
+                    {currentTestingGuide.recommendedSetting}
+                  </p>
+                  {currentTestingGuide.isMultiModeRecommended && !isMultiMode && (
+                    <div className="pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-2 text-[11px] flex-wrap">
+                      <span className="text-slate-600 dark:text-slate-300">
+                        <LightbulbIcon size={12} className="inline mr-1 text-amber-500 shrink-0" />
+                        <span>Has multiple states ({currentTestingGuide.multiModeDetails?.mode1} vs {currentTestingGuide.multiModeDetails?.mode2}).</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMultiMode(true);
+                          if (currentTestingGuide.multiModeDetails) {
+                            setMode1Name(currentTestingGuide.multiModeDetails.mode1);
+                            setMode1Watts(currentTestingGuide.multiModeDetails.w1);
+                            setMode1Hours(String(currentTestingGuide.multiModeDetails.h1));
+                            setMode2Name(currentTestingGuide.multiModeDetails.mode2);
+                            setMode2Watts(currentTestingGuide.multiModeDetails.w2);
+                            setMode2Hours(String(currentTestingGuide.multiModeDetails.h2));
+                            const total = currentTestingGuide.multiModeDetails.h1 + currentTestingGuide.multiModeDetails.h2;
+                            setMultiTotalHours(total > 0 ? total : 8);
+                            setMultiSplitRatio(total > 0 ? currentTestingGuide.multiModeDetails.h1 / total : 0.75);
+                            setActiveGuideTip(currentTestingGuide.multiModeDetails.tip);
+                          }
+                        }}
+                        className="text-sky-600 dark:text-sky-400 font-bold hover:underline shrink-0"
+                      >
+                        Enable Multi-Mode →
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* NORMAL MODE: Single-mode view */}
@@ -1735,8 +1823,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       <div className="flex items-start gap-2.5">
                         <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">2</span>
                         <div className="text-xs">
-                          <strong className="text-[var(--text-heading)] block">Turn ON the Appliance</strong>
-                          <span className="text-[var(--text-muted)]">Switch the appliance on and ensure it is operating normally.</span>
+                          <strong className="text-[var(--text-heading)] block">
+                            {currentTestingGuide ? "Set Appliance Switch / Dial" : "Turn ON the Appliance"}
+                          </strong>
+                          <span className="text-slate-700 dark:text-slate-300 font-medium block">
+                            {currentTestingGuide
+                              ? currentTestingGuide.recommendedSetting
+                              : "Switch the appliance on and ensure it is operating normally."}
+                          </span>
                         </div>
                       </div>
                       <div className="flex items-start gap-2.5">
@@ -1766,14 +1860,27 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         </span>
                       </div>
                       {isLive && livePower > baselineWatts + 2 ? (
-                        <div className="mt-1.5 py-1 px-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5">
-                          <CheckIcon size={13} className="text-emerald-500 shrink-0" />
-                          <span>Appliance running! Ready to record.</span>
-                        </div>
+                        currentTestingGuide && currentTestingGuide.defaultWatts >= 300 && (livePower - baselineWatts) < 60 ? (
+                          <div className="mt-1.5 py-1 px-2.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-xs font-semibold flex items-center justify-center gap-1.5">
+                            <AlertCircleIcon size={13} className="text-amber-500 shrink-0" />
+                            <span>
+                              Drawing only ~{formatWatts(livePower - baselineWatts)}. May be in Warm, Fan-Only, or Idle state. {currentTestingGuide.recommendedSetting}!
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="mt-1.5 py-1 px-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5">
+                            <CheckIcon size={13} className="text-emerald-500 shrink-0" />
+                            <span>Appliance running! Ready to record.</span>
+                          </div>
+                        )
                       ) : (
                         <div className="mt-1.5 py-1 px-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-medium flex items-center justify-center gap-1.5">
                           <AlertCircleIcon size={13} className="text-amber-500 shrink-0" />
-                          <span>Appliance appears OFF. Switch it ON to see power before starting.</span>
+                          <span>
+                            {currentTestingGuide
+                              ? `Appliance appears OFF. ${currentTestingGuide.recommendedSetting} to begin.`
+                              : "Appliance appears OFF. Switch it ON to see power before starting."}
+                          </span>
                         </div>
                       )}
                     </div>
@@ -2199,6 +2306,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
           </div>
         )}
       </div>
+
+      {/* Interactive Appliance Testing Guide Modal */}
+      <ApplianceTestingGuideModal
+        isOpen={isTestingGuideOpen}
+        onClose={() => setIsTestingGuideOpen(false)}
+        onSelectAppliance={handleApplyGuideAppliance}
+        currentApplianceName={applianceName}
+      />
     </div>
   );
 };

@@ -19,6 +19,11 @@ import {
   generateComboSavingTips
 } from "../src/lib/applianceCombos.ts";
 
+import {
+  findTestingGuide,
+  APPLIANCE_TESTING_GUIDES
+} from "../src/lib/applianceTestingGuide.ts";
+
 assert.equal(formatCurrency(12.5), "₱ 12.50");
 assert.deepEqual(
   JSON.parse(
@@ -231,4 +236,32 @@ assert.ok(collisionResult.confidenceScore < 85, "Ambiguity penalty should lower 
 const overriddenResult = disaggregateActiveLoad(64.2, sameWattGroup, "app-a");
 assert.equal(overriddenResult.primaryMatch.id, "app-a", "Active override must prioritize user-confirmed appliance");
 
-console.log("Unit tests passed: 37 assertions");
+// 5. Appliance Testing Guidance & State Recommendations
+const riceGuide = findTestingGuide("Rice Cooker");
+assert.ok(riceGuide, "Should match Rice Cooker");
+assert.match(riceGuide.recommendedSetting, /COOK/);
+assert.match(riceGuide.pitfallWarning, /Warm/);
+assert.equal(riceGuide.isMultiModeRecommended, true);
+
+const acGuide = findTestingGuide("Carrier Window Aircon");
+assert.ok(acGuide, "Should match Aircon by keyword");
+assert.match(acGuide.recommendedSetting, /24°C/);
+assert.match(acGuide.shortTip, /compressor/);
+
+const washerGuide = findTestingGuide("Panasonic Washing Machine");
+assert.ok(washerGuide, "Should match Washing Machine");
+assert.match(washerGuide.recommendedSetting, /Wash Agitation/);
+
+const tvGuide = findTestingGuide("Smart TV 55");
+assert.ok(tvGuide, "Should match Television");
+assert.match(tvGuide.pitfallWarning, /standby/i);
+
+const plantsaGuide = findTestingGuide("plantsa");
+assert.ok(plantsaGuide, "Should match plantsa alias for electric iron");
+assert.match(plantsaGuide.name, /Iron/);
+
+assert.equal(findTestingGuide(""), null);
+assert.equal(findTestingGuide("random nonexistent gadget 999"), null);
+assert.ok(APPLIANCE_TESTING_GUIDES.length >= 10, "Should have at least 10 appliance guides");
+
+console.log("Unit tests passed: 45 assertions");
