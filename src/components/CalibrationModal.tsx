@@ -714,17 +714,82 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
           )}
         </div>
 
-        {/* Step Progress Bar */}
-        <div className="mb-4">
-          <div className="grid grid-cols-3 gap-1.5 mb-1.5">
-            <div className={`h-1 rounded-full transition-all ${step >= 1 ? "bg-sky-400" : "bg-[var(--surface-hover)]"}`} />
-            <div className={`h-1 rounded-full transition-all ${step >= 2 ? "bg-sky-400" : "bg-[var(--surface-hover)]"}`} />
-            <div className={`h-1 rounded-full transition-all ${step >= 3 ? "bg-sky-400" : "bg-[var(--surface-hover)]"}`} />
-          </div>
-          <div className="flex justify-between items-center text-xs font-mono text-[var(--text-muted)]">
-            <span className={step === 1 ? "text-sky-400 font-semibold" : ""}>1. Appliance &amp; Settings</span>
-            <span className={step === 2 ? "text-sky-400 font-semibold" : ""}>{isLive ? "2. Testing Power" : "2. Check"}</span>
-            <span className={step === 3 ? "text-sky-400 font-semibold" : ""}>3. Cost &amp; Save</span>
+        {/* Step Progress Stepper (High Contrast & Clear Seeability) */}
+        <div className="mb-4 p-1.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] shadow-xs">
+          <div className="grid grid-cols-3 gap-1.5 font-sans">
+            {/* Step 1 */}
+            <div
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs transition-all ${
+                step === 1
+                  ? "bg-sky-500/15 text-sky-900 dark:text-sky-100 border border-sky-500/35 font-bold shadow-xs"
+                  : step > 1
+                  ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 font-semibold"
+                  : "text-slate-700 dark:text-slate-200 font-semibold border border-transparent"
+              }`}
+            >
+              <span
+                className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                  step === 1
+                    ? "bg-sky-600 text-white dark:bg-sky-500 shadow-xs"
+                    : step > 1
+                    ? "bg-emerald-600 text-white"
+                    : "bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200"
+                }`}
+              >
+                {step > 1 ? <CheckIcon size={10} className="stroke-[3]" /> : "1"}
+              </span>
+              <span className="truncate">
+                <span className="hidden sm:inline">1. </span>Appliance
+              </span>
+            </div>
+
+            {/* Step 2 */}
+            <div
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs transition-all ${
+                step === 2
+                  ? "bg-sky-500/15 text-sky-900 dark:text-sky-100 border border-sky-500/35 font-bold shadow-xs"
+                  : step > 2
+                  ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 font-semibold"
+                  : "text-slate-700 dark:text-slate-200 font-semibold border border-transparent"
+              }`}
+            >
+              <span
+                className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                  step === 2
+                    ? "bg-sky-600 text-white dark:bg-sky-500 shadow-xs"
+                    : step > 2
+                    ? "bg-emerald-600 text-white"
+                    : "bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200"
+                }`}
+              >
+                {step > 2 ? <CheckIcon size={10} className="stroke-[3]" /> : "2"}
+              </span>
+              <span className="truncate">
+                <span className="hidden sm:inline">2. </span>{isLive ? "Testing" : "Check"}
+              </span>
+            </div>
+
+            {/* Step 3 */}
+            <div
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs transition-all ${
+                step === 3
+                  ? "bg-sky-500/15 text-sky-900 dark:text-sky-100 border border-sky-500/35 font-bold shadow-xs"
+                  : "text-slate-700 dark:text-slate-200 font-semibold border border-transparent"
+              }`}
+            >
+              <span
+                className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                  step === 3
+                    ? "bg-sky-600 text-white dark:bg-sky-500 shadow-xs"
+                    : "bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200"
+                }`}
+              >
+                3
+              </span>
+              <span className="truncate">
+                <span className="hidden sm:inline">3. </span>Cost &amp; Save
+              </span>
+            </div>
           </div>
         </div>
 
