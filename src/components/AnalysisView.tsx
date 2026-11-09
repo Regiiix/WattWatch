@@ -1615,6 +1615,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   header,
                   nav,
                   footer,
+                  .skip-link,
+                  a[href="#main-content"],
                   #dot-canvas,
                   .toast-container,
                   .print-hide,

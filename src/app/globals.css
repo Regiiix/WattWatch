@@ -173,6 +173,23 @@ button {
   top: 12px;
 }
 
+/* Suppress skip-link when any modal dialog is active */
+body.modal-open .skip-link {
+  display: none !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
+
+/* Never render skip link or print-hide elements on printed pages or PDF exports */
+@media print {
+  .skip-link,
+  a[href="#main-content"],
+  .print-hide {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
+
 /* Background Micro-Dot Canvas with Atmospheric Eco-Tech Ambient Glow */
 .dot-canvas {
   position: fixed;

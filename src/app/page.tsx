@@ -905,7 +905,7 @@ function WattWatchDashboardContent() {
 
   return (
     <div className={`min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col ${!user ? "auth-page-root" : ""}`}>
-      <a href="#main-content" className="skip-link">
+      <a href="#main-content" className="skip-link print-hide">
         Skip to main content
       </a>
 
