@@ -767,25 +767,33 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 w-full sm:w-auto">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
             <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
               {isEditingBudget ? (
-                <div className="flex items-center gap-1 font-mono text-xs">
-                  <span>₱</span>
+                <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--surface-card)] border border-sky-500 shadow-sm animate-fade-in">
+                  <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400">₱</span>
                   <input
                     type="number"
+                    min="100"
+                    max="50000"
+                    step="100"
                     value={budgetInput}
                     onChange={(e) => setBudgetInput(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") handleBudgetSubmit();
+                      if (e.key === "Escape") {
+                        setBudgetInput(String(monthlyBudget));
+                        setIsEditingBudget(false);
+                      }
                     }}
-                    className="w-20 px-1.5 py-0.5 rounded bg-[var(--surface-card)] border border-sky-400 text-xs font-mono text-[var(--text-heading)]"
+                    className="w-20 px-1.5 py-0.5 rounded bg-[var(--surface-sunken)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    placeholder="5000"
                     autoFocus
                   />
                   <button
                     type="button"
                     onClick={handleBudgetSubmit}
-                    className="btn-vercel-primary text-xs px-2 py-0.5"
+                    className="btn-vercel-primary text-[11px] px-2.5 py-0.5 rounded-md font-semibold cursor-pointer"
                   >
                     Save
                   </button>
@@ -795,44 +803,50 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       setBudgetInput(String(monthlyBudget));
                       setIsEditingBudget(false);
                     }}
-                    className="text-xs text-[var(--text-muted)] hover:underline"
+                    className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-heading)] px-1 py-0.5 cursor-pointer"
                   >
                     Cancel
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-mono text-[var(--text-muted)]">
-                    Budget: <strong className="text-[var(--text-heading)]">₱{targetBudget.toFixed(2)}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingBudget(true)}
-                    className="text-xs font-mono text-sky-400 hover:underline flex items-center gap-1"
-                  >
+                <button
+                  type="button"
+                  onClick={() => setIsEditingBudget(true)}
+                  className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-sky-500/40 text-xs transition-all shadow-xs cursor-pointer select-none"
+                  title="Click to set custom monthly budget"
+                >
+                  <span className="text-[11px] text-[var(--text-muted)] font-medium">Budget:</span>
+                  <strong className="font-mono font-bold text-[var(--text-heading)] tabular-nums">
+                    ₱{targetBudget.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </strong>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400 group-hover:underline ml-0.5">
                     <SlidersIcon size={11} />
                     <span>Set Budget</span>
-                  </button>
-                </div>
+                  </span>
+                </button>
               )}
             </div>
 
-            {/* Quick preset chips - 5 even chips on mobile and desktop */}
-            <div className="grid grid-cols-5 sm:flex sm:items-center gap-1 w-full sm:w-auto">
-              {[500, 1000, 1500, 2000, 3000].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => handlePresetBudget(preset)}
-                  className={`py-1 sm:py-0.5 px-0.5 sm:px-2 min-h-[26px] text-center rounded-md text-[10.5px] sm:text-[11px] font-mono border transition-all active:scale-95 ${
-                    targetBudget === preset
-                      ? "bg-sky-500/20 text-sky-400 border-sky-400/50 font-bold shadow-sm"
-                      : "text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)] bg-[var(--surface)]"
-                  }`}
-                >
-                  ₱{preset}
-                </button>
-              ))}
+            {/* Quick preset chips - unified segmented capsule */}
+            <div className="grid grid-cols-5 sm:flex sm:items-center p-0.5 rounded-lg bg-[var(--surface-sunken)] border border-[var(--border)] shadow-xs w-full sm:w-auto">
+              {[500, 1000, 2000, 3000, 5000].map((preset) => {
+                const isActive = Math.round(targetBudget) === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => handlePresetBudget(preset)}
+                    className={`py-1 sm:py-0.5 px-1 sm:px-2 min-h-[26px] text-center rounded-md text-[11px] font-mono transition-all active:scale-95 cursor-pointer tabular-nums select-none ${
+                      isActive
+                        ? "bg-[var(--surface-card)] text-sky-700 dark:text-sky-300 border border-sky-500/35 font-bold shadow-xs"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] border border-transparent font-medium"
+                    }`}
+                    title={`Set monthly budget to ₱${preset.toLocaleString("en-PH")}`}
+                  >
+                    ₱{preset.toLocaleString("en-PH")}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -842,17 +856,17 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs font-mono">
             <div className="flex items-center justify-between sm:justify-start gap-1.5">
               <span className="text-[var(--text-muted)]">Projected Total:</span>
-              <strong className={isBudgetExceeded ? "text-red-400 font-bold" : budgetPct > 80 ? "text-amber-400 font-bold" : "text-emerald-400 font-bold"}>
+              <strong className={isBudgetExceeded ? "text-red-600 dark:text-red-400 font-bold" : budgetPct > 80 ? "text-amber-600 dark:text-amber-400 font-bold" : "text-emerald-600 dark:text-emerald-400 font-bold"}>
                 ₱{currentTotalMonthly.toFixed(2)}
               </strong>
               <span className="text-[var(--text-muted)] font-normal">/ mo</span>
             </div>
             <div className="flex items-center justify-between sm:justify-end gap-1.5 text-[11px] sm:text-xs">
-              <span className={`font-semibold ${isBudgetExceeded ? "text-red-400" : budgetPct > 80 ? "text-amber-400" : "text-emerald-400"}`}>
+              <span className={`font-semibold ${isBudgetExceeded ? "text-red-600 dark:text-red-400" : budgetPct > 80 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
                 {budgetPct}% of Budget
               </span>
               <span className="text-[var(--text-muted)]">·</span>
-              <span className={`font-medium ${isBudgetExceeded ? "text-red-400" : budgetPct > 80 ? "text-amber-400" : "text-emerald-400"}`}>
+              <span className={`font-medium ${isBudgetExceeded ? "text-red-600 dark:text-red-400" : budgetPct > 80 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
                 ₱{budgetDiff.toFixed(2)} {isBudgetExceeded ? "Over Budget" : "Under Budget"}
               </span>
             </div>
@@ -873,15 +887,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
           {isBudgetExceeded ? (
             <div className="py-1 px-2.5 rounded-md bg-red-500/10 border border-red-500/30 flex items-center gap-2 text-[11px] sm:text-xs text-red-700 dark:text-red-300">
-              <AlertCircleIcon size={13} className="text-red-400 shrink-0" />
+              <AlertCircleIcon size={13} className="text-red-600 dark:text-red-400 shrink-0" />
               <span>
-                <strong className="text-red-400 font-semibold mr-1">Budget Exceeded Alert:</strong>
+                <strong className="text-red-600 dark:text-red-400 font-semibold mr-1">Budget Exceeded Alert:</strong>
                 ₱{currentTotalMonthly.toFixed(2)} is ₱{budgetDiff.toFixed(2)} over your ₱{targetBudget.toFixed(2)} monthly budget. Use savings simulator below to trim runtime.
               </span>
             </div>
           ) : (
             <p className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-300 flex items-center gap-1.5 font-medium py-0.5">
-              <CheckIcon size={12} className="text-emerald-400 shrink-0" />
+              <CheckIcon size={12} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>
                 Household spending is on track to stay within your ₱{targetBudget.toFixed(2)} monthly budget.
               </span>
