@@ -22,11 +22,8 @@ import {
   SearchIcon,
   FileTextIcon,
   EditIcon,
-  HelpCircleIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
-import { ApplianceTestingGuideModal } from "@/components/ApplianceTestingGuideModal";
-import type { ApplianceTestingGuide } from "@/lib/applianceTestingGuide";
 import { EditApplianceModal } from "@/components/EditApplianceModal";
 import { useToast } from "@/components/ui/Toast";
 
@@ -179,41 +176,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingAppliance, setEditingAppliance] = useState<ApplianceRecord | null>(null);
-  const [isTestingGuideOpen, setIsTestingGuideOpen] = useState(false);
 
-  const handleApplyGuideFromInventory = (guide: ApplianceTestingGuide) => {
-    setIsTestingGuideOpen(false);
-    if (onRetestAppliance) {
-      onRetestAppliance({
-        id: "guide-template-" + guide.id,
-        name: guide.name,
-        signatureWatts: guide.defaultWatts,
-        baselineWatts: baselineWatts,
-        minWatts: Math.round(guide.defaultWatts * 0.85),
-        maxWatts: Math.round(guide.defaultWatts * 1.15),
-        monthlyCap: 0,
-        dailyHours: guide.defaultHours,
-        tolerancePct: 15,
-        calibratedAt: new Date().toISOString(),
-        modes: guide.isMultiModeRecommended && guide.multiModeDetails ? [
-          { name: guide.multiModeDetails.mode1, watts: guide.multiModeDetails.w1, dailyHours: guide.multiModeDetails.h1 },
-          { name: guide.multiModeDetails.mode2, watts: guide.multiModeDetails.w2, dailyHours: guide.multiModeDetails.h2 }
-        ] : undefined
-      });
-    } else {
-      onOpenCalibration();
-    }
-  };
-
-  // Deep-link trigger for Testing Guide modal
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const p = new URLSearchParams(window.location.search);
-      if (p.get("guide") === "true") {
-        setIsTestingGuideOpen(true);
-      }
-    }
-  }, []);
 
   // Scalable Multi-Appliance Search & Category Filter State
   const [searchQuery, setSearchQuery] = useState("");
@@ -483,19 +446,6 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             <span className="sr-only">Calibrate Appliance</span>
           </button>
 
-          <button
-            type="button"
-            className="btn-vercel-ghost text-xs py-1 px-2 sm:px-2.5 border-[var(--border)] hover:bg-[var(--surface-hover)] text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1 font-medium"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsTestingGuideOpen(true);
-            }}
-            title="Appliance Testing Guide: Recommendations on switch, temperature, and cycle settings before testing"
-          >
-            <HelpCircleIcon size={14} className="text-amber-500 shrink-0" />
-            <span className="hidden sm:inline">Testing Guide</span>
-            <span className="sm:hidden">Guide</span>
-          </button>
 
           {appliances.length > 0 && (
             <button
@@ -1531,12 +1481,6 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
         />
       )}
 
-      {/* Interactive Appliance Testing Guide Modal */}
-      <ApplianceTestingGuideModal
-        isOpen={isTestingGuideOpen}
-        onClose={() => setIsTestingGuideOpen(false)}
-        onSelectAppliance={handleApplyGuideFromInventory}
-      />
     </div>
   );
 });

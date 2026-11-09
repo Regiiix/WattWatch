@@ -28,11 +28,9 @@ import {
   AlertCircleIcon,
   AlertTriangleIcon,
   ChevronDownIcon,
-  HelpCircleIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
 import { findTestingGuide, type ApplianceTestingGuide } from "@/lib/applianceTestingGuide";
-import { ApplianceTestingGuideModal } from "@/components/ApplianceTestingGuideModal";
 
 interface CalibrationModalProps {
   isOpen: boolean;
@@ -183,6 +181,15 @@ const PRESETS: PresetItem[] = [
   { name: "LED Television (32\" TV)", watts: 55, hours: 4, tier: "standard" }
 ];
 
+const QUICK_APPLIANCE_CHIPS = [
+  "Electric Fan",
+  "Rice Cooker",
+  "Study Laptop",
+  "Window Aircon",
+  "Flat Iron",
+  "Electric Kettle"
+];
+
 export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   isOpen,
   onClose,
@@ -204,33 +211,34 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   const [retestedNotice, setRetestedNotice] = useState(false);
   const [isRetestMode, setIsRetestMode] = useState<boolean>(false);
   const [activeGuideTip, setActiveGuideTip] = useState<string | null>(null);
-  const [showPresets, setShowPresets] = useState<boolean>(false);
   const [hasSafetyAcknowledged, setHasSafetyAcknowledged] = useState<boolean>(false);
-  const [isTestingGuideOpen, setIsTestingGuideOpen] = useState<boolean>(false);
   const currentTestingGuide = useMemo(() => findTestingGuide(applianceName), [applianceName]);
 
-  const handleApplyGuideAppliance = (guide: ApplianceTestingGuide) => {
-    setApplianceName(guide.name);
-    setCustomWattsInput(String(guide.defaultWatts));
-    setDailyHoursInput(String(guide.defaultHours));
-    setSelectedTier(guide.recommendedTier);
+  const handleSelectQuickChip = (chipName: string) => {
+    setApplianceName(chipName);
+    const guide = findTestingGuide(chipName);
+    if (guide) {
+      setCustomWattsInput(String(guide.defaultWatts));
+      setDailyHoursInput(String(guide.defaultHours));
+      setSelectedTier(guide.recommendedTier);
 
-    if (guide.isMultiModeRecommended && guide.multiModeDetails) {
-      setIsMultiMode(true);
-      setMode1Name(guide.multiModeDetails.mode1);
-      setMode1Watts(guide.multiModeDetails.w1);
-      setMode1Hours(String(guide.multiModeDetails.h1));
-      setMode2Name(guide.multiModeDetails.mode2);
-      setMode2Watts(guide.multiModeDetails.w2);
-      setMode2Hours(String(guide.multiModeDetails.h2));
-      const total = guide.multiModeDetails.h1 + guide.multiModeDetails.h2;
-      setMultiTotalHours(total > 0 ? total : 8);
-      setMultiSplitRatio(total > 0 ? guide.multiModeDetails.h1 / total : 0.75);
-      setActiveGuideTip(guide.multiModeDetails.tip);
-      setSelectedVariableTemplate(guide.category === "fan" ? "Fan" : "Custom");
-    } else {
-      setIsMultiMode(false);
-      setActiveGuideTip(null);
+      if (guide.isMultiModeRecommended && guide.multiModeDetails) {
+        setIsMultiMode(true);
+        setMode1Name(guide.multiModeDetails.mode1);
+        setMode1Watts(guide.multiModeDetails.w1);
+        setMode1Hours(String(guide.multiModeDetails.h1));
+        setMode2Name(guide.multiModeDetails.mode2);
+        setMode2Watts(guide.multiModeDetails.w2);
+        setMode2Hours(String(guide.multiModeDetails.h2));
+        const total = guide.multiModeDetails.h1 + guide.multiModeDetails.h2;
+        setMultiTotalHours(total > 0 ? total : 8);
+        setMultiSplitRatio(total > 0 ? guide.multiModeDetails.h1 / total : 0.75);
+        setActiveGuideTip(guide.multiModeDetails.tip);
+        setSelectedVariableTemplate(guide.category === "fan" ? "Fan" : "Custom");
+      } else {
+        setIsMultiMode(false);
+        setActiveGuideTip(null);
+      }
     }
   };
 
@@ -301,7 +309,6 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     setMode1Hours(String(vp.h1));
     setMode2Hours(String(vp.h2));
     setIsCustomSplitOpen(false);
-    setShowPresets(false);
     setIsRetestMode(false);
   };
 
@@ -349,7 +356,6 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       setRetestedNotice(false);
       setIsRetestMode(false);
       setActiveGuideTip(null);
-      setShowPresets(false);
       setHasSafetyAcknowledged(false);
       return;
     }
@@ -746,234 +752,70 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </div>
             )}
 
-            {/* Calibration Type Selector: Sleek Segmented Switcher */}
+
+
+            {/* Appliance Name (Hero Input) */}
             <div className="space-y-1.5">
-              <div className="p-1 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] grid grid-cols-2 gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMultiMode(false);
-                    setActiveGuideTip(null);
-                  }}
-                  className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
-                    !isMultiMode
-                      ? "bg-[var(--surface)] text-[var(--text-heading)] shadow-sm border border-[var(--border)]"
-                      : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-                  }`}
-                >
-                  <ZapIcon size={14} className={!isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
-                  <span>Single Speed / Power</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMultiMode(true);
-                    if (!applianceName.trim()) {
-                      handleSelectVariableTemplate(VARIABLE_PRESETS[0]);
-                    } else if (!activeGuideTip) {
-                      setActiveGuideTip(VARIABLE_PRESETS[0].tip);
-                    }
-                  }}
-                  className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
-                    isMultiMode
-                      ? "bg-[var(--surface)] text-[var(--text-heading)] shadow-sm border border-[var(--border)]"
-                      : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-                  }`}
-                >
-                  <SlidersIcon size={14} className={isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
-                  <span>Multiple Speeds / Modes</span>
-                </button>
-              </div>
-              <p className="text-xs text-[var(--text-muted)] px-1 leading-relaxed">
-                {!isMultiMode
-                  ? "For devices running at one constant wattage (e.g. Rice Cooker, Electric Kettle, Study Lamp, Phone Charger, Flat Iron)."
-                  : "For devices with different speeds, heat levels, or modes (e.g. Electric Fan, Rice Cooker Cook vs Warm, Window Aircon, Study Laptop)."}
-              </p>
-            </div>
-
-            {/* Quick 1-Click Appliance Type Selector for Multiple Speeds Mode */}
-            {isMultiMode && (
-              <div className="space-y-1.5 pt-0.5">
-                <div className="flex items-center justify-between text-xs font-mono px-0.5">
-                  <span className="text-[var(--text-muted)] uppercase tracking-wider font-semibold">
-                    1-Click Quick Presets:
-                  </span>
-                  <span className="text-xs text-sky-600 dark:text-sky-400 font-semibold">
-                    Pre-fills names, tips &amp; settings
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 font-mono text-xs">
-                  {VARIABLE_PRESETS.map((vp) => {
-                    const isSelected = selectedVariableTemplate === vp.badge;
-                    return (
-                      <button
-                        key={vp.badge}
-                        type="button"
-                        onClick={() => handleSelectVariableTemplate(vp)}
-                        className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1 ${
-                          isSelected
-                            ? "bg-sky-500/15 border-sky-500 text-sky-600 dark:text-sky-400 font-bold shadow-sm"
-                            : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--border-hover)] text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-                        }`}
-                        title={`Select ${vp.name} (${vp.mode1} vs ${vp.mode2})`}
-                      >
-                        <span className="shrink-0">{getApplianceIcon(vp.badge, 16)}</span>
-                        <span className="truncate w-full text-xs font-mono">{vp.badge}</span>
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedVariableTemplate("Custom");
-                      if (applianceName === "Electric Fan" || applianceName.startsWith("Gaming Laptop")) {
-                        setApplianceName("");
-                      }
-                      setMode1Name("Low / Speed 1");
-                      setMode2Name("High / Speed 3");
-                      setActiveGuideTip("Custom appliance: Test on low speed/standby first, then switch to high speed or turbo mode.");
-                    }}
-                    className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1 ${
-                      selectedVariableTemplate === "Custom"
-                        ? "bg-sky-500/15 border-sky-500 text-sky-600 dark:text-sky-400 font-bold shadow-sm"
-                        : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--border-hover)] text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-                    }`}
-                    title="Configure custom variable appliance"
-                  >
-                    <SlidersIcon size={16} className="shrink-0 text-sky-500 dark:text-sky-400" />
-                    <span className="truncate w-full text-xs font-mono">Custom</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Sensor Status Bar & Collapsible Presets Toggle */}
-            <div className="px-3 py-2 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className={isLive ? "pulse-dot" : "offline-dot"} aria-hidden="true" />
-                <span className="font-mono text-xs font-semibold">
-                  {isLive
-                    ? `Sensor: ${formatWatts(livePower)} (plug background: -${formatWatts(baselineWatts)})`
-                    : "Sensor offline · Using rated nameplate values"}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPresets((prev) => !prev)}
-                className="text-xs font-mono text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1 font-bold shrink-0"
-              >
-                <span>{showPresets ? "Hide presets" : "Browse presets"}</span>
-                <ChevronDownIcon size={13} className={`transition-transform duration-200 ${showPresets ? "rotate-180" : ""}`} />
-              </button>
-            </div>
-
-            {/* Collapsible Presets Shelf (Hidden by Default) */}
-            {showPresets && (
-              <div className="p-2.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] font-mono text-xs animate-fade-in space-y-1.5 max-h-40 overflow-y-auto">
-                <span className="text-xs uppercase font-mono font-bold tracking-wider text-[var(--text-muted)] block">
-                  {isMultiMode ? "Quick Multi-Speed Presets:" : "Quick Appliance Presets:"}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {isMultiMode
-                    ? VARIABLE_PRESETS.map((vp) => (
-                        <button
-                          key={vp.name}
-                          type="button"
-                          onClick={() => {
-                            handleSelectVariableTemplate(vp);
-                          }}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border transition-all ${
-                            applianceName === vp.name
-                              ? "bg-sky-500/20 text-sky-400 border-sky-400/50 font-semibold"
-                              : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--border-hover)] hover:text-[var(--text-heading)]"
-                          }`}
-                        >
-                          {getApplianceIcon(vp.badge, 13)}
-                          <span>{vp.name}</span>
-                        </button>
-                      ))
-                    : PRESETS.filter((p) => !p.isMulti).map((p) => (
-                        <button
-                          key={p.name}
-                          type="button"
-                          onClick={() => {
-                            setApplianceName(p.name);
-                            setCustomWattsInput(String(p.watts));
-                            setDailyHoursInput(String(p.hours));
-                            setSelectedTier(p.tier);
-                            setShowPresets(false);
-                            setIsRetestMode(false);
-                          }}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-all ${
-                            applianceName === p.name
-                              ? "bg-sky-500/20 text-sky-400 border-sky-400/50 font-semibold"
-                              : p.watts >= 1000
-                              ? "bg-red-950/20 text-red-300 border-red-800/40 hover:border-red-500"
-                              : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--border-hover)] hover:text-[var(--text-heading)]"
-                          }`}
-                        >
-                          {getApplianceIcon(p.name, 13)}
-                          <span>{p.name} ({p.watts}W)</span>
-                          {p.warningTag && (
-                            <span className="text-xs font-mono px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40 font-bold inline-flex items-center gap-1">
-                              <AlertTriangleIcon size={10} className="text-amber-400 shrink-0" />
-                              <span>{p.warningTag}</span>
-                            </span>
-                          )}
-                        </button>
-                      ))}
-                </div>
-              </div>
-            )}
-
-            {/* Appliance Name */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label htmlFor="appliance-name-input" className="text-xs font-medium text-[var(--text-heading)]">
-                  Appliance Name
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setIsTestingGuideOpen(true)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:text-sky-500 hover:underline"
-                  title="View recommended switch, temperature, and cycle settings before testing"
-                >
-                  <HelpCircleIcon size={13} className="text-sky-500" />
-                  <span>How to test appliance?</span>
-                </button>
-              </div>
+              <label htmlFor="appliance-name-input" className="text-xs font-semibold text-[var(--text-heading)] block">
+                Appliance Name
+              </label>
               <input
                 id="appliance-name-input"
                 type="text"
                 placeholder={
                   isMultiMode
-                    ? "e.g. Stand Fan, Rice Cooker (Cook vs Warm), Study Laptop"
+                    ? "e.g. Electric Fan, Rice Cooker (Cook vs Warm), Study Laptop"
                     : "e.g. Electric Kettle, Study Lamp, Flat Iron, Phone Charger"
                 }
-                className="form-input text-sm w-full"
+                className="form-input text-sm w-full font-medium"
                 value={applianceName}
                 onChange={(e) => setApplianceName(e.target.value)}
                 autoFocus
               />
 
-              {/* Contextual In-Flow Appliance Testing Guidance */}
+              {/* Minimalist Quick Suggestion Chips */}
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-[11px] font-mono text-[var(--text-muted)] font-medium mr-0.5">Quick picks:</span>
+                {QUICK_APPLIANCE_CHIPS.map((chip) => {
+                  const isSelected = applianceName.toLowerCase().includes(chip.toLowerCase());
+                  return (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => handleSelectQuickChip(chip)}
+                      className={`px-2.5 py-1 rounded-full text-xs font-mono transition-all inline-flex items-center gap-1.5 border ${
+                        isSelected
+                          ? "bg-sky-500/20 text-sky-400 border-sky-400/50 font-semibold shadow-sm"
+                          : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--border-hover)] hover:text-[var(--text-heading)]"
+                      }`}
+                    >
+                      <span>{getApplianceIcon(chip, 13)}</span>
+                      <span>{chip}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Contextual In-Flow Appliance Testing Guidance - ONLY when proper naming/input is set */}
               {currentTestingGuide && (
-                <div className="mt-2 p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs space-y-1.5 animate-fade-in">
+                <div className="mt-2.5 p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs space-y-2 animate-fade-in shadow-sm">
                   <div className="flex items-center justify-between gap-1 flex-wrap">
-                    <span className="inline-flex items-center gap-1.5 font-bold text-sky-700 dark:text-sky-300">
-                      <LightbulbIcon size={13} className="text-amber-500 shrink-0" />
+                    <span className="inline-flex items-center gap-1.5 font-bold text-sky-800 dark:text-sky-300">
+                      <LightbulbIcon size={14} className="text-amber-500 shrink-0" />
                       <span>Recommended Test Setting:</span>
                     </span>
-                    <span className="font-mono text-[11px] font-bold text-sky-600 dark:text-sky-400">
+                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
                       Expected: {currentTestingGuide.expectedWattsRange}
                     </span>
                   </div>
-                  <p className="text-slate-800 dark:text-slate-200 font-medium leading-relaxed">
-                    {currentTestingGuide.recommendedSetting}
-                  </p>
+                  <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-sky-500/20">
+                    <p className="text-slate-800 dark:text-slate-100 font-semibold leading-relaxed">
+                      {currentTestingGuide.recommendedSetting}
+                    </p>
+                  </div>
                   {currentTestingGuide.isMultiModeRecommended && !isMultiMode && (
-                    <div className="pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-2 text-[11px] flex-wrap">
-                      <span className="text-slate-600 dark:text-slate-300">
+                    <div className="pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-2 text-xs flex-wrap">
+                      <span className="text-slate-600 dark:text-slate-300 font-medium">
                         <LightbulbIcon size={12} className="inline mr-1 text-amber-500 shrink-0" />
                         <span>Has multiple states ({currentTestingGuide.multiModeDetails?.mode1} vs {currentTestingGuide.multiModeDetails?.mode2}).</span>
                       </span>
@@ -996,12 +838,62 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         }}
                         className="text-sky-600 dark:text-sky-400 font-bold hover:underline shrink-0"
                       >
-                        Enable Multi-Mode →
+                        Switch to Multiple Speeds Mode →
                       </button>
                     </div>
                   )}
                 </div>
               )}
+            </div>
+
+            {/* Calibration Mode Selector: Sleek & Compact */}
+            <div className="pt-1 space-y-1">
+              <div className="p-1 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMultiMode(false);
+                    setActiveGuideTip(null);
+                  }}
+                  className={`py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                    !isMultiMode
+                      ? "bg-[var(--surface)] text-[var(--text-heading)] shadow-sm border border-[var(--border)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                  }`}
+                >
+                  <ZapIcon size={13} className={!isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
+                  <span>Single Speed / Power</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMultiMode(true);
+                    if (!mode1Name) setMode1Name("Speed 1 (Low)");
+                    if (!mode2Name) setMode2Name("Speed 3 (High)");
+                  }}
+                  className={`py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                    isMultiMode
+                      ? "bg-[var(--surface)] text-[var(--text-heading)] shadow-sm border border-[var(--border)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                  }`}
+                >
+                  <SlidersIcon size={13} className={isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
+                  <span>Multiple Speeds / Modes</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Sensor Status Bar */}
+            <div className="px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className={isLive ? "pulse-dot" : "offline-dot"} aria-hidden="true" />
+                <span className="font-mono text-xs">
+                  {isLive
+                    ? `Sensor: ${formatWatts(livePower)} (plug background: -${formatWatts(baselineWatts)})`
+                    : "Sensor offline · Using rated nameplate values"}
+                </span>
+              </div>
+              <span className="font-mono text-[11px] text-sky-500 font-semibold">10s Calibration</span>
             </div>
 
             {/* NORMAL MODE: Single-mode view */}
@@ -2306,14 +2198,6 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
           </div>
         )}
       </div>
-
-      {/* Interactive Appliance Testing Guide Modal */}
-      <ApplianceTestingGuideModal
-        isOpen={isTestingGuideOpen}
-        onClose={() => setIsTestingGuideOpen(false)}
-        onSelectAppliance={handleApplyGuideAppliance}
-        currentApplianceName={applianceName}
-      />
     </div>
   );
 };

@@ -255,15 +255,15 @@ assert.match(guideModalSource, /Recommended Setting/);
 assert.match(guideModalSource, /Use This Setting/);
 assert.match(guideModalSource, /Search appliance/);
 
-assert.match(calibModalSource, /How to test appliance\?/);
 assert.match(calibModalSource, /Recommended Test Setting:/);
-assert.match(calibModalSource, /ApplianceTestingGuideModal/);
+assert.match(calibModalSource, /QUICK_APPLIANCE_CHIPS/);
 assert.match(calibModalSource, /Set Appliance Switch \/ Dial/);
 
-assert.match(appsViewSource, /Testing Guide/);
-assert.match(appsViewSource, /ApplianceTestingGuideModal/);
+// Verify My Appliances tab toolbar decluttering (Testing Guide button removed from toolbar)
+assert.ok(!appsViewSource.includes("<HelpCircleIcon"), "Testing Guide button must be removed from AppliancesView toolbar for decluttering");
+assert.ok(!appsViewSource.includes("ApplianceTestingGuideModal"), "ApplianceTestingGuideModal should not clutter AppliancesView");
 assert.match(iconsSource, /export const HelpCircleIcon/);
-console.log("✔ Test 18: Appliance testing recommendations, operational guidance & testing guide directory passed");
+console.log("✔ Test 18: Streamlined appliance testing recommendations, in-flow setup & decluttered toolbar passed");
 
 console.log("\n========================================================");
 console.log("🎉 ALL 18 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
