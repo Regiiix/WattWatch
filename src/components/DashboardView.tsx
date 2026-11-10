@@ -232,7 +232,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const nilmCandidates = nilmResult?.candidates ?? [];
   const nilmConfidence = nilmResult && nilmResult.confidenceScore > 0
     ? `${nilmResult.confidenceScore.toFixed(1)}%`
-    : "99.8%";
+    : null;
 
   // Total household monthly cost based on calibrated appliances
   const totalCalibratedMonthlyCost = useMemo(() => {
@@ -819,7 +819,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 <div>
                   <div className="flex items-center gap-1.5">
                     <span className="luminora-metric-val block">
-                      {matchedAppliance ? nilmConfidence : "99.8%"}
+                      {matchedAppliance && nilmConfidence ? nilmConfidence : "—"}
                     </span>
                     {isAmbiguous && (
                       <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold uppercase tracking-wider">
@@ -922,7 +922,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         <span className={`text-xs font-mono font-bold block ${
                           isAmbiguous ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
                         }`}>
-                          {nilmConfidence} Match
+                          {nilmConfidence ? `${nilmConfidence} Match` : "Active Match"}
                         </span>
                         <span className="text-xs font-mono text-[var(--text-muted)] block">
                           {isAmbiguous ? "Signature Overlap" : "Current Power Draw"}
