@@ -69,9 +69,7 @@ export async function POST(req: NextRequest) {
       .from("devices")
       .update({
         pairing_code: freshCode,
-        pairing_requested: true,
-        pairing_requested_at: new Date().toISOString(),
-        pairing_requested_by: user.id
+        updated_at: new Date().toISOString()
       })
       .eq("device_id", deviceId);
 

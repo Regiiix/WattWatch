@@ -278,27 +278,28 @@ function WattWatchDashboardContent() {
           ? new Date(leaseData.active_until).getTime() - Date.now()
           : 0;
 
-        // A confirmed paired lease has more than 1 minute remaining (24-hour lease),
-        // AND the physical smart plug must have been online within the last 60 seconds.
-        // If the plug was unplugged > 60 seconds ago (e.g. 1 hour ago), the stale lease is purged!
-        const isLeaseActive = !!leaseData?.paired && remainingMs > 60000 && isDeviceAlive;
+        // A confirmed paired lease has more than 1 minute remaining (24-hour lease).
+        // If the plug is momentarily offline/unplugged, we preserve pairing so moving outlets or Wi-Fi blips don't purge ownership.
+        const isLeaseActive = !!leaseData?.paired && remainingMs > 60000;
 
         if (isLeaseActive) {
           setIsPaired(true);
           setIsReturningUser(true);
-          // Touch active_until to 24 hours immediately so returning sessions stay alive seamlessly
-          const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-          supabase
-            .from("device_owners")
-            .update({ active_until: next24h, paired: true })
-            .eq("device_id", "smart-wire-01")
-            .eq("user_id", userId)
-            .then(() => {});
+          // Touch active_until to 24 hours immediately when device is alive so returning sessions stay alive seamlessly
+          if (isDeviceAlive) {
+            const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+            supabase
+              .from("device_owners")
+              .update({ active_until: next24h, paired: true })
+              .eq("device_id", "smart-wire-01")
+              .eq("user_id", userId)
+              .then(() => {});
+          }
         } else {
-          // New, expired, or unplugged > 60s: requires explicit Step 2 pairing via Connect Device / PairModal
+          // New or expired user (remainingMs <= 60000): requires explicit Step 2 pairing via Connect Device / PairModal
           setIsPaired(false);
-          if (leaseData) {
-            // Clean up expired or stale probe lease so OLED displays 'Needs Pairing'
+          if (leaseData && remainingMs <= 60000) {
+            // Clean up expired probe lease so OLED displays 'Needs Pairing'
             supabase
               .from("device_owners")
               .delete()
@@ -563,12 +564,12 @@ function WattWatchDashboardContent() {
     return () => clearInterval(interval);
   }, [user, isPaired, hardwareIsLive]);
 
-  // Watchdog: Auto-unpair if smart plug is unplugged and stays offline for > 60 seconds
+  // Watchdog: Auto-unpair if smart plug is unplugged and stays offline for > 3 minutes (180,000ms)
   useEffect(() => {
     if (!user || !isPaired) return;
     if (hardwareIsLive) return;
 
-    // Hardware went offline while paired: start 60s disconnect grace period
+    // Hardware went offline while paired: start 3-minute disconnect grace period
     const timer = setTimeout(async () => {
       try {
         const supabase = createBrowserSupabaseClient();
@@ -580,7 +581,7 @@ function WattWatchDashboardContent() {
         setIsPaired(false);
         info("Smart plug was unplugged. Device unlinked.", "Device Disconnected");
       } catch (_) {}
-    }, 60000);
+    }, 180000);
 
     return () => clearTimeout(timer);
   }, [user, isPaired, hardwareIsLive, info]);

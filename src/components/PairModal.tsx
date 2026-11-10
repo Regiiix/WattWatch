@@ -48,11 +48,9 @@ export const PairModal: React.FC<PairModalProps> = ({
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // Synchronize initial incoming prop
+  // Synchronize incoming prop
   useEffect(() => {
-    if (isLive) {
-      setHardwareLive(true);
-    }
+    setHardwareLive(isLive);
   }, [isLive]);
 
   // Real-time hardware presence polling while modal is open
@@ -62,6 +60,7 @@ export const PairModal: React.FC<PairModalProps> = ({
     setError("");
     setSuccess(false);
     setIsPairedByOtherUser(false);
+    setHardwareLive(isLive);
 
     let isMounted = true;
 

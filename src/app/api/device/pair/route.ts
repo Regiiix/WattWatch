@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 const HEARTBEAT_FRESHNESS_WINDOW_MS = 6000; // 6 seconds high-responsiveness gate for live hardware presence
+const PAIRING_PRESENCE_GATE_WINDOW_MS = 25000; // 25 seconds presence window for pair handshake (absorbs TLS/Wi-Fi latency)
+
+// Ephemeral in-memory lease check cache to prevent calling stored procedures every 1.2s on modal poll
+let cachedLeaseStatus: { deviceId: string; hasPairedUser: boolean; timestamp: number } | null = null;
+const LEASE_CACHE_TTL_MS = 4000; // 4-second TTL avoids redundant database writes on 1.2s polling loops
 
 /**
  * Helper to check whether any user currently holds an active lease on deviceId.
@@ -17,8 +22,18 @@ async function checkDeviceHasPairedUser(
     frequency?: number;
     pf?: number;
     pairing_code?: number;
-  }
+  },
+  forceFresh = false
 ): Promise<boolean> {
+  if (
+    !forceFresh &&
+    cachedLeaseStatus &&
+    cachedLeaseStatus.deviceId === deviceId &&
+    Date.now() - cachedLeaseStatus.timestamp < LEASE_CACHE_TTL_MS
+  ) {
+    return cachedLeaseStatus.hasPairedUser;
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
   const deviceKey = process.env.DEVICE_API_KEY || "ww_live_smart_wire_01_secret_key_2026";
@@ -30,7 +45,9 @@ async function checkDeviceHasPairedUser(
       p_device_id: deviceId
     });
     if (rpcCheck && typeof rpcCheck === "object" && typeof rpcCheck.isPairedByOtherUser === "boolean") {
-      return Boolean(rpcCheck.isPaired || rpcCheck.isPairedByOtherUser);
+      const result = Boolean(rpcCheck.isPaired || rpcCheck.isPairedByOtherUser);
+      cachedLeaseStatus = { deviceId, hasPairedUser: result, timestamp: Date.now() };
+      return result;
     }
   } catch (_) {}
 
@@ -48,7 +65,9 @@ async function checkDeviceHasPairedUser(
       p_pf: telemetry?.pf ?? 0
     });
     if (ingestRes && typeof ingestRes === "object" && typeof ingestRes.hasPairedUser === "boolean") {
-      return Boolean(ingestRes.hasPairedUser);
+      const result = Boolean(ingestRes.hasPairedUser);
+      cachedLeaseStatus = { deviceId, hasPairedUser: result, timestamp: Date.now() };
+      return result;
     }
   } catch (_) {}
 
@@ -117,20 +136,8 @@ export async function GET(req: NextRequest) {
     const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
     const isLive = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
 
-    // 3. Automatic stale lease cleanup: If user held a confirmed lease, but the physical smart plug
-    // has been unplugged/offline for > 60 seconds (e.g. user unplugged it),
-    // automatically delete the dead lease so neither web dashboard nor ESP32 OLED is trapped in a false paired state.
-    let isStaleCleaned = false;
-    if (hasConfirmedLease && ageMs > 60000) {
-      await supabase
-        .from("device_owners")
-        .delete()
-        .eq("device_id", deviceId)
-        .eq("user_id", user.id);
-      isStaleCleaned = true;
-    }
-
-    const isEffectivelyPaired = hasConfirmedLease && !isStaleCleaned;
+    // 3. Lease status: User holds confirmed lease as long as active_until > now()
+    const isEffectivelyPaired = hasConfirmedLease;
 
     // 4. Exclusive single-account check:
     // A smart plug can ONLY be "In Use by Another Account" if the physical hardware is actively plugged in & online (isLive === true)
@@ -158,7 +165,7 @@ export async function GET(req: NextRequest) {
       isLive,
       isPaired: isEffectivelyPaired,
       isPairedByOtherUser,
-      isStaleCleaned,
+      isStaleCleaned: false,
       ageMs: Math.round(ageMs),
       voltage: isLive ? (devRow?.voltage ?? 0) : 0,
       power: isLive ? (devRow?.power ?? 0) : 0,
@@ -245,9 +252,9 @@ export async function POST(req: NextRequest) {
 
     const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
     const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
-    const isOnline = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
+    const isOnline = updatedAtMs > 0 && ageMs <= PAIRING_PRESENCE_GATE_WINDOW_MS;
 
-    // 3. Option 1 Live Hardware Presence Gate: Verify the physical smart meter is plugged in and transmitting
+    // 3. Option 1 Live Hardware Presence Gate: Verify the physical smart meter is plugged in and transmitting (25s window)
     if (!isOnline) {
       return NextResponse.json(
         {
@@ -280,16 +287,20 @@ export async function POST(req: NextRequest) {
         }
       } catch (_) {}
 
-      // Cross-account verification via Security Definer ingest_device_telemetry
-      const isDeviceLeased = await checkDeviceHasPairedUser(deviceId, {
-        voltage: devRow?.voltage,
-        current: devRow?.current,
-        power: devRow?.power,
-        energy: devRow?.energy,
-        frequency: devRow?.frequency,
-        pf: devRow?.pf,
-        pairing_code: devRow?.pairing_code
-      });
+      // Cross-account verification via Security Definer ingest_device_telemetry (forceFresh = true)
+      const isDeviceLeased = await checkDeviceHasPairedUser(
+        deviceId,
+        {
+          voltage: devRow?.voltage,
+          current: devRow?.current,
+          power: devRow?.power,
+          energy: devRow?.energy,
+          frequency: devRow?.frequency,
+          pf: devRow?.pf,
+          pairing_code: devRow?.pairing_code
+        },
+        true
+      );
 
       if (isDeviceLeased) {
         return NextResponse.json(
@@ -376,6 +387,9 @@ export async function POST(req: NextRequest) {
         { onConflict: "user_id,setting_key" }
       );
 
+    // Bust lease check cache upon successful pairing
+    cachedLeaseStatus = null;
+
     return NextResponse.json({
       paired: true,
       deviceId,
@@ -439,6 +453,16 @@ export async function DELETE(req: NextRequest) {
         { status: 500 }
       );
     }
+
+    // Reset initial_energy baseline in user_settings upon unpairing
+    await supabase
+      .from("user_settings")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("setting_key", "initial_energy");
+
+    // Bust lease check cache upon unpairing
+    cachedLeaseStatus = null;
 
     return NextResponse.json({
       ok: true,
