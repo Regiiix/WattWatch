@@ -450,14 +450,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             Appliance Quick-Picker Bar
             ==================================================================== */}
       <section
-        className={`bento-card p-2.5 sm:p-3.5 flex flex-col gap-2 sm:gap-2.5 transition-all ${
+        className={`bento-card p-3.5 sm:p-4.5 lg:p-5 flex flex-col gap-3 sm:gap-3.5 transition-all border border-sky-500/25 dark:border-sky-500/20 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-sky-500/[0.04] shadow-md shadow-sky-500/5 dark:shadow-sky-500/5 ${
           isApplianceMenuOpen || isComboFilterOpen ? "relative z-30" : "relative z-10"
         }`}
         aria-label="Select appliance to analyze"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-            <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] shrink-0">
+            <span className="text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-[var(--text-heading)] shrink-0">
               Analyzing Load:
             </span>
             <div className="horizon-switcher w-full sm:w-auto" role="group" aria-label="Appliance selector">
@@ -470,9 +470,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     setIsApplianceMenuOpen(false);
                     setIsComboFilterOpen(false);
                   }}
-                  className={`horizon-tab ${isCombined ? "active" : ""} inline-flex items-center gap-1.5`}
+                  className={`horizon-tab ${isCombined ? "active" : ""} inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold`}
                 >
-                  <ZapIcon size={12} className="text-amber-400 shrink-0" />
+                  <ZapIcon size={14} className="text-amber-400 shrink-0" />
                   <span>Combined ({effectiveComboAppliances.length})</span>
                 </button>
               )}
@@ -488,24 +488,24 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       setIsApplianceMenuOpen(!isApplianceMenuOpen);
                       setIsComboFilterOpen(false);
                     }}
-                    className={`horizon-tab ${!isCombined && selectedId !== "live" && selectedAppliance ? "active" : ""} inline-flex items-center gap-1.5`}
+                    className={`horizon-tab ${!isCombined && selectedId !== "live" && selectedAppliance ? "active" : ""} inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold`}
                   >
                     {selectedAppliance ? (
                       <>
-                        {getApplianceIcon(selectedAppliance.name, 12, "", selectedAppliance.category)}
+                        {getApplianceIcon(selectedAppliance.name, 14, "", selectedAppliance.category)}
                         <span className="truncate max-w-[120px] sm:max-w-[180px]">{selectedAppliance.name}</span>
-                        <span className="text-xs font-mono text-sky-500 dark:text-sky-400 font-bold hidden xs:inline">
+                        <span className="text-xs sm:text-sm font-mono text-sky-500 dark:text-sky-400 font-bold hidden xs:inline">
                           ({formatWatts(selectedAppliance.signatureWatts)})
                         </span>
                       </>
                     ) : (
                       <>
-                        <SlidersIcon size={12} className="shrink-0" />
+                        <SlidersIcon size={14} className="shrink-0" />
                         <span>Single Device</span>
                       </>
                     )}
                     <ChevronDownIcon
-                      size={11}
+                      size={13}
                       className={`transition-transform duration-200 shrink-0 ${isApplianceMenuOpen ? "rotate-180 text-sky-400" : "text-[var(--text-muted)]"}`}
                     />
                   </button>
@@ -585,11 +585,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   setIsApplianceMenuOpen(false);
                   setIsComboFilterOpen(false);
                 }}
-                className={`horizon-tab flex items-center gap-1.5 ${selectedId === "live" ? "active" : ""}`}
+                className={`horizon-tab flex items-center gap-1.5 text-xs sm:text-sm font-semibold ${selectedId === "live" ? "active" : ""}`}
                 title={isPlugOffline ? "Smart plug is currently offline or unplugged" : "Stream live power readings from smart plug"}
               >
                 <span
-                  className={`w-2 h-2 rounded-full shrink-0 ${
+                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                     !isPlugOffline
                       ? "bg-emerald-500 animate-pulse"
                       : selectedId === "live"
@@ -599,7 +599,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 />
                 <span>Live Smart Plug ({formatWatts(Math.max(0, averagePower - baselineWatts))})</span>
                 {isPlugOffline && (
-                  <span className="horizon-tab-offline-badge">
+                  <span className="horizon-tab-offline-badge text-[11px] sm:text-xs font-semibold">
                     Offline
                   </span>
                 )}
@@ -607,21 +607,21 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto pt-1 sm:pt-0">
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto pt-1 sm:pt-0">
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setShowPrintReport(true);
               }}
-              className="btn-vercel-primary text-xs px-2.5 sm:px-3 py-1.5 inline-flex items-center gap-1.5 font-semibold shadow-sm whitespace-nowrap shrink-0"
+              className="btn-vercel-primary text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 sm:py-2 inline-flex items-center gap-2 font-semibold shadow-sm whitespace-nowrap shrink-0"
               title="Preview executive energy summary report for defense or audit"
               aria-label="Preview Executive Report"
             >
-              <FileTextIcon size={13} />
+              <FileTextIcon size={14} />
               <span><span className="hidden sm:inline">Preview Executive </span>Report</span>
             </button>
-            <span className={`text-xs font-mono px-2.5 py-1 rounded-full border font-semibold whitespace-nowrap shrink-0 ${loadSeverity.badgeClass}`}>
+            <span className={`text-xs sm:text-sm font-mono px-3 py-1.5 rounded-full border font-bold whitespace-nowrap shrink-0 ${loadSeverity.badgeClass}`}>
               {formatWatts(netWatts)} · <span className="hidden sm:inline">{loadSeverity.label}</span>
               <span className="sm:hidden">{loadSeverity.label.replace("Low / Eco Draw", "Eco Draw").replace("High Power Draw", "High Draw").replace("Moderate Load", "Moderate").replace("Heavy Load", "Heavy")}</span>
             </span>
@@ -630,13 +630,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
         {/* Compact & Scalable Combo Filter Bar */}
         {isCombined && (
-          <div className="pt-1.5 border-t border-[var(--border)] w-full flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[var(--text-muted)]">Included in Combo:</span>
-              <span className="px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/30 font-semibold text-[11px] sm:text-xs">
+          <div className="pt-2.5 border-t border-[var(--border)] w-full flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm font-mono">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="font-semibold text-[var(--text-muted)]">Included in Combo:</span>
+              <span className="px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-500 dark:text-sky-400 border border-sky-500/30 font-bold text-xs sm:text-sm">
                 {selectedComboIds.length} of {appliances.length} appliances active
               </span>
-              <span className="text-[var(--text-dim)] hidden sm:inline text-[11px]">
+              <span className="text-[var(--text-dim)] hidden sm:inline text-xs sm:text-sm font-medium">
                 (~{formatWatts(comboSummary.totalWatts)} total combined power)
               </span>
             </div>
@@ -651,12 +651,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   setIsComboFilterOpen(!isComboFilterOpen);
                   setIsApplianceMenuOpen(false);
                 }}
-                className="btn-vercel-secondary text-xs px-2 py-0.5 inline-flex items-center gap-1.5 font-semibold"
+                className="btn-vercel-secondary text-xs sm:text-sm px-3 py-1.5 inline-flex items-center gap-1.5 font-semibold"
               >
-                <SlidersIcon size={12} className="text-sky-400" />
+                <SlidersIcon size={13} className="text-sky-400" />
                 <span>Customize Combo ({selectedComboIds.length}/{appliances.length})</span>
                 <ChevronDownIcon
-                  size={11}
+                  size={12}
                   className={`transition-transform duration-200 ${isComboFilterOpen ? "rotate-180" : ""}`}
                 />
               </button>
@@ -1337,31 +1337,31 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           Lower Balanced Grid: Appliance Cost Breakdown (Left) + Smart Combo Energy Tips (Right)
           ==================================================================== */}
       {applianceBreakdown.length > 0 && (
-        <section className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 items-stretch" aria-label="Appliance cost breakdown and energy saving recommendations">
+        <section className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4.5 items-stretch" aria-label="Appliance cost breakdown and energy saving recommendations">
           {/* Column 1: Cost Breakdown by Calibrated Appliance */}
           <div
-            className={`bento-card p-2.5 sm:p-4 flex flex-col justify-between h-full ${
+            className={`bento-card p-4 sm:p-5 flex flex-col justify-between h-full border border-emerald-500/25 dark:border-emerald-500/20 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-emerald-500/[0.04] shadow-md shadow-emerald-500/5 dark:shadow-emerald-500/5 ${
               activeTips.length > 0 ? "col-span-1 md:col-span-6 lg:col-span-7" : "col-span-1 md:col-span-12 lg:col-span-12"
             }`}
             aria-label="Monthly bill share by appliance"
           >
             <div className="flex flex-col h-full justify-between">
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2 border-b border-[var(--border)] pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-[var(--border)] pb-3">
                   <div>
-                    <h2 className="text-xs sm:text-sm font-semibold tracking-tight text-[var(--text-heading)]">
+                    <h2 className="text-sm sm:text-base lg:text-lg font-bold tracking-tight text-[var(--text-heading)]">
                       Cost Breakdown by Calibrated Appliance
                     </h2>
-                    <p className="text-[11px] text-[var(--text-muted)]">
+                    <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
                       Click any appliance below to focus its runtime and calculate savings
                     </p>
                   </div>
-                  <span className={`text-xs sm:text-sm font-mono font-bold ${totalSeverity.textClass}`}>
+                  <span className={`text-sm sm:text-base font-mono font-bold ${totalSeverity.textClass}`}>
                     Total: {formatPhp(totalAppliancesMonthlyCost)}/mo
                   </span>
                 </div>
 
-                <div className="space-y-1.5 pr-0.5">
+                <div className="space-y-2 pr-0.5">
                   {(isBreakdownExpanded ? applianceBreakdown : applianceBreakdown.slice(0, 3)).map((item) => {
                     const sharePct =
                       totalAppliancesMonthlyCost > 0
@@ -1383,28 +1383,28 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                             handleSelectAppliance(item.id);
                           }
                         }}
-                        className={`p-2 sm:p-2.5 rounded-lg bg-[var(--surface)] border cursor-pointer transition-colors ${
+                        className={`p-3 sm:p-3.5 rounded-xl bg-[var(--surface)] border cursor-pointer transition-all duration-200 ${
                           isSelected
-                            ? "border-[var(--border-active)] bg-[var(--surface-hover)]"
-                            : "border-[var(--border)] hover:border-[var(--border-hover)]"
+                            ? "border-emerald-500/60 bg-emerald-500/[0.08] shadow-sm ring-1 ring-emerald-500/30"
+                            : "border-[var(--border)] hover:border-emerald-500/40 hover:bg-[var(--surface-hover)]"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-1.5 mb-1">
-                          <div className="flex items-center gap-1.5 truncate">
-                            {getApplianceIcon(item.name, 13, itemSeverity.textClass, item.category)}
-                            <strong className="text-xs font-semibold text-[var(--text-heading)] truncate">
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <div className="flex items-center gap-2 truncate">
+                            {getApplianceIcon(item.name, 16, itemSeverity.textClass, item.category)}
+                            <strong className="text-sm sm:text-base font-bold text-[var(--text-heading)] truncate">
                               {item.name}
                             </strong>
-                            <span className="text-[11px] font-mono font-medium text-slate-700 dark:text-slate-300 hidden sm:inline">
+                            <span className="text-xs sm:text-sm font-mono font-medium text-slate-700 dark:text-slate-300 hidden sm:inline">
                               ({formatWatts(item.signatureWatts)} · {item.appHours}h/d)
                             </span>
-                            <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full border ${itemSeverity.badgeClass} hidden xs:inline`}>
+                            <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full border ${itemSeverity.badgeClass} hidden xs:inline`}>
                               {itemSeverity.label}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 text-xs font-mono shrink-0">
+                          <div className="flex items-center gap-2 text-xs sm:text-sm font-mono shrink-0">
                             <span className="text-[var(--text-muted)] hidden md:inline">{formatPhp(item.appDailyCost)}/d ·</span>
-                            <strong className={`text-xs sm:text-sm ${itemSeverity.textClass}`}>{formatPhp(item.monthlyCost)}/mo</strong>
+                            <strong className={`text-sm sm:text-base font-bold ${itemSeverity.textClass}`}>{formatPhp(item.monthlyCost)}/mo</strong>
                             {onEditAppliance && (
                               <button
                                 type="button"
@@ -1412,18 +1412,18 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                                   e.stopPropagation();
                                   setEditingAppliance(item);
                                 }}
-                                className="p-1 rounded text-slate-400 hover:text-emerald-500 hover:bg-emerald-500/10 transition-colors ml-0.5"
+                                className="p-1.5 rounded-md text-slate-400 hover:text-emerald-500 hover:bg-emerald-500/10 transition-colors ml-1"
                                 title={`Edit ${item.name} category or profile`}
                                 aria-label={`Edit ${item.name}`}
                               >
-                                <EditIcon size={12} />
+                                <EditIcon size={14} />
                               </button>
                             )}
                           </div>
                         </div>
-                        <div className="progress-track h-1">
+                        <div className="progress-track h-1.5 sm:h-2 rounded-full overflow-hidden bg-[var(--surface-sunken)] border border-[var(--border)]">
                           <div
-                            className="progress-fill"
+                            className="progress-fill h-full rounded-full transition-all duration-500"
                             style={{
                               width: `${Math.max(4, sharePct)}%`,
                               backgroundColor: itemSeverity.color
@@ -1441,10 +1441,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 <button
                   type="button"
                   onClick={() => setIsBreakdownExpanded((prev) => !prev)}
-                  className="w-full mt-2 py-1.5 px-2.5 rounded-lg bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] flex items-center justify-between transition-colors shadow-sm"
+                  className="w-full mt-3 py-2 px-3 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-xs sm:text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] flex items-center justify-between transition-colors shadow-sm"
                 >
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                     <span className="truncate">
                       {isBreakdownExpanded
                         ? "Showing all calibrated appliances"
@@ -1453,7 +1453,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                           )}/mo)`}
                     </span>
                   </div>
-                  <span className="text-sky-600 dark:text-sky-400 font-semibold hover:underline shrink-0 ml-2">
+                  <span className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline shrink-0 ml-2">
                     {isBreakdownExpanded ? "Show Top Cost Drivers ↑" : `View All (${applianceBreakdown.length}) ↓`}
                   </span>
                 </button>
@@ -1464,57 +1464,57 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           {/* Column 2: Energy-Saving Tips (rendered in both combined and single-appliance mode) */}
           {activeTips.length > 0 && (
             <div
-              className="bento-card card-accent-cyan col-span-1 md:col-span-6 lg:col-span-5 p-2.5 sm:p-4 flex flex-col justify-between h-full"
+              className="bento-card card-accent-cyan col-span-1 md:col-span-6 lg:col-span-5 p-4 sm:p-5 flex flex-col justify-between h-full border border-sky-500/30 dark:border-sky-500/25 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-sky-500/[0.05] shadow-md shadow-sky-500/5 dark:shadow-sky-500/5"
               aria-label="Smart energy-saving tips"
             >
               <div className="flex flex-col h-full justify-between">
                 <div>
-                  <div className="flex items-center justify-between gap-1.5 mb-2 border-b border-[var(--border)] pb-2">
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-6 h-6 rounded-md bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
-                        <SlidersIcon size={13} />
+                  <div className="flex items-center justify-between gap-2 mb-3 border-b border-[var(--border)] pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
+                        <SlidersIcon size={16} />
                       </div>
                       <div>
-                        <h2 className="text-xs sm:text-sm font-semibold tracking-tight text-[var(--text-heading)]">
+                        <h2 className="text-sm sm:text-base lg:text-lg font-bold tracking-tight text-[var(--text-heading)]">
                           {isCombined
                             ? "Smart Combo Energy-Saving Tips"
                             : `Saving Tips for ${selectedAppliance?.name || "This Device"}`}
                         </h2>
-                        <span className="text-[11px] text-[var(--text-muted)] block">
+                        <span className="text-xs sm:text-sm text-[var(--text-muted)] block mt-0.5">
                           {isCombined
                             ? "Actionable recommendations for active combination"
                             : "Practical, friendly ways to lower your electricity bill"}
                         </span>
                       </div>
                     </div>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-bold shrink-0">
+                    <span className="text-xs sm:text-sm font-mono px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-bold shrink-0">
                       {activeTips.length} Tips
                     </span>
                   </div>
 
-                  <div className="max-h-none lg:max-h-[300px] lg:overflow-y-auto space-y-1.5 pr-0.5 custom-scrollbar">
+                  <div className="max-h-none lg:max-h-[340px] lg:overflow-y-auto space-y-2.5 pr-0.5 custom-scrollbar">
                     {/* On mobile (< lg), show 1 tip unless expanded */}
                     {(isTipsExpanded ? activeTips : activeTips.slice(0, 1)).map((tip) => (
                       <div
                         key={tip.id}
-                        className="p-2 sm:p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] space-y-1 hover:border-[var(--border-hover)] transition-colors"
+                        className="p-3.5 sm:p-4 rounded-xl bg-[var(--surface)] border border-sky-500/20 space-y-2 hover:border-sky-500/40 transition-colors shadow-xs"
                       >
-                        <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
-                          <span className="font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-bold">
+                        <div className="flex items-center justify-between gap-1.5 text-xs font-mono">
+                          <span className="font-mono uppercase tracking-wider px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-bold">
                             {tip.categoryBadge}
                           </span>
-                          <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                          <span className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400">
                             {tip.impactBadge}
                           </span>
                         </div>
-                        <h3 className="text-xs sm:text-sm font-semibold text-[var(--text-heading)]">
+                        <h3 className="text-sm sm:text-base font-bold text-[var(--text-heading)] leading-snug">
                           {tip.title}
                         </h3>
-                        <p className="text-[11px] sm:text-xs text-[var(--text-muted)] leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
                           {tip.description}
                         </p>
-                        <p className="text-[11px] sm:text-xs text-[var(--text-heading)] leading-relaxed pt-1 border-t border-[var(--border-subtle)]">
-                          <strong className="text-sky-600 dark:text-sky-400 font-semibold">Action: </strong>
+                        <p className="text-xs sm:text-sm text-[var(--text-heading)] leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
+                          <strong className="text-sky-600 dark:text-sky-400 font-bold">Action: </strong>
                           {tip.actionableStep}
                         </p>
                       </div>
@@ -1526,9 +1526,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => setIsTipsExpanded((prev) => !prev)}
-                      className="w-full lg:hidden mt-2 py-1.5 px-2.5 rounded-lg bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] flex items-center justify-between transition-colors shadow-sm"
+                      className="w-full lg:hidden mt-3 py-2 px-3 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-xs sm:text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] flex items-center justify-between transition-colors shadow-sm"
                     >
-                      <span className="text-sky-600 dark:text-sky-400 font-semibold">
+                      <span className="text-sky-600 dark:text-sky-400 font-bold">
                         {isTipsExpanded ? "Show Top Recommendation Only ↑" : `+ ${activeTips.length - 1} More Recommendations ↓`}
                       </span>
                     </button>
@@ -1536,12 +1536,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 </div>
 
                 {/* Symmetrical Bottom Summary Strip */}
-                <div className="mt-2 pt-1.5 border-t border-[var(--border)] flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                    <span>{isCombined ? "Appliance Synergy" : "Device Efficiency"}</span>
+                <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-xs sm:text-sm font-mono text-[var(--text-muted)]">
+                  <span className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                    <span className="font-semibold">{isCombined ? "Appliance Synergy" : "Device Efficiency"}</span>
                   </span>
-                  <span className="text-cyan-600 dark:text-cyan-400 font-semibold">
+                  <span className="text-cyan-600 dark:text-cyan-400 font-bold">
                     {isCombined ? `${effectiveComboAppliances.length} active devices` : (selectedAppliance?.name || "1 device")}
                   </span>
                 </div>
