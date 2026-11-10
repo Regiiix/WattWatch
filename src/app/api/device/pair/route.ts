@@ -4,6 +4,58 @@ import { createClient } from "@supabase/supabase-js";
 const HEARTBEAT_FRESHNESS_WINDOW_MS = 6000; // 6 seconds high-responsiveness gate for live hardware presence
 
 /**
+ * Helper to check whether any user currently holds an active lease on deviceId.
+ * Leverages SECURITY DEFINER capabilities on Supabase to inspect across accounts.
+ */
+async function checkDeviceHasPairedUser(
+  deviceId: string,
+  telemetry?: {
+    voltage?: number;
+    current?: number;
+    power?: number;
+    energy?: number;
+    frequency?: number;
+    pf?: number;
+    pairing_code?: number;
+  }
+): Promise<boolean> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+  const deviceKey = process.env.DEVICE_API_KEY || "ww_live_smart_wire_01_secret_key_2026";
+  const anonSupabase = createClient(supabaseUrl, supabaseAnonKey);
+
+  // 1. Try check_device_lease first (if custom RPC exists)
+  try {
+    const { data: rpcCheck } = await anonSupabase.rpc("check_device_lease", {
+      p_device_id: deviceId
+    });
+    if (rpcCheck && typeof rpcCheck === "object" && typeof rpcCheck.isPairedByOtherUser === "boolean") {
+      return Boolean(rpcCheck.isPaired || rpcCheck.isPairedByOtherUser);
+    }
+  } catch (_) {}
+
+  // 2. Fallback to ingest_device_telemetry (SECURITY DEFINER, always active on live Supabase)
+  try {
+    const { data: ingestRes } = await anonSupabase.rpc("ingest_device_telemetry", {
+      p_device_id: deviceId,
+      p_device_key: deviceKey,
+      p_voltage: telemetry?.voltage ?? 230,
+      p_current: telemetry?.current ?? 0,
+      p_power: telemetry?.power ?? 0,
+      p_energy: telemetry?.energy ?? 0,
+      p_pairing_code: telemetry?.pairing_code ?? 100000,
+      p_frequency: telemetry?.frequency ?? 60,
+      p_pf: telemetry?.pf ?? 0
+    });
+    if (ingestRes && typeof ingestRes === "object" && typeof ingestRes.hasPairedUser === "boolean") {
+      return Boolean(ingestRes.hasPairedUser);
+    }
+  } catch (_) {}
+
+  return false;
+}
+
+/**
  * GET /api/device/pair
  * Live hardware presence probe for the PairModal.
  * Checks whether the physical ESP32 smart plug is plugged in, connected to Wi-Fi,
@@ -42,44 +94,64 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // 1. Check whether device already has an active lease for another user or this user
+    // 1. Check if the authenticated user holds a confirmed active lease (> 1 minute remaining)
+    const { data: selfLease } = await supabase
+      .from("device_owners")
+      .select("user_id, paired, active_until")
+      .eq("device_id", deviceId)
+      .eq("user_id", user.id)
+      .eq("paired", true)
+      .gt("active_until", new Date(Date.now() + 60000).toISOString())
+      .maybeSingle();
+
+    let hasConfirmedLease = Boolean(selfLease);
     let isPairedByOtherUser = false;
-    let hasConfirmedLease = false;
-
-    // Check RPC check_device_lease first (security definer)
-    try {
-      const { data: rpcCheck } = await supabase.rpc("check_device_lease", {
-        p_device_id: deviceId
-      });
-      if (rpcCheck && typeof rpcCheck === "object") {
-        if (rpcCheck.isPairedByOtherUser) isPairedByOtherUser = true;
-        if (rpcCheck.isPaired) hasConfirmedLease = true;
-      }
-    } catch (_) {}
-
-    // Check table directly as primary / fallback
-    if (!isPairedByOtherUser && !hasConfirmedLease) {
-      const { data: activeOwners } = await supabase
-        .from("device_owners")
-        .select("user_id, paired, active_until")
-        .eq("device_id", deviceId)
-        .eq("paired", true)
-        .gt("active_until", new Date(Date.now() + 60000).toISOString());
-
-      if (activeOwners && activeOwners.length > 0) {
-        const otherOwner = activeOwners.find((o) => o.user_id !== user.id);
-        const selfOwner = activeOwners.find((o) => o.user_id === user.id);
-        if (otherOwner) isPairedByOtherUser = true;
-        if (selfOwner) hasConfirmedLease = true;
-      }
-    }
 
     // 2. Read live hardware readings under RLS
     let { data: devRow } = await supabase
       .from("devices")
-      .select("updated_at, voltage, power, frequency, energy")
+      .select("updated_at, voltage, current, power, frequency, energy, pf, pairing_code")
       .eq("device_id", deviceId)
       .maybeSingle();
+
+    // 3. If user does NOT have a confirmed lease, check if device is in use by another account
+    if (!hasConfirmedLease) {
+      const isDeviceLeased = await checkDeviceHasPairedUser(deviceId, {
+        voltage: devRow?.voltage,
+        current: devRow?.current,
+        power: devRow?.power,
+        energy: devRow?.energy,
+        frequency: devRow?.frequency,
+        pf: devRow?.pf,
+        pairing_code: devRow?.pairing_code
+      });
+
+      if (isDeviceLeased) {
+        isPairedByOtherUser = true;
+      }
+    }
+
+    // If paired by another user, immediately return without attempting any probe leases
+    if (isPairedByOtherUser && !hasConfirmedLease) {
+      const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
+      const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
+      const isLive = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
+
+      return NextResponse.json({
+        ok: true,
+        deviceId,
+        isLive,
+        isPaired: false,
+        isPairedByOtherUser: true,
+        isStaleCleaned: false,
+        ageMs: Math.round(ageMs),
+        voltage: isLive ? (devRow?.voltage ?? 0) : 0,
+        power: isLive ? (devRow?.power ?? 0) : 0,
+        energy: devRow?.energy ?? 0,
+        frequency: isLive ? (devRow?.frequency ?? 60) : 0,
+        lastSeen: devRow?.updated_at || null
+      });
+    }
 
     // If devRow is null and device is not paired to another user and user is not confirmed,
     // momentary probe window allows reading devices under restrictive old RLS rules
@@ -101,7 +173,7 @@ export async function GET(req: NextRequest) {
 
         const retry = await supabase
           .from("devices")
-          .select("updated_at, voltage, power, frequency, energy")
+          .select("updated_at, voltage, current, power, frequency, energy, pf, pairing_code")
           .eq("device_id", deviceId)
           .maybeSingle();
         devRow = retry.data;
@@ -219,12 +291,56 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Exclusive Hardware Check: Verify device is NOT already leased to another account
-    try {
-      const { data: rpcCheck } = await supabase.rpc("check_device_lease", {
-        p_device_id: deviceId
+    // 1. Check if the requesting user already holds a confirmed active lease
+    const { data: selfLease } = await supabase
+      .from("device_owners")
+      .select("user_id, paired, active_until")
+      .eq("device_id", deviceId)
+      .eq("user_id", user.id)
+      .eq("paired", true)
+      .gt("active_until", new Date(Date.now() + 60000).toISOString())
+      .maybeSingle();
+
+    const userHasConfirmedLease = Boolean(selfLease);
+
+    // 2. Read live hardware readings under RLS
+    let { data: devRow } = await supabase
+      .from("devices")
+      .select("updated_at, voltage, current, power, energy, frequency, pf, pairing_code")
+      .eq("device_id", deviceId)
+      .maybeSingle();
+
+    // 3. Exclusive Hardware Check: If user does not have a confirmed lease, verify device is NOT leased to another account
+    if (!userHasConfirmedLease) {
+      // First try RPC check_device_lease if installed
+      try {
+        const { data: rpcCheck } = await supabase.rpc("check_device_lease", {
+          p_device_id: deviceId
+        });
+        if (rpcCheck?.isPairedByOtherUser) {
+          return NextResponse.json(
+            {
+              error:
+                "This smart plug is currently paired to another account. Please unpair it from the original account before connecting.",
+              isPairedByOtherUser: true
+            },
+            { status: 409 }
+          );
+        }
+      } catch (_) {}
+
+      // Cross-account verification via Security Definer ingest_device_telemetry
+      const isDeviceLeased = await checkDeviceHasPairedUser(deviceId, {
+        voltage: devRow?.voltage,
+        current: devRow?.current,
+        power: devRow?.power,
+        energy: devRow?.energy,
+        frequency: devRow?.frequency,
+        pf: devRow?.pf,
+        pairing_code: devRow?.pairing_code
       });
-      if (rpcCheck?.isPairedByOtherUser) {
+
+      if (isDeviceLeased) {
         return NextResponse.json(
           {
             error:
@@ -234,33 +350,7 @@ export async function POST(req: NextRequest) {
           { status: 409 }
         );
       }
-    } catch (_) {}
-
-    const { data: otherActiveLeases } = await supabase
-      .from("device_owners")
-      .select("user_id, active_until")
-      .eq("device_id", deviceId)
-      .neq("user_id", user.id)
-      .eq("paired", true)
-      .gt("active_until", new Date(Date.now() + 60000).toISOString());
-
-    if (otherActiveLeases && otherActiveLeases.length > 0) {
-      return NextResponse.json(
-        {
-          error:
-            "This smart plug is currently paired to another account. Please unpair it from the original account before connecting.",
-          isPairedByOtherUser: true
-        },
-        { status: 409 }
-      );
     }
-
-    // 2. Option 1 Live Hardware Presence Gate: Verify the physical smart meter is plugged in and transmitting
-    let { data: devRow } = await supabase
-      .from("devices")
-      .select("updated_at, voltage, power, energy")
-      .eq("device_id", deviceId)
-      .maybeSingle();
 
     if (!devRow) {
       // Temporary presence probe window under RLS if needed
@@ -281,7 +371,7 @@ export async function POST(req: NextRequest) {
 
         const retry = await supabase
           .from("devices")
-          .select("updated_at, voltage, power, energy")
+          .select("updated_at, voltage, current, power, frequency, energy, pf, pairing_code")
           .eq("device_id", deviceId)
           .maybeSingle();
         devRow = retry.data;

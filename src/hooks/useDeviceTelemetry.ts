@@ -7,13 +7,15 @@ import type { TelemetryReading, DeviceRow } from "@/types";
 interface UseDeviceTelemetryOptions {
   deviceId?: string;
   initialReading?: TelemetryReading | null;
+  enabled?: boolean;
 }
 
 const HEARTBEAT_TIMEOUT_MS = 6000;
 
 export function useDeviceTelemetry({
   deviceId = "smart-wire-01",
-  initialReading = null
+  initialReading = null,
+  enabled = true
 }: UseDeviceTelemetryOptions = {}) {
   const [reading, setReading] = useState<TelemetryReading | null>(initialReading);
   const [isLive, setIsLive] = useState(false);
@@ -21,6 +23,12 @@ export function useDeviceTelemetry({
   const lastHeartbeatRef = useRef<number>(0);
 
   useEffect(() => {
+    if (!enabled) {
+      setReading(null);
+      setIsLive(false);
+      return;
+    }
+
     const supabase = createBrowserSupabaseClient();
     let isMounted = true;
 
@@ -141,7 +149,7 @@ export function useDeviceTelemetry({
       clearInterval(watchdog);
       supabase.removeChannel(channel);
     };
-  }, [deviceId]);
+  }, [deviceId, enabled]);
 
   return { reading, isLive, error };
 }

@@ -533,7 +533,11 @@ function WattWatchDashboardContent() {
   };
 
   // Real-time telemetry hook connecting to Supabase PostgreSQL table `devices`
-  const { reading: liveReading, isLive: hardwareIsLive } = useDeviceTelemetry({ deviceId: "smart-wire-01" });
+  // Privacy & hardware exclusivity: only connect and stream live telemetry when actively paired
+  const { reading: liveReading, isLive: hardwareIsLive } = useDeviceTelemetry({
+    deviceId: "smart-wire-01",
+    enabled: isPaired
+  });
 
   // Continuous 15-minute background lease heartbeat: keeps active_until 24 hours in the future
   // ONLY while the dashboard is open AND the physical hardware is actively online & streaming
@@ -954,8 +958,8 @@ function WattWatchDashboardContent() {
           <div key={activeTab} className="tab-panel-fade">
             {activeTab === "dashboard" && (
               <DashboardView
-                reading={liveReading}
-                isLive={hardwareIsLive}
+                reading={isPaired ? liveReading : null}
+                isLive={isPaired ? hardwareIsLive : false}
                 rate={rate}
                 isRateConfirmed={isRateConfirmed}
                 onRateChange={handleRateChange}
