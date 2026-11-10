@@ -265,24 +265,12 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                 />
               </div>
 
-              <div className="form-group">
+              <div className="form-group relative">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, minHeight: 18 }}>
                   <label htmlFor="auth-password-input" className="form-label" style={{ marginBottom: 0 }}>
                     Password
                   </label>
-                  {!isRegister ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode("forgot");
-                        setError("");
-                        setResetSent(false);
-                      }}
-                      className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none p-0 cursor-pointer"
-                    >
-                      Forgot password?
-                    </button>
-                  ) : (
+                  {isRegister && (
                     <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
                       Min. 6 characters
                     </span>
@@ -311,6 +299,22 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                     {showPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
                   </button>
                 </div>
+
+                {!isRegister && (
+                  <div className="absolute top-0 right-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("forgot");
+                        setError("");
+                        setResetSent(false);
+                      }}
+                      className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none p-0 cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
 
                 {/* Caps Lock Detection Warning */}
                 {isCapsLockOn && (

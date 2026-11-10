@@ -327,24 +327,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               />
             </div>
 
-            <div className="form-group" style={{ marginBottom: 0 }}>
+            <div className="form-group relative" style={{ marginBottom: 0 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <label htmlFor="modal-password-input" className="form-label" style={{ marginBottom: 0 }}>
                   Password
                 </label>
-                {!isRegister ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode("forgot");
-                      setError("");
-                      setResetSent(false);
-                    }}
-                    className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none p-0 cursor-pointer"
-                  >
-                    Forgot password?
-                  </button>
-                ) : (
+                {isRegister && (
                   <span style={{ fontSize: 12.5, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
                     Min. 6 characters
                   </span>
@@ -374,6 +362,22 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
                 </button>
               </div>
+
+              {!isRegister && (
+                <div className="absolute top-0 right-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode("forgot");
+                      setError("");
+                      setResetSent(false);
+                    }}
+                    className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none p-0 cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
 
               {/* Caps Lock Detection */}
               {isCapsLockOn && (
