@@ -744,7 +744,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <div className="luminora-card-metrics">
                 <div>
                   <span className="luminora-metric-val text-sky-600 dark:text-sky-400 block">
-                    {voltage > 0 ? `${voltage.toFixed(1)} V` : "220.0 V"}
+                    {voltage > 0 ? `${voltage.toFixed(1)} V` : "0.0 V"}
                   </span>
                   <span className="luminora-metric-sub block" title="Voltage supply from your wall outlet (standard 220V in the Philippines)">
                     Wall Outlet Voltage <span className="sr-only">Mains Voltage</span>

@@ -751,16 +751,19 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
       {/* ====================================================================
           Household Monthly Electricity Budget Progress Bar
           ==================================================================== */}
-      <section className="bento-card p-2.5 sm:p-3.5 flex flex-col gap-2 sm:gap-2.5 relative z-10" aria-label="Monthly electricity budget progress">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className={`w-2.5 h-2.5 rounded-full ${isBudgetExceeded ? "bg-red-500 animate-pulse" : budgetPct > 80 ? "bg-amber-400" : "bg-emerald-400"}`} />
+      <section
+        className="bento-card p-4 sm:p-5 lg:p-6 flex flex-col gap-3.5 sm:gap-4.5 relative z-10 border border-sky-500/30 dark:border-sky-500/25 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-sky-500/[0.04] shadow-md shadow-sky-500/5 dark:shadow-sky-500/5"
+        aria-label="Monthly electricity budget progress"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className={`w-3.5 h-3.5 rounded-full shrink-0 ${isBudgetExceeded ? "bg-red-500 animate-pulse shadow-sm shadow-red-500/50" : budgetPct > 80 ? "bg-amber-400 shadow-sm shadow-amber-400/50" : "bg-emerald-400 shadow-sm shadow-emerald-400/50"}`} />
             <div>
-              <h2 className="text-xs sm:text-sm font-semibold text-[var(--text-heading)]">
+              <h2 className="text-sm sm:text-base lg:text-lg font-bold text-[var(--text-heading)] tracking-tight">
                 <span className="sm:hidden">Monthly Budget Progress</span>
                 <span className="hidden sm:inline">Household Monthly Electricity Budget Progress</span>
               </h2>
-              <p className="text-[11px] sm:text-xs text-[var(--text-muted)]">
+              <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
                 <span className="sm:hidden">Projected bill vs. monthly budget</span>
                 <span className="hidden sm:inline">Compare your projected bill against your monthly electricity budget</span>
               </p>
@@ -769,9 +772,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
             {isEditingBudget ? (
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-1.5 sm:p-2 rounded-xl bg-[var(--surface-card)] border border-sky-500/50 shadow-md animate-fade-in w-full sm:w-auto">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-2 sm:p-2.5 rounded-xl bg-[var(--surface-card)] border border-sky-500/50 shadow-md animate-fade-in w-full sm:w-auto">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 pl-1">₱</span>
+                  <span className="text-sm font-mono font-bold text-sky-600 dark:text-sky-400 pl-1">₱</span>
                   <input
                     type="number"
                     min="100"
@@ -786,14 +789,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         setIsEditingBudget(false);
                       }
                     }}
-                    className="w-24 px-2 py-1 rounded-lg bg-[var(--surface-sunken)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    className="w-28 px-2.5 py-1.5 rounded-lg bg-[var(--surface-sunken)] border border-[var(--border)] text-sm font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                     placeholder="1500"
                     autoFocus
                   />
                   <button
                     type="button"
                     onClick={handleBudgetSubmit}
-                    className="btn-vercel-primary text-xs px-3 py-1 rounded-md font-semibold cursor-pointer shrink-0"
+                    className="btn-vercel-primary text-xs px-3.5 py-1.5 rounded-lg font-bold cursor-pointer shrink-0"
                   >
                     Save
                   </button>
@@ -803,14 +806,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       setBudgetInput(String(monthlyBudget));
                       setIsEditingBudget(false);
                     }}
-                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-heading)] px-2 py-1 cursor-pointer shrink-0"
+                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-heading)] px-2.5 py-1.5 cursor-pointer shrink-0"
                   >
                     Cancel
                   </button>
                 </div>
 
-                <div className="flex items-center gap-1 pt-1.5 sm:pt-0 sm:pl-2 sm:border-l border-[var(--border)] overflow-x-auto pb-0.5 sm:pb-0">
-                  <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold mr-0.5 shrink-0">Quick:</span>
+                <div className="flex items-center gap-1 pt-2 sm:pt-0 sm:pl-2.5 sm:border-l border-[var(--border)] overflow-x-auto pb-0.5 sm:pb-0">
+                  <span className="text-[11px] text-[var(--text-muted)] uppercase tracking-wider font-bold mr-1 shrink-0">Quick:</span>
                   {[500, 1000, 1500, 2000, 3000, 5000].map((preset) => (
                     <button
                       key={preset}
@@ -820,7 +823,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         if (onBudgetChange) onBudgetChange(preset);
                         setIsEditingBudget(false);
                       }}
-                      className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition-all cursor-pointer shrink-0 ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer shrink-0 ${
                         Math.round(targetBudget) === preset
                           ? "bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/40"
                           : "bg-[var(--surface-sunken)] hover:bg-sky-500/10 border border-[var(--border)] hover:border-sky-500/30 text-[var(--text-muted)] hover:text-sky-700 dark:hover:text-sky-300"
@@ -835,15 +838,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               <button
                 type="button"
                 onClick={() => setIsEditingBudget(true)}
-                className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-sky-500/40 text-xs transition-all shadow-xs cursor-pointer select-none"
+                className="group inline-flex items-center gap-2.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] border border-sky-500/30 hover:border-sky-500/60 transition-all shadow-xs cursor-pointer select-none"
                 title="Click to change monthly electricity budget"
               >
-                <span className="text-[11px] text-[var(--text-muted)] font-medium">Monthly Budget:</span>
-                <strong className="font-mono font-bold text-[var(--text-heading)] tabular-nums text-xs">
+                <span className="text-xs text-[var(--text-muted)] font-medium">Monthly Budget:</span>
+                <strong className="font-mono font-extrabold text-[var(--text-heading)] tabular-nums text-sm sm:text-base">
                   ₱{targetBudget.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </strong>
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400 group-hover:underline ml-1">
-                  <SlidersIcon size={12} />
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-sky-600 dark:text-sky-400 group-hover:underline ml-1">
+                  <SlidersIcon size={14} />
                   <span>Set Budget</span>
                 </span>
               </button>
@@ -852,54 +855,60 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
         </div>
 
         {/* Meter progress bar */}
-        <div className="space-y-1">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs font-mono">
-            <div className="flex items-center justify-between sm:justify-start gap-1.5">
-              <span className="text-[var(--text-muted)]">Projected Total:</span>
-              <strong className={isBudgetExceeded ? "text-red-600 dark:text-red-400 font-bold" : budgetPct > 80 ? "text-amber-600 dark:text-amber-400 font-bold" : "text-emerald-600 dark:text-emerald-400 font-bold"}>
+        <div className="space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs sm:text-sm font-mono">
+            <div className="flex items-center justify-between sm:justify-start gap-2">
+              <span className="text-[var(--text-muted)] font-medium">Projected Total:</span>
+              <strong className={`text-base sm:text-lg font-bold ${isBudgetExceeded ? "text-red-600 dark:text-red-400" : budgetPct > 80 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
                 ₱{currentTotalMonthly.toFixed(2)}
               </strong>
               <span className="text-[var(--text-muted)] font-normal">/ mo</span>
             </div>
-            <div className="flex items-center justify-between sm:justify-end gap-1.5 text-[11px] sm:text-xs">
-              <span className={`font-semibold ${isBudgetExceeded ? "text-red-600 dark:text-red-400" : budgetPct > 80 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+            <div className="flex items-center justify-between sm:justify-end gap-2 text-xs sm:text-sm">
+              <span className={`px-2 py-0.5 rounded-full font-bold text-xs ${
+                isBudgetExceeded
+                  ? "bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30"
+                  : budgetPct > 80
+                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                  : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+              }`}>
                 {budgetPct}% of Budget
               </span>
               <span className="text-[var(--text-muted)]">·</span>
-              <span className={`font-medium ${isBudgetExceeded ? "text-red-600 dark:text-red-400" : budgetPct > 80 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+              <span className={`font-semibold ${isBudgetExceeded ? "text-red-600 dark:text-red-400" : budgetPct > 80 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
                 ₱{budgetDiff.toFixed(2)} {isBudgetExceeded ? "Over Budget" : "Under Budget"}
               </span>
             </div>
           </div>
 
-          <div className="w-full h-2 rounded-full bg-[var(--surface-card)] border border-[var(--border)] overflow-hidden p-0.5">
+          <div className="w-full h-3 sm:h-3.5 rounded-full bg-[var(--surface-sunken)] border border-[var(--border)] overflow-hidden p-0.5 shadow-inner">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
                 isBudgetExceeded
-                  ? "bg-gradient-to-r from-red-500 to-rose-600"
+                  ? "bg-gradient-to-r from-red-500 to-rose-600 shadow-sm shadow-red-500/50"
                   : budgetPct > 80
-                  ? "bg-gradient-to-r from-amber-400 to-orange-500"
-                  : "bg-gradient-to-r from-emerald-500 to-teal-400"
+                  ? "bg-gradient-to-r from-amber-400 to-orange-500 shadow-sm shadow-amber-400/50"
+                  : "bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm shadow-emerald-500/50"
               }`}
               style={{ width: `${Math.min(100, Math.max(3, budgetPct))}%` }}
             />
           </div>
 
           {isBudgetExceeded ? (
-            <div className="py-1 px-2.5 rounded-md bg-red-500/10 border border-red-500/30 flex items-center gap-2 text-[11px] sm:text-xs text-red-700 dark:text-red-300">
-              <AlertCircleIcon size={13} className="text-red-600 dark:text-red-400 shrink-0" />
+            <div className="py-2 px-3.5 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center gap-2 text-xs sm:text-sm text-red-700 dark:text-red-300">
+              <AlertCircleIcon size={16} className="text-red-600 dark:text-red-400 shrink-0" />
               <span>
-                <strong className="text-red-600 dark:text-red-400 font-semibold mr-1">Budget Exceeded Alert:</strong>
+                <strong className="text-red-600 dark:text-red-400 font-bold mr-1">Budget Exceeded Alert:</strong>
                 ₱{currentTotalMonthly.toFixed(2)} is ₱{budgetDiff.toFixed(2)} over your ₱{targetBudget.toFixed(2)} monthly budget. Use savings simulator below to trim runtime.
               </span>
             </div>
           ) : (
-            <p className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-300 flex items-center gap-1.5 font-medium py-0.5">
-              <CheckIcon size={12} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <div className="py-2 px-3.5 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/5 border border-emerald-500/25 flex items-center gap-2 text-xs sm:text-sm text-emerald-800 dark:text-emerald-300 font-medium">
+              <CheckIcon size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>
                 Household spending is on track to stay within your ₱{targetBudget.toFixed(2)} monthly budget.
               </span>
-            </p>
+            </div>
           )}
         </div>
       </section>
