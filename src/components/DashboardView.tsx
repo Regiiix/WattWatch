@@ -30,6 +30,7 @@ import {
   getApplianceIcon
 } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
+import { TariffModal } from "@/components/TariffModal";
 
 interface DashboardViewProps {
   reading: TelemetryReading | null;
@@ -114,6 +115,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   // Telemetry freshness & heartbeat signal
   const [lastPacketTime, setLastPacketTime] = useState<number>(Date.now());
   const [showTroubleshoot, setShowTroubleshoot] = useState<boolean>(false);
+
+  // Step 1: In-Place Tariff Rate Dialog State
+  const [isTariffModalOpen, setIsTariffModalOpen] = useState<boolean>(false);
 
   // Inline monthly budget editing state
   const [isEditingBudget, setIsEditingBudget] = useState<boolean>(false);
@@ -282,7 +286,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const handleStep1Click = (e?: React.MouseEvent | React.KeyboardEvent) => {
     e?.stopPropagation();
     onClearHighlightStep?.();
-    onNavigateTab && onNavigateTab("analysis", "tariff");
+    setIsTariffModalOpen(true);
   };
 
   const handleStep2Click = (e?: React.MouseEvent | React.KeyboardEvent) => {
@@ -616,8 +620,21 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     Projected Monthly Bill
                   </span>
                 </div>
-                <div>
-                  <span className="luminora-metric-val block">₱{rate.toFixed(2)}</span>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setIsTariffModalOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setIsTariffModalOpen(true);
+                    }
+                  }}
+                  className="cursor-pointer group/rate rounded-lg hover:bg-emerald-500/10 transition-colors p-1 -m-1"
+                  title="Click to view or edit electricity tariff rate"
+                  aria-label={`Electricity Rate ₱${rate.toFixed(2)} per kWh. Tap to edit.`}
+                >
+                  <span className="luminora-metric-val block group-hover/rate:text-emerald-500 transition-colors">₱{rate.toFixed(2)}</span>
                   <span className="luminora-metric-sub block" title="Your electricity price in Philippine Pesos per kWh">
                     Electricity Rate (₱/kWh)
                   </span>
@@ -1087,6 +1104,20 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           </div>
         </div>
       </section>
+
+      {/* Step 1: In-Place Tariff Rate Dialog */}
+      {isTariffModalOpen && onRateChange && (
+        <TariffModal
+          isOpen={isTariffModalOpen}
+          onClose={() => setIsTariffModalOpen(false)}
+          rate={rate}
+          isRateConfirmed={isRateConfirmed}
+          onRateChange={(newRate) => {
+            onRateChange(newRate);
+            setIsTariffModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 });

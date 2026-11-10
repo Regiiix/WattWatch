@@ -73,43 +73,55 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   useEffect(() => {
     if (focusTarget === "tariff") {
       setIsTariffFocused(true);
+      let rafId: number;
       const timer = setTimeout(() => {
-        const container = document.getElementById("tariff-rate-container");
-        if (container) {
-          container.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-        const input = document.getElementById("tariff-rate-input") as HTMLInputElement;
-        if (input) {
-          input.focus();
-          input.select();
-        }
-      }, 150);
+        rafId = requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const container = document.getElementById("tariff-rate-container");
+            if (container) {
+              container.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+            const input = document.getElementById("tariff-rate-input") as HTMLInputElement;
+            if (input) {
+              input.focus();
+              input.select();
+            }
+          });
+        });
+      }, 80);
       const timeout = setTimeout(() => {
         setIsTariffFocused(false);
         onClearFocusTarget?.();
       }, 12000);
       return () => {
         clearTimeout(timer);
+        if (rafId) cancelAnimationFrame(rafId);
         clearTimeout(timeout);
       };
     } else if (focusTarget === "simulator") {
       setIsSimulatorFocused(true);
+      let rafId: number;
       const timer = setTimeout(() => {
-        const container = document.getElementById("savings-simulator-card");
-        if (container) {
-          container.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-        const slider = document.getElementById("savings-cut-slider") as HTMLInputElement;
-        if (slider) {
-          slider.focus();
-        }
-      }, 150);
+        rafId = requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const container = document.getElementById("savings-simulator-card");
+            if (container) {
+              container.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+            const slider = document.getElementById("savings-cut-slider") as HTMLInputElement;
+            if (slider) {
+              slider.focus();
+            }
+          });
+        });
+      }, 80);
       const timeout = setTimeout(() => {
         setIsSimulatorFocused(false);
         onClearFocusTarget?.();
       }, 12000);
       return () => {
         clearTimeout(timer);
+        if (rafId) cancelAnimationFrame(rafId);
         clearTimeout(timeout);
       };
     }
