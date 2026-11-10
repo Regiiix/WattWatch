@@ -48,6 +48,11 @@ create table if not exists public.device_owners (
   primary key (device_id, user_id)
 );
 
+-- Enforce single-account exclusive hardware pairing: only ONE user can hold an active lease per device
+create unique index if not exists idx_unique_active_device_owner
+  on public.device_owners (device_id)
+  where (paired = true and active_until > now());
+
 -- Ensure backwards-compatible schema upgrades on pre-existing device_owners tables
 alter table public.device_owners add column if not exists initial_energy double precision default 0;
 alter table public.device_owners add column if not exists accumulated_kwh double precision default 0;
@@ -149,29 +154,41 @@ as $$
     and coalesce((auth.jwt()->>'is_anonymous')::boolean, false) = false;
 $$;
 
--- Devices: Only readable by a verified user with an active ownership lease
+-- Devices: Readable by any verified user (for presence check, telemetry, and live status)
 drop policy if exists "Paired users can read live device telemetry" on public.devices;
-create policy "Paired users can read live device telemetry"
+drop policy if exists "Verified users can read live device telemetry" on public.devices;
+create policy "Verified users can read live device telemetry"
   on public.devices
   for select
-  using (
-    public.is_verified_user()
-    and exists (
-      select 1 from public.device_owners o
-      where o.device_id = devices.device_id
-        and o.user_id = auth.uid()
-        and o.paired = true
-        and o.active_until > now()
-    )
-  );
+  using (public.is_verified_user());
 
--- Device Owners: Users can read/renew/delete their own lease
+-- Device Owners: Verified users can view device leases (to detect if device is in use by another account)
 drop policy if exists "Users manage own device leases" on public.device_owners;
-create policy "Users manage own device leases"
+drop policy if exists "Verified users can view device leases" on public.device_owners;
+create policy "Verified users can view device leases"
   on public.device_owners
-  for all
+  for select
+  using (public.is_verified_user());
+
+-- Users can only insert, update, delete their own lease
+drop policy if exists "Users insert own device lease" on public.device_owners;
+create policy "Users insert own device lease"
+  on public.device_owners
+  for insert
+  with check (public.is_verified_user() and user_id = auth.uid());
+
+drop policy if exists "Users update own device lease" on public.device_owners;
+create policy "Users update own device lease"
+  on public.device_owners
+  for update
   using (public.is_verified_user() and user_id = auth.uid())
   with check (public.is_verified_user() and user_id = auth.uid());
+
+drop policy if exists "Users delete own device lease" on public.device_owners;
+create policy "Users delete own device lease"
+  on public.device_owners
+  for delete
+  using (public.is_verified_user() and user_id = auth.uid());
 
 -- User Tables: Strict per-user isolation
 drop policy if exists "Users manage own appliances" on public.user_devices;
@@ -277,6 +294,17 @@ begin
     raise exception 'That pairing code is invalid or expired.';
   end if;
 
+  -- Enforce single-account exclusive hardware pairing: only one account can hold an active lease
+  if exists (
+    select 1 from public.device_owners
+    where device_id = p_device_id
+      and user_id != auth.uid()
+      and paired = true
+      and active_until > now() + interval '1 minute'
+  ) then
+    raise exception 'This device is currently paired and in use by another account. Please unpair it from the original account before connecting.';
+  end if;
+
   -- Capture existing accumulated energy if this user previously had a session
   select accumulated_kwh into v_existing_accumulated
   from public.device_owners
@@ -358,7 +386,66 @@ begin
 end;
 $$;
 
--- 4. Permanent-Key ESP32 Telemetry Ingestion & Active Lease Check
+-- 4. Check Exclusive Hardware Lease Status (Security Definer)
+create or replace function public.check_device_lease(p_device_id text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_lease record;
+  v_dev record;
+  v_current_user uuid := auth.uid();
+  v_is_online boolean := false;
+  v_age_ms bigint := null;
+begin
+  select updated_at into v_dev
+  from public.devices
+  where device_id = p_device_id;
+
+  if v_dev.updated_at is not null then
+    v_age_ms := round(extract(epoch from (now() - v_dev.updated_at)) * 1000)::bigint;
+    v_is_online := (abs(v_age_ms) <= 6000);
+  end if;
+
+  select user_id, paired, active_until into v_lease
+  from public.device_owners
+  where device_id = p_device_id
+    and paired = true
+    and active_until > now() + interval '1 minute'
+  order by paired_at desc
+  limit 1;
+
+  if v_lease.user_id is null then
+    return jsonb_build_object(
+      'isPaired', false,
+      'isPairedByOtherUser', false,
+      'isLive', v_is_online,
+      'ageMs', v_age_ms
+    );
+  end if;
+
+  if v_lease.user_id = v_current_user then
+    return jsonb_build_object(
+      'isPaired', true,
+      'isPairedByOtherUser', false,
+      'isLive', v_is_online,
+      'ageMs', v_age_ms,
+      'activeUntil', v_lease.active_until
+    );
+  else
+    return jsonb_build_object(
+      'isPaired', false,
+      'isPairedByOtherUser', true,
+      'isLive', v_is_online,
+      'ageMs', v_age_ms
+    );
+  end if;
+end;
+$$;
+
+-- 5. Permanent-Key ESP32 Telemetry Ingestion & Active Lease Check
 -- Eliminates 1-hour token expiration: ESP32 authenticates with its permanent DEVICE_API_KEY
 create or replace function public.ingest_device_telemetry(
   p_device_id text,

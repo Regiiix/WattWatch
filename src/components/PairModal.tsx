@@ -38,6 +38,7 @@ export const PairModal: React.FC<PairModalProps> = ({
   const [unpairing, setUnpairing] = useState(false);
   const [success, setSuccess] = useState(false);
   const [hardwareLive, setHardwareLive] = useState<boolean>(isLive);
+  const [isPairedByOtherUser, setIsPairedByOtherUser] = useState<boolean>(false);
   const [hardwareVoltage, setHardwareVoltage] = useState<number | null>(null);
   const [isCheckingPresence, setIsCheckingPresence] = useState<boolean>(false);
   const backdropMouseDownRef = useRef(false);
@@ -60,6 +61,7 @@ export const PairModal: React.FC<PairModalProps> = ({
     document.body.classList.add("modal-open");
     setError("");
     setSuccess(false);
+    setIsPairedByOtherUser(false);
 
     let isMounted = true;
 
@@ -82,7 +84,9 @@ export const PairModal: React.FC<PairModalProps> = ({
         if (res.ok && isMounted) {
           const data = await res.json();
           const live = Boolean(data.isLive);
+          const pairedByOther = Boolean(data.isPairedByOtherUser);
           setHardwareLive(live);
+          setIsPairedByOtherUser(pairedByOther);
           if (live && typeof data.voltage === "number" && data.voltage > 0) {
             setHardwareVoltage(data.voltage);
           } else if (!live) {
@@ -139,6 +143,9 @@ export const PairModal: React.FC<PairModalProps> = ({
 
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 409 || data.isPairedByOtherUser) {
+          setIsPairedByOtherUser(true);
+        }
         if (data.isLive === false) {
           setHardwareLive(false);
         }
@@ -264,6 +271,24 @@ export const PairModal: React.FC<PairModalProps> = ({
           </button>
         </div>
 
+        {/* Device In Use by Another Account Alert */}
+        {isPairedByOtherUser && !isPaired && (
+          <div className="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/5 mb-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-300">
+                <AlertTriangleIcon size={15} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>Device Paired to Another Account</span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                IN USE
+              </span>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+              This WattWatch smart plug is currently linked to another user account. For hardware exclusivity and privacy, only one account can connect to a physical plug at a time. Please unpair it from the original account before connecting.
+            </p>
+          </div>
+        )}
+
         {/* Real-time Hardware Presence Status Alert */}
         {!hardwareLive ? (
           <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 dark:bg-amber-500/5 mb-4 space-y-2">
@@ -316,8 +341,22 @@ export const PairModal: React.FC<PairModalProps> = ({
         <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] mb-4 space-y-1.5 text-xs">
           <div className="flex items-center justify-between">
             <span className="text-[var(--text-muted)]">Smart Plug Status:</span>
-            <span className={`font-mono font-semibold ${hardwareLive ? "text-emerald-600 dark:text-emerald-400" : "text-amber-800 dark:text-amber-300"}`}>
-              {hardwareLive ? (isPaired ? "Paired & Streaming" : "Connected & Ready") : (isPaired ? "Paired (Unplugged)" : "Unplugged / Offline")}
+            <span className={`font-mono font-semibold ${
+              isPairedByOtherUser && !isPaired
+                ? "text-amber-600 dark:text-amber-400"
+                : hardwareLive
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-amber-800 dark:text-amber-300"
+            }`}>
+              {isPairedByOtherUser && !isPaired
+                ? "In Use by Another Account"
+                : hardwareLive
+                ? isPaired
+                  ? "Paired & Streaming"
+                  : "Connected & Ready"
+                : isPaired
+                ? "Paired (Unplugged)"
+                : "Unplugged / Offline"}
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -384,13 +423,27 @@ export const PairModal: React.FC<PairModalProps> = ({
               <button
                 type="button"
                 className={`btn-vercel-primary w-full sm:w-auto ${
-                  !hardwareLive ? "opacity-60 cursor-not-allowed" : ""
+                  !hardwareLive || (isPairedByOtherUser && !isPaired) ? "opacity-60 cursor-not-allowed" : ""
                 }`}
                 onClick={handleConnectDevice}
-                disabled={loading || success || !hardwareLive}
-                title={!hardwareLive ? "Please plug your smart plug into a wall outlet first" : undefined}
+                disabled={loading || success || !hardwareLive || (isPairedByOtherUser && !isPaired)}
+                title={
+                  isPairedByOtherUser && !isPaired
+                    ? "This device is currently paired to another account"
+                    : !hardwareLive
+                    ? "Please plug your smart plug into a wall outlet first"
+                    : undefined
+                }
               >
-                {loading ? "Connecting..." : success ? "Connected!" : !hardwareLive ? "Plug In Smart Plug to Connect" : "Connect Smart Plug →"}
+                {loading
+                  ? "Connecting..."
+                  : success
+                  ? "Connected!"
+                  : isPairedByOtherUser && !isPaired
+                  ? "In Use by Another Account"
+                  : !hardwareLive
+                  ? "Plug In Smart Plug to Connect"
+                  : "Connect Smart Plug →"}
               </button>
             </>
           )}

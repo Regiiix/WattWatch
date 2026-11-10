@@ -42,66 +42,89 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // 1. Check whether user already has a confirmed active lease (valid for > 60s)
-    const { data: userLease } = await supabase
-      .from("device_owners")
-      .select("paired, active_until")
-      .eq("device_id", deviceId)
-      .eq("user_id", user.id)
-      .maybeSingle();
+    // 1. Check whether device already has an active lease for another user or this user
+    let isPairedByOtherUser = false;
+    let hasConfirmedLease = false;
 
-    const hasConfirmedLease =
-      userLease?.paired === true &&
-      !!userLease?.active_until &&
-      new Date(userLease.active_until).getTime() > Date.now() + 60000;
+    // Check RPC check_device_lease first (security definer)
+    try {
+      const { data: rpcCheck } = await supabase.rpc("check_device_lease", {
+        p_device_id: deviceId
+      });
+      if (rpcCheck && typeof rpcCheck === "object") {
+        if (rpcCheck.isPairedByOtherUser) isPairedByOtherUser = true;
+        if (rpcCheck.isPaired) hasConfirmedLease = true;
+      }
+    } catch (_) {}
 
-    // 2. If user is not yet paired, grant a momentary presence probe window (3 seconds) under RLS
-    if (!hasConfirmedLease) {
-      await supabase
+    // Check table directly as primary / fallback
+    if (!isPairedByOtherUser && !hasConfirmedLease) {
+      const { data: activeOwners } = await supabase
         .from("device_owners")
-        .upsert(
-          {
-            device_id: deviceId,
-            user_id: user.id,
-            paired: true,
-            pairing_code: 100000,
-            paired_at: new Date().toISOString(),
-            active_until: new Date(Date.now() + 3000).toISOString()
-          },
-          { onConflict: "device_id,user_id" }
-        );
+        .select("user_id, paired, active_until")
+        .eq("device_id", deviceId)
+        .eq("paired", true)
+        .gt("active_until", new Date(Date.now() + 60000).toISOString());
+
+      if (activeOwners && activeOwners.length > 0) {
+        const otherOwner = activeOwners.find((o) => o.user_id !== user.id);
+        const selfOwner = activeOwners.find((o) => o.user_id === user.id);
+        if (otherOwner) isPairedByOtherUser = true;
+        if (selfOwner) hasConfirmedLease = true;
+      }
     }
 
-    // 3. Read live hardware readings under RLS
-    const { data: devRow } = await supabase
+    // 2. Read live hardware readings under RLS
+    let { data: devRow } = await supabase
       .from("devices")
       .select("updated_at, voltage, power, frequency, energy")
       .eq("device_id", deviceId)
       .maybeSingle();
 
-    // 4. If not confirmed, immediately delete the momentary probe lease so the ESP32
-    // never detects hasPairedUser = true while the user is simply previewing the modal!
-    // The safeguard ensures that if POST /api/device/pair established a 24-hour lease in the meantime,
-    // it will NEVER be deleted.
-    if (!hasConfirmedLease) {
-      const { data: checkLease } = await supabase
-        .from("device_owners")
-        .select("active_until")
-        .eq("device_id", deviceId)
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      const isStillProbe =
-        checkLease?.active_until &&
-        new Date(checkLease.active_until).getTime() <= Date.now() + 60000;
-
-      if (isStillProbe) {
+    // If devRow is null and device is not paired to another user and user is not confirmed,
+    // momentary probe window allows reading devices under restrictive old RLS rules
+    if (!devRow && !hasConfirmedLease && !isPairedByOtherUser) {
+      try {
         await supabase
           .from("device_owners")
-          .delete()
+          .upsert(
+            {
+              device_id: deviceId,
+              user_id: user.id,
+              paired: true,
+              pairing_code: 100000,
+              paired_at: new Date().toISOString(),
+              active_until: new Date(Date.now() + 3000).toISOString()
+            },
+            { onConflict: "device_id,user_id" }
+          );
+
+        const retry = await supabase
+          .from("devices")
+          .select("updated_at, voltage, power, frequency, energy")
           .eq("device_id", deviceId)
-          .eq("user_id", user.id);
-      }
+          .maybeSingle();
+        devRow = retry.data;
+
+        const { data: checkLease } = await supabase
+          .from("device_owners")
+          .select("active_until")
+          .eq("device_id", deviceId)
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        const isStillProbe =
+          checkLease?.active_until &&
+          new Date(checkLease.active_until).getTime() <= Date.now() + 60000;
+
+        if (isStillProbe) {
+          await supabase
+            .from("device_owners")
+            .delete()
+            .eq("device_id", deviceId)
+            .eq("user_id", user.id);
+        }
+      } catch (_) {}
     }
 
     const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
@@ -122,12 +145,14 @@ export async function GET(req: NextRequest) {
     }
 
     const isEffectivelyPaired = hasConfirmedLease && !isStaleCleaned;
+    const effectivelyPairedByOther = isPairedByOtherUser && !isEffectivelyPaired;
 
     return NextResponse.json({
       ok: true,
       deviceId,
       isLive,
       isPaired: isEffectivelyPaired,
+      isPairedByOtherUser: effectivelyPairedByOther,
       isStaleCleaned,
       ageMs: Math.round(ageMs),
       voltage: isLive ? (devRow?.voltage ?? 0) : 0,
@@ -194,27 +219,74 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Ensure user has momentary probe permission under RLS to read devices
-    await supabase
+    // 1. Exclusive Hardware Check: Verify device is NOT already leased to another account
+    try {
+      const { data: rpcCheck } = await supabase.rpc("check_device_lease", {
+        p_device_id: deviceId
+      });
+      if (rpcCheck?.isPairedByOtherUser) {
+        return NextResponse.json(
+          {
+            error:
+              "This smart plug is currently paired to another account. Please unpair it from the original account before connecting.",
+            isPairedByOtherUser: true
+          },
+          { status: 409 }
+        );
+      }
+    } catch (_) {}
+
+    const { data: otherActiveLeases } = await supabase
       .from("device_owners")
-      .upsert(
+      .select("user_id, active_until")
+      .eq("device_id", deviceId)
+      .neq("user_id", user.id)
+      .eq("paired", true)
+      .gt("active_until", new Date(Date.now() + 60000).toISOString());
+
+    if (otherActiveLeases && otherActiveLeases.length > 0) {
+      return NextResponse.json(
         {
-          device_id: deviceId,
-          user_id: user.id,
-          paired: true,
-          pairing_code: 100000,
-          paired_at: new Date().toISOString(),
-          active_until: new Date(Date.now() + 3000).toISOString()
+          error:
+            "This smart plug is currently paired to another account. Please unpair it from the original account before connecting.",
+          isPairedByOtherUser: true
         },
-        { onConflict: "device_id,user_id" }
+        { status: 409 }
       );
+    }
 
     // 2. Option 1 Live Hardware Presence Gate: Verify the physical smart meter is plugged in and transmitting
-    const { data: devRow } = await supabase
+    let { data: devRow } = await supabase
       .from("devices")
       .select("updated_at, voltage, power, energy")
       .eq("device_id", deviceId)
       .maybeSingle();
+
+    if (!devRow) {
+      // Temporary presence probe window under RLS if needed
+      try {
+        await supabase
+          .from("device_owners")
+          .upsert(
+            {
+              device_id: deviceId,
+              user_id: user.id,
+              paired: true,
+              pairing_code: 100000,
+              paired_at: new Date().toISOString(),
+              active_until: new Date(Date.now() + 3000).toISOString()
+            },
+            { onConflict: "device_id,user_id" }
+          );
+
+        const retry = await supabase
+          .from("devices")
+          .select("updated_at, voltage, power, energy")
+          .eq("device_id", deviceId)
+          .maybeSingle();
+        devRow = retry.data;
+      } catch (_) {}
+    }
 
     const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
     const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
@@ -247,7 +319,16 @@ export async function POST(req: NextRequest) {
         p_device_id: String(deviceId),
         p_pairing_code: numericCode
       });
-      if (!rpcErr && rpcData?.paired) {
+      if (rpcErr) {
+        if (rpcErr.message.includes("another account")) {
+          return NextResponse.json(
+            { error: rpcErr.message, isPairedByOtherUser: true },
+            { status: 409 }
+          );
+        }
+        return NextResponse.json({ error: rpcErr.message }, { status: 400 });
+      }
+      if (rpcData?.paired) {
         return NextResponse.json(rpcData);
       }
     }
@@ -269,6 +350,22 @@ export async function POST(req: NextRequest) {
       );
 
     if (upsertErr) {
+      const isUniqueConflict =
+        upsertErr.code === "23505" ||
+        upsertErr.message?.toLowerCase().includes("unique") ||
+        upsertErr.message?.toLowerCase().includes("duplicate key");
+
+      if (isUniqueConflict) {
+        return NextResponse.json(
+          {
+            error:
+              "This smart plug is currently paired to another account. Please unpair it from the original account before connecting.",
+            isPairedByOtherUser: true
+          },
+          { status: 409 }
+        );
+      }
+
       return NextResponse.json(
         { error: `Lease activation failed: ${upsertErr.message}` },
         { status: 500 }

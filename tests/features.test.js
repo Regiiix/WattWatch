@@ -85,16 +85,21 @@ assert.match(appliancesSource, /onRetestAppliance/);
 assert.match(appliancesSource, /getApplianceIcon/);
 console.log("✔ Test 7: Appliance profiles & baseline subtraction passed");
 
-// 8. 6-Digit Pair Modal & Supabase RPC
+// 8. 6-Digit Pair Modal & Supabase RPC (Exclusive Single-Account Hardware Pairing)
 const pairSource = fs.readFileSync("src/components/PairModal.tsx", "utf8");
 const pairRouteSource = fs.readFileSync("src/app/api/device/pair/route.ts", "utf8");
 assert.match(pairSource, /pair_device/);
 assert.match(pairSource, /p_pairing_code/);
 assert.match(pairSource, /handleUnpairClick/);
 assert.match(pairSource, /Unpair Device/);
+assert.match(pairSource, /isPairedByOtherUser/);
+assert.match(pairSource, /Device Paired to Another Account/);
+assert.match(pairSource, /In Use by Another Account/);
 assert.match(pairRouteSource, /export async function DELETE/);
 assert.match(pairRouteSource, /isStaleCleaned/);
-console.log("✔ Test 8: 6-digit hardware pairing modal & DELETE unpair route passed");
+assert.match(pairRouteSource, /isPairedByOtherUser/);
+assert.match(pairRouteSource, /status:\s*409/);
+console.log("✔ Test 8: 6-digit hardware pairing modal, exclusive single-account lock & DELETE unpair route passed");
 
 // 9. Supabase Auth Modal & Modern AuthView (Zero Anonymous, Password Visibility Toggle)
 const accountSource = fs.readFileSync("src/components/AccountModal.tsx", "utf8");
@@ -142,12 +147,14 @@ assert.match(ingestRoute, /ingest_device_telemetry/);
 assert.match(pairRoute, /pair_device/);
 console.log("✔ Test 11: Serverless API routes passed");
 
-// 12. Supabase Schema & Security Definer RPCs
+// 12. Supabase Schema & Security Definer RPCs (Exclusive Hardware Partial Index)
 const schema = fs.readFileSync("supabase/schema.sql", "utf8");
 assert.match(schema, /create table if not exists public\.devices/);
 assert.match(schema, /create or replace function public\.is_verified_user/);
 assert.match(schema, /search_path = public, extensions/);
-console.log("✔ Test 12: Supabase PostgreSQL schema & RLS rules passed");
+assert.match(schema, /idx_unique_active_device_owner/);
+assert.match(schema, /check_device_lease/);
+console.log("✔ Test 12: Supabase PostgreSQL schema, exclusive partial index & RLS rules passed");
 
 // 13. First-Time User Onboarding & Action Feedback
 const toastSource = fs.readFileSync("src/components/ui/Toast.tsx", "utf8");
