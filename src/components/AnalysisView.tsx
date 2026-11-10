@@ -472,7 +472,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             <span className="text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-[var(--text-heading)] shrink-0">
               Analyzing Load:
             </span>
-            <div className="horizon-switcher w-full sm:w-auto" role="group" aria-label="Appliance selector">
+            <div className="horizon-switcher w-full sm:w-auto overflow-x-auto no-scrollbar py-0.5" role="group" aria-label="Appliance selector">
               {appliances.length >= 2 && (
                 <button
                   type="button"
@@ -619,21 +619,21 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto pt-1 sm:pt-0">
+          <div className="flex flex-col xs:flex-row items-stretch xs:items-center justify-between sm:justify-end gap-2 sm:gap-2.5 w-full sm:w-auto pt-1 sm:pt-0">
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setShowPrintReport(true);
               }}
-              className="btn-vercel-primary text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 sm:py-2 inline-flex items-center gap-2 font-semibold shadow-sm whitespace-nowrap shrink-0"
+              className="btn-vercel-primary text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 sm:py-2 inline-flex items-center justify-center gap-2 font-semibold shadow-sm whitespace-nowrap w-full xs:w-auto shrink-0"
               title="Preview executive energy summary report for defense or audit"
               aria-label="Preview Executive Report"
             >
               <FileTextIcon size={14} />
               <span><span className="hidden sm:inline">Preview Executive </span>Report</span>
             </button>
-            <span className={`text-xs sm:text-sm font-mono px-3 py-1.5 rounded-full border font-bold whitespace-nowrap shrink-0 ${loadSeverity.badgeClass}`}>
+            <span className={`text-xs sm:text-sm font-mono px-3 py-1.5 rounded-full border font-bold whitespace-nowrap text-center shrink-0 w-full xs:w-auto ${loadSeverity.badgeClass}`}>
               {formatWatts(netWatts)} · <span className="hidden sm:inline">{loadSeverity.label}</span>
               <span className="sm:hidden">{loadSeverity.label.replace("Low / Eco Draw", "Eco Draw").replace("High Power Draw", "High Draw").replace("Moderate Load", "Moderate").replace("Heavy Load", "Heavy")}</span>
             </span>
@@ -1401,20 +1401,20 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                             : "border-[var(--border)] hover:border-emerald-500/40 hover:bg-[var(--surface-hover)]"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <div className="flex items-center gap-2 truncate">
+                        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-1.5 xs:gap-2 mb-2">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
                             {getApplianceIcon(item.name, 16, itemSeverity.textClass, item.category)}
                             <strong className="text-sm sm:text-base font-bold text-[var(--text-heading)] truncate">
                               {item.name}
                             </strong>
-                            <span className="text-xs sm:text-sm font-mono font-medium text-slate-700 dark:text-slate-300 hidden sm:inline">
+                            <span className="text-xs sm:text-sm font-mono font-medium text-slate-700 dark:text-slate-300 hidden sm:inline shrink-0">
                               ({formatWatts(item.signatureWatts)} · {item.appHours}h/d)
                             </span>
-                            <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full border ${itemSeverity.badgeClass} hidden xs:inline`}>
+                            <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full border ${itemSeverity.badgeClass} hidden sm:inline shrink-0`}>
                               {itemSeverity.label}
                             </span>
                           </div>
-                          <div className="flex items-center gap-2 text-xs sm:text-sm font-mono shrink-0">
+                          <div className="flex items-center justify-between xs:justify-end gap-2 text-xs sm:text-sm font-mono shrink-0 w-full xs:w-auto pt-1 xs:pt-0 border-t xs:border-t-0 border-[var(--border-subtle)]">
                             <span className="text-[var(--text-muted)] hidden md:inline">{formatPhp(item.appDailyCost)}/d ·</span>
                             <strong className={`text-sm sm:text-base font-bold ${itemSeverity.textClass}`}>{formatPhp(item.monthlyCost)}/mo</strong>
                             {onEditAppliance && (

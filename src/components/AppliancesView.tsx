@@ -407,11 +407,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto shrink-0 pt-1 md:pt-0">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full md:w-auto shrink-0 pt-1 md:pt-0">
           <button
             id="measure-baseline-btn"
             type="button"
-            className="btn-vercel-ghost text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center font-semibold shadow-xs"
+            className="btn-vercel-ghost text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center justify-center font-semibold shadow-xs w-full sm:w-auto"
             onClick={(e) => {
               e.stopPropagation();
               handleBaselineClick();
@@ -429,7 +429,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             id="calibrate-appliance-btn"
             type="button"
             disabled={!canCalibrate}
-            className={`btn-vercel-primary text-xs sm:text-sm py-2 px-3.5 sm:px-4.5 rounded-xl inline-flex items-center gap-2 font-bold shadow-md shadow-emerald-500/20 ${
+            className={`btn-vercel-primary text-xs sm:text-sm py-2 px-3.5 sm:px-4.5 rounded-xl inline-flex items-center justify-center gap-2 font-bold shadow-md shadow-emerald-500/20 w-full sm:w-auto ${
               !canCalibrate ? "opacity-40 cursor-not-allowed hover:opacity-40" : ""
             }`}
             onClick={(e) => {
@@ -452,7 +452,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           {appliances.length > 0 && (
             <button
               type="button"
-              className="btn-vercel-ghost text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-2 transition-colors shadow-xs"
+              className="btn-vercel-ghost text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-xs w-full sm:w-auto"
               onClick={handleExportCsv}
               title="Download CSV table of daily, weekly, and monthly appliance costs"
             >
@@ -494,7 +494,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
       {/* Combined Daily, Weekly & Monthly Cost Awareness Summary Strip */}
       {appliances.length > 0 && (
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4.5" aria-label="Combined appliance cost summary">
+        <section className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4.5" aria-label="Combined appliance cost summary">
           <div className="bento-card p-3.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
             <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Daily Cost

@@ -735,8 +735,8 @@ html[data-theme="dark"] .luminora-hero-stat-label {
 
 .luminora-bento-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: 1fr;
+  gap: 12px;
   position: relative;
   z-index: 2;
 }
@@ -744,27 +744,29 @@ html[data-theme="dark"] .luminora-hero-stat-label {
 @media (min-width: 640px) {
   .luminora-bento-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+    gap: 16px;
   }
 }
 
 @media (min-width: 1024px) {
   .luminora-bento-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
   }
 }
 
 .luminora-card {
   background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.95);
-  border-radius: 28px;
-  padding: 24px 22px 20px 22px;
+  border-radius: 24px;
+  padding: 20px 20px 18px 20px;
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 236px;
+  min-height: auto;
+  height: auto;
   box-shadow:
     0 2px 4px -1px rgba(15, 23, 42, 0.04),
     0 8px 18px -2px rgba(15, 23, 42, 0.08),
@@ -903,9 +905,10 @@ html[data-theme="dark"] .luminora-watermark {
 
 @media (max-width: 640px) {
   .luminora-card {
-    border-radius: 16px;
-    padding: 12px 10px 10px 10px;
-    min-height: 135px;
+    border-radius: 20px;
+    padding: 16px 16px 14px 16px;
+    min-height: auto;
+    height: auto;
     box-shadow:
       0 2px 4px -1px rgba(15, 23, 42, 0.05),
       0 6px 14px -2px rgba(15, 23, 42, 0.08),
@@ -915,69 +918,70 @@ html[data-theme="dark"] .luminora-watermark {
       0 0 0 1px rgba(226, 232, 240, 0.8);
   }
   .luminora-card-art {
-    width: 56px;
-    height: 56px;
-    right: 6px;
-    bottom: 6px;
-    opacity: 0.8;
+    width: 60px;
+    height: 60px;
+    right: 10px;
+    bottom: 8px;
+    opacity: 0.22;
+    pointer-events: none;
+    z-index: 1;
   }
   .luminora-card-title {
-    font-size: 13px;
+    font-size: 15px;
+    font-weight: 700;
   }
   .luminora-metric-val {
-    font-size: 1.15rem;
-    line-height: 1.1;
-  }
-  .luminora-metric-sub {
-    font-size: 11.5px;
-    line-height: 1.2;
-    margin-top: 1px;
-    font-weight: 600;
-  }
-  .luminora-card-metrics {
-    gap: 6px;
-    margin-top: 6px;
-  }
-  .luminora-watermark {
-    font-size: 54px;
-    right: 4px;
-    bottom: 2px;
-    opacity: 0.12;
-  }
-}
-
-@media (max-width: 480px) {
-  .luminora-card {
-    border-radius: 14px;
-    padding: 10px 8px;
-    min-height: 125px;
-  }
-  .luminora-card-art {
-    width: 46px;
-    height: 46px;
-    right: 5px;
-    bottom: 5px;
-    opacity: 0.75;
-  }
-  .luminora-card-title {
-    font-size: 12px;
-  }
-  .luminora-metric-val {
-    font-size: 1.05rem;
+    font-size: clamp(1rem, 4vw, 1.25rem);
+    line-height: 1.15;
+    word-break: break-word;
+    overflow-wrap: break-word;
   }
   .luminora-metric-sub {
     font-size: 11px;
+    line-height: 1.3;
+    margin-top: 2px;
     font-weight: 600;
+    word-break: break-word;
+    overflow-wrap: break-word;
   }
   .luminora-card-metrics {
-    gap: 5px;
-    margin-top: 5px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
   }
   .luminora-watermark {
-    font-size: 42px;
-    right: 4px;
-    bottom: 2px;
-    opacity: 0.10;
+    font-size: 64px;
+    right: 8px;
+    bottom: 4px;
+    opacity: 0.08;
+  }
+}
+
+@media (max-width: 375px) {
+  .luminora-card {
+    padding: 14px 12px 12px 12px;
+  }
+  .luminora-card-art {
+    width: 48px;
+    height: 48px;
+    right: 6px;
+    bottom: 6px;
+    opacity: 0.18;
+  }
+  .luminora-card-title {
+    font-size: 14px;
+  }
+  .luminora-card-metrics {
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .luminora-metric-val {
+    font-size: 0.92rem;
+  }
+  .luminora-metric-sub {
+    font-size: 10px;
+    line-height: 1.2;
   }
 }
 
@@ -1829,18 +1833,21 @@ html[data-theme="dark"] .setup-step-card.step-card-highlighted {
 
 @media (max-width: 640px) {
   .setup-checklist-card {
-    padding: 10px 12px;
-    border-radius: 14px;
-    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    gap: 10px;
   }
   .setup-step-card {
-    padding: 8px 10px;
-    border-radius: 12px;
-    gap: 4px;
-    min-height: 52px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    gap: 6px;
+    min-height: auto;
+    height: auto;
   }
   .setup-step-desc {
-    display: none;
+    display: block;
+    font-size: 11.5px;
+    line-height: 1.4;
   }
 }
 

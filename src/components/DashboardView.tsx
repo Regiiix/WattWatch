@@ -380,7 +380,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               />
             </div>
 
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
               {/* Step 1 */}
               <div
                 id="setup-step-1"
@@ -988,7 +988,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     )}
                   </div>
                 ) : power > 5 ? (
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-500 flex items-center justify-center shrink-0">
                         <ZapIcon size={24} />
@@ -1008,7 +1008,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         e.stopPropagation();
                         onOpenCalibration();
                       }}
-                      className="btn-vercel-primary text-xs px-3 py-1.5 shrink-0"
+                      className="btn-vercel-primary text-xs px-4 py-2 w-full sm:w-auto shrink-0 font-semibold"
                     >
                       Calibrate Now →
                     </button>
@@ -1032,7 +1032,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             </div>
 
             {/* Appliance Detection Diagnostic Status Strip */}
-            <div className="pt-2.5 sm:pt-3 border-t border-[var(--border)] grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 font-semibold">
+            <div className="pt-2.5 sm:pt-3 border-t border-[var(--border)] grid grid-cols-1 xs:grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 font-semibold">
               <span>Detection Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? (isAmbiguous ? (userDisambiguatedId ? "Confirmed Match" : "Ambiguous Match") : "Active Match") : isLive && power > 5 ? "Unrecognized" : "Standby (Idle)"}</strong></span>
               <span>Plug Idle Deducted: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
               <span className="hidden xs:inline">Refresh Rate: <strong className="text-[var(--text-heading)] font-bold">1 Second</strong></span>
