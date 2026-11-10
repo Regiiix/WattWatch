@@ -104,18 +104,39 @@ export async function GET(req: NextRequest) {
       .gt("active_until", new Date(Date.now() + 60000).toISOString())
       .maybeSingle();
 
-    let hasConfirmedLease = Boolean(selfLease);
-    let isPairedByOtherUser = false;
+    const hasConfirmedLease = Boolean(selfLease);
 
     // 2. Read live hardware readings under RLS
-    let { data: devRow } = await supabase
+    const { data: devRow } = await supabase
       .from("devices")
       .select("updated_at, voltage, current, power, frequency, energy, pf, pairing_code")
       .eq("device_id", deviceId)
       .maybeSingle();
 
-    // 3. If user does NOT have a confirmed lease, check if device is in use by another account
-    if (!hasConfirmedLease) {
+    const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
+    const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
+    const isLive = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
+
+    // 3. Automatic stale lease cleanup: If user held a confirmed lease, but the physical smart plug
+    // has been unplugged/offline for > 60 seconds (e.g. user unplugged it),
+    // automatically delete the dead lease so neither web dashboard nor ESP32 OLED is trapped in a false paired state.
+    let isStaleCleaned = false;
+    if (hasConfirmedLease && ageMs > 60000) {
+      await supabase
+        .from("device_owners")
+        .delete()
+        .eq("device_id", deviceId)
+        .eq("user_id", user.id);
+      isStaleCleaned = true;
+    }
+
+    const isEffectivelyPaired = hasConfirmedLease && !isStaleCleaned;
+
+    // 4. Exclusive single-account check:
+    // A smart plug can ONLY be "In Use by Another Account" if the physical hardware is actively plugged in & online (isLive === true)
+    // AND another user holds a confirmed lease. If the device is unplugged/offline, nobody is actively using it.
+    let isPairedByOtherUser = false;
+    if (isLive && !isEffectivelyPaired) {
       const isDeviceLeased = await checkDeviceHasPairedUser(deviceId, {
         voltage: devRow?.voltage,
         current: devRow?.current,
@@ -131,100 +152,12 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // If paired by another user, immediately return without attempting any probe leases
-    if (isPairedByOtherUser && !hasConfirmedLease) {
-      const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
-      const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
-      const isLive = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
-
-      return NextResponse.json({
-        ok: true,
-        deviceId,
-        isLive,
-        isPaired: false,
-        isPairedByOtherUser: true,
-        isStaleCleaned: false,
-        ageMs: Math.round(ageMs),
-        voltage: isLive ? (devRow?.voltage ?? 0) : 0,
-        power: isLive ? (devRow?.power ?? 0) : 0,
-        energy: devRow?.energy ?? 0,
-        frequency: isLive ? (devRow?.frequency ?? 60) : 0,
-        lastSeen: devRow?.updated_at || null
-      });
-    }
-
-    // If devRow is null and device is not paired to another user and user is not confirmed,
-    // momentary probe window allows reading devices under restrictive old RLS rules
-    if (!devRow && !hasConfirmedLease && !isPairedByOtherUser) {
-      try {
-        await supabase
-          .from("device_owners")
-          .upsert(
-            {
-              device_id: deviceId,
-              user_id: user.id,
-              paired: true,
-              pairing_code: 100000,
-              paired_at: new Date().toISOString(),
-              active_until: new Date(Date.now() + 3000).toISOString()
-            },
-            { onConflict: "device_id,user_id" }
-          );
-
-        const retry = await supabase
-          .from("devices")
-          .select("updated_at, voltage, current, power, frequency, energy, pf, pairing_code")
-          .eq("device_id", deviceId)
-          .maybeSingle();
-        devRow = retry.data;
-
-        const { data: checkLease } = await supabase
-          .from("device_owners")
-          .select("active_until")
-          .eq("device_id", deviceId)
-          .eq("user_id", user.id)
-          .maybeSingle();
-
-        const isStillProbe =
-          checkLease?.active_until &&
-          new Date(checkLease.active_until).getTime() <= Date.now() + 60000;
-
-        if (isStillProbe) {
-          await supabase
-            .from("device_owners")
-            .delete()
-            .eq("device_id", deviceId)
-            .eq("user_id", user.id);
-        }
-      } catch (_) {}
-    }
-
-    const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
-    const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
-    const isLive = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
-
-    // 5. Automatic stale lease cleanup: If user held a confirmed lease, but the physical smart plug
-    // has been unplugged/offline for > 60 seconds (e.g. user unplugged it 1 hour ago),
-    // automatically delete the dead lease so neither web dashboard nor ESP32 OLED is trapped in a false paired state.
-    let isStaleCleaned = false;
-    if (hasConfirmedLease && ageMs > 60000) {
-      await supabase
-        .from("device_owners")
-        .delete()
-        .eq("device_id", deviceId)
-        .eq("user_id", user.id);
-      isStaleCleaned = true;
-    }
-
-    const isEffectivelyPaired = hasConfirmedLease && !isStaleCleaned;
-    const effectivelyPairedByOther = isPairedByOtherUser && !isEffectivelyPaired;
-
     return NextResponse.json({
       ok: true,
       deviceId,
       isLive,
       isPaired: isEffectivelyPaired,
-      isPairedByOtherUser: effectivelyPairedByOther,
+      isPairedByOtherUser,
       isStaleCleaned,
       ageMs: Math.round(ageMs),
       voltage: isLive ? (devRow?.voltage ?? 0) : 0,
@@ -304,13 +237,31 @@ export async function POST(req: NextRequest) {
     const userHasConfirmedLease = Boolean(selfLease);
 
     // 2. Read live hardware readings under RLS
-    let { data: devRow } = await supabase
+    const { data: devRow } = await supabase
       .from("devices")
       .select("updated_at, voltage, current, power, energy, frequency, pf, pairing_code")
       .eq("device_id", deviceId)
       .maybeSingle();
 
-    // 3. Exclusive Hardware Check: If user does not have a confirmed lease, verify device is NOT leased to another account
+    const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
+    const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
+    const isOnline = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
+
+    // 3. Option 1 Live Hardware Presence Gate: Verify the physical smart meter is plugged in and transmitting
+    if (!isOnline) {
+      return NextResponse.json(
+        {
+          error:
+            "Smart plug is offline or unplugged. Please plug your WattWatch device into a wall outlet and ensure it is connected to Wi-Fi before pairing.",
+          isLive: false,
+          ageMs: Math.round(ageMs),
+          lastSeen: devRow?.updated_at || null
+        },
+        { status: 400 }
+      );
+    }
+
+    // 4. Exclusive Hardware Check: If user does not have a confirmed lease, verify device is NOT leased to another account
     if (!userHasConfirmedLease) {
       // First try RPC check_device_lease if installed
       try {
@@ -352,57 +303,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (!devRow) {
-      // Temporary presence probe window under RLS if needed
-      try {
-        await supabase
-          .from("device_owners")
-          .upsert(
-            {
-              device_id: deviceId,
-              user_id: user.id,
-              paired: true,
-              pairing_code: 100000,
-              paired_at: new Date().toISOString(),
-              active_until: new Date(Date.now() + 3000).toISOString()
-            },
-            { onConflict: "device_id,user_id" }
-          );
-
-        const retry = await supabase
-          .from("devices")
-          .select("updated_at, voltage, current, power, frequency, energy, pf, pairing_code")
-          .eq("device_id", deviceId)
-          .maybeSingle();
-        devRow = retry.data;
-      } catch (_) {}
-    }
-
-    const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
-    const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
-    const isOnline = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
-
-    if (!isOnline) {
-      // Clean up momentary probe lease so device remains completely in unpaired state
-      await supabase
-        .from("device_owners")
-        .delete()
-        .eq("device_id", deviceId)
-        .eq("user_id", user.id);
-
-      return NextResponse.json(
-        {
-          error:
-            "Smart plug is offline or unplugged. Please plug your WattWatch device into a wall outlet and ensure it is connected to Wi-Fi before pairing.",
-          isLive: false,
-          ageMs: Math.round(ageMs),
-          lastSeen: devRow?.updated_at || null
-        },
-        { status: 400 }
-      );
-    }
-
-    // 3. Optional legacy RPC verification if a 6-digit code was supplied (keeps pair_device contract)
+    // 5. Optional legacy RPC verification if a 6-digit code was supplied (keeps pair_device contract)
     if (pairingCode && /^\d{6}$/.test(String(pairingCode))) {
       const numericCode = Number(pairingCode);
       const { data: rpcData, error: rpcErr } = await supabase.rpc("pair_device", {

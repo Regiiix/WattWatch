@@ -272,7 +272,7 @@ export const PairModal: React.FC<PairModalProps> = ({
         </div>
 
         {/* Device In Use by Another Account Alert */}
-        {isPairedByOtherUser && !isPaired && (
+        {hardwareLive && isPairedByOtherUser && !isPaired && (
           <div className="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/5 mb-4 space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-300">
@@ -342,21 +342,23 @@ export const PairModal: React.FC<PairModalProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-[var(--text-muted)]">Smart Plug Status:</span>
             <span className={`font-mono font-semibold ${
-              isPairedByOtherUser && !isPaired
+              !hardwareLive
+                ? "text-amber-800 dark:text-amber-300"
+                : isPairedByOtherUser && !isPaired
                 ? "text-amber-600 dark:text-amber-400"
-                : hardwareLive
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-amber-800 dark:text-amber-300"
-            }`}>
-              {isPairedByOtherUser && !isPaired
-                ? "In Use by Another Account"
-                : hardwareLive
-                ? isPaired
-                  ? "Paired & Streaming"
-                  : "Connected & Ready"
                 : isPaired
-                ? "Paired (Unplugged)"
-                : "Unplugged / Offline"}
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-emerald-600 dark:text-emerald-400"
+            }`}>
+              {!hardwareLive
+                ? isPaired
+                  ? "Paired (Unplugged)"
+                  : "Unplugged / Offline"
+                : isPairedByOtherUser && !isPaired
+                ? "In Use by Another Account"
+                : isPaired
+                ? "Paired & Streaming"
+                : "Connected & Ready"}
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -428,10 +430,10 @@ export const PairModal: React.FC<PairModalProps> = ({
                 onClick={handleConnectDevice}
                 disabled={loading || success || !hardwareLive || (isPairedByOtherUser && !isPaired)}
                 title={
-                  isPairedByOtherUser && !isPaired
-                    ? "This device is currently paired to another account"
-                    : !hardwareLive
+                  !hardwareLive
                     ? "Please plug your smart plug into a wall outlet first"
+                    : isPairedByOtherUser && !isPaired
+                    ? "This device is currently paired to another account"
                     : undefined
                 }
               >
@@ -439,10 +441,10 @@ export const PairModal: React.FC<PairModalProps> = ({
                   ? "Connecting..."
                   : success
                   ? "Connected!"
-                  : isPairedByOtherUser && !isPaired
-                  ? "In Use by Another Account"
                   : !hardwareLive
                   ? "Plug In Smart Plug to Connect"
+                  : isPairedByOtherUser && !isPaired
+                  ? "In Use by Another Account"
                   : "Connect Smart Plug →"}
               </button>
             </>
