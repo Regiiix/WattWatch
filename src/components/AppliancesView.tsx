@@ -375,23 +375,26 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
   return (
     <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="w-full px-3 sm:px-6 lg:px-10 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
-      {/* Sleek Minimalist Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 pb-2 border-b border-[var(--border)]">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-heading)]">
+      {/* Sleek Minimalist Page Header Bento Card */}
+      <section
+        className="bento-card p-4 sm:p-5 lg:p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 border border-emerald-500/25 dark:border-emerald-500/20 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-emerald-500/[0.04] shadow-md shadow-emerald-500/5 dark:shadow-emerald-500/5 relative z-10"
+        aria-label="Tracked appliances header"
+      >
+        <div className="max-w-2xl">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-[var(--text-heading)]">
               My Tracked Appliances
             </h1>
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-semibold border transition-colors ${
                 appliances.length > 0
-                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
                   : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)]"
               }`}
             >
               <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  appliances.length > 0 ? "bg-emerald-500" : "bg-slate-400"
+                className={`w-2 h-2 rounded-full ${
+                  appliances.length > 0 ? "bg-emerald-500 animate-pulse shadow-sm shadow-emerald-500/50" : "bg-slate-400"
                 }`}
               />
               <span>
@@ -399,16 +402,16 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               </span>
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+          <p className="text-xs sm:text-sm lg:text-base text-[var(--text-muted)] mt-1.5 leading-relaxed">
             See exactly what your appliances cost in real Pesos per day, week, and month with plug background power subtracted.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto shrink-0 pt-1 md:pt-0">
           <button
             id="measure-baseline-btn"
             type="button"
-            className="btn-vercel-ghost text-xs py-1 px-2.5 sm:px-3 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center"
+            className="btn-vercel-ghost text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center font-semibold shadow-xs"
             onClick={(e) => {
               e.stopPropagation();
               handleBaselineClick();
@@ -417,7 +420,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           >
             <span>Zero Out Plug</span>
             <span className="sr-only">Measure ESP32 Baseline</span>
-            <span className="text-sky-400 font-mono ml-1 font-semibold">
+            <span className="text-sky-500 dark:text-sky-400 font-mono ml-1.5 font-bold">
               ({isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "Pending"})
             </span>
           </button>
@@ -426,7 +429,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             id="calibrate-appliance-btn"
             type="button"
             disabled={!canCalibrate}
-            className={`btn-vercel-primary text-xs py-1 px-2.5 sm:px-3.5 inline-flex items-center gap-1.5 ${
+            className={`btn-vercel-primary text-xs sm:text-sm py-2 px-3.5 sm:px-4.5 rounded-xl inline-flex items-center gap-2 font-bold shadow-md shadow-emerald-500/20 ${
               !canCalibrate ? "opacity-40 cursor-not-allowed hover:opacity-40" : ""
             }`}
             onClick={(e) => {
@@ -441,25 +444,24 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 : "Calibrate Appliance: Test an appliance's power draw"
             }
           >
-            <PlusIcon size={14} />
+            <PlusIcon size={16} />
             <span>Test Appliance</span>
             <span className="sr-only">Calibrate Appliance</span>
           </button>
 
-
           {appliances.length > 0 && (
             <button
               type="button"
-              className="btn-vercel-ghost text-xs py-1 px-2.5 sm:px-3 border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-1.5 transition-colors"
+              className="btn-vercel-ghost text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-2 transition-colors shadow-xs"
               onClick={handleExportCsv}
               title="Download CSV table of daily, weekly, and monthly appliance costs"
             >
-              <FileTextIcon size={13} />
+              <FileTextIcon size={15} />
               <span>Export CSV</span>
             </button>
           )}
         </div>
-      </div>
+      </section>
 
       {baselineNotice && (
         <div
@@ -492,56 +494,56 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
       {/* Combined Daily, Weekly & Monthly Cost Awareness Summary Strip */}
       {appliances.length > 0 && (
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4" aria-label="Combined appliance cost summary">
-          <div className="bento-card p-3 sm:p-5">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4.5" aria-label="Combined appliance cost summary">
+          <div className="bento-card p-3.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
+            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Daily Cost
             </span>
-            <strong className="text-base sm:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1 truncate">
+            <strong className="text-lg sm:text-2xl lg:text-3xl font-mono font-bold text-[var(--text-heading)] block mt-1 sm:mt-1.5 truncate">
               {formatPhp(totalDailyCost)}
             </strong>
-            <span className="text-xs font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5">
+            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-1">
               Across {appliances.length} {appliances.length === 1 ? "appliance" : "appliances"}
             </span>
           </div>
 
-          <div className="bento-card p-3 sm:p-5">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+          <div className="bento-card p-3.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
+            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Weekly Cost (7d)
             </span>
-            <strong className="text-base sm:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1 truncate">
+            <strong className="text-lg sm:text-2xl lg:text-3xl font-mono font-bold text-[var(--text-heading)] block mt-1 sm:mt-1.5 truncate">
               {formatPhp(totalWeeklyCost)}
             </strong>
-            <span className="text-xs font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5">
+            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-1">
               At ₱{rate.toFixed(2)}/kWh
             </span>
           </div>
 
-          <div className={`bento-card p-3 sm:p-5 border ${totalMonthlySeverity.boxClass}`}>
+          <div className={`bento-card p-3.5 sm:p-5 lg:p-6 border ${totalMonthlySeverity.boxClass} shadow-xs`}>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
+              <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
                 Monthly Cost (30d)
               </span>
-              <span className={`text-xs font-mono font-bold ${totalMonthlySeverity.textClass} hidden xs:inline`}>
+              <span className={`text-xs sm:text-sm font-mono font-bold ${totalMonthlySeverity.textClass} hidden xs:inline`}>
                 {totalMonthlySeverity.label}
               </span>
             </div>
-            <strong className={`text-base sm:text-2xl font-mono font-bold block mt-0.5 sm:mt-1 truncate ${totalMonthlySeverity.textClass}`}>
+            <strong className={`text-lg sm:text-2xl lg:text-3xl font-mono font-bold block mt-1 sm:mt-1.5 truncate ${totalMonthlySeverity.textClass}`}>
               {formatPhp(totalMonthlyCost)}
             </strong>
-            <span className="text-xs font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5">
+            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-1">
               Projected 30-day total
             </span>
           </div>
 
-          <div className="bento-card p-3 sm:p-5">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+          <div className="bento-card p-3.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-amber-500/30 transition-all shadow-xs">
+            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Top Cost Driver
             </span>
-            <strong className="text-sm sm:text-lg font-sans font-bold text-[var(--text-heading)] truncate block mt-0.5 sm:mt-1">
+            <strong className="text-base sm:text-xl lg:text-2xl font-sans font-bold text-[var(--text-heading)] truncate block mt-1 sm:mt-1.5">
               {highestCostAppliance ? highestCostAppliance.name : "—"}
             </strong>
-            <span className="text-xs font-mono font-bold text-amber-600 dark:text-amber-400 truncate block mt-0.5">
+            <span className="text-xs sm:text-sm font-mono font-bold text-amber-600 dark:text-amber-400 truncate block mt-1">
               {highestCostAppliance
                 ? `${formatPhp(((highestCostAppliance.signatureWatts * (highestCostAppliance.dailyHours ?? 4) * 30) / 1000) * rate)} / mo`
                 : ""}
