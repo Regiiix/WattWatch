@@ -11,6 +11,7 @@ import { AccountModal } from "@/components/AccountModal";
 import { CalibrationModal } from "@/components/CalibrationModal";
 import { BaselineModal } from "@/components/BaselineModal";
 import { AuthView } from "@/components/AuthView";
+import { UpdatePasswordModal } from "@/components/UpdatePasswordModal";
 import { ToastProvider, useToast } from "@/components/ui/Toast";
 import { useDeviceTelemetry } from "@/hooks/useDeviceTelemetry";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
@@ -33,6 +34,7 @@ function WattWatchDashboardContent() {
   const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
   const [retestingAppliance, setRetestingAppliance] = useState<ApplianceRecord | null>(null);
   const [isBaselineOpen, setIsBaselineOpen] = useState(false);
+  const [isUpdatePasswordOpen, setIsUpdatePasswordOpen] = useState(false);
 
   const [rate, setRate] = useState(14.83);
   const [isRateConfirmed, setIsRateConfirmed] = useState(false);
@@ -139,11 +141,15 @@ function WattWatchDashboardContent() {
         setAuthLoading(false);
       });
 
-    // 3. Auth Listener for login / logout / token refreshes
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    // 3. Auth Listener for login / logout / token refreshes & password recovery
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       const validUser = session?.user && !session.user.is_anonymous ? session.user : null;
       setUser(validUser);
       setAuthLoading(false);
+
+      if (event === "PASSWORD_RECOVERY") {
+        setIsUpdatePasswordOpen(true);
+      }
     });
 
     return () => {
@@ -160,13 +166,13 @@ function WattWatchDashboardContent() {
   }, []);
 
   useEffect(() => {
-    if (typeof document !== "undefined" && !isPairOpen && !isAccountOpen && !isCalibrationOpen && !isBaselineOpen) {
+    if (typeof document !== "undefined" && !isPairOpen && !isAccountOpen && !isCalibrationOpen && !isBaselineOpen && !isUpdatePasswordOpen) {
       if (!document.querySelector(".modal-backdrop") && !document.querySelector("[role='dialog']")) {
         document.body.classList.remove("modal-open");
         document.body.style.overflow = "";
       }
     }
-  }, [isPairOpen, isAccountOpen, isCalibrationOpen, isBaselineOpen]);
+  }, [isPairOpen, isAccountOpen, isCalibrationOpen, isBaselineOpen, isUpdatePasswordOpen]);
 
   // Handle URL query parameters for seamless tab & modal deep linking
   useEffect(() => {
@@ -1049,6 +1055,14 @@ function WattWatchDashboardContent() {
           } else {
             success(`Signed in as ${newUser.email}. Private cloud profile synced.`, "Welcome Back");
           }
+        }}
+      />
+
+      <UpdatePasswordModal
+        isOpen={isUpdatePasswordOpen}
+        onClose={() => setIsUpdatePasswordOpen(false)}
+        onSuccess={() => {
+          success("Your password has been updated successfully!", "Password Changed");
         }}
       />
 

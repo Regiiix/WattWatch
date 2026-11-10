@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
+import { sanitizeEmail, mapAuthError, evaluatePasswordStrength } from "@/lib/authHelpers";
 import {
   ShieldCheckIcon,
   AlertCircleIcon,
   EyeIcon,
   EyeOffIcon,
   CheckIcon,
-  ZapIcon
+  ZapIcon,
+  ChevronLeftIcon
 } from "@/components/ui/icons";
 
 interface AuthViewProps {
@@ -18,7 +20,10 @@ interface AuthViewProps {
 }
 
 export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = false }) => {
-  const [isRegister, setIsRegister] = useState(false);
+  const [authMode, setAuthMode] = useState<"signin" | "register" | "forgot">("signin");
+  const isRegister = authMode === "register";
+  const isForgot = authMode === "forgot";
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -26,10 +31,14 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+  const [isCapsLockOn, setIsCapsLockOn] = useState(false);
+
+  const pwStrength = useMemo(() => evaluatePasswordStrength(password), [password]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanEmail = email.trim();
+    const cleanEmail = sanitizeEmail(email);
     if (!cleanEmail || !password) {
       setError("Please enter both your email and password.");
       return;
@@ -76,8 +85,32 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
         }
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Authentication failed.";
-      setError(msg);
+      setError(mapAuthError(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = sanitizeEmail(email);
+    if (!cleanEmail) {
+      setError("Please enter your email address to receive a reset link.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+
+    try {
+      const supabase = createBrowserSupabaseClient();
+      const redirectTo = typeof window !== "undefined" ? `${window.location.origin}` : undefined;
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo
+      });
+      if (resetErr) throw resetErr;
+      setResetSent(true);
+    } catch (err: unknown) {
+      setError(mapAuthError(err));
     } finally {
       setLoading(false);
     }
@@ -89,7 +122,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
       <div style={{ display: "flex", justifyContent: "center", marginBottom: 6, minHeight: 28 }}>
         <div className="auth-badge">
           <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#059669", display: "inline-block" }} />
-          <span>{isRegister ? "WattWatch Account Setup · Step 1" : "WattWatch Smart IoT Energy Monitor"}</span>
+          <span>{isForgot ? "Account Recovery" : isRegister ? "WattWatch Account Setup · Step 1" : "WattWatch Smart IoT Energy Monitor"}</span>
         </div>
       </div>
 
@@ -97,185 +130,305 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
       <div className="relative w-full">
         <div className="auth-card-halo" aria-hidden="true" />
         <div className="auth-card">
-        {/* Brand & Header */}
-        <div style={{ textAlign: "center" }}>
-          <div className="auth-brand-icon">
-            <ZapIcon size={20} />
-          </div>
-          <h1 className="auth-title">
-            {isRegister ? "Create Your Account" : "Sign In to WattWatch"}
-          </h1>
-          <p className="auth-subtitle">
-            {isRegister
-              ? "Register your free cloud account to pair your ESP32 smart plug and calibrate appliance profiles."
-              : "Sign in to monitor live power draw, recognize active appliances, and protect your electric bill."}
-          </p>
-        </div>
-
-        {/* Tactile Mode Switcher with High-Contrast Active Pill */}
-        <div className="auth-mode-switch">
-          <button
-            type="button"
-            onClick={() => {
-              setIsRegister(false);
-              setError("");
-              setConfirmPassword("");
-            }}
-            className={`auth-mode-btn ${!isRegister ? "active" : ""}`}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIsRegister(true);
-              setError("");
-              setConfirmPassword("");
-            }}
-            className={`auth-mode-btn ${isRegister ? "active" : ""}`}
-          >
-            Create Account
-          </button>
-        </div>
-
-        {/* High-Contrast Semantic Error Alert */}
-        {error && (
-          <div role="alert" className="auth-alert-error animate-fade-in">
-            <AlertCircleIcon size={16} style={{ marginTop: 2, flexShrink: 0 }} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {/* Auth Form */}
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="auth-email-input" className="form-label">
-              Email Address
-            </label>
-            <input
-              id="auth-email-input"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. name@example.com"
-              className="form-input"
-              autoFocus
-            />
-          </div>
-
-          <div className="form-group">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, minHeight: 18 }}>
-              <label htmlFor="auth-password-input" className="form-label" style={{ marginBottom: 0 }}>
-                Password
-              </label>
-              {isRegister && (
-                <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
-                  Min. 6 characters
-                </span>
-              )}
+          {/* Brand & Header */}
+          <div style={{ textAlign: "center" }}>
+            <div className="auth-brand-icon">
+              <ZapIcon size={20} />
             </div>
-            <div className="password-input-wrap">
-              <input
-                id="auth-password-input"
-                type={showPassword ? "text" : "password"}
-                required
-                autoComplete={isRegister ? "new-password" : "current-password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="form-input"
-              />
+            <h1 className="auth-title">
+              {isForgot ? "Reset Your Password" : isRegister ? "Create Your Account" : "Sign In to WattWatch"}
+            </h1>
+            <p className="auth-subtitle">
+              {isForgot
+                ? "Enter your registered email address and we'll send you a secure link to reset your password."
+                : isRegister
+                ? "Register your free cloud account to pair your ESP32 smart plug and calibrate appliance profiles."
+                : "Sign in to monitor live power draw, recognize active appliances, and protect your electric bill."}
+            </p>
+          </div>
+
+          {/* Mode Switcher (Sign In vs Create Account) */}
+          {!isForgot && (
+            <div className="auth-mode-switch">
               <button
                 type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="password-toggle-btn"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                title={showPassword ? "Hide password" : "Show password"}
+                onClick={() => {
+                  setAuthMode("signin");
+                  setError("");
+                  setConfirmPassword("");
+                }}
+                className={`auth-mode-btn ${!isRegister ? "active" : ""}`}
               >
-                {showPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                Sign In
               </button>
-            </div>
-          </div>
-
-          {/* Recheck / Confirm Password field (shown during account creation) */}
-          {isRegister && (
-            <div className="form-group animate-fade-in">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, minHeight: 18 }}>
-                <label htmlFor="auth-confirm-password-input" className="form-label" style={{ marginBottom: 0 }}>
-                  Confirm Password
-                </label>
-                {confirmPassword && password && (
-                  <span
-                    style={{
-                      fontSize: 12,
-                      fontFamily: "var(--font-mono)",
-                      fontWeight: 600,
-                      color: password === confirmPassword ? "#059669" : "#dc2626"
-                    }}
-                  >
-                    {password === confirmPassword ? "Passwords match" : "Does not match"}
-                  </span>
-                )}
-              </div>
-              <div className="password-input-wrap">
-                <input
-                  id="auth-confirm-password-input"
-                  type={showConfirmPassword ? "text" : "password"}
-                  required
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter your password"
-                  className="form-input"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  className="password-toggle-btn"
-                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                  title={showConfirmPassword ? "Hide password" : "Show password"}
-                >
-                  {showConfirmPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode("register");
+                  setError("");
+                  setConfirmPassword("");
+                }}
+                className={`auth-mode-btn ${isRegister ? "active" : ""}`}
+              >
+                Create Account
+              </button>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="auth-submit-btn"
-          >
-            {loading ? (
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                <span style={{ width: 14, height: 14, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.35)", borderTopColor: "#fff", display: "inline-block" }} className="animate-spin" />
-                <span>{isRegister ? "Creating account..." : "Signing in..."}</span>
-              </span>
-            ) : isRegister ? (
-              "Create Account →"
-            ) : (
-              "Sign In to Dashboard →"
-            )}
-          </button>
-        </form>
+          {/* High-Contrast Semantic Error Alert */}
+          {error && (
+            <div role="alert" className="auth-alert-error animate-fade-in">
+              <AlertCircleIcon size={16} style={{ marginTop: 2, flexShrink: 0 }} />
+              <span>{error}</span>
+            </div>
+          )}
 
-        {/* Clean Footer Switch Action */}
-        <div className="auth-footer">
-          <button
-            type="button"
-            onClick={() => {
-              setIsRegister(!isRegister);
-              setError("");
-              setConfirmPassword("");
-            }}
-            className="auth-footer-switch"
-          >
-            {isRegister ? "Have an account? Sign in" : "Need an account? Register free"}
-          </button>
+          {/* Forgot Password Flow */}
+          {isForgot ? (
+            <form onSubmit={handleResetPassword}>
+              <div className="form-group">
+                <label htmlFor="auth-email-input" className="form-label">
+                  Email Address
+                </label>
+                <input
+                  id="auth-email-input"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="e.g. name@example.com"
+                  className="form-input"
+                  autoFocus
+                  disabled={resetSent || loading}
+                />
+              </div>
+
+              {resetSent ? (
+                <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-500/5 mb-4 space-y-2 animate-fade-in">
+                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                    <CheckIcon size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>Reset link sent!</span>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    We sent a recovery email to <strong className="text-[var(--text-heading)] font-mono">{sanitizeEmail(email)}</strong>. Please check your inbox and spam folder for the link.
+                  </p>
+                </div>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="auth-submit-btn mb-2"
+                >
+                  {loading ? (
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ width: 14, height: 14, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.35)", borderTopColor: "#fff", display: "inline-block" }} className="animate-spin" />
+                      <span>Sending reset link...</span>
+                    </span>
+                  ) : (
+                    "Send Reset Link →"
+                  )}
+                </button>
+              )}
+
+              <div className="auth-footer" style={{ marginTop: resetSent ? 0 : 8 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("signin");
+                    setError("");
+                    setResetSent(false);
+                  }}
+                  className="auth-footer-switch"
+                >
+                  Back to Sign In
+                </button>
+              </div>
+            </form>
+          ) : (
+            /* Sign In & Register Form */
+            <form onSubmit={handleSubmit}>
+              <div className="form-group">
+                <label htmlFor="auth-email-input" className="form-label">
+                  Email Address
+                </label>
+                <input
+                  id="auth-email-input"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="e.g. name@example.com"
+                  className="form-input"
+                  autoFocus
+                />
+              </div>
+
+              <div className="form-group">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, minHeight: 18 }}>
+                  <label htmlFor="auth-password-input" className="form-label" style={{ marginBottom: 0 }}>
+                    Password
+                  </label>
+                  {!isRegister ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("forgot");
+                        setError("");
+                        setResetSent(false);
+                      }}
+                      className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none p-0 cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  ) : (
+                    <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
+                      Min. 6 characters
+                    </span>
+                  )}
+                </div>
+                <div className="password-input-wrap">
+                  <input
+                    id="auth-password-input"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    autoComplete={isRegister ? "new-password" : "current-password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onKeyDown={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
+                    onKeyUp={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
+                    placeholder="Enter your password"
+                    className="form-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="password-toggle-btn"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    title={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                  </button>
+                </div>
+
+                {/* Caps Lock Detection Warning */}
+                {isCapsLockOn && (
+                  <div className="flex items-center gap-1.5 text-[11px] font-mono text-amber-600 dark:text-amber-400 mt-1.5 font-semibold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    <span>Caps Lock is ON</span>
+                  </div>
+                )}
+
+                {/* Real-time Password Strength & Rule Checklist (Registration Only) */}
+                {isRegister && password.length > 0 && (
+                  <div className="mt-2 space-y-1.5 animate-fade-in">
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-1.5 rounded-full bg-[var(--border)] overflow-hidden flex gap-1">
+                        <div className={`h-full flex-1 rounded-full transition-all ${
+                          pwStrength.score >= 1 ? (pwStrength.score === 1 ? "bg-amber-500" : "bg-emerald-500") : "bg-transparent"
+                        }`} />
+                        <div className={`h-full flex-1 rounded-full transition-all ${
+                          pwStrength.score >= 2 ? "bg-emerald-500" : "bg-transparent"
+                        }`} />
+                        <div className={`h-full flex-1 rounded-full transition-all ${
+                          pwStrength.score >= 3 ? "bg-emerald-500" : "bg-transparent"
+                        }`} />
+                      </div>
+                      <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
+                        pwStrength.score === 1
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-emerald-600 dark:text-emerald-400"
+                      }`}>
+                        {pwStrength.label}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Recheck / Confirm Password field (shown during account creation) */}
+              {isRegister && (
+                <div className="form-group animate-fade-in">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, minHeight: 18 }}>
+                    <label htmlFor="auth-confirm-password-input" className="form-label" style={{ marginBottom: 0 }}>
+                      Confirm Password
+                    </label>
+                    {confirmPassword && password && (
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontFamily: "var(--font-mono)",
+                          fontWeight: 600,
+                          color: password === confirmPassword ? "#059669" : "#dc2626"
+                        }}
+                      >
+                        {password === confirmPassword ? "Passwords match" : "Does not match"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="password-input-wrap">
+                    <input
+                      id="auth-confirm-password-input"
+                      type={showConfirmPassword ? "text" : "password"}
+                      required
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onKeyDown={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
+                      onKeyUp={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
+                      placeholder="Re-enter your password"
+                      className="form-input"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      className="password-toggle-btn"
+                      aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                      title={showConfirmPassword ? "Hide password" : "Show password"}
+                    >
+                      {showConfirmPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="auth-submit-btn"
+              >
+                {loading ? (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ width: 14, height: 14, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.35)", borderTopColor: "#fff", display: "inline-block" }} className="animate-spin" />
+                    <span>{isRegister ? "Creating account..." : "Signing in..."}</span>
+                  </span>
+                ) : isRegister ? (
+                  "Create Account →"
+                ) : (
+                  "Sign In to Dashboard →"
+                )}
+              </button>
+            </form>
+          )}
+
+          {/* Clean Footer Switch Action */}
+          {!isForgot && (
+            <div className="auth-footer">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode(isRegister ? "signin" : "register");
+                  setError("");
+                  setConfirmPassword("");
+                }}
+                className="auth-footer-switch"
+              >
+                {isRegister ? "Have an account? Sign in" : "Need an account? Register free"}
+              </button>
+            </div>
+          )}
         </div>
-      </div>
       </div>
     </div>
   );

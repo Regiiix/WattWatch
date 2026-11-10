@@ -23,6 +23,11 @@ import {
   findTestingGuide,
   APPLIANCE_TESTING_GUIDES
 } from "../src/lib/applianceTestingGuide.ts";
+import {
+  sanitizeEmail,
+  mapAuthError,
+  evaluatePasswordStrength
+} from "../src/lib/authHelpers.ts";
 
 assert.equal(formatCurrency(12.5), "₱ 12.50");
 assert.deepEqual(
@@ -264,4 +269,21 @@ assert.equal(findTestingGuide(""), null);
 assert.equal(findTestingGuide("random nonexistent gadget 999"), null);
 assert.ok(APPLIANCE_TESTING_GUIDES.length >= 10, "Should have at least 10 appliance guides");
 
-console.log("Unit tests passed: 45 assertions");
+// 6. Auth Helpers: Email Sanitization, Error Mapping & Password Strength
+assert.equal(sanitizeEmail("  User@Example.COM "), "user@example.com");
+assert.match(mapAuthError(new Error("Invalid login credentials")), /Forgot password/i);
+assert.match(mapAuthError(new Error("User already registered")), /already exists/i);
+assert.match(mapAuthError(new Error("Email not confirmed")), /confirmation link/i);
+
+const weakPw = evaluatePasswordStrength("abc");
+assert.equal(weakPw.hasMinLength, false);
+assert.equal(weakPw.label, "Weak");
+
+const fairPw = evaluatePasswordStrength("password123");
+assert.equal(fairPw.hasMinLength, true);
+assert.equal(fairPw.hasNumberOrSymbol, true);
+
+const strongPw = evaluatePasswordStrength("SuperSecure#2026");
+assert.equal(strongPw.label, "Strong");
+
+console.log("Unit tests passed: 53 assertions");

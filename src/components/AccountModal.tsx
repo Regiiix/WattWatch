@@ -1,9 +1,18 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
-import { XIcon, UserIcon, EyeIcon, EyeOffIcon, AlertCircleIcon } from "@/components/ui/icons";
+import { sanitizeEmail, mapAuthError, evaluatePasswordStrength } from "@/lib/authHelpers";
+import {
+  XIcon,
+  UserIcon,
+  EyeIcon,
+  EyeOffIcon,
+  AlertCircleIcon,
+  CheckIcon,
+  ChevronLeftIcon
+} from "@/components/ui/icons";
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -18,7 +27,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   user,
   onAuthChange
 }) => {
-  const [isRegister, setIsRegister] = useState(false);
+  const [authMode, setAuthMode] = useState<"signin" | "register" | "forgot">("signin");
+  const isRegister = authMode === "register";
+  const isForgot = authMode === "forgot";
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -26,8 +38,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+  const [isCapsLockOn, setIsCapsLockOn] = useState(false);
   const backdropMouseDownRef = React.useRef(false);
   const onCloseRef = React.useRef(onClose);
+
+  const pwStrength = useMemo(() => evaluatePasswordStrength(password), [password]);
 
   React.useEffect(() => {
     onCloseRef.current = onClose;
@@ -50,7 +66,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
+    const cleanEmail = sanitizeEmail(email);
+    if (!cleanEmail || !password) {
       setError("Please fill in both email and password.");
       return;
     }
@@ -75,7 +92,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       const supabase = createBrowserSupabaseClient();
       if (isRegister) {
         const { data, error: upErr } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: cleanEmail,
           password
         });
         if (upErr) throw upErr;
@@ -83,7 +100,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         onClose();
       } else {
         const { data, error: inErr } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: cleanEmail,
           password
         });
         if (inErr) throw inErr;
@@ -91,8 +108,32 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         onClose();
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Authentication failed.";
-      setError(msg);
+      setError(mapAuthError(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = sanitizeEmail(email);
+    if (!cleanEmail) {
+      setError("Please enter your email address to receive a reset link.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+
+    try {
+      const supabase = createBrowserSupabaseClient();
+      const redirectTo = typeof window !== "undefined" ? `${window.location.origin}` : undefined;
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo
+      });
+      if (resetErr) throw resetErr;
+      setResetSent(true);
+    } catch (err: unknown) {
+      setError(mapAuthError(err));
     } finally {
       setLoading(false);
     }
@@ -102,7 +143,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     setLoading(true);
     try {
       const supabase = createBrowserSupabaseClient();
-      // Revoke the physical hardware pairing lease for this specific user so the ESP32 display locks
       try {
         if (user) {
           await supabase
@@ -111,14 +151,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             .eq("device_id", "smart-wire-01")
             .eq("user_id", user.id);
         }
-      } catch (_) {
-        // Fallback if network or lease deletion fails
-      }
+      } catch (_) {}
       await supabase.auth.signOut();
       onAuthChange(null);
       onClose();
     } catch (_) {
-      // Ignored
     } finally {
       setLoading(false);
     }
@@ -151,10 +188,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
             <div>
               <h2 id="account-modal-title" className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-                {user ? "Your WattWatch Profile" : isRegister ? "Create Free Account" : "Sign In to Your Dashboard"}
+                {user ? "Your WattWatch Profile" : isForgot ? "Reset Your Password" : isRegister ? "Create Free Account" : "Sign In to Your Dashboard"}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                Sync appliance profiles across your devices
+                {user ? "Sync appliance profiles across your devices" : isForgot ? "Receive a secure recovery link via email" : "Sync appliance profiles across your devices"}
               </p>
             </div>
           </div>
@@ -205,7 +242,73 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               </button>
             </div>
           </div>
+        ) : isForgot ? (
+          /* Forgot Password Flow */
+          <form onSubmit={handleResetPassword} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label htmlFor="modal-email-input" className="form-label">
+                Email Address
+              </label>
+              <input
+                id="modal-email-input"
+                type="email"
+                required
+                autoComplete="email"
+                className="form-input"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus
+                disabled={resetSent || loading}
+              />
+            </div>
+
+            {resetSent ? (
+              <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-500/5 space-y-2 animate-fade-in">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                  <CheckIcon size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>Reset link sent!</span>
+                </div>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                  We sent a recovery email to <strong className="text-[var(--text-heading)] font-mono">{sanitizeEmail(email)}</strong>. Please check your inbox and spam folder for the link.
+                </p>
+              </div>
+            ) : null}
+
+            {error && (
+              <div role="alert" className="auth-alert-error animate-fade-in" style={{ marginBottom: 0 }}>
+                <AlertCircleIcon size={18} style={{ marginTop: 2, flexShrink: 0 }} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
+              <button
+                type="button"
+                className="auth-footer-switch text-center sm:text-left flex items-center gap-1"
+                onClick={() => {
+                  setAuthMode("signin");
+                  setError("");
+                  setResetSent(false);
+                }}
+              >
+                <ChevronLeftIcon size={14} />
+                <span>Back to Sign In</span>
+              </button>
+
+              {!resetSent && (
+                <button
+                  type="submit"
+                  className="btn-vercel-primary w-full sm:w-auto h-11 px-6 font-bold"
+                  disabled={loading}
+                >
+                  {loading ? "Sending link..." : "Send Reset Link"}
+                </button>
+              )}
+            </div>
+          </form>
         ) : (
+          /* Sign In & Register Form */
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label htmlFor="modal-email-input" className="form-label">
@@ -229,7 +332,19 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <label htmlFor="modal-password-input" className="form-label" style={{ marginBottom: 0 }}>
                   Password
                 </label>
-                {isRegister && (
+                {!isRegister ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode("forgot");
+                      setError("");
+                      setResetSent(false);
+                    }}
+                    className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none p-0 cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                ) : (
                   <span style={{ fontSize: 12.5, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
                     Min. 6 characters
                   </span>
@@ -246,6 +361,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
+                  onKeyUp={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
                 />
                 <button
                   type="button"
@@ -257,6 +374,40 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
                 </button>
               </div>
+
+              {/* Caps Lock Detection */}
+              {isCapsLockOn && (
+                <div className="flex items-center gap-1.5 text-[11px] font-mono text-amber-600 dark:text-amber-400 mt-1.5 font-semibold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  <span>Caps Lock is ON</span>
+                </div>
+              )}
+
+              {/* Real-time Password Strength Meter (Registration Only) */}
+              {isRegister && password.length > 0 && (
+                <div className="mt-2 space-y-1.5 animate-fade-in">
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 h-1.5 rounded-full bg-[var(--border)] overflow-hidden flex gap-1">
+                      <div className={`h-full flex-1 rounded-full transition-all ${
+                        pwStrength.score >= 1 ? (pwStrength.score === 1 ? "bg-amber-500" : "bg-emerald-500") : "bg-transparent"
+                      }`} />
+                      <div className={`h-full flex-1 rounded-full transition-all ${
+                        pwStrength.score >= 2 ? "bg-emerald-500" : "bg-transparent"
+                      }`} />
+                      <div className={`h-full flex-1 rounded-full transition-all ${
+                        pwStrength.score >= 3 ? "bg-emerald-500" : "bg-transparent"
+                      }`} />
+                    </div>
+                    <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
+                      pwStrength.score === 1
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    }`}>
+                      {pwStrength.label}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Recheck / Confirm Password field (shown during account creation) */}
@@ -290,6 +441,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     placeholder="Re-enter your password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
+                    onKeyDown={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
+                    onKeyUp={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
                   />
                   <button
                     type="button"
@@ -316,7 +469,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 type="button"
                 className="auth-footer-switch text-center sm:text-left"
                 onClick={() => {
-                  setIsRegister(!isRegister);
+                  setAuthMode(isRegister ? "signin" : "register");
                   setError("");
                   setConfirmPassword("");
                 }}

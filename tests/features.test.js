@@ -108,8 +108,12 @@ assert.match(accountSource, /signInWithPassword/);
 assert.match(accountSource, /signUp/);
 assert.match(accountSource, /signOut/);
 assert.match(accountSource, /showPassword/);
+assert.match(accountSource, /resetPasswordForEmail/);
 assert.match(authViewSource, /showPassword/);
 assert.match(authViewSource, /EyeOffIcon/);
+assert.match(authViewSource, /resetPasswordForEmail/);
+assert.match(authViewSource, /Forgot password/);
+assert.match(pageSource, /UpdatePasswordModal/);
 assert.match(headerSource, /\{user && \(/);
 console.log("✔ Test 9: Supabase Email/Password authentication & modern AuthView passed");
 
