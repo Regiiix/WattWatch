@@ -2121,16 +2121,22 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         <strong className="text-emerald-600 dark:text-emerald-400">{formatWatts(measuredAvgWatts)}</strong>
                       </span>
                     )}
-                    {baselineWatts > 0 && (
+                    {lowWatts > 0 && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg)] border border-[var(--border)]">
-                        <span>Plug Subtracted:</span>
-                        <strong className="text-sky-500 dark:text-sky-400">-{formatWatts(baselineWatts)}</strong>
+                        <span>Lowest Draw:</span>
+                        <strong className="text-slate-700 dark:text-slate-300">{formatWatts(lowWatts)}</strong>
                       </span>
                     )}
                     {peakWatts > 0 && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg)] border border-[var(--border)]">
                         <span>Peak:</span>
                         <strong className="text-amber-500 dark:text-amber-400">{formatWatts(peakWatts)}</strong>
+                      </span>
+                    )}
+                    {baselineWatts > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg)] border border-[var(--border)]">
+                        <span>Plug Subtracted:</span>
+                        <strong className="text-sky-500 dark:text-sky-400">-{formatWatts(baselineWatts)}</strong>
                       </span>
                     )}
                     <span className="ml-auto text-xs text-[var(--text-muted)] font-medium">
