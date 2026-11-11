@@ -577,6 +577,37 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     setStep(3);
   };
 
+  // Live running average watts across active test samples
+  const runningAvgWatts = useMemo(() => {
+    if (samples.length === 0) return livePower > 0 ? livePower : 0;
+    const sum = samples.reduce((a, b) => a + b, 0);
+    return sum / samples.length;
+  }, [samples, livePower]);
+
+  const runningNetAvgWatts = useMemo(() => {
+    return Math.max(0, runningAvgWatts - baselineWatts);
+  }, [runningAvgWatts, baselineWatts]);
+
+  const stage1RunningAvgWatts = useMemo(() => {
+    if (stage1Samples.length === 0) return livePower > 0 ? livePower : 0;
+    const sum = stage1Samples.reduce((a, b) => a + b, 0);
+    return sum / stage1Samples.length;
+  }, [stage1Samples, livePower]);
+
+  const stage1RunningNetAvgWatts = useMemo(() => {
+    return Math.max(0, stage1RunningAvgWatts - baselineWatts);
+  }, [stage1RunningAvgWatts, baselineWatts]);
+
+  const stage2RunningAvgWatts = useMemo(() => {
+    if (stage2Samples.length === 0) return livePower > 0 ? livePower : 0;
+    const sum = stage2Samples.reduce((a, b) => a + b, 0);
+    return sum / stage2Samples.length;
+  }, [stage2Samples, livePower]);
+
+  const stage2RunningNetAvgWatts = useMemo(() => {
+    return Math.max(0, stage2RunningAvgWatts - baselineWatts);
+  }, [stage2RunningAvgWatts, baselineWatts]);
+
   // Calculations for review step
   const correctedWatts = getCorrectedCalibrationWatts(measuredAvgWatts, baselineWatts);
   const sampleDuration = totalDuration - countdown || totalDuration;
@@ -975,6 +1006,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       />
                       <span className="text-xs font-mono font-bold text-[var(--text-muted)]">W</span>
                     </div>
+                    {isLive && livePower > 0 && (
+                      <div className="mt-1.5 text-[11px] font-mono text-[var(--text-muted)] flex items-center justify-between">
+                        <span>Net Average Draw:</span>
+                        <span className="font-bold text-sky-600 dark:text-sky-400">
+                          ~{formatWatts(Math.max(0, (parseFloat(customWattsInput) || livePower) - baselineWatts))}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
@@ -1559,25 +1598,37 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         </p>
                       </div>
 
-                      {/* Meter Cards */}
-                      <div className="grid grid-cols-3 gap-2.5 max-w-md mx-auto text-center font-mono">
+                      {/* Meter Cards with Average Watts */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 max-w-lg mx-auto text-center font-mono">
+                        <div className="calibration-card-unified active-meter">
+                          <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-sky-400 block">Power Right Now</span>
+                          <span className="text-base sm:text-lg font-bold text-sky-400 mt-0.5 block">
+                            {formatWatts(livePower > 0 ? livePower : (stage1Samples[stage1Samples.length - 1] || samples[samples.length - 1] || 0))}
+                          </span>
+                          <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">Instant Draw</span>
+                        </div>
+                        <div className="calibration-card-unified border-emerald-500/30 bg-emerald-500/5">
+                          <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-emerald-500 dark:text-emerald-400 block">Average Watts</span>
+                          <span className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+                            {formatWatts(stage1RunningAvgWatts)}
+                          </span>
+                          <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
+                            Net: ~{formatWatts(stage1RunningNetAvgWatts)}
+                          </span>
+                        </div>
                         <div className="calibration-card-unified">
-                          <span className="text-xs uppercase font-mono font-bold tracking-wider text-amber-500 dark:text-amber-400 block">Highest Surge</span>
-                          <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
+                          <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-amber-500 dark:text-amber-400 block">Highest Surge</span>
+                          <span className="text-base sm:text-lg font-bold text-[var(--text-heading)] mt-0.5 block">
                             {formatWatts(peakWatts)}
                           </span>
-                        </div>
-                        <div className="calibration-card-unified active-meter">
-                          <span className="text-xs uppercase font-mono font-bold tracking-wider text-sky-400 block">Power Right Now</span>
-                          <span className="text-base font-bold text-sky-400 mt-0.5 block">
-                            {formatWatts(livePower > 0 ? livePower : (samples[samples.length - 1] || 0))}
-                          </span>
+                          <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">Peak Spike</span>
                         </div>
                         <div className="calibration-card-unified">
-                          <span className="text-xs uppercase font-mono font-bold tracking-wider text-emerald-500 dark:text-emerald-400 block">Lowest Draw</span>
-                          <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
+                          <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-slate-500 dark:text-slate-400 block">Lowest Draw</span>
+                          <span className="text-base sm:text-lg font-bold text-[var(--text-heading)] mt-0.5 block">
                             {formatWatts(lowWatts)}
                           </span>
+                          <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">Minimum</span>
                         </div>
                       </div>
 
@@ -1688,25 +1739,37 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       </p>
                     </div>
 
-                    {/* Meter Cards */}
-                    <div className="grid grid-cols-3 gap-2.5 max-w-md mx-auto text-center font-mono">
+                    {/* Meter Cards with Average Watts */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 max-w-lg mx-auto text-center font-mono">
+                      <div className="calibration-card-unified active-meter">
+                        <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-sky-400 block">Power Right Now</span>
+                        <span className="text-base sm:text-lg font-bold text-sky-400 mt-0.5 block">
+                          {formatWatts(livePower > 0 ? livePower : (stage2Samples[stage2Samples.length - 1] || samples[samples.length - 1] || 0))}
+                        </span>
+                        <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">Instant Draw</span>
+                      </div>
+                      <div className="calibration-card-unified border-emerald-500/30 bg-emerald-500/5">
+                        <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-emerald-500 dark:text-emerald-400 block">Average Watts</span>
+                        <span className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+                          {formatWatts(stage2RunningAvgWatts)}
+                        </span>
+                        <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
+                          Net: ~{formatWatts(stage2RunningNetAvgWatts)}
+                        </span>
+                      </div>
                       <div className="calibration-card-unified">
-                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-amber-500 dark:text-amber-400 block">Highest Surge</span>
-                        <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
+                        <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-amber-500 dark:text-amber-400 block">Highest Surge</span>
+                        <span className="text-base sm:text-lg font-bold text-[var(--text-heading)] mt-0.5 block">
                           {formatWatts(peakWatts)}
                         </span>
-                      </div>
-                      <div className="calibration-card-unified active-meter">
-                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-sky-400 block">Power Right Now</span>
-                        <span className="text-base font-bold text-sky-400 mt-0.5 block">
-                          {formatWatts(livePower > 0 ? livePower : (samples[samples.length - 1] || 0))}
-                        </span>
+                        <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">Peak Spike</span>
                       </div>
                       <div className="calibration-card-unified">
-                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-emerald-500 dark:text-emerald-400 block">Lowest Draw</span>
-                        <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
+                        <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-slate-500 dark:text-slate-400 block">Lowest Draw</span>
+                        <span className="text-base sm:text-lg font-bold text-[var(--text-heading)] mt-0.5 block">
                           {formatWatts(lowWatts)}
                         </span>
+                        <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">Minimum</span>
                       </div>
                     </div>
 
@@ -1809,6 +1872,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                           Net Power: ~{formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower - baselineWatts) : 0)}
                         </span>
                       </div>
+                      {isRetestMode && initialAppliance && (
+                        <div className="text-xs text-[var(--text-muted)] flex items-center justify-between px-1 pt-1 border-t border-[var(--border-subtle)]">
+                          <span>Previous Calibrated Average:</span>
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                            {formatWatts(initialAppliance.signatureWatts)}
+                          </span>
+                        </div>
+                      )}
                       {isLive && livePower > baselineWatts + 2 ? (
                         currentTestingGuide && currentTestingGuide.defaultWatts >= 300 && (livePower - baselineWatts) < 60 ? (
                           <div className="mt-1.5 py-1 px-2.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-xs font-semibold flex items-center justify-center gap-1.5">
@@ -1875,25 +1946,37 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       </p>
                     </div>
 
-                    {/* Meter Cards */}
-                    <div className="grid grid-cols-3 gap-2.5 max-w-md mx-auto text-center font-mono">
-                      <div className="calibration-card-unified">
-                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-amber-500 dark:text-amber-400 block">Highest Surge</span>
-                        <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
-                          {formatWatts(peakWatts)}
-                        </span>
-                      </div>
+                    {/* Meter Cards with Average Watts */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 max-w-lg mx-auto text-center font-mono">
                       <div className="calibration-card-unified active-meter">
-                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-sky-400 block">Power Right Now</span>
-                        <span className="text-base font-bold text-sky-400 mt-0.5 block">
+                        <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-sky-400 block">Power Right Now</span>
+                        <span className="text-base sm:text-lg font-bold text-sky-400 mt-0.5 block">
                           {formatWatts(livePower > 0 ? livePower : (samples[samples.length - 1] || 0))}
                         </span>
+                        <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">Instant Draw</span>
+                      </div>
+                      <div className="calibration-card-unified border-emerald-500/30 bg-emerald-500/5">
+                        <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-emerald-500 dark:text-emerald-400 block">Average Watts</span>
+                        <span className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+                          {formatWatts(runningAvgWatts)}
+                        </span>
+                        <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
+                          Net: ~{formatWatts(runningNetAvgWatts)}
+                        </span>
                       </div>
                       <div className="calibration-card-unified">
-                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-emerald-500 dark:text-emerald-400 block">Lowest Draw</span>
-                        <span className="text-base font-bold text-[var(--text-heading)] mt-0.5 block">
+                        <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-amber-500 dark:text-amber-400 block">Highest Surge</span>
+                        <span className="text-base sm:text-lg font-bold text-[var(--text-heading)] mt-0.5 block">
+                          {formatWatts(peakWatts)}
+                        </span>
+                        <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">Peak Spike</span>
+                      </div>
+                      <div className="calibration-card-unified">
+                        <span className="text-[11px] sm:text-xs uppercase font-mono font-bold tracking-wider text-slate-500 dark:text-slate-400 block">Lowest Draw</span>
+                        <span className="text-base sm:text-lg font-bold text-[var(--text-heading)] mt-0.5 block">
                           {formatWatts(lowWatts)}
                         </span>
+                        <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">Minimum</span>
                       </div>
                     </div>
 
@@ -2025,8 +2108,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       <span className="sr-only">Corrected Signature Watts:</span>
                       <span className="text-xs text-[var(--text-muted)] font-medium">
                         {baselineWatts > 0
-                          ? `Net wattage (smart plug -${formatWatts(baselineWatts)} deducted)`
-                          : `Actual power drawn by ${applianceName}`}
+                          ? `Net average power (smart plug -${formatWatts(baselineWatts)} deducted)`
+                          : `Average power drawn by ${applianceName}`}
                       </span>
                     </div>
                     <div className="px-3.5 py-1.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-right">
@@ -2039,9 +2122,9 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   {/* Compact Telemetry Row */}
                   <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] font-medium">
                     {measuredAvgWatts > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg)] border border-[var(--border)]">
-                        <span>Measured:</span>
-                        <strong className="text-[var(--text-heading)]">{formatWatts(measuredAvgWatts)}</strong>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg)] border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+                        <span>Average Watts:</span>
+                        <strong className="text-emerald-600 dark:text-emerald-400">{formatWatts(measuredAvgWatts)}</strong>
                       </span>
                     )}
                     {baselineWatts > 0 && (
