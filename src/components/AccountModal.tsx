@@ -143,6 +143,21 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     setLoading(true);
     try {
       const supabase = createBrowserSupabaseClient();
+      const {
+        data: { session }
+      } = await supabase.auth.getSession();
+
+      if (session?.access_token) {
+        try {
+          await fetch("/api/device/pair?deviceId=smart-wire-01", {
+            method: "DELETE",
+            headers: {
+              Authorization: `Bearer ${session.access_token}`
+            }
+          });
+        } catch (_) {}
+      }
+
       try {
         if (user) {
           await supabase

@@ -36,11 +36,12 @@ export const PairModal: React.FC<PairModalProps> = ({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [unpairing, setUnpairing] = useState(false);
+  const [claiming, setClaiming] = useState(false);
   const [success, setSuccess] = useState(false);
   const [hardwareLive, setHardwareLive] = useState<boolean>(isLive);
   const [isPairedByOtherUser, setIsPairedByOtherUser] = useState<boolean>(false);
   const [hardwareVoltage, setHardwareVoltage] = useState<number | null>(null);
-  const [isCheckingPresence, setIsCheckingPresence] = useState<boolean>(false);
+  const [isCheckingPresence, setIsCheckingPresence] = useState<boolean>(true);
   const backdropMouseDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
 
@@ -173,6 +174,53 @@ export const PairModal: React.FC<PairModalProps> = ({
     }
   };
 
+  const handleForceClaimDevice = async () => {
+    setClaiming(true);
+    setError("");
+
+    try {
+      const supabase = createBrowserSupabaseClient();
+      const {
+        data: { session }
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        throw new Error("Please sign in with your email account first to link this device.");
+      }
+
+      const res = await fetch("/api/device/pair", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({ deviceId, forceClaim: true })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.isLive === false) {
+          setHardwareLive(false);
+        }
+        throw new Error(data.error || "Failed to link smart plug to your account.");
+      }
+
+      setSuccess(true);
+      setIsPairedByOtherUser(false);
+      setHardwareLive(true);
+      setTimeout(() => {
+        onPairedSuccess();
+        onClose();
+        setSuccess(false);
+      }, 700);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to claim device.";
+      setError(msg);
+    } finally {
+      setClaiming(false);
+    }
+  };
+
   const handleUnpairClick = async () => {
     setUnpairing(true);
     setError("");
@@ -190,6 +238,7 @@ export const PairModal: React.FC<PairModalProps> = ({
           }
         });
       }
+      setIsPairedByOtherUser(false);
       onUnpair?.();
       onClose();
     } catch (err: unknown) {
@@ -391,6 +440,32 @@ export const PairModal: React.FC<PairModalProps> = ({
           <div role="alert" className="text-xs text-red-700 dark:text-red-400 bg-red-500/10 p-3 rounded-xl border border-red-500/30 mb-4 flex items-start gap-2">
             <AlertTriangleIcon size={15} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed">{error}</p>
+          </div>
+        )}
+
+        {/* Presenter Rescue & Account Transition Card */}
+        {isPairedByOtherUser && !isPaired && (
+          <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 dark:bg-amber-500/5 mb-4 space-y-2.5 animate-fade-in">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                Presenter / Account Transition
+              </span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-semibold">
+                DEMO OVERRIDE
+              </span>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+              If the previous account has logged out or left an active lease, you can take control and link this smart plug directly to your current account.
+            </p>
+            <button
+              type="button"
+              className="btn-vercel-secondary w-full text-xs py-2 font-semibold border-amber-500/40 text-amber-800 dark:text-amber-300 hover:bg-amber-500/10 flex items-center justify-center gap-1.5"
+              onClick={handleForceClaimDevice}
+              disabled={claiming || loading || success || !hardwareLive}
+            >
+              <ZapIcon size={13} className="shrink-0" />
+              <span>{claiming ? "Releasing & Linking..." : "Take Control & Pair to This Account"}</span>
+            </button>
           </div>
         )}
 

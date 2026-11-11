@@ -300,11 +300,26 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: rpcErr.message }, { status: 400 });
       }
       if (rpcData?.paired) {
+        cachedLeaseStatus = null;
         return NextResponse.json(rpcData);
       }
     }
 
-    // 2. Strict Exclusivity Check: Verify if another user holds an active confirmed lease on this device!
+    const forceClaim = Boolean(body.forceClaim);
+
+    // 2. Check if the authenticated user already holds an active lease on this device (reconnect / renewal)
+    const { data: selfLease } = await supabase
+      .from("device_owners")
+      .select("user_id, paired, active_until")
+      .eq("device_id", deviceId)
+      .eq("user_id", user.id)
+      .eq("paired", true)
+      .gt("active_until", new Date(Date.now() + 60000).toISOString())
+      .maybeSingle();
+
+    const isSelfLease = Boolean(selfLease);
+
+    // 3. Strict Exclusivity Check: Verify if another user holds an active confirmed lease on this device!
     const { data: activeOtherOwners } = await supabase
       .from("device_owners")
       .select("user_id, paired, active_until")
@@ -316,9 +331,9 @@ export async function POST(req: NextRequest) {
       .limit(1);
 
     const hasOtherLeaseInDb = Boolean(activeOtherOwners && activeOtherOwners.length > 0);
-    const hasOtherLeaseViaRpc = await checkDeviceHasPairedUser(deviceId, undefined, true);
+    const hasOtherLeaseViaRpc = !isSelfLease && (await checkDeviceHasPairedUser(deviceId, undefined, true));
 
-    if (hasOtherLeaseInDb || hasOtherLeaseViaRpc) {
+    if (!forceClaim && (hasOtherLeaseInDb || hasOtherLeaseViaRpc)) {
       return NextResponse.json(
         {
           error:
