@@ -125,7 +125,21 @@ export async function GET(req: NextRequest) {
 
     const hasConfirmedLease = Boolean(selfLease);
 
-    // 2. Read live hardware readings under RLS
+    // 2. Check if another user holds a confirmed active lease (> 1 minute remaining)
+    const { data: otherLease } = await supabase
+      .from("device_owners")
+      .select("user_id, paired, active_until")
+      .eq("device_id", deviceId)
+      .neq("user_id", user.id)
+      .eq("paired", true)
+      .gt("active_until", new Date(Date.now() + 60000).toISOString())
+      .order("active_until", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const hasOtherUserLease = Boolean(otherLease);
+
+    // 3. Read live hardware readings under RLS
     let { data: devRow } = await supabase
       .from("devices")
       .select("updated_at, voltage, current, power, frequency, energy, pf, pairing_code")
@@ -133,8 +147,8 @@ export async function GET(req: NextRequest) {
       .maybeSingle();
 
     // If devRow is restricted by RLS because this user hasn't paired yet,
-    // establish a transient 5-second probe lease to read the live hardware presence
-    if (!devRow && !hasConfirmedLease) {
+    // establish a transient 5-second probe lease ONLY if no other user holds an active lease
+    if (!devRow && !hasConfirmedLease && !hasOtherUserLease) {
       try {
         const probeExpires = new Date(Date.now() + 5000).toISOString();
         await supabase.from("device_owners").upsert(
@@ -171,26 +185,29 @@ export async function GET(req: NextRequest) {
     let ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
     let isLive = updatedAtMs > 0 && ageMs <= PAIRING_PRESENCE_GATE_WINDOW_MS;
 
-    // 3. Lease status: User holds confirmed lease as long as active_until > now()
+    // 4. Lease status: User holds confirmed lease as long as active_until > now()
     const isEffectivelyPaired = hasConfirmedLease;
 
-    // 4. Exclusive single-account check:
-    // A smart plug can ONLY be "In Use by Another Account" if the physical hardware is actively plugged in & online (isLive === true)
-    // AND another user holds a confirmed lease. If the device is unplugged/offline, nobody is actively using it.
+    // 5. Exclusive single-account check:
+    // A smart plug is in use by another user if another user holds an active lease
     let isPairedByOtherUser = false;
-    if (isLive && !isEffectivelyPaired) {
-      const isDeviceLeased = await checkDeviceHasPairedUser(deviceId, {
-        voltage: devRow?.voltage,
-        current: devRow?.current,
-        power: devRow?.power,
-        energy: devRow?.energy,
-        frequency: devRow?.frequency,
-        pf: devRow?.pf,
-        pairing_code: devRow?.pairing_code
-      });
-
-      if (isDeviceLeased) {
+    if (!isEffectivelyPaired) {
+      if (hasOtherUserLease) {
         isPairedByOtherUser = true;
+      } else {
+        const isDeviceLeased = await checkDeviceHasPairedUser(deviceId, {
+          voltage: devRow?.voltage,
+          current: devRow?.current,
+          power: devRow?.power,
+          energy: devRow?.energy,
+          frequency: devRow?.frequency,
+          pf: devRow?.pf,
+          pairing_code: devRow?.pairing_code
+        });
+
+        if (isDeviceLeased) {
+          isPairedByOtherUser = true;
+        }
       }
     }
 
@@ -287,7 +304,32 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Establish the full 24-hour active lease in device_owners first so RLS unlocks telemetry reading
+    // 2. Strict Exclusivity Check: Verify if another user holds an active confirmed lease on this device!
+    const { data: activeOtherOwners } = await supabase
+      .from("device_owners")
+      .select("user_id, paired, active_until")
+      .eq("device_id", deviceId)
+      .neq("user_id", user.id)
+      .eq("paired", true)
+      .gt("active_until", new Date(Date.now() + 60000).toISOString())
+      .order("active_until", { ascending: false })
+      .limit(1);
+
+    const hasOtherLeaseInDb = Boolean(activeOtherOwners && activeOtherOwners.length > 0);
+    const hasOtherLeaseViaRpc = await checkDeviceHasPairedUser(deviceId, undefined, true);
+
+    if (hasOtherLeaseInDb || hasOtherLeaseViaRpc) {
+      return NextResponse.json(
+        {
+          error:
+            "This device is currently paired and in use by another account. Please unpair it from the original account before connecting.",
+          isPairedByOtherUser: true
+        },
+        { status: 409 }
+      );
+    }
+
+    // 3. Establish the full 24-hour active lease in device_owners first so RLS unlocks telemetry reading
     const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
     const { error: upsertErr } = await supabase
       .from("device_owners")

@@ -118,6 +118,13 @@ export const PairModal: React.FC<PairModalProps> = ({
   if (!isOpen) return null;
 
   const handleConnectDevice = async () => {
+    if (isPairedByOtherUser && !isPaired) {
+      setError(
+        "This device is currently paired and in use by another account. Please unpair it from the original account before connecting."
+      );
+      return;
+    }
+
     setLoading(true);
     setError("");
 
@@ -195,6 +202,12 @@ export const PairModal: React.FC<PairModalProps> = ({
 
   // Optional direct PIN RPC fallback (pair_device with p_pairing_code)
   const handlePinSubmit = async (pinValue: string) => {
+    if (isPairedByOtherUser && !isPaired) {
+      setError(
+        "This device is currently paired and in use by another account. Please unpair it from the original account before connecting."
+      );
+      return;
+    }
     const cleanCode = pinValue.trim();
     if (!/^\d{6}$/.test(cleanCode)) return;
     setLoading(true);
@@ -283,7 +296,7 @@ export const PairModal: React.FC<PairModalProps> = ({
               </span>
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              This WattWatch smart plug was previously linked to another user account. Tapping Connect will claim this physical plug and link it exclusively to your account.
+              This WattWatch smart plug is currently in use by another user account. For hardware safety and privacy isolation, you cannot pair or claim this device while another user is connected. Please unpair from the active account first.
             </p>
           </div>
         )}
@@ -424,15 +437,17 @@ export const PairModal: React.FC<PairModalProps> = ({
               <button
                 type="button"
                 className={`btn-vercel-primary w-full sm:w-auto ${
-                  !hardwareLive ? "opacity-60 cursor-not-allowed" : ""
+                  !hardwareLive || (isPairedByOtherUser && !isPaired)
+                    ? "opacity-50 cursor-not-allowed bg-slate-700/50 text-slate-400 border border-slate-600/30 hover:bg-slate-700/50"
+                    : ""
                 }`}
                 onClick={handleConnectDevice}
-                disabled={loading || success || !hardwareLive}
+                disabled={loading || success || !hardwareLive || (isPairedByOtherUser && !isPaired)}
                 title={
-                  !hardwareLive
+                  isPairedByOtherUser && !isPaired
+                    ? "Device is currently in use by another account. Pairing is locked."
+                    : !hardwareLive
                     ? "Please plug your smart plug into a wall outlet first"
-                    : isPairedByOtherUser && !isPaired
-                    ? "In Use by Another Account (Tap to Claim)"
                     : undefined
                 }
               >
@@ -443,7 +458,7 @@ export const PairModal: React.FC<PairModalProps> = ({
                   : !hardwareLive
                   ? "Plug In Smart Plug to Connect"
                   : isPairedByOtherUser && !isPaired
-                  ? "Connect Smart Plug (Claim) →"
+                  ? "In Use by Another Account (Locked)"
                   : "Connect Smart Plug →"}
               </button>
             </>

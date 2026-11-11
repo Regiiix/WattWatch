@@ -43,6 +43,7 @@ interface DashboardViewProps {
   baselineWatts?: number;
   isBaselineMeasured?: boolean;
   isPaired?: boolean;
+  isPairedByOtherUser?: boolean;
   appliancesCount?: number;
   appliances?: ApplianceRecord[];
   isReturningUser?: boolean;
@@ -94,6 +95,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   baselineWatts = 0,
   isBaselineMeasured = false,
   isPaired = false,
+  isPairedByOtherUser = false,
   appliancesCount = 0,
   appliances = [],
   isReturningUser = false,
@@ -436,11 +438,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   </span>
                   {(activeStep === 2 && !isStep2Done) || highlightStep === 2 ? (
                     <span className="step-card-beacon animate-pulse shrink-0">
-                      {isPaired && !isLive ? "PLUG IN DEVICE" : "NEXT ACTION"}
+                      {isPaired && !isLive ? "PLUG IN DEVICE" : isPairedByOtherUser && !isPaired ? "IN USE" : "NEXT ACTION"}
                     </span>
                   ) : (
                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-white shrink-0">
-                      {isStep2Done ? "Paired" : isPaired && !isLive ? "Unplugged" : isLive ? "Online" : "Plug In"}
+                      {isStep2Done ? "Paired" : isPaired && !isLive ? "Unplugged" : isPairedByOtherUser && !isPaired ? "In Use" : isLive ? "Online" : "Plug In"}
                     </span>
                   )}
                 </div>
@@ -449,6 +451,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     ? "Streaming live telemetry."
                     : isPaired && !isLive
                     ? "Smart plug is offline. Plug it into wall outlet to stream."
+                    : isPairedByOtherUser && !isPaired
+                    ? "In use by another account. Unpair original account first."
                     : isLive
                     ? "Plug online. Tap to pair."
                     : "Plug in & connect to Wi-Fi."}

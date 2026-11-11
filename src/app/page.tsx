@@ -42,6 +42,7 @@ function WattWatchDashboardContent() {
   const [baselineWatts, setBaselineWatts] = useState(0);
   const [isBaselineMeasured, setIsBaselineMeasured] = useState(false);
   const [isPaired, setIsPaired] = useState(false);
+  const [isPairedByOtherUser, setIsPairedByOtherUser] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [userInitialEnergy, setUserInitialEnergy] = useState<number>(0);
@@ -272,12 +273,22 @@ function WattWatchDashboardContent() {
     async function syncUserData() {
       try {
         // 1. Fetch hardware pairing lease & verify physical hardware freshness
-        const [leaseRes, devRes] = await Promise.all([
+        const [leaseRes, otherLeaseRes, devRes] = await Promise.all([
           supabase
             .from("device_owners")
             .select("paired, active_until")
             .eq("device_id", "smart-wire-01")
             .eq("user_id", userId)
+            .maybeSingle(),
+          supabase
+            .from("device_owners")
+            .select("user_id, paired, active_until")
+            .eq("device_id", "smart-wire-01")
+            .neq("user_id", userId)
+            .eq("paired", true)
+            .gt("active_until", new Date(Date.now() + 60000).toISOString())
+            .order("active_until", { ascending: false })
+            .limit(1)
             .maybeSingle(),
           supabase
             .from("devices")
@@ -289,6 +300,8 @@ function WattWatchDashboardContent() {
         if (isCancelled) return;
 
         const leaseData = leaseRes.data;
+        const otherLeaseData = otherLeaseRes.data;
+        setIsPairedByOtherUser(Boolean(otherLeaseData));
         const devRow = devRes.data;
         const devUpdatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
         const devAgeMs = devUpdatedAtMs > 0 ? Math.abs(Date.now() - devUpdatedAtMs) : Infinity;
@@ -990,6 +1003,7 @@ function WattWatchDashboardContent() {
                 baselineWatts={baselineWatts}
                 isBaselineMeasured={isBaselineMeasured}
                 isPaired={isPaired}
+                isPairedByOtherUser={isPairedByOtherUser}
                 appliancesCount={appliances.length}
                 appliances={appliances}
                 isReturningUser={isReturningUser}
