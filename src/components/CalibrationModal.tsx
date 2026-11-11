@@ -577,36 +577,30 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     setStep(3);
   };
 
-  // Live running average watts across active test samples
-  const runningAvgWatts = useMemo(() => {
-    if (samples.length === 0) return livePower > 0 ? livePower : 0;
-    const sum = samples.reduce((a, b) => a + b, 0);
-    return sum / samples.length;
-  }, [samples, livePower]);
+  // Live running average watts across active test samples (computed inline with zero hook overhead)
+  const runningAvgWatts =
+    samples.length > 0
+      ? samples.reduce((a, b) => a + b, 0) / samples.length
+      : livePower > 0
+      ? livePower
+      : 0;
+  const runningNetAvgWatts = Math.max(0, runningAvgWatts - baselineWatts);
 
-  const runningNetAvgWatts = useMemo(() => {
-    return Math.max(0, runningAvgWatts - baselineWatts);
-  }, [runningAvgWatts, baselineWatts]);
+  const stage1RunningAvgWatts =
+    stage1Samples.length > 0
+      ? stage1Samples.reduce((a, b) => a + b, 0) / stage1Samples.length
+      : livePower > 0
+      ? livePower
+      : 0;
+  const stage1RunningNetAvgWatts = Math.max(0, stage1RunningAvgWatts - baselineWatts);
 
-  const stage1RunningAvgWatts = useMemo(() => {
-    if (stage1Samples.length === 0) return livePower > 0 ? livePower : 0;
-    const sum = stage1Samples.reduce((a, b) => a + b, 0);
-    return sum / stage1Samples.length;
-  }, [stage1Samples, livePower]);
-
-  const stage1RunningNetAvgWatts = useMemo(() => {
-    return Math.max(0, stage1RunningAvgWatts - baselineWatts);
-  }, [stage1RunningAvgWatts, baselineWatts]);
-
-  const stage2RunningAvgWatts = useMemo(() => {
-    if (stage2Samples.length === 0) return livePower > 0 ? livePower : 0;
-    const sum = stage2Samples.reduce((a, b) => a + b, 0);
-    return sum / stage2Samples.length;
-  }, [stage2Samples, livePower]);
-
-  const stage2RunningNetAvgWatts = useMemo(() => {
-    return Math.max(0, stage2RunningAvgWatts - baselineWatts);
-  }, [stage2RunningAvgWatts, baselineWatts]);
+  const stage2RunningAvgWatts =
+    stage2Samples.length > 0
+      ? stage2Samples.reduce((a, b) => a + b, 0) / stage2Samples.length
+      : livePower > 0
+      ? livePower
+      : 0;
+  const stage2RunningNetAvgWatts = Math.max(0, stage2RunningAvgWatts - baselineWatts);
 
   // Calculations for review step
   const correctedWatts = getCorrectedCalibrationWatts(measuredAvgWatts, baselineWatts);
