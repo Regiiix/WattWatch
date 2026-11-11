@@ -105,6 +105,108 @@ export const calculateWeightedMonthlyEnergyKwh = (
 export const calculateMonthlyCost = (kwh: number, rate = 14.83): number =>
   Math.max(0, Number(kwh) || 0) * Math.max(0, Number(rate) || 0);
 
+export interface ModeScenarioDetail {
+  name: string;
+  watts: number;
+  dailyHours: number;
+  hourlyCost: number;
+  dailyCost: number;
+  monthlyCost: number;
+}
+
+export interface ApplianceModeScenarios {
+  hasModes: boolean;
+  totalDailyHours: number;
+  effectiveWeightedWatts: number;
+  weightedMonthlyCost: number;
+  weightedDailyCost: number;
+  lowMode: ModeScenarioDetail | null;
+  highMode: ModeScenarioDetail | null;
+  monthlySavingsDelta: number;
+  dailySavingsDelta: number;
+  hourlySavingsDelta: number;
+  modes: ModeScenarioDetail[];
+}
+
+export const calculateApplianceModeScenarios = (
+  modes: { name: string; watts: number; dailyHours?: number }[] | undefined | null,
+  fallbackHours = 4,
+  rate = 14.83
+): ApplianceModeScenarios => {
+  if (!modes || modes.length === 0) {
+    return {
+      hasModes: false,
+      totalDailyHours: fallbackHours,
+      effectiveWeightedWatts: 0,
+      weightedMonthlyCost: 0,
+      weightedDailyCost: 0,
+      lowMode: null,
+      highMode: null,
+      monthlySavingsDelta: 0,
+      dailySavingsDelta: 0,
+      hourlySavingsDelta: 0,
+      modes: []
+    };
+  }
+
+  // Calculate total hours across modes, or fallback
+  const sumModeHours = modes.reduce((acc, m) => acc + (Number(m.dailyHours) || 0), 0);
+  const totalDailyHours = sumModeHours > 0 ? sumModeHours : Math.max(0.1, fallbackHours);
+
+  // Sort modes by wattage ascending (lowest to highest)
+  const sortedModes = [...modes].sort((a, b) => (Number(a.watts) || 0) - (Number(b.watts) || 0));
+
+  const modeDetails: ModeScenarioDetail[] = sortedModes.map((m) => {
+    const w = Math.max(0, Number(m.watts) || 0);
+    const assignedHours = Number(m.dailyHours) > 0 ? Number(m.dailyHours) : totalDailyHours / modes.length;
+    const hourlyCost = (w / 1000) * rate;
+    const scenarioDailyCost = (w * totalDailyHours * rate) / 1000;
+    const scenarioMonthlyCost = scenarioDailyCost * 30;
+
+    return {
+      name: m.name || "Mode",
+      watts: w,
+      dailyHours: assignedHours,
+      hourlyCost,
+      dailyCost: scenarioDailyCost,
+      monthlyCost: scenarioMonthlyCost
+    };
+  });
+
+  const lowMode = modeDetails[0] || null;
+  const highMode = modeDetails[modeDetails.length - 1] || null;
+
+  const totalDailyWattHours = modes.reduce(
+    (sum, m) => sum + Math.max(0, Number(m.watts) || 0) * Math.max(0, Number(m.dailyHours) || 0),
+    0
+  );
+  const weightedMonthlyKwh = (totalDailyWattHours * 30) / 1000;
+  const weightedMonthlyCost = weightedMonthlyKwh * rate;
+  const weightedDailyCost = (totalDailyWattHours * rate) / 1000;
+  const effectiveWeightedWatts = totalDailyHours > 0 ? totalDailyWattHours / totalDailyHours : 0;
+
+  const monthlySavingsDelta =
+    highMode && lowMode ? Math.max(0, highMode.monthlyCost - lowMode.monthlyCost) : 0;
+  const dailySavingsDelta =
+    highMode && lowMode ? Math.max(0, highMode.dailyCost - lowMode.dailyCost) : 0;
+  const hourlySavingsDelta =
+    highMode && lowMode ? Math.max(0, highMode.hourlyCost - lowMode.hourlyCost) : 0;
+
+  return {
+    hasModes: modes.length > 1,
+    totalDailyHours,
+    effectiveWeightedWatts,
+    weightedMonthlyCost,
+    weightedDailyCost,
+    lowMode,
+    highMode,
+    monthlySavingsDelta,
+    dailySavingsDelta,
+    hourlySavingsDelta,
+    modes: modeDetails
+  };
+};
+
 export const estimateDeviceMonthlyUsage = (
   record: DeviceRecord,
   currentRate = 14.83

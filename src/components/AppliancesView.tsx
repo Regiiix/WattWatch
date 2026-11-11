@@ -7,6 +7,7 @@ import {
   formatPhp,
   getMonthlyCostSeverity
 } from "@/lib/formatters";
+import { calculateApplianceModeScenarios } from "@/lib/calculations";
 import {
   ZapIcon,
   PlusIcon,
@@ -176,6 +177,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingAppliance, setEditingAppliance] = useState<ApplianceRecord | null>(null);
+  const [expandedModeApplianceId, setExpandedModeApplianceId] = useState<string | null>(null);
 
 
   // Scalable Multi-Appliance Search & Category Filter State
@@ -840,6 +842,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 const estMonthlyCost = estDailyCost * 30;
                 const costSeverity = getMonthlyCostSeverity(estMonthlyCost);
                 const netLiveWatts = isLive ? Math.max(0, rawPower - baselineWatts) : 0;
+                const scenarios = calculateApplianceModeScenarios(app.modes, dailyHours, rate);
                 const isApplianceActive =
                   isLive &&
                   netLiveWatts > 5 &&
@@ -908,7 +911,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                         <span className={`text-base font-bold font-mono block ${costSeverity.textClass}`}>
                           {formatPhp(estMonthlyCost)}
                         </span>
-                        <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-300">per month</span>
+                        <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 block">per month</span>
+                        {scenarios.hasModes && scenarios.lowMode && scenarios.highMode && (
+                          <span className="text-[10px] font-mono font-medium text-slate-500 dark:text-slate-400 block mt-0.5">
+                            Range: {formatPhp(scenarios.lowMode.monthlyCost)} – {formatPhp(scenarios.highMode.monthlyCost)}
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -937,6 +945,63 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                         />
                       </div>
                     </div>
+
+                    {/* Expandable Speed Modes Drawer (Mobile) */}
+                    {scenarios.hasModes && (
+                      <div className="py-2.5 border-b border-[var(--border)]">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedModeApplianceId(expandedModeApplianceId === app.id ? null : app.id)}
+                          className="w-full flex items-center justify-between text-xs font-mono font-bold text-sky-600 dark:text-sky-400 py-1.5 px-2.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/25 transition-colors cursor-pointer"
+                        >
+                          <span>{expandedModeApplianceId === app.id ? "Hide Speed Modes ▴" : `View ${app.modes?.length || 2} Speeds & Range ▾`}</span>
+                          <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full">
+                            Save {formatPhp(scenarios.monthlySavingsDelta)}/mo
+                          </span>
+                        </button>
+
+                        {expandedModeApplianceId === app.id && (
+                          <div className="mt-2 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-2 text-xs font-mono animate-fade-in">
+                            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 pb-1.5 text-[11px] flex-wrap gap-1">
+                              <span className="font-bold">Speed Scenarios ({scenarios.totalDailyHours}h total):</span>
+                              <span className="text-emerald-600 dark:text-emerald-400 font-bold">Eco: {formatPhp(scenarios.lowMode?.monthlyCost || 0)}/mo</span>
+                            </div>
+                            <div className="grid grid-cols-1 gap-1.5">
+                              {scenarios.modes.map((m, idx) => (
+                                <div
+                                  key={m.name}
+                                  className={`p-2 rounded-lg border flex items-center justify-between ${
+                                    idx === 0
+                                      ? "bg-emerald-500/[0.08] border-emerald-500/25 text-emerald-950 dark:text-emerald-200"
+                                      : "bg-amber-500/[0.08] border-amber-500/25 text-amber-950 dark:text-amber-200"
+                                  }`}
+                                >
+                                  <div>
+                                    <strong className="block text-xs font-bold">
+                                      {m.name} ({formatWatts(m.watts)})
+                                    </strong>
+                                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                      Rate: {formatPhp(m.hourlyCost)}/hr · Habit: {m.dailyHours}h/day
+                                    </span>
+                                  </div>
+                                  <div className="text-right">
+                                    <span className="text-xs font-bold text-slate-900 dark:text-white block">
+                                      {formatPhp(m.monthlyCost)}
+                                    </span>
+                                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                      (if 100% {idx === 0 ? "Eco" : "Peak"})
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="text-[11px] text-slate-600 dark:text-slate-400 pt-1 leading-snug">
+                              Tip: Running on <strong className="text-slate-800 dark:text-slate-200">{scenarios.lowMode?.name}</strong> saves up to <strong className="text-emerald-600 dark:text-emerald-400">{formatPhp(scenarios.monthlySavingsDelta)}/month</strong>.
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Bottom row: Cost breakdown & Actions */}
                     <div className="flex items-center justify-between pt-3 gap-2 flex-wrap">
@@ -1088,6 +1153,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                       const estMonthlyCost = estDailyCost * 30;
                       const costSeverity = getMonthlyCostSeverity(estMonthlyCost);
                       const netLiveWatts = isLive ? Math.max(0, rawPower - baselineWatts) : 0;
+                      const scenarios = calculateApplianceModeScenarios(app.modes, dailyHours, rate);
                       const isApplianceActive =
                         isLive &&
                         netLiveWatts > 5 &&
@@ -1100,8 +1166,8 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             netLiveWatts <= app.maxWatts * 1.15));
 
                       return (
+                        <React.Fragment key={app.id}>
                         <tr
-                          key={app.id}
                           className={`table-row-fixed transition-colors ${
                             isSelected
                               ? "bg-sky-500/10 hover:bg-sky-500/15"
@@ -1170,10 +1236,16 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             {app.minWatts > 0 && app.maxWatts > 0 && app.maxWatts - app.minWatts > app.signatureWatts * 0.25 ? (
                               <div className="text-xs font-mono text-sky-500 dark:text-sky-400 font-semibold flex items-center gap-1.5 flex-wrap">
                                 <span>Range: {formatWatts(app.minWatts)} – {formatWatts(app.maxWatts)}</span>
-                                {app.modes && app.modes.length > 0 && (
-                                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/10 text-sky-500 dark:text-sky-400 border border-sky-500/20 font-bold">
-                                    {app.modes.length} Modes
-                                  </span>
+                                {scenarios.hasModes && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedModeApplianceId(expandedModeApplianceId === app.id ? null : app.id)}
+                                    className="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/30 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                    title="Toggle low & high speed calculations"
+                                  >
+                                    <span>{app.modes?.length || 2} Speeds</span>
+                                    <span>{expandedModeApplianceId === app.id ? "▴" : "▾"}</span>
+                                  </button>
                                 )}
                               </div>
                             ) : (
@@ -1211,6 +1283,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             <span className={`inline-block mt-0.5 text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border ${costSeverity.badgeClass}`}>
                               {costSeverity.label}
                             </span>
+                            {scenarios.hasModes && scenarios.lowMode && scenarios.highMode && (
+                              <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1 font-medium whitespace-nowrap">
+                                Range: {formatPhp(scenarios.lowMode.monthlyCost)} – {formatPhp(scenarios.highMode.monthlyCost)}
+                              </div>
+                            )}
                           </td>
 
                           {/* Actions with Retest & 2-step Confirm Delete */}
@@ -1274,6 +1351,75 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             )}
                           </td>
                         </tr>
+
+                        {/* Expandable Speed Modes Comparison Row */}
+                        {expandedModeApplianceId === app.id && scenarios.hasModes && (
+                          <tr className="bg-slate-50/70 dark:bg-slate-900/50 border-b border-[var(--border)]">
+                            <td colSpan={7} className="px-6 py-3.5">
+                              <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-slate-200 dark:border-slate-800 space-y-2.5 font-mono text-xs animate-fade-in shadow-xs">
+                                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2 flex-wrap gap-1">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
+                                      Speed Modes Comparison ({app.name})
+                                    </span>
+                                    <span className="text-slate-500 dark:text-slate-400 font-medium">
+                                      Total runtime: {scenarios.totalDailyHours} hrs/day
+                                    </span>
+                                  </div>
+                                  <span className="text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 font-bold px-2.5 py-0.5 rounded-full text-xs">
+                                    Potential Savings: Save up to {formatPhp(scenarios.monthlySavingsDelta)}/month on {scenarios.lowMode?.name}
+                                  </span>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  {scenarios.modes.map((m, idx) => (
+                                    <div
+                                      key={m.name}
+                                      className={`p-3 rounded-xl border flex items-center justify-between ${
+                                        idx === 0
+                                          ? "bg-emerald-500/[0.08] border-emerald-500/30 text-emerald-950 dark:text-emerald-100"
+                                          : "bg-amber-500/[0.08] border-amber-500/30 text-amber-950 dark:text-amber-100"
+                                      }`}
+                                    >
+                                      <div>
+                                        <div className="flex items-center gap-1.5">
+                                          <strong className="text-xs font-bold">{m.name}</strong>
+                                          <span className="text-[10px] px-1.5 py-0.2 rounded font-bold uppercase bg-white/70 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300">
+                                            {idx === 0 ? "Min / Eco" : "Max / Peak"}
+                                          </span>
+                                        </div>
+                                        <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">
+                                          Power: <strong>{formatWatts(m.watts)}</strong> · Rate: <strong>{formatPhp(m.hourlyCost)}/hr</strong>
+                                        </div>
+                                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                          Habit split: {m.dailyHours} hrs/day
+                                        </div>
+                                      </div>
+                                      <div className="text-right">
+                                        <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
+                                          {formatPhp(m.monthlyCost)}/mo
+                                        </span>
+                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                                          (if 100% {idx === 0 ? "Eco" : "Peak"})
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+
+                                <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between pt-1 flex-wrap gap-2">
+                                  <span>
+                                    Current habit forecast ({scenarios.modes.map((m) => `${m.dailyHours}h ${m.name}`).join(" + ")}): <strong className="text-slate-900 dark:text-white font-bold">{formatPhp(scenarios.weightedMonthlyCost)}/month</strong> (Weighted Avg: ~{scenarios.effectiveWeightedWatts.toFixed(1)} W)
+                                  </span>
+                                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                                    Choosing {scenarios.lowMode?.name} over {scenarios.highMode?.name} reduces continuous load by {(scenarios.highMode?.watts || 0) - (scenarios.lowMode?.watts || 0)} W
+                                  </span>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                        </React.Fragment>
                       );
                     })}
                     {paginatedAppliances.length < pageSize &&

@@ -11,7 +11,8 @@ import {
   HARDWARE_CRITICAL_LIMIT_WATTS,
   HARDWARE_PROHIBITED_LIMIT_WATTS,
   getApplianceSafetyRisk,
-  disaggregateActiveLoad
+  disaggregateActiveLoad,
+  calculateApplianceModeScenarios
 } from "../src/lib/calculations.ts";
 import {
   getApplianceCategory,
@@ -77,6 +78,21 @@ assert.equal(getCorrectedCalibrationWatts(-4), 0);
 assert.equal(getCorrectedCalibrationWatts(125.4), 125.4);
 assert.equal(getCorrectedCalibrationWatts(125.4, 5.4), 120);
 assert.equal(getCorrectedCalibrationWatts(1.5, 2.0), 0);
+
+// Multi-speed / mode calculations test
+const fanModes = [
+  { name: "Speed 1 (Low)", watts: 38, dailyHours: 18 },
+  { name: "Speed 3 (High)", watts: 54, dailyHours: 6 }
+];
+const modeScenarios = calculateApplianceModeScenarios(fanModes, 24, 14.83);
+assert.equal(modeScenarios.hasModes, true);
+assert.equal(modeScenarios.totalDailyHours, 24);
+assert.equal(modeScenarios.lowMode?.name, "Speed 1 (Low)");
+assert.equal(modeScenarios.highMode?.name, "Speed 3 (High)");
+assert.equal(modeScenarios.effectiveWeightedWatts, 42); // (38*18 + 54*6) / 24 = 1008 / 24 = 42
+assert.ok(modeScenarios.monthlySavingsDelta > 170 && modeScenarios.monthlySavingsDelta < 172);
+assert.ok(modeScenarios.lowMode.monthlyCost < modeScenarios.weightedMonthlyCost);
+assert.ok(modeScenarios.highMode.monthlyCost > modeScenarios.weightedMonthlyCost);
 
 // --- Combined Appliances & Combo Synergy Tips Unit Tests ---
 assert.equal(getApplianceCategory("Phone Charger"), "charger");

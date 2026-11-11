@@ -917,6 +917,12 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                   : null;
 
                               if (closestMode) {
+                                const minWatts = Math.min(...matchedAppliance.modes!.map((m) => m.watts));
+                                const maxWatts = Math.max(...matchedAppliance.modes!.map((m) => m.watts));
+                                const isEco = closestMode.watts === minWatts && matchedAppliance.modes!.length > 1;
+                                const diffWatts = maxWatts - closestMode.watts;
+                                const dailySavings = (diffWatts * (matchedAppliance.dailyHours ?? 4) * rate) / 1000;
+
                                 return (
                                   <>
                                     <span className="text-emerald-600 dark:text-emerald-400 font-bold">
@@ -924,6 +930,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                     </span>
                                     <span>·</span>
                                     <span className="font-semibold text-[var(--text-heading)]">Saved Power: ~{closestMode.watts.toFixed(0)} W</span>
+                                    {isEco && diffWatts > 5 && (
+                                      <>
+                                        <span>·</span>
+                                        <span className="text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30 text-[11px]">
+                                          Eco Mode (Saves ~₱{dailySavings.toFixed(2)}/day)
+                                        </span>
+                                      </>
+                                    )}
                                   </>
                                 );
                               }

@@ -10,6 +10,7 @@ import {
   HARDWARE_CRITICAL_LIMIT_WATTS,
   HARDWARE_PROHIBITED_LIMIT_WATTS,
   getApplianceSafetyRisk,
+  calculateApplianceModeScenarios,
   type ApplianceSafetyAssessment
 } from "@/lib/calculations";
 import { formatWatts, formatPhp, getMonthlyCostSeverity } from "@/lib/formatters";
@@ -608,6 +609,18 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   const weeklyCost = dailyCost * 7;
   const monthlyCost = dailyCost * 30;
   const costSeverity = getMonthlyCostSeverity(monthlyCost);
+
+  const modeScenarios = useMemo(() => {
+    if (!isMultiMode) return null;
+    return calculateApplianceModeScenarios(
+      [
+        { name: mode1Name || "Low Setting", watts: mode1Watts, dailyHours: parsedH1 },
+        { name: mode2Name || "High Setting", watts: mode2Watts, dailyHours: parsedH2 }
+      ],
+      totalModeHours || 4,
+      rate
+    );
+  }, [isMultiMode, mode1Name, mode1Watts, parsedH1, mode2Name, mode2Watts, parsedH2, totalModeHours, rate]);
 
   const handleSave = (forceSaveAsNew = false) => {
     if (!applianceName.trim()) return;
@@ -2154,6 +2167,66 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   </strong>
                 </div>
               </div>
+
+              {/* Multi-Speed Operating Scenarios (Eco vs Peak Range) */}
+              {isMultiMode && modeScenarios && modeScenarios.hasModes && (
+                <div className="mt-3 p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2.5 font-mono">
+                  <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200 dark:border-slate-800 flex-wrap gap-1">
+                    <span className="font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                      Speed Cost Range ({totalModeHours}h/day total)
+                    </span>
+                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                      Saves up to {formatPhp(modeScenarios.monthlySavingsDelta)}/mo
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    {/* Low Speed Scenario */}
+                    <div className="p-2.5 rounded-lg bg-emerald-500/[0.08] border border-emerald-500/25 flex flex-col justify-between">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-emerald-700 dark:text-emerald-300 truncate">
+                          {modeScenarios.lowMode?.name} (Eco)
+                        </span>
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-800 dark:text-emerald-200">
+                          Min Cost
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex items-baseline justify-between">
+                        <span className="text-sm font-bold text-slate-900 dark:text-white">
+                          {formatPhp(modeScenarios.lowMode?.monthlyCost || 0)}/mo
+                        </span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                          {formatPhp(modeScenarios.lowMode?.hourlyCost || 0)}/hr
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* High Speed Scenario */}
+                    <div className="p-2.5 rounded-lg bg-amber-500/[0.08] border border-amber-500/25 flex flex-col justify-between">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-amber-700 dark:text-amber-300 truncate">
+                          {modeScenarios.highMode?.name} (Peak)
+                        </span>
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200">
+                          Max Cost
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex items-baseline justify-between">
+                        <span className="text-sm font-bold text-slate-900 dark:text-white">
+                          {formatPhp(modeScenarios.highMode?.monthlyCost || 0)}/mo
+                        </span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                          {formatPhp(modeScenarios.highMode?.hourlyCost || 0)}/hr
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed pt-0.5">
+                    Operating continuously on <strong className="text-slate-800 dark:text-slate-200">{modeScenarios.lowMode?.name}</strong> instead of <strong className="text-slate-800 dark:text-slate-200">{modeScenarios.highMode?.name}</strong> saves <strong className="text-emerald-600 dark:text-emerald-400">{formatPhp(modeScenarios.monthlySavingsDelta)}/month</strong>.
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* 3. Simplified Spending Alert (Optional) */}
