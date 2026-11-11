@@ -467,7 +467,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             <span className="text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-[var(--text-heading)] shrink-0">
               Analyzing Load:
             </span>
-            <div className="horizon-switcher w-full sm:w-auto overflow-x-auto no-scrollbar py-0.5" role="group" aria-label="Appliance selector">
+            <div className="horizon-switcher w-full sm:w-auto flex-wrap sm:flex-nowrap overflow-visible py-0.5" role="group" aria-label="Appliance selector">
               {appliances.length >= 2 && (
                 <button
                   type="button"
@@ -486,7 +486,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
               {/* Scalable Single Appliance Dropdown Menu */}
               {appliances.length > 0 && (
-                <div className="relative" ref={applianceMenuRef}>
+                <div className={`relative ${isApplianceMenuOpen ? "z-40" : ""}`} ref={applianceMenuRef}>
                   <button
                     type="button"
                     aria-haspopup="listbox"
