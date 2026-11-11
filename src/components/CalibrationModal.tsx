@@ -610,17 +610,16 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   const monthlyCost = dailyCost * 30;
   const costSeverity = getMonthlyCostSeverity(monthlyCost);
 
-  const modeScenarios = useMemo(() => {
-    if (!isMultiMode) return null;
-    return calculateApplianceModeScenarios(
-      [
-        { name: mode1Name || "Low Setting", watts: mode1Watts, dailyHours: parsedH1 },
-        { name: mode2Name || "High Setting", watts: mode2Watts, dailyHours: parsedH2 }
-      ],
-      totalModeHours || 4,
-      rate
-    );
-  }, [isMultiMode, mode1Name, mode1Watts, parsedH1, mode2Name, mode2Watts, parsedH2, totalModeHours, rate]);
+  const modeScenarios = isMultiMode
+    ? calculateApplianceModeScenarios(
+        [
+          { name: mode1Name || "Low Setting", watts: mode1Watts, dailyHours: parsedH1 },
+          { name: mode2Name || "High Setting", watts: mode2Watts, dailyHours: parsedH2 }
+        ],
+        totalModeHours || 4,
+        rate
+      )
+    : null;
 
   const handleSave = (forceSaveAsNew = false) => {
     if (!applianceName.trim()) return;
