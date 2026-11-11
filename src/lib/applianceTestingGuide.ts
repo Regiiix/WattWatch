@@ -230,6 +230,51 @@ export const APPLIANCE_TESTING_GUIDES: ApplianceTestingGuide[] = [
     aliases: ["kettle", "electric kettle", "takure", "water boiler", "heater", "hot water"]
   },
   {
+    id: "speaker-audio",
+    name: "Bluetooth / Party Speaker & Audio",
+    category: "entertainment",
+    categoryLabel: "Audio & Entertainment",
+    recommendedSetting: "Power speaker ON and play audio at moderate/party volume (or connect charger while playing)",
+    expectedWattsRange: "5W – 45W",
+    defaultWatts: 15,
+    defaultHours: 4,
+    recommendedTier: "quick",
+    isMultiModeRecommended: true,
+    multiModeDetails: {
+      mode1: "Low / Background Volume",
+      w1: 8,
+      h1: 4,
+      mode2: "Party Volume / Bass Boost",
+      w2: 30,
+      h2: 2,
+      tip: "Test at normal room volume first (~8W), then turn up bass/volume or connect fast charger for peak draw."
+    },
+    shortTip: "Connect while charging and playing audio; portable speakers draw ~8W–35W while charging and playing.",
+    stepByStep: [
+      "Plug the speaker charger or AC power cable firmly into the smart plug.",
+      "Power the speaker ON and connect your phone via Bluetooth or AUX.",
+      "Play audio at your typical listening volume and wait 5 seconds before recording."
+    ],
+    pitfallWarning: "When the speaker battery is completely full and volume is idle/muted, draw drops to under 2W.",
+    aliases: [
+      "speaker",
+      "speakers",
+      "party speaker",
+      "sound party",
+      "bluetooth speaker",
+      "speaker charger",
+      "soundbar",
+      "sound system",
+      "audio",
+      "amplifier",
+      "subwoofer",
+      "soundbox",
+      "karaoke",
+      "videoke",
+      "sound"
+    ]
+  },
+  {
     id: "laptop-charger",
     name: "Study / Gaming Laptop Charger",
     category: "computing",
@@ -256,7 +301,19 @@ export const APPLIANCE_TESTING_GUIDES: ApplianceTestingGuide[] = [
       "Connect DC charging barrel or USB-C plug and observe wattage rise."
     ],
     pitfallWarning: "When laptop battery is fully charged (100%) and sleeping, power draw drops to only 5W–10W.",
-    aliases: ["laptop", "notebook", "charger", "laptop charger", "predator", "vivobook", "zenbook", "ideapad", "legion", "macbook", "pc charger"]
+    aliases: [
+      "laptop",
+      "notebook",
+      "laptop charger",
+      "predator",
+      "vivobook",
+      "zenbook",
+      "ideapad",
+      "legion",
+      "macbook",
+      "pc charger",
+      "computer charger"
+    ]
   },
   {
     id: "phone-charger",
@@ -276,7 +333,19 @@ export const APPLIANCE_TESTING_GUIDES: ApplianceTestingGuide[] = [
       "Check that phone indicates 'Fast Charging' or 'Quick Charge' and start recording."
     ],
     pitfallWarning: "Modern phone chargers reduce wattage significantly when battery reaches 90%–100%.",
-    aliases: ["phone", "smartphone", "cellphone", "phone charger", "type c", "fast charger", "android", "iphone", "powerbank"]
+    aliases: [
+      "phone",
+      "smartphone",
+      "cellphone",
+      "phone charger",
+      "type c",
+      "fast charger",
+      "android",
+      "iphone",
+      "powerbank",
+      "charger",
+      "usb charger"
+    ]
   },
   {
     id: "microwave-airfryer",
@@ -397,30 +466,63 @@ export function findTestingGuide(query: string): ApplianceTestingGuide | null {
   const clean = query.trim().toLowerCase();
   if (clean.length < 2) return null;
 
-  // 1. Exact or startsWith match
+  // 1. Exact match on full guide name
   const exact = APPLIANCE_TESTING_GUIDES.find(
-    (g) => g.name.toLowerCase() === clean || clean.startsWith(g.name.toLowerCase())
+    (g) => g.name.toLowerCase() === clean
   );
   if (exact) return exact;
 
-  // 2. Multi-word phrase match (e.g. "washing machine", "rice cooker", "flat iron", "window aircon")
-  const phraseMatch = APPLIANCE_TESTING_GUIDES.find((g) =>
-    g.aliases.some((alias) => alias.includes(" ") && clean.includes(alias))
-  );
-  if (phraseMatch) return phraseMatch;
+  const tokens = clean.split(/[\s\-_,./()]+/).filter(Boolean);
 
-  // 3. Tokenized word boundary match (avoids substring false positives like "machine" matching "ac")
-  const tokens = clean.split(/[\s\-_,./()]+/);
-  const tokenMatch = APPLIANCE_TESTING_GUIDES.find((g) =>
-    g.aliases.some((alias) => {
-      if (tokens.includes(alias)) return true;
-      if (alias.length >= 4 && clean.includes(alias)) return true;
-      return false;
-    })
-  );
-  if (tokenMatch) return tokenMatch;
+  let bestGuide: ApplianceTestingGuide | null = null;
+  let bestScore = 0;
 
-  // 4. Category match
+  for (const guide of APPLIANCE_TESTING_GUIDES) {
+    let score = 0;
+    const gName = guide.name.toLowerCase();
+
+    // Query starts with or contains full guide name
+    if (clean.startsWith(gName) || clean.includes(gName)) {
+      score += 100;
+    }
+
+    for (const alias of guide.aliases) {
+      const a = alias.toLowerCase();
+
+      // Multi-word exact phrase match inside the query (e.g. "speaker charger", "party speaker", "laptop charger")
+      if (a.includes(" ")) {
+        if (clean === a) {
+          score += 120;
+        } else if (clean.includes(a)) {
+          score += 80;
+        }
+      } else {
+        // Single-word alias
+        if (tokens.includes(a)) {
+          // Exact token match
+          if (a === "charger") {
+            score += 15;
+          } else {
+            score += 45;
+          }
+        } else if (a.length >= 4 && clean.includes(a)) {
+          // Substring match
+          score += 10;
+        }
+      }
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestGuide = guide;
+    }
+  }
+
+  if (bestGuide && bestScore >= 15) {
+    return bestGuide;
+  }
+
+  // Fallback: Category match
   const categoryMatch = APPLIANCE_TESTING_GUIDES.find(
     (g) => clean.includes(g.category) || g.categoryLabel.toLowerCase().includes(clean)
   );

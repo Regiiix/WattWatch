@@ -322,7 +322,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   // Popover state for scalable multi-appliance switcher
   const [isApplianceMenuOpen, setIsApplianceMenuOpen] = useState<boolean>(false);
   const [isComboFilterOpen, setIsComboFilterOpen] = useState<boolean>(false);
-  const [applianceSearchQuery, setApplianceSearchQuery] = useState<string>("");
   const [isBreakdownExpanded, setIsBreakdownExpanded] = useState<boolean>(false);
   const [isMobileRateEditorOpen, setIsMobileRateEditorOpen] = useState<boolean>(false);
   const [isTipsExpanded, setIsTipsExpanded] = useState<boolean>(false);
@@ -363,13 +362,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
     };
   }, [isApplianceMenuOpen, isComboFilterOpen]);
 
-  const filteredAppliances = useMemo(() => {
-    return [...appliances]
-      .filter((a) =>
-        a.name.toLowerCase().includes(applianceSearchQuery.toLowerCase().trim())
-      )
-      .sort((a, b) => b.signatureWatts - a.signatureWatts);
-  }, [appliances, applianceSearchQuery]);
+  const sortedAppliances = useMemo(() => {
+    return [...appliances].sort((a, b) => b.signatureWatts - a.signatureWatts);
+  }, [appliances]);
 
   const netWatts = isCombined
     ? comboSummary.totalWatts
@@ -505,7 +500,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     {selectedAppliance ? (
                       <>
                         {getApplianceIcon(selectedAppliance.name, 14, "", selectedAppliance.category)}
-                        <span className="truncate max-w-[120px] sm:max-w-[180px]">{selectedAppliance.name}</span>
+                        <span className="truncate max-w-[130px] sm:max-w-[200px]">{selectedAppliance.name}</span>
                         <span className="text-xs sm:text-sm font-mono text-sky-500 dark:text-sky-400 font-bold hidden xs:inline">
                           ({formatWatts(selectedAppliance.signatureWatts)})
                         </span>
@@ -513,7 +508,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     ) : (
                       <>
                         <SlidersIcon size={14} className="shrink-0" />
-                        <span>Single Device</span>
+                        <span>Select Appliance</span>
                       </>
                     )}
                     <ChevronDownIcon
@@ -524,65 +519,48 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
                   {/* Appliance Popover Dropdown Menu */}
                   {isApplianceMenuOpen && (
-                    <div className="absolute left-0 top-full mt-1.5 z-50 w-[calc(100vw-36px)] max-w-xs sm:max-w-none sm:w-88 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl p-2.5 backdrop-blur-xl animate-fade-in font-sans">
-                      <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-[var(--border)] px-1">
+                    <div className="absolute left-0 top-full mt-1.5 z-50 w-72 sm:w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl p-2 backdrop-blur-xl animate-fade-in font-sans">
+                      <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-[var(--border)] px-1.5">
                         <span className="text-xs font-semibold text-[var(--text-heading)]">
                           Select Appliance ({appliances.length})
                         </span>
                         <span className="text-xs font-mono font-bold text-[var(--text-muted)]">
-                          Appliance Power
+                          Signature Load
                         </span>
                       </div>
 
-                      {appliances.length > 3 && (
-                        <div className="mb-2 px-0.5">
-                          <input
-                            type="text"
-                            placeholder="Search calibrated appliances..."
-                            value={applianceSearchQuery}
-                            onChange={(e) => setApplianceSearchQuery(e.target.value)}
-                            className="form-input text-xs w-full py-1.5 px-2.5 rounded-lg font-mono"
-                            autoFocus
-                          />
-                        </div>
-                      )}
-
-                      <div className="max-h-64 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
-                        {filteredAppliances.length === 0 ? (
-                          <div className="py-4 text-center text-xs text-[var(--text-muted)] font-mono">
-                            No matching appliances found
-                          </div>
-                        ) : (
-                          filteredAppliances.map((app) => {
-                            const isSelected = selectedId === app.id;
-                            return (
-                              <button
-                                key={app.id}
-                                type="button"
-                                onClick={() => {
-                                  handleSelectAppliance(app.id);
-                                  setIsApplianceMenuOpen(false);
-                                }}
-                                className={`w-full flex items-center justify-between p-2 rounded-lg text-xs font-mono transition-colors text-left ${
-                                  isSelected
-                                    ? "bg-sky-500/15 text-sky-400 border border-sky-500/30 font-semibold"
-                                    : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-heading)] border border-transparent"
-                                }`}
-                              >
-                                <div className="flex items-center gap-2 min-w-0 flex-1 mr-3">
-                                  <span className="shrink-0">{getApplianceIcon(app.name, 14, "", app.category)}</span>
-                                  <span className="truncate block font-medium">{app.name}</span>
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0 text-right">
-                                  <span className="text-xs font-bold text-[var(--text-heading)]">
-                                    {formatWatts(app.signatureWatts)}
-                                  </span>
-                                  {isSelected && <CheckIcon size={12} className="text-sky-400 ml-1 shrink-0" />}
-                                </div>
-                              </button>
-                            );
-                          })
-                        )}
+                      <div className="max-h-60 overflow-y-auto space-y-1 pr-0.5 custom-scrollbar" role="listbox">
+                        {sortedAppliances.map((app) => {
+                          const isSelected = selectedId === app.id;
+                          return (
+                            <button
+                              key={app.id}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onClick={() => {
+                                handleSelectAppliance(app.id);
+                                setIsApplianceMenuOpen(false);
+                              }}
+                              className={`w-full flex items-center justify-between p-2 rounded-lg text-xs font-mono transition-colors text-left ${
+                                isSelected
+                                  ? "bg-sky-500/15 text-sky-400 border border-sky-500/30 font-semibold"
+                                  : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-heading)] border border-transparent"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0 flex-1 mr-3">
+                                <span className="shrink-0 text-sky-400">{getApplianceIcon(app.name, 14, "", app.category)}</span>
+                                <span className="truncate block font-medium">{app.name}</span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0 text-right">
+                                <span className="text-xs font-bold text-[var(--text-heading)]">
+                                  {formatWatts(app.signatureWatts)}
+                                </span>
+                                {isSelected && <CheckIcon size={12} className="text-sky-400 ml-1 shrink-0" />}
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

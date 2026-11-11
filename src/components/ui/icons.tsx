@@ -873,6 +873,26 @@ export const HelpCircleIcon: React.FC<IconProps> = ({ size = 16, className = "",
   </svg>
 );
 
+export const SpeakerIcon: React.FC<IconProps> = ({ size = 16, className = "", ...props }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+    {...props}
+  >
+    <rect width="16" height="20" x="4" y="2" rx="2" />
+    <circle cx="12" cy="14" r="4" />
+    <line x1="12" x2="12.01" y1="6" y2="6" />
+  </svg>
+);
+
 /**
  * Helper to dynamically select the appropriate appliance icon based on the appliance name or category.
  * Falls back to ZapIcon when unclassified.
@@ -885,6 +905,9 @@ export function getApplianceIcon(
 ): React.ReactElement {
   if (category) {
     switch (category) {
+      case "speaker":
+      case "audio":
+        return <SpeakerIcon size={size} className={className} />;
       case "computing":
         return <LaptopIcon size={size} className={className} />;
       case "charger":
@@ -898,7 +921,9 @@ export function getApplianceIcon(
       case "cooking_thermal":
         return <CookerIcon size={size} className={className} />;
       case "tv_media":
-        return <TvIcon size={size} className={className} />;
+        return (name && (name.toLowerCase().includes("speaker") || name.toLowerCase().includes("sound") || name.toLowerCase().includes("audio")))
+          ? <SpeakerIcon size={size} className={className} />
+          : <TvIcon size={size} className={className} />;
       case "laundry":
         return <KettleIcon size={size} className={className} />;
       case "lighting":
@@ -908,6 +933,21 @@ export function getApplianceIcon(
   }
 
   const lower = (name || "").toLowerCase().trim();
+
+  // Speaker / Audio / Sound System (checked before generic charger / computing)
+  if (
+    lower.includes("speaker") ||
+    lower.includes("sound") ||
+    lower.includes("audio") ||
+    lower.includes("soundbar") ||
+    lower.includes("amplifier") ||
+    lower.includes("subwoofer") ||
+    lower.includes("soundbox") ||
+    lower.includes("karaoke") ||
+    lower.includes("videoke")
+  ) {
+    return <SpeakerIcon size={size} className={className} />;
+  }
 
   if (
     lower.includes("fridge") ||

@@ -89,6 +89,22 @@ export function getApplianceCategory(name: string): ApplianceCategory {
     return "computing";
   }
 
+  // 2. Audio & Entertainment (checked before generic charger so "speaker charger" maps to entertainment)
+  if (
+    lower.includes("speaker") ||
+    lower.includes("sound") ||
+    lower.includes("audio") ||
+    lower.includes("soundbar") ||
+    lower.includes("amplifier") ||
+    lower.includes("subwoofer") ||
+    lower.includes("soundbox") ||
+    lower.includes("karaoke") ||
+    lower.includes("videoke")
+  ) {
+    return "tv_media";
+  }
+
+  // 3. Charger & Mobile Accessories
   if (
     lower.includes("phone") ||
     lower.includes("charger") ||

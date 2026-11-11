@@ -97,6 +97,7 @@ assert.ok(modeScenarios.highMode.monthlyCost > modeScenarios.weightedMonthlyCost
 // --- Combined Appliances & Combo Synergy Tips Unit Tests ---
 assert.equal(getApplianceCategory("Phone Charger"), "charger");
 assert.equal(getApplianceCategory("Laptop Charger"), "computing");
+assert.equal(getApplianceCategory("Xiaomi Sound Party Speaker Charger"), "tv_media");
 assert.equal(getApplianceCategory("Living Room Electric Fan"), "fan");
 assert.equal(getApplianceCategory("Split-type Air Conditioner"), "ac");
 assert.equal(getApplianceCategory("Kitchen Refrigerator"), "refrigerator");
@@ -280,6 +281,16 @@ assert.match(tvGuide.pitfallWarning, /standby/i);
 const plantsaGuide = findTestingGuide("plantsa");
 assert.ok(plantsaGuide, "Should match plantsa alias for electric iron");
 assert.match(plantsaGuide.name, /Iron/);
+
+const speakerGuide = findTestingGuide("Xiaomi Sound Party Speaker Charger");
+assert.ok(speakerGuide, "Should match speaker-audio for Xiaomi Sound Party Speaker Charger");
+assert.equal(speakerGuide.id, "speaker-audio");
+assert.match(speakerGuide.name, /Speaker/i);
+assert.match(speakerGuide.recommendedSetting, /Speaker/i);
+
+const laptopGuide = findTestingGuide("Study Laptop");
+assert.ok(laptopGuide, "Should match laptop-charger for Study Laptop");
+assert.equal(laptopGuide.id, "laptop-charger");
 
 assert.equal(findTestingGuide(""), null);
 assert.equal(findTestingGuide("random nonexistent gadget 999"), null);
