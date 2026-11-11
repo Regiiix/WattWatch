@@ -137,6 +137,7 @@ interface AppliancesViewProps {
   baselineWatts: number;
   isBaselineMeasured?: boolean;
   isLive?: boolean;
+  isPaired?: boolean;
   rawPower?: number;
   rate?: number;
   onRateChange?: (newRate: number) => void;
@@ -156,6 +157,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   baselineWatts,
   isBaselineMeasured = false,
   isLive = false,
+  isPaired = false,
   rawPower = 0,
   rate = 14.83,
   onRateChange,
@@ -290,8 +292,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
     )[0] ?? null;
   }, [appliances]);
 
-  // Real-time Net Live Power
-  const netLiveWatts = isLive ? Math.max(0, rawPower - baselineWatts) : 0;
+  // Real-time Net Live Power (only active when hardware is streaming AND paired to user)
+  const effectiveIsLive = isLive && isPaired;
+  const netLiveWatts = effectiveIsLive ? Math.max(0, rawPower - baselineWatts) : 0;
 
   // Sort appliances by monthly cost descending (biggest bill impact first)
   const sortedAppliances = useMemo(() => {
@@ -311,7 +314,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   const activeCount = useMemo(() => {
     return sortedAppliances.filter((app) => {
       return (
-        isLive &&
+        effectiveIsLive &&
         netLiveWatts > 5 &&
         (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
           (app.modes &&
@@ -322,7 +325,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             netLiveWatts <= app.maxWatts * 1.15))
       );
     }).length;
-  }, [sortedAppliances, isLive, netLiveWatts]);
+  }, [sortedAppliances, effectiveIsLive, netLiveWatts]);
 
   const highCostCount = useMemo(() => {
     return sortedAppliances.filter((app) => {
@@ -343,7 +346,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
       }
 
       const isAppActive =
-        isLive &&
+        effectiveIsLive &&
         netLiveWatts > 5 &&
         (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
           (app.modes &&
@@ -366,7 +369,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
       return true;
     });
-  }, [sortedAppliances, searchQuery, isLive, netLiveWatts, categoryFilter, rate]);
+  }, [sortedAppliances, searchQuery, effectiveIsLive, netLiveWatts, categoryFilter, rate]);
 
   const totalPages = Math.max(1, Math.ceil(filteredAppliances.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -566,17 +569,17 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               <ZapIcon size={26} className="text-emerald-500 dark:text-emerald-400 stroke-[2.2]" />
               <span
                 className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center ${
-                  isLive ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" : "bg-slate-400"
+                  effectiveIsLive ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" : "bg-slate-400"
                 }`}
-                title={isLive ? "Smart plug is connected and live" : "Smart plug in standby"}
+                title={effectiveIsLive ? "Smart plug is paired, connected and live" : "Smart plug not paired or in standby"}
               >
-                {isLive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />}
+                {effectiveIsLive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />}
               </span>
             </div>
           </div>
 
           {/* Dynamic Real-Time Smart Plug Live Detection Notification Banner */}
-          {isLive && rawPower > 5 && (
+          {effectiveIsLive && rawPower > 5 && (
             <div className="max-w-md mx-auto mb-3.5 sm:mb-5 p-2.5 sm:p-3 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex items-center justify-between gap-2.5 animate-fade-in shadow-sm">
               <div className="flex items-center gap-2 text-left">
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
@@ -740,7 +743,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               >
                 High Impact ({highCostCount})
               </button>
-              {isLive && (
+              {effectiveIsLive && (
                 <button
                   type="button"
                   onClick={() => {
@@ -841,10 +844,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                     : (app.signatureWatts * dailyHours * rate) / 1000;
                 const estMonthlyCost = estDailyCost * 30;
                 const costSeverity = getMonthlyCostSeverity(estMonthlyCost);
-                const netLiveWatts = isLive ? Math.max(0, rawPower - baselineWatts) : 0;
+                const netLiveWatts = effectiveIsLive ? Math.max(0, rawPower - baselineWatts) : 0;
                 const scenarios = calculateApplianceModeScenarios(app.modes, dailyHours, rate);
                 const isApplianceActive =
-                  isLive &&
+                  effectiveIsLive &&
                   netLiveWatts > 5 &&
                   (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
                     (app.modes &&
@@ -1152,10 +1155,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                       const estWeeklyCost = estDailyCost * 7;
                       const estMonthlyCost = estDailyCost * 30;
                       const costSeverity = getMonthlyCostSeverity(estMonthlyCost);
-                      const netLiveWatts = isLive ? Math.max(0, rawPower - baselineWatts) : 0;
+                      const netLiveWatts = effectiveIsLive ? Math.max(0, rawPower - baselineWatts) : 0;
                       const scenarios = calculateApplianceModeScenarios(app.modes, dailyHours, rate);
                       const isApplianceActive =
-                        isLive &&
+                        effectiveIsLive &&
                         netLiveWatts > 5 &&
                         (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
                           (app.modes &&

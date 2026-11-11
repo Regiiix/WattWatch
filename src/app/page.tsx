@@ -1038,14 +1038,14 @@ function WattWatchDashboardContent() {
                 onRateChange={handleRateChange}
                 monthlyBudget={monthlyBudget}
                 onBudgetChange={handleBudgetChange}
-                averagePower={liveReading?.power ?? 0}
+                averagePower={isPaired ? (liveReading?.power ?? 0) : 0}
                 baselineWatts={baselineWatts}
                 appliances={appliances}
                 onUpdateApplianceHours={handleUpdateApplianceHours}
                 onEditAppliance={handleEditAppliance}
                 focusTarget={focusTarget}
                 onClearFocusTarget={handleClearFocusTarget}
-                isLive={hardwareIsLive}
+                isLive={hardwareIsLive && isPaired}
               />
             )}
 
@@ -1054,8 +1054,9 @@ function WattWatchDashboardContent() {
                 appliances={appliances}
                 baselineWatts={baselineWatts}
                 isBaselineMeasured={isBaselineMeasured}
-                isLive={hardwareIsLive}
-                rawPower={liveReading?.power ?? 0}
+                isLive={hardwareIsLive && isPaired}
+                isPaired={isPaired}
+                rawPower={isPaired ? (liveReading?.power ?? 0) : 0}
                 rate={rate}
                 onRateChange={handleRateChange}
                 onOpenCalibration={handleOpenCalibration}
