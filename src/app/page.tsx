@@ -272,8 +272,8 @@ function WattWatchDashboardContent() {
     // Step B: Fetch authoritative cloud state from Supabase for this user
     async function syncUserData() {
       try {
-        // 1. Fetch hardware pairing lease & verify physical hardware freshness
-        const [leaseRes, otherLeaseRes, devRes] = await Promise.all([
+        // 1. Fetch hardware pairing lease, hardware freshness & user settings concurrently in one roundtrip
+        const [leaseRes, otherLeaseRes, devRes, settingsRes] = await Promise.all([
           supabase
             .from("device_owners")
             .select("paired, active_until")
@@ -294,7 +294,11 @@ function WattWatchDashboardContent() {
             .from("devices")
             .select("updated_at")
             .eq("device_id", "smart-wire-01")
-            .maybeSingle()
+            .maybeSingle(),
+          supabase
+            .from("user_settings")
+            .select("setting_key, setting_value")
+            .eq("user_id", userId)
         ]);
 
         if (isCancelled) return;
@@ -343,11 +347,8 @@ function WattWatchDashboardContent() {
           }
         }
 
-        // 2. Fetch user settings from public.user_settings (contains rich appliance definitions & preferences)
-        const { data: settingsRows } = await supabase
-          .from("user_settings")
-          .select("setting_key, setting_value")
-          .eq("user_id", userId);
+        // 2. Parse user settings from concurrently fetched public.user_settings
+        const settingsRows = settingsRes.data;
 
         if (isCancelled) return;
 
@@ -768,18 +769,16 @@ function WattWatchDashboardContent() {
     if (user) {
       try {
         localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
-        const supabase = createBrowserSupabaseClient();
-        const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-        await supabase
-          .from("device_owners")
-          .update({ active_until: next24h, paired: true })
-          .eq("device_id", "smart-wire-01")
-          .eq("user_id", user.id);
       } catch (_) {}
     }
   };
 
   const handleUnpairDevice = useCallback(async () => {
+    // 1. Optimistic UI update: instantly update unpair state
+    setIsPaired(false);
+    info("Smart plug unlinked from your account.", "Device Unpaired");
+
+    // 2. Fire single asynchronous backend unpair call
     try {
       const supabase = createBrowserSupabaseClient();
       const {
@@ -787,27 +786,15 @@ function WattWatchDashboardContent() {
       } = await supabase.auth.getSession();
 
       if (session?.access_token) {
-        try {
-          await fetch("/api/device/pair?deviceId=smart-wire-01", {
-            method: "DELETE",
-            headers: {
-              Authorization: `Bearer ${session.access_token}`
-            }
-          });
-        } catch (_) {}
+        await fetch("/api/device/pair?deviceId=smart-wire-01", {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`
+          }
+        });
       }
-
-      if (user) {
-        await supabase
-          .from("device_owners")
-          .delete()
-          .eq("device_id", "smart-wire-01")
-          .eq("user_id", user.id);
-      }
-      setIsPaired(false);
-      info("Smart plug unlinked from your account.", "Device Unpaired");
     } catch (_) {}
-  }, [user, info]);
+  }, [info]);
 
   const handleDeleteMultipleAppliances = useCallback((ids: string[]) => {
     if (!ids || ids.length === 0) return;

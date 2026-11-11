@@ -140,40 +140,30 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   };
 
   const handleSignOut = async () => {
-    setLoading(true);
+    // 1. Optimistic UI: Dismiss modal and reset authentication immediately (0ms user wait)
+    onClose();
+    onAuthChange(null);
+
+    // 2. Perform background unpair and Supabase session termination concurrently
     try {
       const supabase = createBrowserSupabaseClient();
       const {
         data: { session }
       } = await supabase.auth.getSession();
 
-      if (session?.access_token) {
-        try {
-          await fetch("/api/device/pair?deviceId=smart-wire-01", {
+      const unpairPromise = session?.access_token
+        ? fetch("/api/device/pair?deviceId=smart-wire-01", {
             method: "DELETE",
             headers: {
               Authorization: `Bearer ${session.access_token}`
             }
-          });
-        } catch (_) {}
-      }
+          }).catch(() => {})
+        : Promise.resolve();
 
-      try {
-        if (user) {
-          await supabase
-            .from("device_owners")
-            .delete()
-            .eq("device_id", "smart-wire-01")
-            .eq("user_id", user.id);
-        }
-      } catch (_) {}
-      await supabase.auth.signOut();
-      onAuthChange(null);
-      onClose();
-    } catch (_) {
-    } finally {
-      setLoading(false);
-    }
+      const signOutPromise = supabase.auth.signOut().catch(() => {});
+
+      await Promise.allSettled([unpairPromise, signOutPromise]);
+    } catch (_) {}
   };
 
   return (

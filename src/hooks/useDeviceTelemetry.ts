@@ -102,7 +102,11 @@ export function useDeviceTelemetry({
     };
 
     // Fallback presence probe via /api/device/pair when direct RLS table read is restricted before pairing
+    let lastProbeTime = 0;
     const probeApiForPresence = async () => {
+      const now = Date.now();
+      if (now - lastProbeTime < 8000) return; // Throttle presence probes to at most once every 8s
+      lastProbeTime = now;
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.access_token || !isMounted) return;
@@ -163,7 +167,7 @@ export function useDeviceTelemetry({
         }
       });
 
-    // Continuous 1.5s polling loop to guarantee telemetry delivery even if WebSocket drops or before Realtime binds
+    // Fallback 4s polling loop (WebSockets deliver sub-second pushes; this serves only as network reconnect watchdog)
     const pollInterval = setInterval(() => {
       if (!isMounted) return;
       supabase
@@ -179,7 +183,7 @@ export function useDeviceTelemetry({
           }
           processDeviceRow(data);
         });
-    }, 1500);
+    }, 4000);
 
     // Heartbeat watchdog: transition to offline & mask stale state within 6s if ESP32 stops reporting
     const watchdog = setInterval(() => {

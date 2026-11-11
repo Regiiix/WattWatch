@@ -286,31 +286,33 @@ export async function POST(req: NextRequest) {
 
     const forceClaim = Boolean(body.forceClaim);
 
-    // 2. Check if the authenticated user already holds an active lease on this device (reconnect / renewal)
-    const { data: selfLease } = await supabase
-      .from("device_owners")
-      .select("user_id, paired, active_until")
-      .eq("device_id", deviceId)
-      .eq("user_id", user.id)
-      .eq("paired", true)
-      .gt("active_until", new Date(Date.now() + 60000).toISOString())
-      .maybeSingle();
+    // 2. Concurrently check user's existing lease & another user's lease in a single roundtrip
+    const minActiveUntil = new Date(Date.now() + 60000).toISOString();
+    const [selfLeaseRes, otherLeaseRes] = await Promise.all([
+      supabase
+        .from("device_owners")
+        .select("user_id, paired, active_until")
+        .eq("device_id", deviceId)
+        .eq("user_id", user.id)
+        .eq("paired", true)
+        .gt("active_until", minActiveUntil)
+        .maybeSingle(),
+      supabase
+        .from("device_owners")
+        .select("user_id, paired, active_until")
+        .eq("device_id", deviceId)
+        .neq("user_id", user.id)
+        .eq("paired", true)
+        .gt("active_until", minActiveUntil)
+        .order("active_until", { ascending: false })
+        .limit(1)
+    ]);
 
-    const isSelfLease = Boolean(selfLease);
-
-    // 3. Strict Exclusivity Check: Verify if another user holds an active confirmed lease on this device!
-    const { data: activeOtherOwners } = await supabase
-      .from("device_owners")
-      .select("user_id, paired, active_until")
-      .eq("device_id", deviceId)
-      .neq("user_id", user.id)
-      .eq("paired", true)
-      .gt("active_until", new Date(Date.now() + 60000).toISOString())
-      .order("active_until", { ascending: false })
-      .limit(1);
-
+    const isSelfLease = Boolean(selfLeaseRes.data);
+    const activeOtherOwners = otherLeaseRes.data;
     const hasOtherLeaseInDb = Boolean(activeOtherOwners && activeOtherOwners.length > 0);
-    const hasOtherLeaseViaRpc = !isSelfLease && (await checkDeviceHasPairedUser(deviceId, undefined, true));
+    const hasOtherLeaseViaRpc =
+      !isSelfLease && !hasOtherLeaseInDb && (await checkDeviceHasPairedUser(deviceId, undefined, true));
 
     if (!forceClaim && (hasOtherLeaseInDb || hasOtherLeaseViaRpc)) {
       return NextResponse.json(
@@ -445,25 +447,26 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    const { error: delErr } = await supabase
-      .from("device_owners")
-      .delete()
-      .eq("device_id", deviceId)
-      .eq("user_id", user.id);
+    // Release active device lease and reset per-user energy baseline concurrently
+    const [delOwnerRes] = await Promise.all([
+      supabase
+        .from("device_owners")
+        .delete()
+        .eq("device_id", deviceId)
+        .eq("user_id", user.id),
+      supabase
+        .from("user_settings")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("setting_key", "initial_energy")
+    ]);
 
-    if (delErr) {
+    if (delOwnerRes.error) {
       return NextResponse.json(
-        { error: `Failed to unpair device: ${delErr.message}` },
+        { error: `Failed to unpair device: ${delOwnerRes.error.message}` },
         { status: 500 }
       );
     }
-
-    // Reset initial_energy baseline in user_settings upon unpairing
-    await supabase
-      .from("user_settings")
-      .delete()
-      .eq("user_id", user.id)
-      .eq("setting_key", "initial_energy");
 
     // Bust lease check cache upon unpairing
     cachedLeaseStatus = null;

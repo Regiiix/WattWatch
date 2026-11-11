@@ -101,7 +101,7 @@ export const PairModal: React.FC<PairModalProps> = ({
     };
 
     probePresence();
-    const interval = setInterval(probePresence, 1200);
+    const interval = setInterval(probePresence, 3000);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCloseRef.current();
@@ -165,7 +165,7 @@ export const PairModal: React.FC<PairModalProps> = ({
         onPairedSuccess();
         onClose();
         setSuccess(false);
-      }, 700);
+      }, 180);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Pairing failed.";
       setError(msg);
@@ -212,7 +212,7 @@ export const PairModal: React.FC<PairModalProps> = ({
         onPairedSuccess();
         onClose();
         setSuccess(false);
-      }, 700);
+      }, 180);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to claim device.";
       setError(msg);
@@ -224,29 +224,10 @@ export const PairModal: React.FC<PairModalProps> = ({
   const handleUnpairClick = async () => {
     setUnpairing(true);
     setError("");
-    try {
-      const supabase = createBrowserSupabaseClient();
-      const {
-        data: { session }
-      } = await supabase.auth.getSession();
-
-      if (session?.access_token) {
-        await fetch(`/api/device/pair?deviceId=${encodeURIComponent(deviceId)}`, {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`
-          }
-        });
-      }
-      setIsPairedByOtherUser(false);
-      onUnpair?.();
-      onClose();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Unpairing failed.";
-      setError(msg);
-    } finally {
-      setUnpairing(false);
-    }
+    // Optimistic unpairing: immediately update UI, notify parent, and close modal
+    setIsPairedByOtherUser(false);
+    onUnpair?.();
+    onClose();
   };
 
   // Optional direct PIN RPC fallback (pair_device with p_pairing_code)
