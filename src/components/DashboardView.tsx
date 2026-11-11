@@ -532,7 +532,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             role="alert"
             className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg transition-all animate-fade-in ${
               power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                ? "banner-critical-prototype"
+                ? "banner-critical-prototype animate-pulse"
                 : "banner-caution-prototype"
             }`}
           >
@@ -548,8 +548,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-sm tracking-wide">
                     {power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                      ? "CRITICAL HIGH POWER ALERT · OVERLOAD RISK"
-                      : "HIGH POWER USAGE ALERT"}
+                      ? "CRITICAL OVERLOAD ALERT (≥2200W)"
+                      : "HIGH LOAD CAUTION (≥1800W)"}
                   </span>
                   <span className="text-xs px-2 py-0.5 rounded-full font-mono font-semibold bg-black/10 dark:bg-black/40 border border-current">
                     {formatWatts(power)} · {formatAmperes(current)}
@@ -557,14 +557,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 </div>
                 <p className="text-xs leading-relaxed max-w-3xl font-sans opacity-95">
                   {power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                    ? "Heavy power draw detected (over 2,200 W, ~9.6 A). This approaches the 10 A ceiling of your extension cord. PLEASE UNPLUG HIGH-DRAW APPLIANCES IMMEDIATELY."
-                    : "Continuous power draw exceeds 1,800 W (~7.8 A). Check your 10A extension cord and sockets to ensure they do not become hot to the touch."}
+                    ? "Critical overload detected (over 2,200 W, ~9.6 A) that can cause overheating of extension cord and wiring. UNPLUG THE LOAD IMMEDIATELY."
+                    : "Continuous power draw exceeds 1,800 W (~7.8 A). Approaching extension cord capacity. Keep testing brief to prevent thermal overload."}
                 </p>
               </div>
             </div>
             <div className="shrink-0 text-right w-full sm:w-auto">
               <span className="text-xs font-mono font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-lg bg-black/10 dark:bg-black/30 border border-current/40 inline-block">
-                {power >= HARDWARE_CRITICAL_LIMIT_WATTS ? "UNPLUG DEVICE" : "CHECK PLUG"}
+                {power >= HARDWARE_CRITICAL_LIMIT_WATTS ? "UNPLUG LOAD" : "KEEP TESTING BRIEF"}
               </span>
             </div>
           </div>
@@ -878,8 +878,22 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     Live Appliance Detection
                   </h3>
                 </div>
-                <span className={`text-xs font-mono px-2.5 py-0.5 rounded-full border font-semibold ${isLive ? loadSeverity.badgeClass : "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20"}`}>
-                  {isLive ? `${formatWatts(power)} · ${loadSeverity.label}` : "STANDBY (0 W)"}
+                <span className={`text-xs font-mono px-2.5 py-0.5 rounded-full border font-semibold ${
+                  isLive
+                    ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
+                      ? "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40"
+                      : power >= HARDWARE_CAUTION_LIMIT_WATTS
+                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
+                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
+                    : "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20"
+                }`}>
+                  {isLive
+                    ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
+                      ? `${formatWatts(power)} · Critical Overload (≥2200W)`
+                      : power >= HARDWARE_CAUTION_LIMIT_WATTS
+                        ? `${formatWatts(power)} · High Load Caution (≥1800W)`
+                        : `${formatWatts(power)} · Safe Operating Load`
+                    : "STANDBY (0 W)"}
                 </span>
               </div>
 

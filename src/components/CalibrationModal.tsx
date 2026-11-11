@@ -920,7 +920,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   }`}
                 >
                   <ZapIcon size={13} className={!isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
-                  <span>Single Speed / Power</span>
+                  <span>Single Power Appliance</span>
                 </button>
                 <button
                   type="button"
@@ -936,7 +936,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   }`}
                 >
                   <SlidersIcon size={13} className={isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
-                  <span>Multiple Speeds / Modes</span>
+                  <span>Multi-Setting (Variable) Appliance</span>
                 </button>
               </div>
             </div>

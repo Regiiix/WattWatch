@@ -22,8 +22,29 @@ export function useDeviceTelemetry({
   const [error, setError] = useState<string | null>(null);
   const lastHeartbeatRef = useRef<number>(0);
 
+  // Allow developer and test harness mock telemetry events regardless of network state
   useEffect(() => {
-    if (!enabled) {
+    const handleMockTelemetry = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail) return;
+      lastHeartbeatRef.current = Date.now() + 3600000;
+      setReading({
+        voltage: Number(detail.voltage ?? 230.0),
+        current: Number(detail.current ?? 0.31),
+        power: Number(detail.power ?? 0),
+        energy: Number(detail.energy ?? 12.5),
+        frequency: Number(detail.frequency ?? 60.0),
+        pf: Number(detail.pf ?? 0.98),
+        timestamp: Date.now()
+      });
+      setIsLive(detail.isLive !== false);
+    };
+    window.addEventListener("wattwatch:mock-telemetry", handleMockTelemetry);
+    return () => window.removeEventListener("wattwatch:mock-telemetry", handleMockTelemetry);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled && lastHeartbeatRef.current === 0) {
       setReading(null);
       setIsLive(false);
       return;

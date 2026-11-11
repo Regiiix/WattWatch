@@ -203,7 +203,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
                 Quick Setup Step:
               </span>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                <strong className="text-sky-600 dark:text-sky-300">Unplug all appliances</strong> from the smart plug so it is completely empty for 10 seconds.
+                <strong className="text-sky-600 dark:text-sky-300">Turn off or unplug your appliance</strong> so WattWatch can run a 10-second baseline test to measure the idle power used by the device itself.
               </p>
             </div>
 

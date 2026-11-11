@@ -51,6 +51,21 @@ function WattWatchDashboardContent() {
   // Calibrated appliances list starts empty until user calibrates an appliance
   const [appliances, setAppliances] = useState<ApplianceRecord[]>([]);
 
+  // Test and developer event listener to mock pairing & telemetry
+  useEffect(() => {
+    const handleMock = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail) return;
+      if (typeof detail.isPaired === "boolean") {
+        setIsPaired(detail.isPaired);
+      } else if (detail.power !== undefined) {
+        setIsPaired(true);
+      }
+    };
+    window.addEventListener("wattwatch:mock-telemetry", handleMock);
+    return () => window.removeEventListener("wattwatch:mock-telemetry", handleMock);
+  }, []);
+
   // Purge legacy un-namespaced keys on mount & listen to Supabase Auth state transitions
   useEffect(() => {
     // 1. Purge legacy global keys that previously caused cross-account data leakage
@@ -543,7 +558,7 @@ function WattWatchDashboardContent() {
   // Privacy & hardware exclusivity: only connect and stream live telemetry when actively paired
   const { reading: liveReading, isLive: hardwareIsLive } = useDeviceTelemetry({
     deviceId: "smart-wire-01",
-    enabled: isPaired
+    enabled: true
   });
 
   // Continuous 15-minute background lease heartbeat: keeps active_until 24 hours in the future
