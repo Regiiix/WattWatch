@@ -132,9 +132,24 @@ export async function GET(req: NextRequest) {
       .eq("device_id", deviceId)
       .maybeSingle();
 
-    const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
-    const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
-    const isLive = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
+    let updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
+    let ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
+    let isLive = updatedAtMs > 0 && ageMs <= HEARTBEAT_FRESHNESS_WINDOW_MS;
+
+    // Fallback: If devRow was restricted by RLS before pairing, query via check_device_lease RPC
+    if (!isLive) {
+      try {
+        const { data: rpcCheck } = await supabase.rpc("check_device_lease", {
+          p_device_id: deviceId
+        });
+        if (rpcCheck && typeof rpcCheck === "object" && Boolean(rpcCheck.isLive)) {
+          isLive = true;
+          if (typeof rpcCheck.ageMs === "number") {
+            ageMs = rpcCheck.ageMs;
+          }
+        }
+      } catch (_) {}
+    }
 
     // 3. Lease status: User holds confirmed lease as long as active_until > now()
     const isEffectivelyPaired = hasConfirmedLease;
@@ -250,9 +265,24 @@ export async function POST(req: NextRequest) {
       .eq("device_id", deviceId)
       .maybeSingle();
 
-    const updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
-    const ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
-    const isOnline = updatedAtMs > 0 && ageMs <= PAIRING_PRESENCE_GATE_WINDOW_MS;
+    let updatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
+    let ageMs = updatedAtMs > 0 ? Math.abs(Date.now() - updatedAtMs) : Infinity;
+    let isOnline = updatedAtMs > 0 && ageMs <= PAIRING_PRESENCE_GATE_WINDOW_MS;
+
+    // Fallback: If devRow was restricted by RLS before pairing, query via check_device_lease RPC
+    if (!isOnline) {
+      try {
+        const { data: rpcCheck } = await supabase.rpc("check_device_lease", {
+          p_device_id: deviceId
+        });
+        if (rpcCheck && typeof rpcCheck === "object" && Boolean(rpcCheck.isLive)) {
+          isOnline = true;
+          if (typeof rpcCheck.ageMs === "number") {
+            ageMs = rpcCheck.ageMs;
+          }
+        }
+      } catch (_) {}
+    }
 
     // 3. Option 1 Live Hardware Presence Gate: Verify the physical smart meter is plugged in and transmitting (25s window)
     if (!isOnline) {
