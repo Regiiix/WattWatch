@@ -690,7 +690,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       }}
     >
       <div
-        className="dialog-box modal-content max-w-xl w-full max-h-[92vh] overflow-y-auto"
+        className="dialog-box modal-content max-w-2xl w-full max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -2262,56 +2262,81 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
             </div>
 
             {/* 4. Action Buttons */}
-            <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-2.5 pt-2.5 border-t border-[var(--border)]">
-              <button
-                type="button"
-                className="btn-vercel-ghost w-full sm:w-auto"
-                onClick={() => setStep(1)}
-              >
-                ← Back
-              </button>
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <button
-                  type="button"
-                  className="btn-vercel-secondary text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto flex items-center justify-center gap-1.5 font-semibold transition-colors"
-                  onClick={() => handleStartCalibration(parsedTargetWatts)}
-                  title="Run the test countdown again for this appliance"
-                >
-                  <RotateCwIcon size={14} className="text-sky-500" />
-                  <span>Retest Appliance</span>
-                </button>
-                {isRetestMode && initialAppliance ? (
-                  <>
+            <div className="pt-3 border-t border-[var(--border)]">
+              {isRetestMode && initialAppliance ? (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                  {/* Left: Navigation & Utility Actions */}
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      className="btn-vercel-secondary w-full sm:w-auto flex items-center justify-center gap-1.5"
-                      onClick={() => handleSave(true)}
-                      title="Save as a separate new appliance without overwriting the original"
+                      className="btn-vercel-ghost text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors whitespace-nowrap"
+                      onClick={() => setStep(1)}
                     >
-                      <PlusIcon size={14} />
+                      ← Back
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-vercel-secondary text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
+                      onClick={() => handleStartCalibration(parsedTargetWatts)}
+                      title="Retest Appliance: Run the 10-second test countdown again"
+                    >
+                      <RotateCwIcon size={14} className="text-sky-500 shrink-0" />
+                      <span>Retest Appliance</span>
+                    </button>
+                  </div>
+
+                  {/* Right: Saving Decisions */}
+                  <div className="flex flex-col-reverse xs:flex-row items-stretch xs:items-center gap-2">
+                    <button
+                      type="button"
+                      className="btn-vercel-secondary text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-medium whitespace-nowrap"
+                      onClick={() => handleSave(true)}
+                      title="Save as New Appliance: Create duplicate without overwriting original"
+                    >
+                      <PlusIcon size={14} className="shrink-0" />
                       <span>Save as New Appliance</span>
                     </button>
                     <button
                       type="button"
-                      className="btn-vercel-primary w-full sm:w-auto flex items-center justify-center gap-1.5 shadow-sm"
+                      className="btn-vercel-primary text-xs sm:text-sm px-4 py-2 flex items-center justify-center gap-1.5 shadow-sm font-semibold whitespace-nowrap"
                       onClick={() => handleSave(false)}
-                      title={`Update "${initialAppliance.name}" profile`}
+                      title={`Update "${initialAppliance.name}" profile with newly measured values`}
                     >
-                      <CheckIcon size={16} />
-                      <span>Update &quot;{initialAppliance.name}&quot;</span>
+                      <CheckIcon size={15} className="shrink-0" />
+                      <span>Update Appliance</span>
                     </button>
-                  </>
-                ) : (
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-2.5">
                   <button
                     type="button"
-                    className="btn-vercel-primary w-full sm:w-auto flex items-center justify-center gap-1.5 shadow-sm"
-                    onClick={() => handleSave(false)}
+                    className="btn-vercel-ghost w-full sm:w-auto text-xs sm:text-sm px-3.5 py-2"
+                    onClick={() => setStep(1)}
                   >
-                    <CheckIcon size={16} />
-                    <span>Save Appliance</span>
+                    ← Back
                   </button>
-                )}
-              </div>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <button
+                      type="button"
+                      className="btn-vercel-secondary text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
+                      onClick={() => handleStartCalibration(parsedTargetWatts)}
+                      title="Retest Appliance: Run the test countdown again for this appliance"
+                    >
+                      <RotateCwIcon size={14} className="text-sky-500 shrink-0" />
+                      <span>Retest Appliance</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-vercel-primary w-full sm:w-auto text-xs sm:text-sm px-4 py-2 flex items-center justify-center gap-1.5 shadow-sm font-semibold whitespace-nowrap"
+                      onClick={() => handleSave(false)}
+                    >
+                      <CheckIcon size={15} className="shrink-0" />
+                      <span>Save Appliance</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
