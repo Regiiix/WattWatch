@@ -101,6 +101,31 @@ export function useDeviceTelemetry({
       }
     };
 
+    // Fallback presence probe via /api/device/pair when direct RLS table read is restricted before pairing
+    const probeApiForPresence = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token || !isMounted) return;
+        const res = await fetch(`/api/device/pair?deviceId=${encodeURIComponent(deviceId)}`, {
+          headers: { Authorization: `Bearer ${session.access_token}` }
+        });
+        if (res.ok && isMounted) {
+          const pairData = await res.json();
+          if (pairData.isLive) {
+            processDeviceRow({
+              updated_at: pairData.lastSeen || new Date().toISOString(),
+              voltage: pairData.voltage,
+              current: 0,
+              power: pairData.power,
+              energy: pairData.energy,
+              frequency: pairData.frequency || 60,
+              pf: 1
+            });
+          }
+        }
+      } catch (_) {}
+    };
+
     // Initial fetch
     supabase
       .from("devices")
@@ -109,8 +134,8 @@ export function useDeviceTelemetry({
       .maybeSingle()
       .then(({ data, error: fetchErr }) => {
         if (!isMounted) return;
-        if (fetchErr) {
-          setError(fetchErr.message);
+        if (fetchErr || !data) {
+          probeApiForPresence();
           return;
         }
         processDeviceRow(data);
@@ -147,7 +172,11 @@ export function useDeviceTelemetry({
         .eq("device_id", deviceId)
         .maybeSingle()
         .then(({ data, error: fetchErr }) => {
-          if (!isMounted || fetchErr || !data) return;
+          if (!isMounted) return;
+          if (fetchErr || !data) {
+            probeApiForPresence();
+            return;
+          }
           processDeviceRow(data);
         });
     }, 1500);

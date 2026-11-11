@@ -981,7 +981,7 @@ function WattWatchDashboardContent() {
             {activeTab === "dashboard" && (
               <DashboardView
                 reading={isPaired ? liveReading : null}
-                isLive={isPaired ? hardwareIsLive : false}
+                isLive={hardwareIsLive}
                 rate={rate}
                 isRateConfirmed={isRateConfirmed}
                 onRateChange={handleRateChange}
