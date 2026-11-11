@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 const HEARTBEAT_FRESHNESS_WINDOW_MS = 6000; // 6 seconds high-responsiveness gate for live hardware presence
-const PAIRING_PRESENCE_GATE_WINDOW_MS = 25000; // 25 seconds presence window for pair handshake (absorbs TLS/Wi-Fi latency)
+const PAIRING_PRESENCE_GATE_WINDOW_MS = 10000; // 10 seconds presence window (5 missed 2s ESP32 telemetry packets = truly unplugged)
 
 // Ephemeral in-memory lease check cache to prevent calling stored procedures every 1.2s on modal poll
 let cachedLeaseStatus: { deviceId: string; hasPairedUser: boolean; timestamp: number } | null = null;
@@ -10,7 +10,7 @@ const LEASE_CACHE_TTL_MS = 4000; // 4-second TTL avoids redundant database write
 
 /**
  * Helper to check whether any user currently holds an active lease on deviceId.
- * Leverages SECURITY DEFINER capabilities on Supabase to inspect across accounts.
+ * Strictly read-only: NEVER mutates public.devices or fakes hardware telemetry.
  */
 async function checkDeviceHasPairedUser(
   deviceId: string,
@@ -36,36 +36,15 @@ async function checkDeviceHasPairedUser(
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-  const deviceKey = process.env.DEVICE_API_KEY || "ww_live_smart_wire_01_secret_key_2026";
   const anonSupabase = createClient(supabaseUrl, supabaseAnonKey);
 
-  // 1. Try check_device_lease first (if custom RPC exists)
+  // Read-only check_device_lease RPC (does NOT update devices.updated_at)
   try {
     const { data: rpcCheck } = await anonSupabase.rpc("check_device_lease", {
       p_device_id: deviceId
     });
     if (rpcCheck && typeof rpcCheck === "object" && typeof rpcCheck.isPairedByOtherUser === "boolean") {
       const result = Boolean(rpcCheck.isPaired || rpcCheck.isPairedByOtherUser);
-      cachedLeaseStatus = { deviceId, hasPairedUser: result, timestamp: Date.now() };
-      return result;
-    }
-  } catch (_) {}
-
-  // 2. Fallback to ingest_device_telemetry (SECURITY DEFINER, always active on live Supabase)
-  try {
-    const { data: ingestRes } = await anonSupabase.rpc("ingest_device_telemetry", {
-      p_device_id: deviceId,
-      p_device_key: deviceKey,
-      p_voltage: telemetry?.voltage ?? 230,
-      p_current: telemetry?.current ?? 0,
-      p_power: telemetry?.power ?? 0,
-      p_energy: telemetry?.energy ?? 0,
-      p_pairing_code: telemetry?.pairing_code ?? 100000,
-      p_frequency: telemetry?.frequency ?? 60,
-      p_pf: telemetry?.pf ?? 0
-    });
-    if (ingestRes && typeof ingestRes === "object" && typeof ingestRes.hasPairedUser === "boolean") {
-      const result = Boolean(ingestRes.hasPairedUser);
       cachedLeaseStatus = { deviceId, hasPairedUser: result, timestamp: Date.now() };
       return result;
     }
