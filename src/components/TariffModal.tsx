@@ -147,12 +147,26 @@ export const TariffModal: React.FC<TariffModalProps> = ({
             <label htmlFor="tariff-modal-input" className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-white mb-1.5">
               Tariff Rate (₱ per kWh)
             </label>
-            <div className="relative flex items-center">
-              <div className="absolute left-4 flex items-center pointer-events-none select-none z-10">
-                <span className="text-base font-mono font-extrabold text-emerald-600 dark:text-emerald-400">
-                  ₱
-                </span>
-              </div>
+            <div
+              className="flex items-center w-full rounded-xl overflow-hidden transition-all"
+              style={{
+                border: "2px solid var(--border-hover)",
+                background: "var(--surface)",
+                height: "46px",
+              }}
+            >
+              <span
+                className="font-mono font-bold select-none shrink-0 flex items-center justify-center text-emerald-600 dark:text-emerald-400"
+                style={{
+                  padding: "0 14px",
+                  height: "100%",
+                  fontSize: "16px",
+                  background: "rgba(16, 185, 129, 0.08)",
+                  borderRight: "1px solid var(--border)",
+                }}
+              >
+                ₱
+              </span>
               <input
                 id="tariff-modal-input"
                 ref={inputRef}
@@ -164,14 +178,32 @@ export const TariffModal: React.FC<TariffModalProps> = ({
                   if (error) setError("");
                 }}
                 placeholder="14.83"
-                className="form-input w-full !pl-12 !pr-20 py-2.5 rounded-xl text-lg font-mono font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:!border-emerald-500 focus:ring-2 focus:ring-emerald-500/25 shadow-xs"
+                className="w-full font-mono font-bold text-slate-900 dark:text-white"
+                style={{
+                  border: "none",
+                  outline: "none",
+                  boxShadow: "none",
+                  background: "transparent",
+                  padding: "0 14px",
+                  fontSize: "17px",
+                  height: "100%",
+                  flex: 1,
+                  minWidth: 0,
+                }}
                 autoComplete="off"
               />
-              <div className="absolute right-4 flex items-center pointer-events-none select-none z-10">
-                <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
-                  / kWh
-                </span>
-              </div>
+              <span
+                className="font-mono font-bold select-none shrink-0 flex items-center justify-center text-slate-600 dark:text-slate-300"
+                style={{
+                  padding: "0 14px",
+                  height: "100%",
+                  fontSize: "12px",
+                  background: "var(--surface-sunken)",
+                  borderLeft: "1px solid var(--border)",
+                }}
+              >
+                / kWh
+              </span>
             </div>
             {error ? (
               <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1.5 flex items-center gap-1">

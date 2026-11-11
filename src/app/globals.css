@@ -2850,10 +2850,22 @@ td {
 .fixed { position: fixed !important; }
 .static { position: static !important; }
 .top-0 { top: 0 !important; }
+.top-1\/2 { top: 50% !important; }
+.-translate-y-1\/2 { transform: translateY(-50%) !important; }
 .left-0 { left: 0 !important; }
+.left-2\.5 { left: 10px !important; }
+.left-3 { left: 12px !important; }
+.left-3\.5 { left: 14px !important; }
+.left-4 { left: 16px !important; }
 .right-0 { right: 0 !important; }
+.right-2\.5 { right: 10px !important; }
+.right-3 { right: 12px !important; }
+.right-3\.5 { right: 14px !important; }
+.right-4 { right: 16px !important; }
 .bottom-0 { bottom: 0 !important; }
 .top-full { top: 100% !important; }
+.pointer-events-none { pointer-events: none !important; }
+.select-none { user-select: none !important; }
 .z-10 { z-index: 10 !important; }
 .z-20 { z-index: 20 !important; }
 .z-30 { z-index: 30 !important; }
@@ -2999,6 +3011,19 @@ td {
 .py-24 { padding-top: 96px; padding-bottom: 96px; }
 .px-10 { padding-left: 40px; padding-right: 40px; }
 .px-12 { padding-left: 48px; padding-right: 48px; }
+.pl-7 { padding-left: 28px !important; }
+.pl-8 { padding-left: 32px !important; }
+.pl-9 { padding-left: 36px !important; }
+.pl-10 { padding-left: 40px !important; }
+.pl-11 { padding-left: 44px !important; }
+.pl-12, .\!pl-12 { padding-left: 48px !important; }
+.pr-7 { padding-right: 28px !important; }
+.pr-8 { padding-right: 32px !important; }
+.pr-9 { padding-right: 36px !important; }
+.pr-10 { padding-right: 40px !important; }
+.pr-12 { padding-right: 48px !important; }
+.pr-16, .\!pr-16 { padding-right: 64px !important; }
+.pr-20, .\!pr-20 { padding-right: 80px !important; }
 .pt-1 { padding-top: 4px; }
 .pt-2 { padding-top: 8px; }
 .pt-2\.5 { padding-top: 10px; }
