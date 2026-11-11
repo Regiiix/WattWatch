@@ -712,8 +712,15 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <span className="luminora-metric-val text-emerald-600 dark:text-emerald-400 block">
                     {formatWatts(power)}
                   </span>
-                  <span className="luminora-metric-sub block" title="Actual electricity being consumed by the connected appliance in Watts">
-                    Current Power Draw <span className="sr-only">Active Power</span>
+                  <span
+                    className="luminora-metric-sub block"
+                    title={
+                      isBaselineMeasured && baselineWatts > 0
+                        ? `Net appliance power (${formatWatts(power)}). Physical OLED shows raw sensor reading ${formatWatts(rawPower)} with ${formatWatts(baselineWatts)} plug idle power deducted.`
+                        : "Actual electricity being consumed by the connected appliance in Watts"
+                    }
+                  >
+                    Current Power Draw {isBaselineMeasured && baselineWatts > 0 ? "(Net)" : ""} <span className="sr-only">Active Power</span>
                   </span>
                 </div>
                 <div>
@@ -728,7 +735,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <span className="luminora-metric-val block">
                     {isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "Pending"}
                   </span>
-                  <span className="luminora-metric-sub block" title="The smart plug's own internal power subtracted so readings are 100% pure appliance wattage">
+                  <span
+                    className="luminora-metric-sub block"
+                    title={`Smart plug internal standby consumption (${formatWatts(baselineWatts)}) deducted from raw OLED reading (${formatWatts(rawPower)}) so wattage is 100% pure appliance draw.`}
+                  >
                     Plug Idle Deducted
                   </span>
                 </div>
