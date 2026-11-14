@@ -297,11 +297,11 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
               <label className="text-xs font-mono uppercase font-bold text-[var(--text-muted)]">
                 Category &amp; Saving Tips Icon
               </label>
-              <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
+              <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
                 Active: {selectedCategoryMeta.badge}
               </span>
             </div>
-            <p className="text-[11px] text-[var(--text-muted)] mb-2">
+            <p className="text-xs text-[var(--text-muted)] mb-2">
               Choosing the right category tailors energy-saving recommendations and displays the correct icon.
             </p>
 
@@ -331,7 +331,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                       <span className="text-xs font-bold font-sans block text-[var(--text-heading)] leading-tight">
                         {cat.name}
                       </span>
-                      <span className="text-[10px] text-[var(--text-muted)] block mt-0.5 line-clamp-1 leading-normal">
+                      <span className="text-xs text-[var(--text-muted)] block mt-0.5 line-clamp-1 leading-normal">
                         {cat.desc}
                       </span>
                     </div>
@@ -367,7 +367,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                   W
                 </span>
               </div>
-              <span className="text-[10px] text-[var(--text-muted)] block mt-1">
+              <span className="text-xs text-[var(--text-muted)] block mt-1">
                 Calibrated net wattage draw
               </span>
             </div>
@@ -427,7 +427,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                   hrs / day
                 </span>
               </div>
-              <span className="text-[10px] text-[var(--text-muted)] block mt-1">
+              <span className="text-xs text-[var(--text-muted)] block mt-1">
                 Used to project monthly cost
               </span>
             </div>

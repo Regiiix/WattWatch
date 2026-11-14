@@ -33,6 +33,12 @@ import {
   performEmailSignUp,
   isRegistrationInProgress
 } from "../src/lib/authHelpers.ts";
+import {
+  mapCloudDeviceRow,
+  toCloudDeviceRow,
+  mergeCloudAppliances,
+  applyRealtimeDeviceEvent
+} from "../src/lib/applianceSync.ts";
 import { aggregateSessionAnalytics } from "../src/lib/sessionAnalytics.ts";
 import { evaluateUsageAlerts, DEFAULT_ALERT_PREFS } from "../src/lib/alertRules.ts";
 
@@ -559,4 +565,60 @@ assert.ok(Math.abs(multiCombo.monthlyCost - expectedFanMonthlyCost) < 1e-4);
 const historicAnalytics = aggregateSessionAnalytics(testSessions, testAppliances, 99.0, fixedNowMs);
 assert.ok(Math.abs(historicAnalytics.totalCost7d - (1.33 + 2.67)) < 1e-6);
 
-console.log("Unit tests passed: 83 assertions");
+// 10. Non-destructive cloud appliance sync & incremental Realtime merge
+const savedFan = {
+  id: "app-fan-old",
+  name: "Stand Fan",
+  category: "fan",
+  signatureWatts: 46,
+  baselineWatts: 1,
+  minWatts: 40,
+  maxWatts: 52,
+  monthlyCap: 0,
+  dailyHours: 8,
+  tolerancePct: 0.2,
+  calibratedAt: "2026-11-10T08:00:00.000Z"
+};
+const chargerFromDb = mapCloudDeviceRow({
+  appliance_id: "app-vivo",
+  name: "Vivo Phone Charger",
+  signature_watts: 8.2,
+  baseline_watts: 1,
+  min_watts: 6,
+  max_watts: 10,
+  calibrated_at: "2026-11-14T10:00:00.000Z"
+});
+// Partial user_devices table must NOT erase appliances persisted in user_settings
+const mergedOnBoot = mergeCloudAppliances([savedFan, chargerFromDb], [chargerFromDb]);
+assert.equal(mergedOnBoot.length, 2);
+assert.ok(mergedOnBoot.some((a) => a.id === "app-fan-old"));
+assert.ok(mergedOnBoot.some((a) => a.id === "app-vivo"));
+
+// Realtime INSERT of a newly added offline/test appliance keeps existing savedFan intact
+const afterTestInsert = applyRealtimeDeviceEvent(mergedOnBoot, "INSERT", {
+  appliance_id: "app-test-new",
+  name: "Test Appliance",
+  signature_watts: 65.1,
+  baseline_watts: 0,
+  min_watts: 55,
+  max_watts: 75,
+  calibrated_at: "2026-11-15T01:00:00.000Z"
+});
+assert.equal(afterTestInsert.length, 3);
+assert.ok(afterTestInsert.some((a) => a.id === "app-fan-old"));
+assert.ok(afterTestInsert.some((a) => a.id === "app-vivo"));
+assert.ok(afterTestInsert.some((a) => a.id === "app-test-new"));
+
+// Explicit Realtime DELETE removes only the deleted appliance_id
+const afterSingleDelete = applyRealtimeDeviceEvent(afterTestInsert, "DELETE", null, {
+  appliance_id: "app-test-new"
+});
+assert.equal(afterSingleDelete.length, 2);
+assert.ok(!afterSingleDelete.some((a) => a.id === "app-test-new"));
+
+// Upsert row helper preserves id and category
+const upsertPayload = toCloudDeviceRow("user-1", savedFan);
+assert.equal(upsertPayload.appliance_id, "app-fan-old");
+assert.equal(upsertPayload.category, "fan");
+
+console.log("Unit tests passed: 91 assertions");

@@ -12,6 +12,13 @@ import { useApplianceSessions } from "@/hooks/useApplianceSessions";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
 import { isRegistrationInProgress } from "@/lib/authHelpers";
 import { getApplianceCategory } from "@/lib/applianceCombos";
+import {
+  mapCloudDeviceRow,
+  toCloudDeviceRow,
+  mergeCloudAppliances,
+  applyRealtimeDeviceEvent,
+  type CloudDeviceRow
+} from "@/lib/applianceSync";
 import { disaggregateActiveLoad, getEffectiveMonthlyCost } from "@/lib/calculations";
 import {
   DEFAULT_ALERT_PREFS,
@@ -345,8 +352,8 @@ function WattWatchDashboardContent() {
     // Step B: Fetch authoritative cloud state from Supabase for this user
     async function syncUserData() {
       try {
-        // 1. Fetch hardware pairing lease, server-evaluated device presence/conflict RPC & user settings concurrently
-        const [leaseRes, leaseCheckRes, settingsRes] = await Promise.all([
+        // 1. Fetch hardware pairing lease, server-evaluated device presence/conflict RPC, settings & devices concurrently
+        const [leaseRes, leaseCheckRes, settingsRes, devicesRes] = await Promise.all([
           supabase
             .from("device_owners")
             .select("paired, active_until, initial_energy, accumulated_kwh")
@@ -357,7 +364,12 @@ function WattWatchDashboardContent() {
           supabase
             .from("user_settings")
             .select("setting_key, setting_value")
+            .eq("user_id", userId),
+          supabase
+            .from("user_devices")
+            .select("*")
             .eq("user_id", userId)
+            .order("calibrated_at", { ascending: false })
         ]);
 
         if (isCancelled) return;
@@ -415,7 +427,7 @@ function WattWatchDashboardContent() {
 
         if (settingsRows && settingsRows.length > 0) {
           for (const row of settingsRows) {
-            if (row.setting_key === "appliances" && Array.isArray(row.setting_value) && row.setting_value.length > 0) {
+            if (row.setting_key === "appliances" && Array.isArray(row.setting_value)) {
               richAppliancesFromSettings = row.setting_value;
             } else if (row.setting_key === "tariff_rate" && typeof row.setting_value === "number") {
               setRate(row.setting_value);
@@ -450,42 +462,57 @@ function WattWatchDashboardContent() {
           }
         }
 
-        // 3. Hydrate cloud appliances: prefer rich JSON from user_settings, fallback to user_devices rows
-        if (richAppliancesFromSettings && richAppliancesFromSettings.length > 0) {
-          setAppliances(richAppliancesFromSettings);
-          setIsBaselineMeasured(true);
-          try {
-            localStorage.setItem(getUserStorageKey("appliances", userId), JSON.stringify(richAppliancesFromSettings));
-          } catch (_) {}
-        } else {
-          const { data: cloudApps } = await supabase
-            .from("user_devices")
-            .select("*")
-            .eq("user_id", userId)
-            .order("calibrated_at", { ascending: false });
+        // 3. Hydrate cloud appliances non-destructively across user_settings and public.user_devices
+        const deviceRows = Array.isArray(devicesRes?.data)
+          ? (devicesRes.data as CloudDeviceRow[]).map(mapCloudDeviceRow)
+          : [];
+        let cachedLocalApps: ApplianceRecord[] = [];
+        try {
+          const cachedRaw = localStorage.getItem(getUserStorageKey("appliances", userId));
+          if (cachedRaw) {
+            const parsed = JSON.parse(cachedRaw);
+            if (Array.isArray(parsed)) cachedLocalApps = parsed;
+          }
+        } catch (_) {}
 
-          if (isCancelled) return;
+        // Also preserve any locally created items saved offline while smart plug or network was disconnected
+        const mergedApps = mergeCloudAppliances(richAppliancesFromSettings, deviceRows, cachedLocalApps);
+        const deviceIdSet = new Set(deviceRows.map((d) => d.id));
+        const settingsIdSet = new Set((richAppliancesFromSettings || []).map((a) => a.id));
 
-          if (cloudApps && cloudApps.length > 0) {
-            const mapped: ApplianceRecord[] = cloudApps.map((row: any) => ({
-              id: row.appliance_id,
-              name: row.name,
-              category: row.category || undefined,
-              signatureWatts: Number(row.signature_watts) || 0,
-              baselineWatts: Number(row.baseline_watts) || 0,
-              minWatts: Number(row.min_watts) || 0,
-              maxWatts: Number(row.max_watts) || 0,
-              monthlyCap: Number(row.monthly_cap) || 0,
-              dailyHours: Number(row.daily_hours) || 4,
-              tolerancePct: Number(row.tolerance_pct) || 0.2,
-              modes: row.modes && Array.isArray(row.modes) && row.modes.length > 0 ? row.modes : undefined,
-              calibratedAt: row.calibrated_at || new Date().toISOString()
-            }));
-            setAppliances(mapped);
+        if (mergedApps.length > 0 || richAppliancesFromSettings !== null) {
+          setAppliances(mergedApps);
+          if (mergedApps.length > 0) {
             setIsBaselineMeasured(true);
-            try {
-              localStorage.setItem(getUserStorageKey("appliances", userId), JSON.stringify(mapped));
-            } catch (_) {}
+          }
+          try {
+            localStorage.setItem(getUserStorageKey("appliances", userId), JSON.stringify(mergedApps));
+          } catch (_) {}
+
+          // Self-heal missing rows between user_settings["appliances"] and public.user_devices
+          const missingInDevices = mergedApps.filter((a) => !deviceIdSet.has(a.id));
+          if (missingInDevices.length > 0) {
+            supabase
+              .from("user_devices")
+              .upsert(
+                missingInDevices.map((app) => toCloudDeviceRow(userId, app)),
+                { onConflict: "user_id,appliance_id" }
+              )
+              .then(() => {});
+          }
+          if (mergedApps.some((a) => !settingsIdSet.has(a.id))) {
+            supabase
+              .from("user_settings")
+              .upsert(
+                {
+                  user_id: userId,
+                  setting_key: "appliances",
+                  setting_value: mergedApps,
+                  updated_at: new Date().toISOString()
+                },
+                { onConflict: "user_id,setting_key" }
+              )
+              .then(() => {});
           }
         }
       } catch (_) {
@@ -495,7 +522,7 @@ function WattWatchDashboardContent() {
 
     syncUserData();
 
-    // Step C: Realtime multi-device subscription: changes on another device reflect instantly
+    // Step C: Realtime multi-device subscription (incremental merge so partial user_devices never wipes saved items)
     userDevicesChannel = supabase
       .channel(`user-devices-${userId}`)
       .on(
@@ -506,33 +533,19 @@ function WattWatchDashboardContent() {
           table: "user_devices",
           filter: `user_id=eq.${userId}`
         },
-        async () => {
+        (payload) => {
           if (isCancelled) return;
-          const { data: freshApps } = await supabase
-            .from("user_devices")
-            .select("*")
-            .eq("user_id", userId)
-            .order("calibrated_at", { ascending: false });
-
-          if (isCancelled || !freshApps) return;
-
-          const mapped: ApplianceRecord[] = freshApps.map((row: any) => ({
-            id: row.appliance_id,
-            name: row.name,
-            category: row.category || undefined,
-            signatureWatts: Number(row.signature_watts) || 0,
-            baselineWatts: Number(row.baseline_watts) || 0,
-            minWatts: Number(row.min_watts) || 0,
-            maxWatts: Number(row.max_watts) || 0,
-            monthlyCap: Number(row.monthly_cap) || 0,
-            dailyHours: Number(row.daily_hours) || 4,
-            tolerancePct: Number(row.tolerance_pct) || 0.2,
-            modes: row.modes && Array.isArray(row.modes) && row.modes.length > 0 ? row.modes : undefined,
-            calibratedAt: row.calibrated_at || new Date().toISOString()
-          }));
-          setAppliances(mapped);
+          const nextList = applyRealtimeDeviceEvent(
+            latestAppliancesRef.current,
+            payload.eventType,
+            payload.new as Partial<CloudDeviceRow> | null,
+            payload.old as Partial<CloudDeviceRow> | null
+          );
+          if (nextList === latestAppliancesRef.current) return;
+          latestAppliancesRef.current = nextList;
+          setAppliances(nextList);
           try {
-            localStorage.setItem(getUserStorageKey("appliances", userId), JSON.stringify(mapped));
+            localStorage.setItem(getUserStorageKey("appliances", userId), JSON.stringify(nextList));
           } catch (_) {}
         }
       )
@@ -1003,26 +1016,11 @@ function WattWatchDashboardContent() {
         setIsReturningUser(true);
         const supabase = createBrowserSupabaseClient();
         
-        // 1. Upsert clean verified columns into public.user_devices (including category, daily_hours, and modes)
+        // 1. Batch-upsert updated appliance profiles into public.user_devices so older records stay in sync
         supabase
           .from("user_devices")
           .upsert(
-            {
-              user_id: user.id,
-              appliance_id: newApp.id,
-              name: newApp.name,
-              category: newApp.category || getApplianceCategory(newApp.name),
-              daily_hours: newApp.dailyHours ?? 4,
-              modes: newApp.modes || [],
-              signature_watts: newApp.signatureWatts,
-              baseline_watts: newApp.baselineWatts,
-              min_watts: newApp.minWatts || 0,
-              max_watts: newApp.maxWatts || 0,
-              monthly_cap: newApp.monthlyCap || 0,
-              tolerance_pct: newApp.tolerancePct || 0.2,
-              calibrated_at: newApp.calibratedAt || new Date().toISOString(),
-              updated_at: new Date().toISOString()
-            },
+            updated.map((app) => toCloudDeviceRow(user.id, app)),
             { onConflict: "user_id,appliance_id" }
           )
           .then(() => {});
@@ -1535,8 +1533,6 @@ function WattWatchDashboardContent() {
           isOpen={isAccountOpen}
           onClose={handleCloseAccount}
           user={user}
-          alertPrefs={alertPrefs}
-          onAlertPrefsChange={handleAlertPrefsChange}
           onAuthChange={(newUser) => {
             const wasAuthed = !!user;
             setUser(newUser);

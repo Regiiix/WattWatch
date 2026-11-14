@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
 import { TariffModal } from "@/components/TariffModal";
+import { AppliancePickerPopover } from "@/components/ui/AppliancePickerPopover";
 
 interface DashboardViewProps {
   reading: TelemetryReading | null;
@@ -289,6 +290,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   };
   const [isTrackModeMenuOpen, setIsTrackModeMenuOpen] = useState<boolean>(false);
   const trackMenuRef = useRef<HTMLDivElement | null>(null);
+  const trackMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [observedLockRange, setObservedLockRange] = useState<{ id: string; min: number; max: number } | null>(null);
 
   const lockedAppliance = useMemo(
@@ -885,7 +887,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             <div>
               <div className="flex items-center justify-between gap-1 min-w-0">
                 <h2 className="luminora-card-title truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Smart Plug</h2>
-                <span className={`luminora-card-badge text-[11px] font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1 shrink-0 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"}`}>
+                <span className={`luminora-card-badge text-xs font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1 shrink-0 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"}`}>
                   {isLive ? (
                     <>
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
@@ -973,7 +975,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <span className="hidden sm:inline">Electricity &amp; Power</span>
                 </h2>
                 <span
-                  className={`luminora-card-badge text-[11px] font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide transition-colors shrink-0 ${
+                  className={`luminora-card-badge text-xs font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide transition-colors shrink-0 ${
                     isLive && voltage > 0 && (voltage < 198 || voltage > 248)
                       ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 group-hover:bg-amber-500 group-hover:text-white"
                       : "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40 group-hover:bg-sky-500 group-hover:text-white"
@@ -1064,7 +1066,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 <h2 className="luminora-card-title truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                   Appliances
                 </h2>
-                <span className="luminora-card-badge text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide group-hover:bg-emerald-500 group-hover:text-white transition-colors shrink-0">
+                <span className="luminora-card-badge text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide group-hover:bg-emerald-500 group-hover:text-white transition-colors shrink-0">
                   {appliancesCount > 0 ? (
                     <>
                       <span className="sm:hidden">NILM</span>
@@ -1102,7 +1104,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       {matchedAppliance && nilmConfidence ? nilmConfidence : "—"}
                     </span>
                     {isAmbiguous && (
-                      <span className="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold uppercase tracking-wider shrink-0">
+                      <span className="hidden sm:inline text-xs font-mono px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold uppercase tracking-wider shrink-0">
                         Overlap
                       </span>
                     )}
@@ -1147,14 +1149,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   </h3>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`text-xs font-mono px-2.5 py-0.5 rounded-full border font-semibold ${
+                  <span className={`text-xs font-mono px-2.5 py-1 rounded-full border font-semibold ${
                     isLive
                       ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                        ? "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40"
+                        ? "bg-gradient-to-r from-red-500/20 to-rose-500/10 text-red-700 dark:text-red-300 border-red-500/45"
                         : power >= HARDWARE_CAUTION_LIMIT_WATTS
-                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
-                          : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
-                      : "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20"
+                          ? "bg-gradient-to-r from-amber-500/20 to-yellow-500/10 text-amber-800 dark:text-amber-200 border-amber-500/45"
+                          : "bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-800 dark:text-emerald-200 border-emerald-500/45"
+                      : "ww-gradient-badge"
                   }`}>
                     {isLive
                       ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
@@ -1168,92 +1170,45 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   {appliances.length > 0 && (
                     <div className="relative" ref={trackMenuRef}>
                       <button
+                        ref={trackMenuTriggerRef}
                         type="button"
                         onClick={() => setIsTrackModeMenuOpen((prev) => !prev)}
                         aria-expanded={isTrackModeMenuOpen}
                         aria-haspopup="listbox"
-                        className={`inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1.5 min-h-[36px] rounded-full border font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 min-h-[38px] rounded-full border font-semibold transition-all shadow-xs ${
                           lockedAppliance
-                            ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/45"
-                            : "bg-[var(--surface-card)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/40"
+                            ? "bg-gradient-to-r from-sky-500/20 to-cyan-500/15 text-sky-800 dark:text-sky-200 border-sky-500/50"
+                            : "bg-gradient-to-r from-white/95 to-slate-50/90 dark:from-slate-800/95 dark:to-slate-900/90 text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/45"
                         }`}
                         title="Choose Auto Detect or lock tracking to one specific saved appliance"
                       >
-                        <SlidersIcon size={12} className="shrink-0" />
-                        <span className="max-w-[140px] truncate">
+                        <SlidersIcon size={13} className="shrink-0" />
+                        <span className="max-w-[175px] truncate">
                           {lockedAppliance ? `Locked: ${lockedAppliance.name}` : "Mode: Auto"}
                         </span>
-                        <ChevronDownIcon size={12} className={`shrink-0 transition-transform ${isTrackModeMenuOpen ? "rotate-180" : ""}`} />
+                        <ChevronDownIcon size={13} className={`shrink-0 transition-transform ${isTrackModeMenuOpen ? "rotate-180" : ""}`} />
                       </button>
 
-                      {isTrackModeMenuOpen && (
-                        <div
-                          role="listbox"
-                          aria-label="Appliance tracking mode"
-                          className="analysis-popover right-0"
-                        >
-                          <div className="p-2 border-b border-[var(--border)] bg-slate-50/90 dark:bg-slate-800/80">
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={!effectiveManualLockedId}
-                              onClick={() => {
-                                setEffectiveManualLockedId(null);
-                                setIsTrackModeMenuOpen(false);
-                              }}
-                              className={`analysis-popover-item ${!effectiveManualLockedId ? "is-selected" : ""}`}
-                            >
-                              <div className="min-w-0">
-                                <span className="block font-semibold text-xs font-sans">Auto Detect (All Saved Appliances)</span>
-                                <span className="block text-[11px] font-sans text-[var(--text-muted)]">
-                                  Automatically matches any saved appliance
-                                </span>
-                              </div>
-                              {!effectiveManualLockedId && <CheckIcon size={14} className="shrink-0" />}
-                            </button>
-                          </div>
-
-                          <div className="analysis-popover-header flex-col items-start gap-0.5 py-2">
-                            <div className="w-full flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-[var(--text-heading)]">
-                                Track One Appliance Only ({appliances.length})
-                              </span>
-                              <span className="text-[10px] font-mono text-[var(--text-muted)]">Saved Power</span>
-                            </div>
-                            <p className="text-[11px] text-[var(--text-muted)] leading-snug">
-                              Ignores ±15% power swings. Use this when ONLY the selected appliance is plugged in.
-                            </p>
-                          </div>
-
-                          <div className="analysis-popover-list">
-                            {appliances.map((app) => {
-                              const isSelected = effectiveManualLockedId === app.id;
-                              return (
-                                <button
-                                  key={app.id}
-                                  type="button"
-                                  role="option"
-                                  aria-selected={isSelected}
-                                  onClick={() => {
-                                    setEffectiveManualLockedId(app.id);
-                                    setIsTrackModeMenuOpen(false);
-                                  }}
-                                  className={`analysis-popover-item ${isSelected ? "is-selected" : ""}`}
-                                >
-                                  <span className="flex items-center gap-2 min-w-0">
-                                    {getApplianceIcon(app.name, 14, "", app.category)}
-                                    <span className="truncate font-sans font-medium">{app.name}</span>
-                                  </span>
-                                  <span className="flex items-center gap-1.5 shrink-0 font-mono text-xs text-[var(--text-muted)]">
-                                    <span className="font-semibold text-[var(--text-heading)]">{formatWatts(app.signatureWatts)}</span>
-                                    {isSelected && <CheckIcon size={13} className="text-sky-500" />}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
+                      <AppliancePickerPopover
+                        isOpen={isTrackModeMenuOpen}
+                        onClose={() => setIsTrackModeMenuOpen(false)}
+                        appliances={appliances}
+                        selectedIds={effectiveManualLockedId ? [effectiveManualLockedId] : []}
+                        onToggleOrSelect={(id) => setEffectiveManualLockedId(id)}
+                        title="Track One Appliance Only"
+                        trailingLabel="Saved Power"
+                        subtitle="Ignores ±15% power swings. Use when ONLY the selected appliance is plugged in."
+                        mode="single"
+                        align="right"
+                        triggerRef={trackMenuTriggerRef}
+                        ariaLabel="Appliance tracking mode"
+                        topOption={{
+                          label: "Auto Detect (All Saved Appliances)",
+                          description: "Automatically matches any saved appliance",
+                          isSelected: !effectiveManualLockedId,
+                          onSelect: () => setEffectiveManualLockedId(null)
+                        }}
+                      />
                     </div>
                   )}
                 </div>
@@ -1317,7 +1272,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                     {isEco && diffWatts > 5 && (
                                       <>
                                         <span>·</span>
-                                        <span className="text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30 text-[11px]">
+                                        <span className="text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30 text-xs">
                                           Eco Mode (Saves ~₱{dailySavings.toFixed(2)}/day)
                                         </span>
                                       </>
@@ -1335,7 +1290,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               {nilmResult.activeAppliances.map((item) => (
                                 <span
                                   key={item.appliance.id}
-                                  className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25 font-semibold"
+                                  className="inline-flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25 font-semibold"
                                 >
                                   {getApplianceIcon(item.appliance.name, 11, "", item.appliance.category)}
                                   <span>{item.appliance.name}</span>
@@ -1343,7 +1298,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                 </span>
                               ))}
                               {(nilmResult.unattributedResidualWatts ?? 0) > 5 && (
-                                <span className="inline-flex items-center text-[11px] font-mono px-2 py-0.5 rounded-md bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)]">
+                                <span className="inline-flex items-center text-xs font-mono px-2 py-0.5 rounded-md bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)]">
                                   Other ~{(nilmResult.unattributedResidualWatts ?? 0).toFixed(0)}W
                                 </span>
                               )}
@@ -1374,7 +1329,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               e.stopPropagation();
                               onNavigateTab("analysis");
                             }}
-                            className="mt-0.5 text-[11px] font-mono font-semibold text-sky-600 dark:text-sky-400 hover:underline px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/20"
+                            className="mt-0.5 text-xs font-mono font-semibold text-sky-600 dark:text-sky-400 hover:underline px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/20"
                           >
                             Analyze Cost →
                           </button>
@@ -1395,7 +1350,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           <button
                             type="button"
                             onClick={() => setEffectiveManualLockedId(null)}
-                            className="text-[11px] font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline px-2 py-0.5 rounded-md bg-sky-500/15 shrink-0"
+                            className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline px-2 py-0.5 rounded-md bg-sky-500/15 shrink-0"
                           >
                             Switch to Auto
                           </button>
@@ -1425,7 +1380,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               <button
                                 type="button"
                                 onClick={() => onExpandApplianceRange(matchedAppliance.id, proposedMin, proposedMax)}
-                                className="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-2 py-0.5 rounded-md bg-emerald-500/15 shrink-0"
+                                className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-2 py-0.5 rounded-md bg-emerald-500/15 shrink-0"
                               >
                                 Widen Auto Range ({proposedMin}–{proposedMax} W)
                               </button>
@@ -1443,7 +1398,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                             <AlertTriangleIcon size={14} className="shrink-0" />
                             <span>{nilmCandidates.length} appliances share this power level (~{formatWatts(power)})</span>
                           </div>
-                          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden xs:inline">
+                          <span className="text-xs font-mono text-[var(--text-muted)] hidden xs:inline">
                             Tap to confirm active:
                           </span>
                         </div>
@@ -1464,7 +1419,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               >
                                 {getApplianceIcon(cand.name, 13, isSelected ? "text-white" : "", cand.category)}
                                 <span className="truncate max-w-[140px] sm:max-w-[200px]">{cand.name}</span>
-                                <span className={`text-[10px] ${isSelected ? "text-emerald-100" : "text-[var(--text-muted)]"}`}>
+                                <span className={`text-xs ${isSelected ? "text-emerald-100" : "text-[var(--text-muted)]"}`}>
                                   (~{formatWatts(cand.signatureWatts)})
                                 </span>
                                 {isSelected && <CheckIcon size={12} className="stroke-[3] text-white shrink-0 ml-0.5" />}

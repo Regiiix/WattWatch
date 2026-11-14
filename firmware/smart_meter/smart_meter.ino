@@ -59,6 +59,10 @@ char cachedWifiSsid[33] = {0};
 char cachedWifiPass[65] = {0};
 uint8_t consecutiveWifiRetries = 0;
 bool wasConnectedBefore = false;
+volatile bool wifiStaConnected = false;
+volatile bool wifiGotIp = false;
+volatile uint8_t lastWifiDisconnectReason = 0;
+unsigned long wifiAssocStartedMs = 0;
 
 // Physical BOOT button (GPIO 0) UI pagination & Wi-Fi reset tracking
 uint8_t oledPage = 0;  // 0 = Hero Watts, 1 = Electrical & Wi-Fi, 2 = Device Info
@@ -145,33 +149,61 @@ void persistConnectedWifiCredentials() {
   }
 }
 
-void enforceStaRadioStability() {
-  WiFi.persistent(true);
-  if (WiFi.getMode() != WIFI_STA) {
-    WiFi.softAPdisconnect(true);
+void enforceStaRadioStability(bool fullRadioReset = false) {
+  // Keep runtime STA flash writes disabled (NVS credentials are persisted safely in ww_wifi Preferences)
+  WiFi.persistent(false);
+  WiFi.softAPdisconnect(true);
+  if (fullRadioReset || WiFi.getMode() != WIFI_STA) {
+    WiFi.mode(WIFI_OFF);
+    vTaskDelay(pdMS_TO_TICKS(150));
     WiFi.mode(WIFI_STA);
+    vTaskDelay(pdMS_TO_TICKS(150));
   }
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+  WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
+  WiFi.setMinSecurity(WIFI_AUTH_OPEN);
+  WiFi.setTxPower(WIFI_POWER_18_5dBm);
   WiFi.setAutoReconnect(true);
   WiFi.setSleep(false);
   esp_wifi_set_ps(WIFI_PS_NONE);
 }
 
 void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
-  if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
+  if (event == ARDUINO_EVENT_WIFI_STA_CONNECTED) {
+    wifiStaConnected = true;
+    wifiGotIp = false;
+    wifiAssocStartedMs = millis();
+    WiFi.setSleep(false);
+    esp_wifi_set_ps(WIFI_PS_NONE);
+  } else if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
+    wifiStaConnected = true;
+    wifiGotIp = true;
     consecutiveWifiRetries = 0;
+    lastWifiDisconnectReason = 0;
     WiFi.setSleep(false);
     esp_wifi_set_ps(WIFI_PS_NONE);
   } else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+    wifiStaConnected = false;
+    wifiGotIp = false;
+    wifiAssocStartedMs = 0;
+    lastWifiDisconnectReason = info.wifi_sta_disconnected.reason;
     serialLock();
-    Serial.printf("Wi-Fi event: disconnected (reason=%u)\n", static_cast<unsigned>(info.wifi_sta_disconnected.reason));
+    Serial.printf("Wi-Fi event: disconnected (reason=%u)\n", static_cast<unsigned>(lastWifiDisconnectReason));
     serialUnlock();
   }
 }
 
-void beginSavedWifiConnection() {
-  enforceStaRadioStability();
+void beginSavedWifiConnection(bool fullRadioReset = false) {
+  enforceStaRadioStability(fullRadioReset);
   if (cachedWifiSsid[0] != '\0') {
-    WiFi.begin(cachedWifiSsid, cachedWifiPass[0] != '\0' ? cachedWifiPass : nullptr);
+    // Explicit channel=0, bssid=nullptr clears stale AP BSSID/channel cache after cold power-off
+    WiFi.begin(
+      cachedWifiSsid,
+      cachedWifiPass[0] != '\0' ? cachedWifiPass : nullptr,
+      0,
+      nullptr,
+      true
+    );
   } else {
     WiFi.begin();
   }
@@ -181,32 +213,44 @@ bool connectWiFi(bool allowPortal = false) {
   if (WiFi.status() == WL_CONNECTED) return true;
 
   if (!allowPortal) {
+    if (wifiStaConnected && !wifiGotIp && wifiAssocStartedMs != 0 && (millis() - wifiAssocStartedMs < 12000UL)) {
+      return false;
+    }
     if (millis() - lastWifiRetry >= WIFI_RETRY_INTERVAL_MS) {
       lastWifiRetry = millis();
+      if (cachedWifiSsid[0] == '\0') {
+        loadSavedWifiCredentials();
+      }
       consecutiveWifiRetries++;
       serialLock();
-      Serial.printf("Wi-Fi offline; background reconnect #%u...\n", static_cast<unsigned>(consecutiveWifiRetries));
+      Serial.printf(
+        "Wi-Fi offline; background reconnect #%u (last reason=%u)...\n",
+        static_cast<unsigned>(consecutiveWifiRetries),
+        static_cast<unsigned>(lastWifiDisconnectReason)
+      );
       serialUnlock();
 
+      bool needFullReset = false;
       if (consecutiveWifiRetries >= 3) {
         consecutiveWifiRetries = 0;
         WiFi.disconnect(false, false);
         vTaskDelay(pdMS_TO_TICKS(150));
+        needFullReset = true;
       }
-      beginSavedWifiConnection();
+      beginSavedWifiConnection(needFullReset);
     }
     return false;
   }
 
-  enforceStaRadioStability();
-  vTaskDelay(pdMS_TO_TICKS(120));
+  enforceStaRadioStability(true);
 
   if (loadSavedWifiCredentials()) {
     serialLock();
-    Serial.printf("Connecting to saved Wi-Fi '%s' (timeout 15s)...\n", cachedWifiSsid);
+    Serial.printf("Connecting to saved Wi-Fi '%s' (timeout 20s)...\n", cachedWifiSsid);
     serialUnlock();
-    oled.showStatus("Connecting Wi-Fi...", cachedWifiSsid, "Checking router (15s)", "Hold BOOT 4s=Reset");
-    beginSavedWifiConnection();
+    oled.showStatus("Connecting Wi-Fi...", cachedWifiSsid, "Checking router (20s)", "Hold BOOT 4s=Reset");
+    lastWifiRetry = millis();
+    beginSavedWifiConnection(false);
 
     const unsigned long startAttempt = millis();
     while (WiFi.status() != WL_CONNECTED && millis() - startAttempt < WIFI_BOOT_TIMEOUT_MS) {
@@ -216,7 +260,7 @@ bool connectWiFi(bool allowPortal = false) {
     Serial.println();
 
     if (WiFi.status() == WL_CONNECTED) {
-      enforceStaRadioStability();
+      enforceStaRadioStability(false);
       persistConnectedWifiCredentials();
       char ipBuf[24];
       OledUi::formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
@@ -229,10 +273,16 @@ bool connectWiFi(bool allowPortal = false) {
       portEXIT_CRITICAL(&stateMux);
       wasConnectedBefore = true;
       consecutiveWifiRetries = 0;
+      lastWifiRetry = millis();
       return true;
     }
 
-    Serial.println("Router not ready yet (Blackout recovery). Entering autonomous local monitoring mode.");
+    // Prevent Core 0 cloudSyncTask from aborting an active DHCP handshake right after setup()
+    lastWifiRetry = millis();
+    Serial.printf(
+      "Router not ready yet (Blackout recovery, reason=%u). Entering autonomous local monitoring mode.\n",
+      static_cast<unsigned>(lastWifiDisconnectReason)
+    );
     oled.showStatus("Local Mode [Offline]", "Waiting for router", "Live watts still ok", "Hold BOOT 4s=WiFiRst");
     delay(1200);
     return false;
@@ -240,6 +290,7 @@ bool connectWiFi(bool allowPortal = false) {
 
   Serial.println("No saved Wi-Fi found. Starting setup portal 'WattWatch-Setup'...");
   oled.showStatus("Wi-Fi Setup Portal", "Join: WattWatch-Setup", "Open: 192.168.4.1", "Enter Wi-Fi details");
+  WiFi.persistent(true);
   wifiManager.setConfigPortalTimeout(180);
   if (!wifiManager.autoConnect("WattWatch-Setup")) {
     Serial.println("Wi-Fi setup timed out; restarting");
@@ -248,8 +299,14 @@ bool connectWiFi(bool allowPortal = false) {
     ESP.restart();
   }
 
-  enforceStaRadioStability();
+  enforceStaRadioStability(true);
   persistConnectedWifiCredentials();
+  beginSavedWifiConnection(false);
+
+  const unsigned long portalWaitStart = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - portalWaitStart < 10000UL) {
+    delay(200);
+  }
 
   char ipBuf[24];
   OledUi::formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
@@ -260,6 +317,7 @@ bool connectWiFi(bool allowPortal = false) {
   portEXIT_CRITICAL(&stateMux);
   wasConnectedBefore = true;
   consecutiveWifiRetries = 0;
+  lastWifiRetry = millis();
   return true;
 }
 

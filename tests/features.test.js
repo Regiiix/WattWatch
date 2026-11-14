@@ -85,11 +85,11 @@ assert.match(appliancesSource, /onRetestAppliance/);
 assert.match(appliancesSource, /getApplianceIcon/);
 console.log("✔ Test 7: Appliance profiles & baseline subtraction passed");
 
-// 8. 6-Digit Pair Modal & Supabase RPC (Exclusive Single-Account Hardware Pairing)
+// 8. Direct Account Hardware Pairing Modal & /api/device/pair (Exclusive Single-Account Lock)
 const pairSource = fs.readFileSync("src/components/PairModal.tsx", "utf8");
 const pairRouteSource = fs.readFileSync("src/app/api/device/pair/route.ts", "utf8");
-assert.match(pairSource, /pair_device/);
-assert.match(pairSource, /p_pairing_code/);
+assert.match(pairSource, /\/api\/device\/pair/);
+assert.doesNotMatch(pairSource, /Have a 6-digit pairing code/);
 assert.match(pairSource, /handleUnpairClick/);
 assert.match(pairSource, /Unpair Device/);
 assert.match(pairSource, /isPairedByOtherUser/);
@@ -99,7 +99,7 @@ assert.match(pairRouteSource, /export async function DELETE/);
 assert.match(pairRouteSource, /isStaleCleaned/);
 assert.match(pairRouteSource, /isPairedByOtherUser/);
 assert.match(pairRouteSource, /status:\s*409/);
-console.log("✔ Test 8: 6-digit hardware pairing modal, exclusive single-account lock & DELETE unpair route passed");
+console.log("✔ Test 8: Direct account pairing modal, exclusive single-account lock & DELETE unpair route passed");
 
 // 9. Supabase Auth Modal & Modern AuthView (Zero Anonymous, Password Visibility Toggle)
 const accountSource = fs.readFileSync("src/components/AccountModal.tsx", "utf8");
@@ -186,9 +186,11 @@ console.log("✔ Test 13: First-time user onboarding journey, adaptive lifecycle
 
 // 14. Multi-Appliance Accumulation & Anti-Overwrite Safety
 const pageSource2 = fs.readFileSync("src/app/page.tsx", "utf8");
+const syncSource2 = fs.readFileSync("src/lib/applianceSync.ts", "utf8");
 assert.match(pageSource2, /isExplicitRetest/);
 assert.match(pageSource2, /handleRetestAppliance/);
-assert.match(pageSource2, /daily_hours: newApp\.dailyHours/);
+assert.match(pageSource2, /toCloudDeviceRow/);
+assert.match(syncSource2, /daily_hours: app\.dailyHours/);
 assert.match(calibSource, /isRetestMode/);
 assert.match(calibSource, /forceSaveAsNew/);
 assert.match(calibSource, /Save as New Appliance/);

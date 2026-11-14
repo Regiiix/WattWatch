@@ -305,14 +305,14 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                         key={preset.label}
                         type="button"
                         onClick={() => setRateDraft(preset.rateVal.toFixed(2))}
-                        className="px-2 py-1 rounded-md text-[11px] font-mono font-semibold bg-[var(--surface)] hover:bg-emerald-500/10 text-[var(--text-muted)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors"
+                        className="px-2 py-1 rounded-md text-xs font-mono font-semibold bg-[var(--surface)] hover:bg-emerald-500/10 text-[var(--text-muted)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors"
                       >
                         {preset.label} ₱{preset.rateVal.toFixed(2)}
                       </button>
                     ))}
                   </div>
 
-                  <p className="text-[11px] font-mono text-[var(--text-muted)] pt-1 border-t border-[var(--border)] leading-relaxed">
+                  <p className="text-xs font-mono text-[var(--text-muted)] pt-1 border-t border-[var(--border)] leading-relaxed">
                     Enter rate in ₱/kWh from your electric bill.
                   </p>
                 </div>

@@ -131,7 +131,7 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
       </div>
       <span className="text-xs text-[var(--text-muted)] font-mono whitespace-nowrap select-none">
         <span className="hidden xs:inline">hrs / day</span>
-        <span className="xs:hidden text-[11px]">h/d</span>
+        <span className="xs:hidden text-xs">h/d</span>
       </span>
     </div>
   );
@@ -507,54 +507,54 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
       {appliances.length > 0 && (
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4.5" aria-label="Combined appliance cost summary">
           <div className="bento-card p-2.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
-            <span className="text-[11px] sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Daily Cost
             </span>
             <strong className="text-base sm:text-2xl lg:text-3xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1.5 truncate">
               {formatPhp(totalDailyCost)}
             </strong>
-            <span className="text-[11px] sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
+            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
               Across {appliances.length} {appliances.length === 1 ? "appliance" : "appliances"}
             </span>
           </div>
 
           <div className="bento-card p-2.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
-            <span className="text-[11px] sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Weekly Cost (7d)
             </span>
             <strong className="text-base sm:text-2xl lg:text-3xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1.5 truncate">
               {formatPhp(totalWeeklyCost)}
             </strong>
-            <span className="text-[11px] sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
+            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
               At ₱{rate.toFixed(2)}/kWh
             </span>
           </div>
 
           <div className={`bento-card p-2.5 sm:p-5 lg:p-6 border ${totalMonthlySeverity.boxClass} shadow-xs`}>
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
+              <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
                 Monthly Cost (30d)
               </span>
-              <span className={`text-[11px] sm:text-sm font-mono font-bold ${totalMonthlySeverity.textClass} hidden sm:inline shrink-0`}>
+              <span className={`text-xs sm:text-sm font-mono font-bold ${totalMonthlySeverity.textClass} hidden sm:inline shrink-0`}>
                 {totalMonthlySeverity.label}
               </span>
             </div>
             <strong className={`text-base sm:text-2xl lg:text-3xl font-mono font-bold block mt-0.5 sm:mt-1.5 truncate ${totalMonthlySeverity.textClass}`}>
               {formatPhp(totalMonthlyCost)}
             </strong>
-            <span className="text-[11px] sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
+            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
               Projected 30-day total
             </span>
           </div>
 
           <div className="bento-card p-2.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-amber-500/30 transition-all shadow-xs">
-            <span className="text-[11px] sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Top Cost Driver
             </span>
             <strong className="text-sm sm:text-xl lg:text-2xl font-sans font-bold text-[var(--text-heading)] truncate block mt-0.5 sm:mt-1.5">
               {highestCostAppliance ? highestCostAppliance.name : "—"}
             </strong>
-            <span className="text-[11px] sm:text-sm font-mono font-bold text-amber-600 dark:text-amber-400 truncate block mt-0.5 sm:mt-1.5">
+            <span className="text-xs sm:text-sm font-mono font-bold text-amber-600 dark:text-amber-400 truncate block mt-0.5 sm:mt-1.5">
               {highestCostAppliance
                 ? `${formatPhp(((highestCostAppliance.signatureWatts * (highestCostAppliance.dailyHours ?? 4) * 30) / 1000) * rate)} / mo`
                 : ""}
@@ -934,12 +934,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               {app.name}
                             </h3>
                             {isApplianceActive && (
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0">
+                              <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0">
                                 LIVE
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] font-mono text-[var(--text-muted)] truncate mt-0.5">
+                          <div className="text-xs font-mono text-[var(--text-muted)] truncate mt-0.5">
                             {formatWatts(app.signatureWatts)} avg · -{formatWatts(app.baselineWatts)} plug idle
                           </div>
                         </div>
@@ -950,11 +950,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                         <span className={`text-sm font-bold font-mono block ${costSeverity.textClass}`}>
                           {formatPhp(estMonthlyCost)}
                         </span>
-                        <span className="text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300 block">
+                        <span className="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 block">
                           / month
                         </span>
                         {scenarios.hasModes && scenarios.lowMode && scenarios.highMode && (
-                          <span className="text-[10px] font-mono font-medium text-slate-500 dark:text-slate-400 block mt-0.5">
+                          <span className="text-xs font-mono font-medium text-slate-500 dark:text-slate-400 block mt-0.5">
                             {formatPhp(scenarios.lowMode.monthlyCost)}–{formatPhp(scenarios.highMode.monthlyCost)}
                           </span>
                         )}
@@ -964,10 +964,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                     {/* Middle row: Daily/Weekly Cost & Compact Daily Hours Stepper */}
                     <div className="calibrated-mobile-card-band grid grid-cols-2 gap-2 py-2.5 border-b border-[var(--border)] items-center">
                       <div className="min-w-0">
-                        <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+                        <div className="text-xs font-mono text-[var(--text-muted)] truncate">
                           Day: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost)}</strong>
                         </div>
-                        <div className="text-[11px] font-mono text-[var(--text-muted)] truncate mt-0.5">
+                        <div className="text-xs font-mono text-[var(--text-muted)] truncate mt-0.5">
                           Week: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost * 7)}</strong>
                         </div>
                       </div>
@@ -990,14 +990,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                           className="w-full flex items-center justify-between text-xs font-mono font-bold text-sky-600 dark:text-sky-400 py-1.5 px-2.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/25 transition-colors cursor-pointer"
                         >
                           <span>{expandedModeApplianceId === app.id ? "Hide Speed Modes ▴" : `View ${app.modes?.length || 2} Speeds & Range ▾`}</span>
-                          <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full">
+                          <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full">
                             Save {formatPhp(scenarios.monthlySavingsDelta)}/mo
                           </span>
                         </button>
 
                         {expandedModeApplianceId === app.id && (
                           <div className="mt-2 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-2 text-xs font-mono animate-fade-in">
-                            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 pb-1.5 text-[11px] flex-wrap gap-1">
+                            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 pb-1.5 text-xs flex-wrap gap-1">
                               <span className="font-bold">Speed Scenarios ({scenarios.totalDailyHours}h total):</span>
                               <span className="text-emerald-600 dark:text-emerald-400 font-bold">Eco: {formatPhp(scenarios.lowMode?.monthlyCost || 0)}/mo</span>
                             </div>
@@ -1015,7 +1015,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                     <strong className="block text-xs font-bold">
                                       {m.name} ({formatWatts(m.watts)})
                                     </strong>
-                                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                    <span className="text-xs text-slate-500 dark:text-slate-400">
                                       Rate: {formatPhp(m.hourlyCost)}/hr · Habit: {m.dailyHours}h/day
                                     </span>
                                   </div>
@@ -1023,14 +1023,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                     <span className="text-xs font-bold text-slate-900 dark:text-white block">
                                       {formatPhp(m.monthlyCost)}
                                     </span>
-                                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                    <span className="text-xs text-slate-500 dark:text-slate-400">
                                       (if 100% {idx === 0 ? "Eco" : "Peak"})
                                     </span>
                                   </div>
                                 </div>
                               ))}
                             </div>
-                            <div className="text-[11px] text-slate-600 dark:text-slate-400 pt-1 leading-snug">
+                            <div className="text-xs text-slate-600 dark:text-slate-400 pt-1 leading-snug">
                               Tip: Running on <strong className="text-slate-800 dark:text-slate-200">{scenarios.lowMode?.name}</strong> saves up to <strong className="text-emerald-600 dark:text-emerald-400">{formatPhp(scenarios.monthlySavingsDelta)}/month</strong>.
                             </div>
                           </div>
@@ -1312,7 +1312,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               {costSeverity.label}
                             </span>
                             {scenarios.hasModes && scenarios.lowMode && scenarios.highMode && (
-                              <div className="text-[11px] font-mono text-[var(--text-muted)] mt-1 font-medium whitespace-nowrap">
+                              <div className="text-xs font-mono text-[var(--text-muted)] mt-1 font-medium whitespace-nowrap">
                                 Range: {formatPhp(scenarios.lowMode.monthlyCost)} – {formatPhp(scenarios.highMode.monthlyCost)}
                               </div>
                             )}
@@ -1412,14 +1412,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                       <div>
                                         <div className="flex items-center gap-1.5">
                                           <strong className="text-xs font-bold">{m.name}</strong>
-                                          <span className="text-[10px] px-1.5 py-0.2 rounded font-bold uppercase bg-white/70 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300">
+                                          <span className="text-xs px-1.5 py-0.2 rounded font-bold uppercase bg-white/70 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300">
                                             {idx === 0 ? "Min / Eco" : "Max / Peak"}
                                           </span>
                                         </div>
-                                        <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">
+                                        <div className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                                           Power: <strong>{formatWatts(m.watts)}</strong> · Rate: <strong>{formatPhp(m.hourlyCost)}/hr</strong>
                                         </div>
-                                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                                           Habit split: {m.dailyHours} hrs/day
                                         </div>
                                       </div>
@@ -1427,7 +1427,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                         <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
                                           {formatPhp(m.monthlyCost)}/mo
                                         </span>
-                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                                           (if 100% {idx === 0 ? "Eco" : "Peak"})
                                         </span>
                                       </div>
@@ -1435,7 +1435,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                   ))}
                                 </div>
 
-                                <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between pt-1 flex-wrap gap-2">
+                                <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between pt-1 flex-wrap gap-2">
                                   <span>
                                     Current habit forecast ({scenarios.modes.map((m) => `${m.dailyHours}h ${m.name}`).join(" + ")}): <strong className="text-slate-900 dark:text-white font-bold">{formatPhp(scenarios.weightedMonthlyCost)}/month</strong> (Weighted Avg: ~{scenarios.effectiveWeightedWatts.toFixed(1)} W)
                                   </span>
@@ -1476,18 +1476,18 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
           {/* Stable Locked-Height Pagination Bar (Zero Movement / Zero CLS) */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)] text-xs font-mono">
-            <div className="flex items-center gap-2 flex-wrap text-[var(--text-muted)]">
+            <div className="ww-gradient-badge flex items-center gap-2 flex-wrap px-3 py-1.5 rounded-lg font-medium">
               <span>
                 Showing {filteredAppliances.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–
                 {Math.min(safePage * pageSize, filteredAppliances.length)} of {filteredAppliances.length} {filteredAppliances.length === 1 ? "appliance" : "appliances"}
               </span>
               {categoryFilter !== "all" && (
-                <span className="text-[var(--text-dim)]">
+                <span className="text-[var(--text-dim)] font-semibold">
                   ({categoryFilter === "high_cost" ? "High Impact" : "Active Now"})
                 </span>
               )}
               {selectedIds.size > 0 && (
-                <span className="text-sky-400 font-semibold">
+                <span className="text-sky-600 dark:text-sky-400 font-bold">
                   · {selectedIds.size} selected
                 </span>
               )}

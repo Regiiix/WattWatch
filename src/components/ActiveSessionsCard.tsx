@@ -9,6 +9,7 @@ import {
   ClockIcon,
   CheckIcon,
   AlertTriangleIcon,
+  TrashIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
 
@@ -105,7 +106,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
             <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight truncate">
               Appliance Usage Tracker
             </h3>
-            <p className="hidden sm:block text-[11px] font-mono text-[var(--text-muted)]">
+            <p className="hidden sm:block text-xs font-mono text-[var(--text-muted)]">
               Automatic runtime, energy, and cost tracking for running appliances
             </p>
           </div>
@@ -160,7 +161,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                       <span className="font-bold text-sm text-[var(--text-heading)] truncate block">
                         {session.applianceName || "Detected Load"}
                       </span>
-                      <span className="text-[11px] font-mono text-[var(--text-muted)] block">
+                      <span className="text-xs font-mono text-[var(--text-muted)] block">
                         {formatMethodLabel(session.disaggregationMethod)}
                         {session.confidence ? ` · ${session.confidence.toFixed(0)}%` : ""}
                       </span>
@@ -168,20 +169,20 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   </div>
 
                   <span
-                    className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border shrink-0 ${
+                    className={`inline-flex items-center gap-1 text-xs font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border shrink-0 ${
                       isGrace
-                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
-                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
+                        ? "bg-gradient-to-r from-amber-500/20 to-amber-500/10 text-amber-800 dark:text-amber-200 border-amber-500/45"
+                        : "bg-gradient-to-r from-emerald-500/20 to-emerald-500/10 text-emerald-800 dark:text-emerald-200 border-emerald-500/45"
                     }`}
                   >
                     {isGrace ? (
                       <>
-                        <AlertTriangleIcon size={10} />
+                        <AlertTriangleIcon size={11} />
                         <span>PAUSED</span>
                       </>
                     ) : (
                       <>
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
                         <span>ACTIVE</span>
                       </>
                     )}
@@ -190,7 +191,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
 
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)] text-xs font-mono">
                   <div>
-                    <span className="text-[10px] uppercase text-[var(--text-muted)] block">Duration</span>
+                    <span className="text-xs uppercase text-[var(--text-muted)] block">Duration</span>
                     <strong className="text-[var(--text-heading)] font-bold">
                       {formatDurationClock(
                         session.startedAt,
@@ -201,20 +202,20 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                     </strong>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase text-[var(--text-muted)] block">Energy</span>
+                    <span className="text-xs uppercase text-[var(--text-muted)] block">Energy</span>
                     <strong className="text-[var(--text-heading)] font-bold">
                       {formatKwh(session.usageKwh, 4)}
                     </strong>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] uppercase text-[var(--text-muted)] block">Est. Cost</span>
+                    <span className="text-xs uppercase text-[var(--text-muted)] block">Est. Cost</span>
                     <strong className="text-emerald-600 dark:text-emerald-400 font-bold">
                       {formatPhp(session.cost)}
                     </strong>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] pt-1">
+                <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-1">
                   <span>Avg: <strong className="text-[var(--text-heading)]">{formatWatts(session.avgWatts ?? 0)}</strong></span>
                   <span>Peak: <strong className="text-[var(--text-heading)]">{formatWatts(session.peakWatts ?? 0)}</strong></span>
                 </div>
@@ -244,17 +245,17 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
 
       {/* Completed Sessions History */}
       {showHistory && recentSessions.length > 0 && (
-        <div className="pt-2 border-t border-[var(--border)] space-y-2 animate-fade-in">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <div className="pt-2.5 border-t border-[var(--border)] space-y-2.5 animate-fade-in">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl ww-gradient-strip">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)]">
               Recent Completed Sessions
             </span>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               {hiddenBlipCount > 0 && (
                 <button
                   type="button"
                   onClick={() => setShowMicroBlips((prev) => !prev)}
-                  className="text-[11px] font-mono font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                  className="text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2.5 py-1 rounded-lg hover:bg-sky-500/20 transition-colors"
                 >
                   {showMicroBlips ? "Hide brief (<45s)" : `Show ${hiddenBlipCount} brief (<45s)`}
                 </button>
@@ -262,7 +263,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
               {onClearHistory && (
                 confirmClear ? (
                   <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-rose-500/10 border border-rose-500/30">
-                    <span className="text-[11px] font-mono text-rose-600 dark:text-rose-300 font-semibold">
+                    <span className="text-xs font-mono text-rose-600 dark:text-rose-300 font-semibold">
                       Delete all?
                     </span>
                     <button
@@ -272,14 +273,14 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                         setConfirmClear(false);
                         setShowHistory(false);
                       }}
-                      className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-rose-600 text-white hover:bg-rose-500 transition-colors"
+                      className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-rose-600 text-white hover:bg-rose-500 transition-colors"
                     >
                       Confirm
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmClear(false)}
-                      className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
+                      className="text-xs font-mono font-semibold px-1.5 py-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
                     >
                       Cancel
                     </button>
@@ -288,9 +289,11 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   <button
                     type="button"
                     onClick={() => setConfirmClear(true)}
-                    className="text-[11px] font-mono font-bold text-rose-500 hover:text-rose-400 hover:underline"
+                    className="ww-danger-btn inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1.5 min-h-[34px] rounded-lg"
+                    title="Delete saved session history"
                   >
-                    Clear History
+                    <TrashIcon size={13} className="shrink-0" />
+                    <span>Clear History</span>
                   </button>
                 )
               )}
@@ -315,7 +318,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                             {s.applianceName || "Appliance Run"}
                           </span>
                           <span
-                            className={`text-[10px] px-1.5 py-0.2 rounded-full border font-semibold shrink-0 ${
+                            className={`text-xs px-1.5 py-0.2 rounded-full border font-semibold shrink-0 ${
                               isManualLock
                                 ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
                                 : "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20"
@@ -324,7 +327,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                             {isManualLock ? "Locked" : "Auto"}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                        <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
                           {startedLabel ? `${startedLabel} · ` : ""}
                           {formatDurationClock(s.startedAt, Number.isFinite(endMs) ? endMs : Date.now())}
                         </p>
@@ -332,7 +335,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                     </div>
                     <div className="flex flex-col items-end shrink-0 tabular-nums">
                       <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatPhp(s.cost)}</span>
-                      <span className="text-[11px] text-[var(--text-muted)]">{formatKwh(s.usageKwh, 3)}</span>
+                      <span className="text-xs text-[var(--text-muted)]">{formatKwh(s.usageKwh, 3)}</span>
                     </div>
                   </div>
                 );

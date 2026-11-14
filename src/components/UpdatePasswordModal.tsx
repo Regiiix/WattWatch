@@ -145,7 +145,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
             </div>
 
             {isCapsLockOn && (
-              <div className="flex items-center gap-1.5 text-[11px] font-mono text-amber-600 dark:text-amber-400 mt-1.5 font-semibold">
+              <div className="flex items-center gap-1.5 text-xs font-mono text-amber-600 dark:text-amber-400 mt-1.5 font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
                 <span>Caps Lock is ON</span>
               </div>
@@ -165,7 +165,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
                       pwStrength.score >= 3 ? "bg-emerald-500" : "bg-transparent"
                     }`} />
                   </div>
-                  <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
+                  <span className={`text-xs font-mono font-bold uppercase tracking-wider ${
                     pwStrength.score === 1
                       ? "text-amber-600 dark:text-amber-400"
                       : "text-emerald-600 dark:text-emerald-400"

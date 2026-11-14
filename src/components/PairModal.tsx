@@ -47,8 +47,6 @@ export const PairModal: React.FC<PairModalProps> = ({
   const [isPairedByOtherUser, setIsPairedByOtherUser] = useState<boolean>(false);
   const [hardwareVoltage, setHardwareVoltage] = useState<number | null>(null);
   const [isCheckingPresence, setIsCheckingPresence] = useState<boolean>(true);
-  const [pinCode, setPinCode] = useState<string>("");
-  const [showPinEntry, setShowPinEntry] = useState<boolean>(false);
   const [showDiagnostics, setShowDiagnostics] = useState<boolean>(false);
   const backdropMouseDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
@@ -193,41 +191,6 @@ export const PairModal: React.FC<PairModalProps> = ({
     onClose();
   };
 
-  // Optional direct PIN RPC fallback (pair_device with p_pairing_code)
-  const handlePinSubmit = async (pinValue: string) => {
-    if (isPairedByOtherUser && !isPaired) {
-      setError(
-        "This device is currently paired and in use by another account. Please unpair it from the original account before connecting."
-      );
-      return;
-    }
-    const cleanCode = pinValue.trim();
-    if (!/^\d{6}$/.test(cleanCode)) return;
-    setLoading(true);
-    setError("");
-    try {
-      const supabase = createBrowserSupabaseClient();
-      const { data, error: rpcErr } = await supabase.rpc("pair_device", {
-        p_device_id: deviceId,
-        p_pairing_code: parseInt(cleanCode, 10)
-      });
-      if (rpcErr || !data?.paired) {
-        throw new Error(rpcErr?.message || "Invalid pairing code.");
-      }
-      setSuccess(true);
-      setTimeout(() => {
-        onPairedSuccess();
-        onClose();
-        setSuccess(false);
-      }, 700);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Pairing failed.";
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div
       className="dialog-backdrop modal-backdrop"
@@ -315,7 +278,7 @@ export const PairModal: React.FC<PairModalProps> = ({
               <summary className="cursor-pointer font-semibold text-amber-800 dark:text-amber-300 select-none min-h-[32px] flex items-center">
                 Plugged in but still offline? Reset or update Wi-Fi
               </summary>
-              <ol className="mt-1.5 pl-4 space-y-1 text-[11px] text-[var(--text-muted)] list-decimal leading-relaxed">
+              <ol className="mt-1.5 pl-4 space-y-1 text-xs text-[var(--text-muted)] list-decimal leading-relaxed">
                 <li>Hold the <strong className="text-[var(--text-heading)]">BOOT</strong> button on the plug for <strong className="text-[var(--text-heading)]">4 seconds</strong> until the screen shows Wi-Fi setup mode.</li>
                 <li>On your phone or laptop, connect to the <strong className="font-mono text-[var(--text-heading)]">WattWatch-Setup</strong> Wi-Fi network.</li>
                 <li>Open <strong className="font-mono text-[var(--text-heading)]">http://192.168.4.1</strong> in your browser and select your home Wi-Fi.</li>
@@ -394,7 +357,7 @@ export const PairModal: React.FC<PairModalProps> = ({
             <button
               type="button"
               onClick={() => setShowDiagnostics((prev) => !prev)}
-              className="w-full min-h-[36px] flex items-center justify-between text-[11px] font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline"
+              className="w-full min-h-[36px] flex items-center justify-between text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline"
               aria-expanded={showDiagnostics}
             >
               <span>Connection &amp; Sensor Details</span>
@@ -402,7 +365,7 @@ export const PairModal: React.FC<PairModalProps> = ({
             </button>
 
             {showDiagnostics && (
-              <div className="mt-2 pt-2 border-t border-[var(--border)] grid grid-cols-2 gap-1.5 text-[11px] font-mono">
+              <div className="mt-2 pt-2 border-t border-[var(--border)] grid grid-cols-2 gap-1.5 text-xs font-mono">
                 <div className="text-[var(--text-muted)]">Plug Status:</div>
                 <div className="text-right font-semibold text-[var(--text-heading)]">{presenceState}</div>
                 <div className="text-[var(--text-muted)]">Last Reading:</div>
@@ -423,42 +386,6 @@ export const PairModal: React.FC<PairModalProps> = ({
             )}
           </div>
         </div>
-
-        {/* Optional 6-Digit PIN Verification Drawer (Fallback for Shared Lab Bench) */}
-        {!isPaired && !isPairedByOtherUser && (
-          <div className="mb-4">
-            <button
-              type="button"
-              onClick={() => setShowPinEntry((v) => !v)}
-              className="text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline py-2 min-h-[44px] inline-flex items-center"
-            >
-              {showPinEntry ? "Hide 6-digit code entry" : "Have a 6-digit pairing code? Enter manually"}
-            </button>
-            {showPinEntry && (
-              <div className="mt-1.5 flex items-center gap-2">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={pinCode}
-                  onChange={(e) => setPinCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="6-digit code"
-                  aria-label="6-digit pairing code"
-                  className="flex-1 min-h-[44px] px-3 py-2 text-base font-mono tracking-widest rounded-lg bg-[var(--surface-sunken)] border border-[var(--border)] text-[var(--text-heading)]"
-                />
-                <button
-                  type="button"
-                  onClick={() => handlePinSubmit(pinCode)}
-                  disabled={loading || pinCode.length !== 6}
-                  className="btn-vercel-secondary min-h-[44px] px-4 text-xs font-semibold"
-                >
-                  Verify PIN
-                </button>
-              </div>
-            )}
-          </div>
-        )}
 
         {error && (
           <div role="alert" className="text-xs text-red-700 dark:text-red-400 bg-red-500/10 p-3 rounded-xl border border-red-500/30 mb-4 flex items-start gap-2">
