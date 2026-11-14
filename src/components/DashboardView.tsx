@@ -372,18 +372,18 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   };
 
   return (
-    <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" className="ww-page-shell w-full px-3 sm:px-6 lg:px-10 xl:px-12 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
+    <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" className="ww-page-shell w-full px-2.5 sm:px-6 lg:px-10 xl:px-12 py-2.5 sm:py-6 flex flex-col gap-3 sm:gap-6">
       {/* ====================================================================
           Luminora 1:1 Full Scenic Smart Home Electricity Landscape Container
           ==================================================================== */}
       <div className="luminora-scenic-container" aria-label="Appliance energy intelligence overview">
         {/* Top Hero Masthead & Segmented Meter */}
         <section className="luminora-hero" aria-label="Appliance energy masthead">
-          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3 sm:gap-6">
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-2.5 sm:gap-6">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1.5 sm:mb-3 backdrop-blur-sm">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1 sm:mb-3 backdrop-blur-sm">
                 <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Welcome to WattWatch · Smart IoT Energy Monitor</span>
+                <span>Welcome to WattWatch<span className="hidden sm:inline"> · Smart IoT Energy Monitor</span></span>
               </div>
               <h1 className="luminora-hero-title">
                 Appliance-Level Energy &amp;<br className="hidden sm:inline" />{" "}
@@ -409,8 +409,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <CheckIcon size={12} className="stroke-[2.5]" />
                 </span>
                 <span className="font-semibold text-slate-800 dark:text-slate-100">Setup Checklist</span>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[var(--border)]">
-                  {completedSteps}/4 Ready
+                <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[var(--border)]">
+                  {completedSteps}/4<span className="hidden sm:inline"> Ready</span>
                 </span>
                 <span className="w-px h-3.5 bg-[var(--border)] shrink-0 mx-0.5" />
                 <span className="flex items-center gap-1 text-xs font-mono font-bold text-sky-600 dark:text-sky-400 group-hover:text-sky-500 transition-colors">
@@ -437,7 +437,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
               {/* Step 1 */}
               <div
                 id="setup-step-1"
@@ -634,24 +634,24 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           {/* Card 1: Overview (Financial & Bill Management) */}
           <div className="luminora-card" tabIndex={0} role="region" aria-label="Overview card">
             <div>
-              <div className="flex items-center justify-between gap-1">
-                <h2 className="luminora-card-title shrink-0">Overview</h2>
-                <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center justify-between gap-1 min-w-0">
+                <h2 className="luminora-card-title truncate">Overview</h2>
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => onNavigateTab && onNavigateTab("analysis")}
-                    className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 z-10 px-2 py-1 -my-1 min-h-[32px] sm:min-h-[36px] rounded-md hover:bg-emerald-500/10 transition-colors"
+                    className="luminora-card-badge text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 z-10 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md hover:bg-emerald-500/10 transition-colors"
                     title="View In-Depth Energy Analysis"
                   >
                     <span>Analysis →</span>
                   </button>
                   {isEditingBudget ? (
                     <>
-                      <span className="text-slate-300 dark:text-slate-700">·</span>
+                      <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">·</span>
                       <button
                         type="button"
                         onClick={() => setIsEditingBudget(false)}
-                        className="text-xs font-mono text-[var(--text-muted)] hover:underline"
+                        className="text-xs font-mono text-[var(--text-muted)] hover:underline hidden sm:inline"
                       >
                         Cancel
                       </button>
@@ -676,7 +676,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     {formatPhp(effectiveMonthlyForecast)}
                   </span>
                   <span className="luminora-metric-sub block" title="Estimated 30-day bill based on your running household consumption">
-                    Projected Monthly Bill
+                    <span className="sm:hidden">Est. Bill / mo</span>
+                    <span className="hidden sm:inline">Projected Monthly Bill</span>
                   </span>
                 </div>
                 <div
@@ -689,13 +690,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       setIsTariffModalOpen(true);
                     }
                   }}
-                  className="cursor-pointer group/rate rounded-lg hover:bg-emerald-500/10 transition-colors p-1 -m-1"
+                  className="cursor-pointer group/rate rounded-lg hover:bg-emerald-500/10 transition-colors p-0.5 -m-0.5 sm:p-1 sm:-m-1"
                   title="Click to view or edit electricity tariff rate"
                   aria-label={`Electricity Rate ₱${rate.toFixed(2)} per kWh. Tap to edit.`}
                 >
                   <span className="luminora-metric-val block group-hover/rate:text-emerald-500 transition-colors">₱{rate.toFixed(2)}</span>
                   <span className="luminora-metric-sub block" title="Your electricity price in Philippine Pesos per kWh">
-                    Electricity Rate (₱/kWh)
+                    <span className="sm:hidden">Rate/kWh</span>
+                    <span className="hidden sm:inline">Electricity Rate (₱/kWh)</span>
                   </span>
                 </div>
                 <div>
@@ -728,7 +730,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     </span>
                   )}
                   <span className="luminora-metric-sub block" title="Percentage of your monthly electricity budget used">
-                    {isOverBudget ? `Exceeded ₱${monthlyBudget.toFixed(0)} Budget` : `₱${monthlyBudget.toFixed(0)} Monthly Budget`}
+                    <span className="sm:hidden">{isOverBudget ? `Over ₱${monthlyBudget.toFixed(0)}` : `₱${monthlyBudget.toFixed(0)} Goal`}</span>
+                    <span className="hidden sm:inline">{isOverBudget ? `Exceeded ₱${monthlyBudget.toFixed(0)} Budget` : `₱${monthlyBudget.toFixed(0)} Monthly Budget`}</span>
                   </span>
                 </div>
               </div>
@@ -749,16 +752,19 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             title={isPaired ? (isLive ? "Smart plug linked & streaming. Click to manage." : "Smart plug paired but offline. Click to view.") : "Click to connect smart plug"}
           >
             <div>
-              <div className="flex items-center justify-between">
-                <h2 className="luminora-card-title group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Smart Plug</h2>
-                <span className={`text-[11px] font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1.5 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"}`}>
+              <div className="flex items-center justify-between gap-1 min-w-0">
+                <h2 className="luminora-card-title truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Smart Plug</h2>
+                <span className={`luminora-card-badge text-[11px] font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1 shrink-0 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"}`}>
                   {isLive ? (
                     <>
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                      <span>LIVE 1Hz</span>
+                      <span>LIVE<span className="hidden sm:inline"> 1Hz</span></span>
                     </>
                   ) : (
-                    "STANDBY"
+                    <>
+                      <span className="sm:hidden">IDLE</span>
+                      <span className="hidden sm:inline">STANDBY</span>
+                    </>
                   )}
                 </span>
               </div>
@@ -775,7 +781,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         : "Actual electricity being consumed by the connected appliance in Watts"
                     }
                   >
-                    Current Power Draw {isBaselineMeasured && baselineWatts > 0 ? "(Net)" : ""} <span className="sr-only">Active Power</span>
+                    <span className="sm:hidden">Live Power{isBaselineMeasured && baselineWatts > 0 ? " (Net)" : ""}</span>
+                    <span className="hidden sm:inline">Current Power Draw {isBaselineMeasured && baselineWatts > 0 ? "(Net)" : ""}</span>
+                    <span className="sr-only">Active Power</span>
                   </span>
                 </div>
                 <div>
@@ -783,7 +791,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     {current > 0 ? `${current.toFixed(2)} A` : "0.00 A"}
                   </span>
                   <span className="luminora-metric-sub block" title="Electric current flowing to your appliance in Amperes (A)">
-                    Electric Current (Amperes) <span className="sr-only">Load Current</span>
+                    <span className="sm:hidden">Current</span>
+                    <span className="hidden sm:inline">Electric Current (Amperes)</span>
+                    <span className="sr-only">Load Current</span>
                   </span>
                 </div>
                 <div>
@@ -794,7 +804,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     className="luminora-metric-sub block"
                     title={`Smart plug internal standby consumption (${formatWatts(baselineWatts)}) deducted from raw OLED reading (${formatWatts(rawPower)}) so wattage is 100% pure appliance draw.`}
                   >
-                    Plug Idle Deducted
+                    <span className="sm:hidden">Plug Idle</span>
+                    <span className="hidden sm:inline">Plug Idle Deducted</span>
                   </span>
                 </div>
               </div>
@@ -819,12 +830,23 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             title="Click to view detailed energy analysis and history"
           >
             <div>
-              <div className="flex items-center justify-between">
-                <h2 className="luminora-card-title group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
-                  Electricity &amp; Power
+              <div className="flex items-center justify-between gap-1 min-w-0">
+                <h2 className="luminora-card-title truncate group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                  <span className="sm:hidden">Grid Power</span>
+                  <span className="hidden sm:inline">Electricity &amp; Power</span>
                 </h2>
-                <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/40 font-bold tracking-wide group-hover:bg-sky-500 group-hover:text-white transition-colors">
-                  {voltage > 0 ? "220V · 60Hz" : "DETAILS →"}
+                <span className="luminora-card-badge text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/40 font-bold tracking-wide group-hover:bg-sky-500 group-hover:text-white transition-colors shrink-0">
+                  {voltage > 0 ? (
+                    <>
+                      <span className="sm:hidden">220V</span>
+                      <span className="hidden sm:inline">220V · 60Hz</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="sm:hidden">GRID</span>
+                      <span className="hidden sm:inline">DETAILS →</span>
+                    </>
+                  )}
                 </span>
               </div>
               <div className="luminora-card-metrics">
@@ -833,7 +855,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     {voltage > 0 ? `${voltage.toFixed(1)} V` : "0.0 V"}
                   </span>
                   <span className="luminora-metric-sub block" title="Voltage supply from your wall outlet (standard 220V in the Philippines)">
-                    Wall Outlet Voltage <span className="sr-only">Mains Voltage</span>
+                    <span className="sm:hidden">Wall Voltage</span>
+                    <span className="hidden sm:inline">Wall Outlet Voltage</span>
+                    <span className="sr-only">Mains Voltage</span>
                   </span>
                 </div>
                 <div>
@@ -841,7 +865,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     {userEnergy.toFixed(2)} kWh
                   </span>
                   <span className="luminora-metric-sub block" title="Total electricity consumed over time in kilowatt-hours (kWh)">
-                    Total Energy Used <span className="sr-only">Accumulated Energy</span>
+                    <span className="sm:hidden">Energy</span>
+                    <span className="hidden sm:inline">Total Energy Used</span>
+                    <span className="sr-only">Accumulated Energy</span>
                   </span>
                 </div>
                 <div>
@@ -849,7 +875,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     ₱{(userEnergy * rate).toFixed(2)}
                   </span>
                   <span className="luminora-metric-sub block" title="Total energy cost calculated by multiplying total kilowatt-hours (kWh) used by your electricity rate">
-                    Session Electricity Cost
+                    <span className="sm:hidden">Cost</span>
+                    <span className="hidden sm:inline">Session Electricity Cost</span>
                   </span>
                 </div>
               </div>
@@ -877,12 +904,22 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             title="Click to manage appliances and power profiles"
           >
             <div>
-              <div className="flex items-center justify-between">
-                <h2 className="luminora-card-title group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+              <div className="flex items-center justify-between gap-1 min-w-0">
+                <h2 className="luminora-card-title truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                   Appliances
                 </h2>
-                <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide group-hover:bg-emerald-500 group-hover:text-white transition-colors">
-                  {appliancesCount > 0 ? "APP DETECTOR" : "+ CALIBRATE"}
+                <span className="luminora-card-badge text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide group-hover:bg-emerald-500 group-hover:text-white transition-colors shrink-0">
+                  {appliancesCount > 0 ? (
+                    <>
+                      <span className="sm:hidden">NILM</span>
+                      <span className="hidden sm:inline">APP DETECTOR</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="sm:hidden">+ ADD</span>
+                      <span className="hidden sm:inline">+ CALIBRATE</span>
+                    </>
+                  )}
                 </span>
               </div>
               <div className="luminora-card-metrics">
@@ -895,26 +932,28 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   </span>
                 </div>
                 <div>
-                  <span className="luminora-metric-val truncate block text-base sm:text-lg">
-                    {matchedAppliance ? matchedAppliance.name : isLive && power > 5 ? "Unrecognized" : "Standby (Idle)"}
+                  <span className="luminora-metric-val truncate block">
+                    {matchedAppliance ? matchedAppliance.name : isLive && power > 5 ? "Unrecognized" : "Standby"}
                   </span>
                   <span className="luminora-metric-sub block" title="The running appliance identified by WattWatch in real time">
-                    Running Appliance
+                    <span className="sm:hidden">Running</span>
+                    <span className="hidden sm:inline">Running Appliance</span>
                   </span>
                 </div>
                 <div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1 min-w-0">
                     <span className="luminora-metric-val block">
                       {matchedAppliance && nilmConfidence ? nilmConfidence : "—"}
                     </span>
                     {isAmbiguous && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold uppercase tracking-wider">
+                      <span className="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold uppercase tracking-wider shrink-0">
                         Overlap
                       </span>
                     )}
                   </div>
                   <span className="luminora-metric-sub block" title="How closely this reading matches your saved appliance profile">
-                    Recognition Confidence
+                    <span className="sm:hidden">Match</span>
+                    <span className="hidden sm:inline">Recognition Confidence</span>
                   </span>
                 </div>
               </div>
@@ -935,12 +974,12 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           Live High-Speed Telemetry & Real-Time Appliance Detection Console
           Unified Luminora Bento Console (Zero Redundant Gauges or Duplicate Budget Bars)
           ==================================================================== */}
-      <section className="bento-card p-3.5 sm:p-5 lg:p-6" aria-label="Real-time power and appliance detection console">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-6 items-stretch">
+      <section className="bento-card p-3 sm:p-5 lg:p-6" aria-label="Real-time power and appliance detection console">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-6 items-stretch">
           {/* Left 7 Columns: Active Load Appliance Detection & Hardware Status */}
-          <div className="col-span-1 lg:col-span-7 flex flex-col justify-between p-3.5 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm">
+          <div className="col-span-1 lg:col-span-7 flex flex-col justify-between p-3 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm">
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 mb-3 sm:mb-4 border-b border-[var(--border)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 sm:pb-3 mb-2.5 sm:mb-4 border-b border-[var(--border)]">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                   <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight">
@@ -967,12 +1006,12 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               </div>
 
               {/* Active Appliance Detection State */}
-              <div className="p-3 sm:p-4 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] mb-3 sm:mb-4">
+              <div className="p-2.5 sm:p-4 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] mb-2.5 sm:mb-4">
                 {matchedAppliance ? (
                   <div>
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 flex items-center justify-center shrink-0 shadow-sm">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 flex items-center justify-center shrink-0 shadow-sm">
                           {getApplianceIcon(matchedAppliance.name, 24, "", matchedAppliance.category)}
                         </div>
                         <div className="min-w-0">
@@ -1152,16 +1191,16 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             </div>
 
             {/* Appliance Detection Diagnostic Status Strip */}
-            <div className="pt-2.5 sm:pt-3 border-t border-[var(--border)] grid grid-cols-1 xs:grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 font-semibold">
+            <div className="hidden sm:flex pt-3 border-t border-[var(--border)] flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 font-semibold">
               <span>Detection Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? (isAmbiguous ? (userDisambiguatedId ? "Confirmed Match" : "Ambiguous Match") : "Active Match") : isLive && power > 5 ? "Unrecognized" : "Standby (Idle)"}</strong></span>
               <span>Plug Idle Deducted: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
-              <span className="hidden xs:inline">Refresh Rate: <strong className="text-[var(--text-heading)] font-bold">1 Second</strong></span>
+              <span>Refresh Rate: <strong className="text-[var(--text-heading)] font-bold">1 Second</strong></span>
               <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? (isLive ? "Linked & Streaming" : "Offline (Unplugged)") : isLive ? "Online (Unpaired)" : "Pending"}</strong></span>
             </div>
           </div>
 
           {/* Right 5 Columns: Live High-Speed Power Usage Curve with Heartbeat Freshness */}
-          <div className="col-span-1 lg:col-span-5 flex flex-col justify-between p-3.5 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm">
+          <div className="col-span-1 lg:col-span-5 flex flex-col justify-between p-3 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2.5 sm:pb-3 border-b border-[var(--border)]">
                 <div className="flex items-center gap-2">

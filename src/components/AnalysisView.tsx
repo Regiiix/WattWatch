@@ -69,9 +69,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   const [isTariffFocused, setIsTariffFocused] = useState(false);
   const [isSimulatorFocused, setIsSimulatorFocused] = useState(false);
   const [editingAppliance, setEditingAppliance] = useState<ApplianceRecord | null>(null);
+  const [mobileSection, setMobileSection] = useState<"forecast" | "simulator" | "breakdown">("forecast");
 
   useEffect(() => {
     if (focusTarget === "tariff") {
+      setMobileSection("forecast");
       setIsTariffFocused(true);
       let rafId: number;
       const timer = setTimeout(() => {
@@ -99,6 +101,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
         clearTimeout(timeout);
       };
     } else if (focusTarget === "simulator") {
+      setMobileSection("simulator");
       setIsSimulatorFocused(true);
       let rafId: number;
       const timer = setTimeout(() => {
@@ -467,26 +470,26 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             <span className="text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-[var(--text-heading)] shrink-0">
               Analyzing Load:
             </span>
-            <div className="horizon-switcher w-full sm:w-auto flex-wrap sm:flex-nowrap overflow-visible py-0.5" role="group" aria-label="Appliance selector">
-              {appliances.length >= 2 && (
-                <button
-                  type="button"
-                  aria-pressed={isCombined}
-                  onClick={() => {
-                    setSelectedId("combined");
-                    setIsApplianceMenuOpen(false);
-                    setIsComboFilterOpen(false);
-                  }}
-                  className={`horizon-tab ${isCombined ? "active" : ""} inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold`}
-                >
-                  <ZapIcon size={14} className="text-amber-400 shrink-0" />
-                  <span>Combined ({effectiveComboAppliances.length})</span>
-                </button>
-              )}
+            <div className="relative w-full sm:w-auto" ref={applianceMenuRef}>
+              <div className="horizon-switcher horizon-tabs-container w-full sm:w-auto py-0.5" role="group" aria-label="Appliance selector">
+                {appliances.length >= 2 && (
+                  <button
+                    type="button"
+                    aria-pressed={isCombined}
+                    onClick={() => {
+                      setSelectedId("combined");
+                      setIsApplianceMenuOpen(false);
+                      setIsComboFilterOpen(false);
+                    }}
+                    className={`horizon-tab ${isCombined ? "active" : ""} inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold`}
+                  >
+                    <ZapIcon size={14} className="text-amber-400 shrink-0" />
+                    <span>Combined ({effectiveComboAppliances.length})</span>
+                  </button>
+                )}
 
-              {/* Scalable Single Appliance Dropdown Menu */}
-              {appliances.length > 0 && (
-                <div className={`relative ${isApplianceMenuOpen ? "z-40" : ""}`} ref={applianceMenuRef}>
+                {/* Scalable Single Appliance Dropdown Trigger */}
+                {appliances.length > 0 && (
                   <button
                     type="button"
                     aria-haspopup="listbox"
@@ -500,7 +503,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     {selectedAppliance ? (
                       <>
                         {getApplianceIcon(selectedAppliance.name, 14, "", selectedAppliance.category)}
-                        <span className="truncate max-w-[130px] sm:max-w-[200px]">{selectedAppliance.name}</span>
+                        <span className="truncate max-w-[115px] sm:max-w-[200px]">{selectedAppliance.name}</span>
                         <span className="text-xs sm:text-sm font-mono text-sky-500 dark:text-sky-400 font-bold hidden xs:inline">
                           ({formatWatts(selectedAppliance.signatureWatts)})
                         </span>
@@ -516,102 +519,102 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       className={`transition-transform duration-200 shrink-0 ${isApplianceMenuOpen ? "rotate-180 text-sky-400" : "text-[var(--text-muted)]"}`}
                     />
                   </button>
+                )}
 
-                  {/* Appliance Popover Dropdown Menu */}
-                  {isApplianceMenuOpen && (
-                    <div className="absolute left-0 top-full mt-1.5 z-50 w-72 sm:w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl p-2 backdrop-blur-xl animate-fade-in font-sans">
-                      <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-[var(--border)] px-1.5">
-                        <span className="text-xs font-semibold text-[var(--text-heading)]">
-                          Select Appliance ({appliances.length})
-                        </span>
-                        <span className="text-xs font-mono font-bold text-[var(--text-muted)]">
-                          Signature Load
-                        </span>
-                      </div>
-
-                      <div className="max-h-60 overflow-y-auto space-y-1 pr-0.5 custom-scrollbar" role="listbox">
-                        {sortedAppliances.map((app) => {
-                          const isSelected = selectedId === app.id;
-                          return (
-                            <button
-                              key={app.id}
-                              type="button"
-                              role="option"
-                              aria-selected={isSelected}
-                              onClick={() => {
-                                handleSelectAppliance(app.id);
-                                setIsApplianceMenuOpen(false);
-                              }}
-                              className={`w-full flex items-center justify-between p-2 rounded-lg text-xs font-mono transition-colors text-left ${
-                                isSelected
-                                  ? "bg-sky-500/15 text-sky-400 border border-sky-500/30 font-semibold"
-                                  : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-heading)] border border-transparent"
-                              }`}
-                            >
-                              <div className="flex items-center gap-2 min-w-0 flex-1 mr-3">
-                                <span className="shrink-0 text-sky-400">{getApplianceIcon(app.name, 14, "", app.category)}</span>
-                                <span className="truncate block font-medium">{app.name}</span>
-                              </div>
-                              <div className="flex items-center gap-1.5 shrink-0 text-right">
-                                <span className="text-xs font-bold text-[var(--text-heading)]">
-                                  {formatWatts(app.signatureWatts)}
-                                </span>
-                                {isSelected && <CheckIcon size={12} className="text-sky-400 ml-1 shrink-0" />}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                <button
+                  type="button"
+                  aria-pressed={selectedId === "live"}
+                  onClick={() => {
+                    handleSelectAppliance("live");
+                    setIsApplianceMenuOpen(false);
+                    setIsComboFilterOpen(false);
+                  }}
+                  className={`horizon-tab flex items-center gap-1.5 text-xs sm:text-sm font-semibold ${selectedId === "live" ? "active" : ""}`}
+                  title={isPlugOffline ? "Smart plug is currently offline or unplugged" : "Stream live power readings from smart plug"}
+                >
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                      !isPlugOffline
+                        ? "bg-emerald-500 animate-pulse"
+                        : selectedId === "live"
+                        ? "bg-amber-300 shadow-[0_0_6px_rgba(252,211,77,0.9)]"
+                        : "bg-amber-500"
+                    }`}
+                  />
+                  <span>Live Smart Plug ({formatWatts(Math.max(0, averagePower - baselineWatts))})</span>
+                  {isPlugOffline && (
+                    <span className="horizon-tab-offline-badge text-[11px] sm:text-xs font-semibold">
+                      Offline
+                    </span>
                   )}
+                </button>
+              </div>
+
+              {/* Appliance Popover Dropdown Menu (rendered outside scrollable tab track so never clipped) */}
+              {isApplianceMenuOpen && appliances.length > 0 && (
+                <div className="absolute left-0 top-full mt-1.5 z-50 w-72 sm:w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl p-2 backdrop-blur-xl animate-fade-in font-sans">
+                  <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-[var(--border)] px-1.5">
+                    <span className="text-xs font-semibold text-[var(--text-heading)]">
+                      Select Appliance ({appliances.length})
+                    </span>
+                    <span className="text-xs font-mono font-bold text-[var(--text-muted)]">
+                      Signature Load
+                    </span>
+                  </div>
+
+                  <div className="max-h-60 overflow-y-auto space-y-1 pr-0.5 custom-scrollbar" role="listbox">
+                    {sortedAppliances.map((app) => {
+                      const isSelected = selectedId === app.id;
+                      return (
+                        <button
+                          key={app.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            handleSelectAppliance(app.id);
+                            setIsApplianceMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between p-2 rounded-lg text-xs font-mono transition-colors text-left ${
+                            isSelected
+                              ? "bg-sky-500/15 text-sky-400 border border-sky-500/30 font-semibold"
+                              : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-heading)] border border-transparent"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0 flex-1 mr-3">
+                            <span className="shrink-0 text-sky-400">{getApplianceIcon(app.name, 14, "", app.category)}</span>
+                            <span className="truncate block font-medium">{app.name}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0 text-right">
+                            <span className="text-xs font-bold text-[var(--text-heading)]">
+                              {formatWatts(app.signatureWatts)}
+                            </span>
+                            {isSelected && <CheckIcon size={12} className="text-sky-400 ml-1 shrink-0" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
-
-              <button
-                type="button"
-                aria-pressed={selectedId === "live"}
-                onClick={() => {
-                  handleSelectAppliance("live");
-                  setIsApplianceMenuOpen(false);
-                  setIsComboFilterOpen(false);
-                }}
-                className={`horizon-tab flex items-center gap-1.5 text-xs sm:text-sm font-semibold ${selectedId === "live" ? "active" : ""}`}
-                title={isPlugOffline ? "Smart plug is currently offline or unplugged" : "Stream live power readings from smart plug"}
-              >
-                <span
-                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                    !isPlugOffline
-                      ? "bg-emerald-500 animate-pulse"
-                      : selectedId === "live"
-                      ? "bg-amber-300 shadow-[0_0_6px_rgba(252,211,77,0.9)]"
-                      : "bg-amber-500"
-                  }`}
-                />
-                <span>Live Smart Plug ({formatWatts(Math.max(0, averagePower - baselineWatts))})</span>
-                {isPlugOffline && (
-                  <span className="horizon-tab-offline-badge text-[11px] sm:text-xs font-semibold">
-                    Offline
-                  </span>
-                )}
-              </button>
             </div>
           </div>
 
-          <div className="flex flex-col xs:flex-row items-stretch xs:items-center justify-between sm:justify-end gap-2 sm:gap-2.5 w-full sm:w-auto pt-1 sm:pt-0">
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 sm:gap-2.5 w-full sm:w-auto pt-1 sm:pt-0">
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setShowPrintReport(true);
               }}
-              className="btn-vercel-primary text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 sm:py-2 inline-flex items-center justify-center gap-2 font-semibold shadow-sm whitespace-nowrap w-full xs:w-auto shrink-0"
+              className="btn-vercel-primary text-xs sm:text-sm px-2.5 sm:px-3.5 py-1.5 sm:py-2 inline-flex items-center justify-center gap-1.5 sm:gap-2 font-semibold shadow-sm whitespace-nowrap w-full sm:w-auto shrink-0 min-w-0"
               title="Preview executive energy summary report for defense or audit"
               aria-label="Preview Executive Report"
             >
-              <FileTextIcon size={14} />
-              <span><span className="hidden sm:inline">Preview Executive </span>Report</span>
+              <FileTextIcon size={14} className="shrink-0" />
+              <span className="truncate"><span className="hidden sm:inline">Preview Executive </span>Report</span>
             </button>
-            <span className={`text-xs sm:text-sm font-mono px-3 py-1.5 rounded-full border font-bold whitespace-nowrap text-center shrink-0 w-full xs:w-auto ${loadSeverity.badgeClass}`}>
+            <span className={`text-xs sm:text-sm font-mono px-2.5 sm:px-3 py-1.5 rounded-full border font-bold whitespace-nowrap text-center shrink-0 w-full sm:w-auto truncate ${loadSeverity.badgeClass}`}>
               {formatWatts(netWatts)} · <span className="hidden sm:inline">{loadSeverity.label}</span>
               <span className="sm:hidden">{loadSeverity.label.replace("Low / Eco Draw", "Eco Draw").replace("High Power Draw", "High Draw").replace("Moderate Load", "Moderate").replace("Heavy Load", "Heavy")}</span>
             </span>
@@ -738,11 +741,41 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
         </div>
       </div>
 
+      {/* Mobile Section Switcher: Eliminates deep vertical stacking on small screens */}
+      <nav className="mobile-analysis-tabs md:hidden" aria-label="Energy analysis sections">
+        <button
+          type="button"
+          onClick={() => setMobileSection("forecast")}
+          aria-current={mobileSection === "forecast" ? "page" : undefined}
+          className={`mobile-analysis-tab ${mobileSection === "forecast" ? "active" : ""}`}
+        >
+          <span>Bill &amp; Budget</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileSection("simulator")}
+          aria-current={mobileSection === "simulator" ? "page" : undefined}
+          className={`mobile-analysis-tab ${mobileSection === "simulator" ? "active" : ""}`}
+        >
+          <span>Simulator</span>
+        </button>
+        {applianceBreakdown.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setMobileSection("breakdown")}
+            aria-current={mobileSection === "breakdown" ? "page" : undefined}
+            className={`mobile-analysis-tab ${mobileSection === "breakdown" ? "active" : ""}`}
+          >
+            <span>Breakdown ({applianceBreakdown.length})</span>
+          </button>
+        )}
+      </nav>
+
       {/* ====================================================================
           Household Monthly Electricity Budget Progress Bar
           ==================================================================== */}
       <section
-        className="bento-card p-4 sm:p-5 lg:p-6 flex flex-col gap-3.5 sm:gap-4.5 relative z-10 border border-sky-500/30 dark:border-sky-500/25 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-sky-500/[0.04] shadow-md shadow-sky-500/5 dark:shadow-sky-500/5"
+        className={`bento-card p-3 sm:p-5 lg:p-6 ${mobileSection === "forecast" || (mobileSection === "breakdown" && applianceBreakdown.length === 0) ? "flex" : "hidden md:flex"} flex-col gap-2.5 sm:gap-4.5 relative z-10 border border-sky-500/30 dark:border-sky-500/25 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-sky-500/[0.04] shadow-md shadow-sky-500/5 dark:shadow-sky-500/5`}
         aria-label="Monthly electricity budget progress"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -905,7 +938,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
       {/* Multi-Appliance Prompt Shortcut Banner when viewing a single device */}
       {!isCombined && appliances.length >= 2 && (
-        <div className="py-1.5 px-3 rounded-lg bg-sky-500/10 border border-sky-500/25 flex flex-wrap items-center justify-between gap-2">
+        <div className={`py-1.5 px-3 rounded-lg bg-sky-500/10 border border-sky-500/25 ${mobileSection === "forecast" || (mobileSection === "breakdown" && applianceBreakdown.length === 0) ? "flex" : "hidden md:flex"} flex-wrap items-center justify-between gap-2`}>
           <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
             <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
             <span>
@@ -926,9 +959,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
       {/* ====================================================================
           Main 2-Card Row: Electric Bill Forecast & Lower Your Bill
           ==================================================================== */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-4">
+      <section className={`${mobileSection === "breakdown" && applianceBreakdown.length > 0 ? "hidden md:grid" : "grid"} grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-4`}>
         {/* Card 1 (Left): Electric Bill Forecast */}
-        <div className="bento-card card-accent-cyan col-span-1 md:col-span-1 lg:col-span-6 p-2.5 sm:p-4 flex flex-col justify-between">
+        <div className={`bento-card card-accent-cyan col-span-1 md:col-span-1 lg:col-span-6 p-3 sm:p-4 ${mobileSection === "forecast" || (mobileSection === "breakdown" && applianceBreakdown.length === 0) ? "flex" : "hidden md:flex"} flex-col justify-between`}>
           <div>
             <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
               <div>
@@ -1160,7 +1193,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
         {/* Card 2 (Right): Lower Your Bill · Savings Simulator (Green = True Savings!) */}
         <div
           id="savings-simulator-card"
-          className={`bento-card card-accent-emerald col-span-1 md:col-span-1 lg:col-span-6 p-2.5 sm:p-4 flex flex-col justify-between transition-all duration-300 ${
+          className={`bento-card card-accent-emerald col-span-1 md:col-span-1 lg:col-span-6 p-3 sm:p-4 ${mobileSection === "simulator" ? "flex" : "hidden md:flex"} flex-col justify-between transition-all duration-300 ${
             isSimulatorFocused
               ? "border-emerald-500 ring-4 ring-emerald-500/30 shadow-xl shadow-emerald-500/20"
               : ""
@@ -1327,10 +1360,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           Lower Balanced Grid: Appliance Cost Breakdown (Left) + Smart Combo Energy Tips (Right)
           ==================================================================== */}
       {applianceBreakdown.length > 0 && (
-        <section className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4.5 items-stretch" aria-label="Appliance cost breakdown and energy saving recommendations">
+        <section className={`${mobileSection === "breakdown" ? "grid" : "hidden md:grid"} grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4.5 items-stretch`} aria-label="Appliance cost breakdown and energy saving recommendations">
           {/* Column 1: Cost Breakdown by Calibrated Appliance */}
           <div
-            className={`bento-card p-4 sm:p-5 flex flex-col justify-between h-full border border-emerald-500/25 dark:border-emerald-500/20 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-emerald-500/[0.04] shadow-md shadow-emerald-500/5 dark:shadow-emerald-500/5 ${
+            className={`bento-card p-3 sm:p-5 flex flex-col justify-between h-full border border-emerald-500/25 dark:border-emerald-500/20 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-emerald-500/[0.04] shadow-md shadow-emerald-500/5 dark:shadow-emerald-500/5 ${
               activeTips.length > 0 ? "col-span-1 md:col-span-6 lg:col-span-7" : "col-span-1 md:col-span-12 lg:col-span-12"
             }`}
             aria-label="Monthly bill share by appliance"

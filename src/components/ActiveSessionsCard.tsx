@@ -58,35 +58,35 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
 
   return (
     <section
-      className="bento-card p-3.5 sm:p-5 lg:p-6 flex flex-col gap-3 sm:gap-4"
+      className="bento-card p-3 sm:p-5 lg:p-6 flex flex-col gap-2.5 sm:gap-4"
       aria-label="Real-time appliance runtimes and session tracker"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 sm:pb-2.5 border-b border-[var(--border)]">
+        <div className="flex items-center gap-2 min-w-0">
           <span className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <ClockIcon size={15} />
           </span>
-          <div>
-            <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight truncate">
               Appliance Session Tracker
             </h3>
-            <p className="text-[11px] font-mono text-[var(--text-muted)]">
+            <p className="hidden sm:block text-[11px] font-mono text-[var(--text-muted)]">
               3-sample debounced runtime, trapezoidal kWh &amp; 90s Wi-Fi grace hold
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] font-bold text-[var(--text-heading)]">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <span className="text-xs font-mono px-2.5 py-0.5 sm:py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] font-bold text-[var(--text-heading)]">
             {activeSessions.length} Active
           </span>
           {recentSessions.length > 0 && (
             <button
               type="button"
               onClick={() => setShowHistory((prev) => !prev)}
-              className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline px-2.5 py-1.5 min-h-[44px] lg:min-h-[34px] rounded-lg hover:bg-sky-500/10 transition-colors"
+              className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline px-2 py-1 min-h-[38px] lg:min-h-[34px] rounded-lg hover:bg-sky-500/10 transition-colors"
             >
-              {showHistory ? "Hide History" : `History (${Math.min(5, recentSessions.length)})`}
+              {showHistory ? "Hide" : `History (${Math.min(5, recentSessions.length)})`}
             </button>
           )}
         </div>
@@ -94,13 +94,13 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
 
       {/* Live & Grace-Hold Sessions Grid */}
       {activeSessions.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3">
           {activeSessions.map((session) => {
             const isGrace = session.status === "grace_hold";
             return (
               <div
                 key={session.sessionId}
-                className={`p-3.5 rounded-xl border flex flex-col justify-between gap-3 transition-colors ${
+                className={`p-3 sm:p-3.5 rounded-xl border flex flex-col justify-between gap-2.5 sm:gap-3 transition-colors ${
                   isGrace
                     ? "bg-amber-500/[0.06] border-amber-500/35"
                     : "bg-[var(--surface)] border-emerald-500/35"
@@ -179,14 +179,21 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
           })}
         </div>
       ) : (
-        <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center gap-3 text-xs text-[var(--text-muted)]">
-          <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-500 flex items-center justify-center shrink-0">
-            <ActivityIcon size={16} />
+        <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center gap-2.5 sm:gap-3 text-xs text-[var(--text-muted)]">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-500 flex items-center justify-center shrink-0">
+            <ActivityIcon size={15} />
           </div>
-          <span>
-            {isLive
-              ? "Monitoring steady load transitions. Turn on a calibrated appliance for 3 consecutive samples to start automatic runtime & cost tracking."
-              : "Plug is currently offline or in standby. Active runtimes resume automatically within 90s when telemetry reconnects."}
+          <span className="leading-tight sm:leading-normal">
+            <span className="sm:hidden">
+              {isLive
+                ? "Auto-tracking active. Turn on a calibrated appliance."
+                : "Standby. Sessions auto-resume when power returns."}
+            </span>
+            <span className="hidden sm:inline">
+              {isLive
+                ? "Monitoring steady load transitions. Turn on a calibrated appliance for 3 consecutive samples to start automatic runtime & cost tracking."
+                : "Plug is currently offline or in standby. Active runtimes resume automatically within 90s when telemetry reconnects."}
+            </span>
           </span>
         </div>
       )}

@@ -125,7 +125,8 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
         </button>
       </div>
       <span className="text-xs text-[var(--text-muted)] font-mono whitespace-nowrap select-none">
-        hrs / day
+        <span className="hidden xs:inline">hrs / day</span>
+        <span className="xs:hidden text-[11px]">h/d</span>
       </span>
     </div>
   );
@@ -407,25 +408,25 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               </span>
             </span>
           </div>
-          <p className="text-xs sm:text-sm lg:text-base text-[var(--text-muted)] mt-1.5 leading-relaxed">
+          <p className="hidden sm:block text-xs sm:text-sm lg:text-base text-[var(--text-muted)] mt-1.5 leading-relaxed">
             See exactly what your appliances cost in real Pesos per day, week, and month with plug background power subtracted.
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full md:w-auto shrink-0 pt-1 md:pt-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full md:w-auto shrink-0 pt-0.5 md:pt-0">
           <button
             id="measure-baseline-btn"
             type="button"
-            className="btn-vercel-ghost text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center justify-center font-semibold shadow-xs w-full sm:w-auto"
+            className="btn-vercel-ghost text-xs sm:text-sm py-2 px-2.5 sm:px-4 rounded-xl border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center justify-center font-semibold shadow-xs w-full sm:w-auto whitespace-nowrap min-w-0"
             onClick={(e) => {
               e.stopPropagation();
               handleBaselineClick();
             }}
             title="Check Plug Idle Draw: Measure how much electricity the smart plug draws when empty"
           >
-            <span>Zero Out Plug</span>
+            <span className="truncate">Zero Out Plug</span>
             <span className="sr-only">Measure ESP32 Baseline</span>
-            <span className="text-sky-500 dark:text-sky-400 font-mono ml-1.5 font-bold">
+            <span className="text-sky-500 dark:text-sky-400 font-mono ml-1 sm:ml-1.5 font-bold shrink-0">
               ({isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "Pending"})
             </span>
           </button>
@@ -434,7 +435,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             id="calibrate-appliance-btn"
             type="button"
             disabled={!canCalibrate}
-            className={`btn-vercel-primary text-xs sm:text-sm py-2 px-3.5 sm:px-4.5 rounded-xl inline-flex items-center justify-center gap-2 font-bold shadow-md shadow-emerald-500/20 w-full sm:w-auto ${
+            className={`btn-vercel-primary text-xs sm:text-sm py-2 px-2.5 sm:px-4.5 rounded-xl inline-flex items-center justify-center gap-1.5 sm:gap-2 font-bold shadow-md shadow-emerald-500/20 w-full sm:w-auto whitespace-nowrap min-w-0 ${
               !canCalibrate ? "opacity-40 cursor-not-allowed hover:opacity-40" : ""
             }`}
             onClick={(e) => {
@@ -449,15 +450,15 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 : "Calibrate Appliance: Test an appliance's power draw"
             }
           >
-            <PlusIcon size={16} />
-            <span>Test Appliance</span>
+            <PlusIcon size={15} className="shrink-0" />
+            <span className="truncate">Test Appliance</span>
             <span className="sr-only">Calibrate Appliance</span>
           </button>
 
           {appliances.length > 0 && (
             <button
               type="button"
-              className="btn-vercel-ghost text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-xs w-full sm:w-auto"
+              className="btn-vercel-ghost col-span-2 sm:w-auto text-xs sm:text-sm py-1.5 sm:py-2 px-3 sm:px-4 rounded-xl border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-xs w-full"
               onClick={handleExportCsv}
               title="Download CSV table of daily, weekly, and monthly appliance costs"
             >
@@ -499,56 +500,56 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
       {/* Combined Daily, Weekly & Monthly Cost Awareness Summary Strip */}
       {appliances.length > 0 && (
-        <section className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4.5" aria-label="Combined appliance cost summary">
-          <div className="bento-card p-3.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
-            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4.5" aria-label="Combined appliance cost summary">
+          <div className="bento-card p-2.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
+            <span className="text-[11px] sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Daily Cost
             </span>
-            <strong className="text-lg sm:text-2xl lg:text-3xl font-mono font-bold text-[var(--text-heading)] block mt-1 sm:mt-1.5 truncate">
+            <strong className="text-base sm:text-2xl lg:text-3xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1.5 truncate">
               {formatPhp(totalDailyCost)}
             </strong>
-            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-1">
+            <span className="text-[11px] sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
               Across {appliances.length} {appliances.length === 1 ? "appliance" : "appliances"}
             </span>
           </div>
 
-          <div className="bento-card p-3.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
-            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+          <div className="bento-card p-2.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
+            <span className="text-[11px] sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Weekly Cost (7d)
             </span>
-            <strong className="text-lg sm:text-2xl lg:text-3xl font-mono font-bold text-[var(--text-heading)] block mt-1 sm:mt-1.5 truncate">
+            <strong className="text-base sm:text-2xl lg:text-3xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1.5 truncate">
               {formatPhp(totalWeeklyCost)}
             </strong>
-            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-1">
+            <span className="text-[11px] sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
               At ₱{rate.toFixed(2)}/kWh
             </span>
           </div>
 
-          <div className={`bento-card p-3.5 sm:p-5 lg:p-6 border ${totalMonthlySeverity.boxClass} shadow-xs`}>
-            <div className="flex items-center justify-between">
-              <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
+          <div className={`bento-card p-2.5 sm:p-5 lg:p-6 border ${totalMonthlySeverity.boxClass} shadow-xs`}>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
                 Monthly Cost (30d)
               </span>
-              <span className={`text-xs sm:text-sm font-mono font-bold ${totalMonthlySeverity.textClass} hidden xs:inline`}>
+              <span className={`text-[11px] sm:text-sm font-mono font-bold ${totalMonthlySeverity.textClass} hidden sm:inline shrink-0`}>
                 {totalMonthlySeverity.label}
               </span>
             </div>
-            <strong className={`text-lg sm:text-2xl lg:text-3xl font-mono font-bold block mt-1 sm:mt-1.5 truncate ${totalMonthlySeverity.textClass}`}>
+            <strong className={`text-base sm:text-2xl lg:text-3xl font-mono font-bold block mt-0.5 sm:mt-1.5 truncate ${totalMonthlySeverity.textClass}`}>
               {formatPhp(totalMonthlyCost)}
             </strong>
-            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-1">
+            <span className="text-[11px] sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
               Projected 30-day total
             </span>
           </div>
 
-          <div className="bento-card p-3.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-amber-500/30 transition-all shadow-xs">
-            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+          <div className="bento-card p-2.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-amber-500/30 transition-all shadow-xs">
+            <span className="text-[11px] sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Top Cost Driver
             </span>
-            <strong className="text-base sm:text-xl lg:text-2xl font-sans font-bold text-[var(--text-heading)] truncate block mt-1 sm:mt-1.5">
+            <strong className="text-sm sm:text-xl lg:text-2xl font-sans font-bold text-[var(--text-heading)] truncate block mt-0.5 sm:mt-1.5">
               {highestCostAppliance ? highestCostAppliance.name : "—"}
             </strong>
-            <span className="text-xs sm:text-sm font-mono font-bold text-amber-600 dark:text-amber-400 truncate block mt-1">
+            <span className="text-[11px] sm:text-sm font-mono font-bold text-amber-600 dark:text-amber-400 truncate block mt-0.5 sm:mt-1.5">
               {highestCostAppliance
                 ? `${formatPhp(((highestCostAppliance.signatureWatts * (highestCostAppliance.dailyHours ?? 4) * 30) / 1000) * rate)} / mo`
                 : ""}
@@ -657,7 +658,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           )}
         </div>
       ) : (
-        <div className="bento-card p-5 sm:p-6 space-y-4">
+        <div className="bento-card p-3.5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
@@ -860,7 +861,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 return (
                   <div
                     key={`mobile-${app.id}`}
-                    className={`p-4 rounded-xl border transition-all ${
+                    className={`p-3 rounded-xl border transition-all ${
                       isSelected
                         ? "bg-sky-500/10 border-sky-500/40 shadow-sm"
                         : isApplianceActive
@@ -868,9 +869,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                         : "bg-[var(--surface)] border-[var(--border)]"
                     }`}
                   >
-                    {/* Top row: Checkbox, Icon, Name, Active Badge & Cost */}
-                    <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
-                      <div className="flex items-center gap-3 min-w-0">
+                    {/* Top row: Checkbox, Icon, Name, Net Draw & Monthly Cost */}
+                    <div className="flex items-start justify-between gap-2 pb-2 border-b border-[var(--border)]">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <input
                           type="checkbox"
                           aria-label={`Select ${app.name}`}
@@ -898,48 +899,44 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               {app.name}
                             </h3>
                             {isApplianceActive && (
-                              <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0">
-                                LIVE ACTIVE
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0">
+                                LIVE
                               </span>
                             )}
                           </div>
-                          <div className="text-xs text-[var(--text-muted)] font-medium">
-                            Calibrated: {new Date(app.calibratedAt).toLocaleDateString()}
+                          <div className="text-[11px] font-mono text-[var(--text-muted)] truncate mt-0.5">
+                            {formatWatts(app.signatureWatts)} net · -{formatWatts(app.baselineWatts)} idle
                           </div>
                         </div>
                       </div>
 
                       {/* Monthly Cost Pill */}
                       <div className="text-right shrink-0">
-                        <span className={`text-base font-bold font-mono block ${costSeverity.textClass}`}>
+                        <span className={`text-sm font-bold font-mono block ${costSeverity.textClass}`}>
                           {formatPhp(estMonthlyCost)}
                         </span>
-                        <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 block">per month</span>
+                        <span className="text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300 block">
+                          / month
+                        </span>
                         {scenarios.hasModes && scenarios.lowMode && scenarios.highMode && (
                           <span className="text-[10px] font-mono font-medium text-slate-500 dark:text-slate-400 block mt-0.5">
-                            Range: {formatPhp(scenarios.lowMode.monthlyCost)} – {formatPhp(scenarios.highMode.monthlyCost)}
+                            {formatPhp(scenarios.lowMode.monthlyCost)}–{formatPhp(scenarios.highMode.monthlyCost)}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Middle row: Net Power Draw & Daily Hours Stepper */}
-                    <div className="grid grid-cols-2 gap-3 py-3 border-b border-[var(--border)] items-center">
-                      <div>
-                        <span className="text-xs font-mono uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300 block">
-                          Power Draw
-                        </span>
-                        <span className="text-base font-bold font-mono text-[var(--text-heading)] block mt-0.5">
-                          {formatWatts(app.signatureWatts)}
-                        </span>
-                        <span className="text-xs text-slate-600 dark:text-slate-400 font-mono font-semibold block mt-0.5">
-                          Idle: -{formatWatts(app.baselineWatts)}
-                        </span>
+                    {/* Middle row: Daily/Weekly Cost & Compact Daily Hours Stepper */}
+                    <div className="grid grid-cols-2 gap-2 py-2 border-b border-[var(--border)] items-center">
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+                          Day: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost)}</strong>
+                        </div>
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] truncate mt-0.5">
+                          Week: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost * 7)}</strong>
+                        </div>
                       </div>
-                      <div>
-                        <span className="text-xs font-mono uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                          Daily Hours
-                        </span>
+                      <div className="flex justify-end">
                         <DailyHoursInput
                           applianceId={app.id}
                           applianceName={app.name}
@@ -951,7 +948,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
                     {/* Expandable Speed Modes Drawer (Mobile) */}
                     {scenarios.hasModes && (
-                      <div className="py-2.5 border-b border-[var(--border)]">
+                      <div className="py-2 border-b border-[var(--border)]">
                         <button
                           type="button"
                           onClick={() => setExpandedModeApplianceId(expandedModeApplianceId === app.id ? null : app.id)}
@@ -1006,77 +1003,68 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                       </div>
                     )}
 
-                    {/* Bottom row: Cost breakdown & Actions */}
-                    <div className="flex items-center justify-between pt-3 gap-2 flex-wrap">
-                      <div className="flex items-center gap-3 text-xs font-mono text-[var(--text-muted)]">
-                        <span>Day: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost)}</strong></span>
-                        <span>·</span>
-                        <span>Week: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost * 7)}</strong></span>
-                      </div>
-
-                      {/* Action buttons with minimum 44px touch target */}
-                      <div className="flex items-center gap-2">
-                        {confirmDeleteId === app.id ? (
-                          <div className="inline-flex items-center gap-1.5">
+                    {/* Bottom row: Single-Row Action Bar (never wraps on 320px-375px) */}
+                    <div className="pt-2">
+                      {confirmDeleteId === app.id ? (
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteAppliance(app.id);
+                              setConfirmDeleteId(null);
+                            }}
+                            className="btn-danger text-xs font-mono !h-8 !py-1 !px-3 rounded-lg shadow-sm font-semibold"
+                            aria-label={`Confirm delete ${app.name}`}
+                          >
+                            Confirm Delete
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="btn-vercel-ghost text-xs font-mono !h-8 !py-1 !px-2.5 rounded-lg"
+                            aria-label="Cancel delete"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 w-full">
+                          {onEditAppliance && (
                             <button
                               type="button"
-                              onClick={() => {
-                                onDeleteAppliance(app.id);
-                                setConfirmDeleteId(null);
-                              }}
-                              className="btn-danger text-xs font-mono !h-8 !py-1 !px-3 rounded-lg shadow-sm font-semibold"
-                              aria-label={`Confirm delete ${app.name}`}
+                              onClick={() => setEditingAppliance(app)}
+                              className="mobile-compact-action-btn flex-1 gap-1.5 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors active:scale-95 whitespace-nowrap"
+                              title={`Edit ${app.name} category and profile`}
+                              aria-label={`Edit ${app.name}`}
                             >
-                              Confirm Delete
+                              <EditIcon size={13} className="shrink-0" />
+                              <span>Edit</span>
                             </button>
+                          )}
+                          {onRetestAppliance && (
                             <button
                               type="button"
-                              onClick={() => setConfirmDeleteId(null)}
-                              className="btn-vercel-ghost text-xs font-mono !h-8 !py-1 !px-2.5 rounded-lg"
-                              aria-label="Cancel delete"
+                              onClick={() => onRetestAppliance(app)}
+                              className="mobile-compact-action-btn flex-1 gap-1.5 text-sky-600 dark:text-sky-400 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/20 transition-colors active:scale-95 whitespace-nowrap"
+                              title={`Retest ${app.name} power`}
+                              aria-label={`Retest ${app.name}`}
                             >
-                              Cancel
+                              <RotateCwIcon size={13} className="shrink-0" />
+                              <span>Retest</span>
                             </button>
-                          </div>
-                        ) : (
-                          <div className="inline-flex items-center gap-2">
-                            {onEditAppliance && (
-                              <button
-                                type="button"
-                                onClick={() => setEditingAppliance(app)}
-                                className="h-11 min-h-[44px] px-3 rounded-lg text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-95"
-                                title={`Edit ${app.name} category and profile`}
-                                aria-label={`Edit ${app.name}`}
-                              >
-                                <EditIcon size={13} />
-                                <span>Edit</span>
-                              </button>
-                            )}
-                            {onRetestAppliance && (
-                              <button
-                                type="button"
-                                onClick={() => onRetestAppliance(app)}
-                                className="h-11 min-h-[44px] px-3 rounded-lg text-sky-600 dark:text-sky-400 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-95"
-                                title={`Retest ${app.name} power`}
-                                aria-label={`Retest ${app.name}`}
-                              >
-                                <RotateCwIcon size={13} />
-                                <span>Retest</span>
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(app.id)}
-                              className="h-11 min-h-[44px] px-3 rounded-lg text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-95"
-                              title="Remove appliance profile"
-                              aria-label={`Remove ${app.name}`}
-                            >
-                              <TrashIcon size={14} />
-                              <span>Delete</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(app.id)}
+                            className="mobile-compact-action-btn flex-1 gap-1.5 text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition-colors active:scale-95 whitespace-nowrap"
+                            title="Remove appliance profile"
+                            aria-label={`Remove ${app.name}`}
+                          >
+                            <TrashIcon size={13} className="shrink-0" />
+                            <span>Delete</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
