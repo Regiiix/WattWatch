@@ -88,6 +88,11 @@ const LiveFreshnessBadge: React.FC<LiveFreshnessBadgeProps> = React.memo(({
   }, [lastPacketTime]);
 
   const isDelayed = presenceState === "DELAYED";
+  const badgeText = isDelayed
+    ? `Slow Signal · ${secondsAgo}s`
+    : secondsAgo <= 6
+    ? "Live"
+    : `Live · ${secondsAgo}s ago`;
 
   return (
     <span
@@ -102,7 +107,7 @@ const LiveFreshnessBadge: React.FC<LiveFreshnessBadgeProps> = React.memo(({
           isDelayed ? "bg-amber-500 animate-pulse" : "bg-emerald-500 animate-ping"
         }`}
       />
-      {isDelayed ? `Delayed · ${secondsAgo}s` : `Live · ${secondsAgo <= 1 ? "Just now" : `${secondsAgo}s`}`}
+      {badgeText}
     </span>
   );
 });
@@ -329,16 +334,16 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     : matchedAppliance
     ? `Step 3 · Tracking ${matchedAppliance.name}`
     : isLive && power > 5
-    ? "Step 3 · Unrecognized Load"
+    ? "Step 3 · New Device Detected"
     : "Step 3 · Plug In Appliance";
 
   const step3Desc = isNewUser
-    ? `Subtract idle power (-${formatWatts(baselineWatts)}) & save first appliance.`
+    ? `Zero out plug idle (-${formatWatts(baselineWatts)}) & save first appliance.`
     : matchedAppliance
-    ? `Active load ~${formatWatts(power)} recognized.`
+    ? `Currently tracking ~${formatWatts(power)}.`
     : isLive && power > 5
-    ? `New ~${formatWatts(power)} load. Tap to calibrate.`
-    : "Plug in an appliance to track live power.";
+    ? `New ~${formatWatts(power)} device. Tap to save.`
+    : "Plug in an appliance to see live power.";
 
   const handleStep1Click = (e?: React.MouseEvent | React.KeyboardEvent) => {
     e?.stopPropagation();
@@ -503,9 +508,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 </div>
                 <p className="setup-step-desc">
                   {isStep2Done
-                    ? "Streaming live telemetry."
+                    ? "Plug connected and live."
                     : isPaired && !isLive
-                    ? "Smart plug is offline. Plug it into wall outlet to stream."
+                    ? "Smart plug is offline. Plug it into wall outlet to start."
                     : isPairedByOtherUser && !isPaired
                     ? "In use by another account. Unpair original account first."
                     : isLive
@@ -539,7 +544,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   {isStep3Done ? (
                     <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 shrink-0">Active Match</span>
                   ) : !isNewUser && isLive && power > 5 ? (
-                    <span className="step-card-beacon step-beacon-amber animate-pulse shrink-0">CALIBRATE LOAD</span>
+                    <span className="step-card-beacon step-beacon-amber animate-pulse shrink-0">SAVE DEVICE</span>
                   ) : (activeStep === 3 && !isStep3Done) || highlightStep === 3 ? (
                     <span className="step-card-beacon animate-pulse shrink-0">{!isNewUser ? "TURN ON DEVICE" : "NEXT ACTION"}</span>
                   ) : (
@@ -997,10 +1002,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 }`}>
                   {isLive
                     ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                      ? `${formatWatts(power)} · Critical Overload (≥2200W)`
+                      ? `${formatWatts(power)} · Overload Warning (≥2200W)`
                       : power >= HARDWARE_CAUTION_LIMIT_WATTS
-                        ? `${formatWatts(power)} · High Load Caution (≥1800W)`
-                        : `${formatWatts(power)} · Safe Operating Load`
+                        ? `${formatWatts(power)} · High Power Alert (≥1800W)`
+                        : `${formatWatts(power)} · Safe Power Level`
                     : "STANDBY (0 W)"}
                 </span>
               </div>
@@ -1029,7 +1034,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               {isAmbiguous
                                 ? (userDisambiguatedId ? "Confirmed Match" : `Similar Loads (${nilmCandidates.length})`)
                                 : nilmResult?.isMultiLoad && nilmResult.activeAppliances
-                                  ? `${nilmResult.activeAppliances.length} Concurrent Loads`
+                                  ? `${nilmResult.activeAppliances.length} Running Together`
                                   : "Appliance Detected"}
                             </span>
                           </div>
@@ -1055,7 +1060,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                       Setting: {closestMode.name}
                                     </span>
                                     <span>·</span>
-                                    <span className="font-semibold text-[var(--text-heading)]">Saved Power: ~{closestMode.watts.toFixed(0)} W</span>
+                                    <span className="font-semibold text-[var(--text-heading)]">Typical Draw: ~{closestMode.watts.toFixed(0)} W</span>
                                     {isEco && diffWatts > 5 && (
                                       <>
                                         <span>·</span>
@@ -1068,7 +1073,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                 );
                               }
                               return (
-                                <span className="font-semibold text-[var(--text-heading)]">Saved Power: ~{matchedAppliance.signatureWatts.toFixed(0)} W</span>
+                                <span className="font-semibold text-[var(--text-heading)]">Typical Draw: ~{matchedAppliance.signatureWatts.toFixed(0)} W</span>
                               );
                             })()}
                           </div>
@@ -1086,7 +1091,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               ))}
                               {(nilmResult.unattributedResidualWatts ?? 0) > 5 && (
                                 <span className="inline-flex items-center text-[11px] font-mono px-2 py-0.5 rounded-md bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)]">
-                                  Residual ~{(nilmResult.unattributedResidualWatts ?? 0).toFixed(0)}W
+                                  Other ~{(nilmResult.unattributedResidualWatts ?? 0).toFixed(0)}W
                                 </span>
                               )}
                             </div>
@@ -1101,7 +1106,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           {nilmConfidence ? `${nilmConfidence} Match` : "Active Match"}
                         </span>
                         <span className="text-xs font-mono text-[var(--text-muted)] block">
-                          {isAmbiguous ? "Signature Overlap" : "Current Power Draw"}
+                          {isAmbiguous ? "Similar Power Draw" : "Current Power Draw"}
                         </span>
                       </div>
                     </div>
@@ -1154,10 +1159,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       </div>
                       <div>
                         <span className="font-bold text-base text-[var(--text-heading)] block">
-                          Unrecognized Appliance
+                          New / Unsaved Appliance
                         </span>
                         <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                          Power Draw: <strong className="text-[var(--text-heading)]">{formatWatts(power)}</strong> · Reading does not match your saved appliance profiles.
+                          Using <strong className="text-[var(--text-heading)]">{formatWatts(power)}</strong> · Doesn&apos;t match your saved appliances yet.
                         </span>
                       </div>
                     </div>
@@ -1169,7 +1174,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       }}
                       className="btn-vercel-primary text-xs px-4 py-2 w-full sm:w-auto shrink-0 font-semibold"
                     >
-                      Calibrate Now →
+                      Save Appliance →
                     </button>
                   </div>
                 ) : (
@@ -1182,7 +1187,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         Standby / Empty Socket
                       </span>
                       <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                        Power draw is below 2 W. Turn on any household appliance to see automatic real-time recognition.
+                        Power draw is below 2 W. Turn on any appliance to identify it automatically.
                       </span>
                     </div>
                   </div>
@@ -1192,10 +1197,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
             {/* Appliance Detection Diagnostic Status Strip */}
             <div className="hidden sm:flex pt-3 border-t border-[var(--border)] flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 font-semibold">
-              <span>Detection Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? (isAmbiguous ? (userDisambiguatedId ? "Confirmed Match" : "Ambiguous Match") : "Active Match") : isLive && power > 5 ? "Unrecognized" : "Standby (Idle)"}</strong></span>
-              <span>Plug Idle Deducted: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
-              <span>Refresh Rate: <strong className="text-[var(--text-heading)] font-bold">1 Second</strong></span>
-              <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? (isLive ? "Linked & Streaming" : "Offline (Unplugged)") : isLive ? "Online (Unpaired)" : "Pending"}</strong></span>
+              <span>Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? (isAmbiguous ? (userDisambiguatedId ? "Confirmed" : "Similar Matches") : "Matched") : isLive && power > 5 ? "Unsaved Device" : "Standby"}</strong></span>
+              <span>Idle Offset: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
+              <span>Updates: <strong className="text-[var(--text-heading)] font-bold">Live</strong></span>
+              <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? (isLive ? "Connected" : "Offline") : isLive ? "Online (Unpaired)" : "Pending"}</strong></span>
             </div>
           </div>
 

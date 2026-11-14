@@ -558,7 +558,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       Select Appliance ({appliances.length})
                     </span>
                     <span className="text-xs font-mono font-bold text-[var(--text-muted)]">
-                      Signature Load
+                      Typical Power
                     </span>
                   </div>
 

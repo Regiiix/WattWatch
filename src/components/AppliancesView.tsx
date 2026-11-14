@@ -905,7 +905,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             )}
                           </div>
                           <div className="text-[11px] font-mono text-[var(--text-muted)] truncate mt-0.5">
-                            {formatWatts(app.signatureWatts)} net · -{formatWatts(app.baselineWatts)} idle
+                            {formatWatts(app.signatureWatts)} avg · -{formatWatts(app.baselineWatts)} plug idle
                           </div>
                         </div>
                       </div>

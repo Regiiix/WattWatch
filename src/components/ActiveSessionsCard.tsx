@@ -30,10 +30,10 @@ function formatDurationClock(startIso: string, endMs: number): string {
 }
 
 function formatMethodLabel(method?: string): string {
-  if (method === "subset_sum") return "Multi-Load";
-  if (method === "voltage_pf_disambiguated") return "PF+Voltage";
+  if (method === "subset_sum") return "Multiple Appliances";
+  if (method === "voltage_pf_disambiguated") return "Smart Match";
   if (method === "override") return "Confirmed";
-  return "Signature";
+  return "Auto-Detected";
 }
 
 export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(({
@@ -59,7 +59,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   return (
     <section
       className="bento-card p-3 sm:p-5 lg:p-6 flex flex-col gap-2.5 sm:gap-4"
-      aria-label="Real-time appliance runtimes and session tracker"
+      aria-label="Real-time appliance runtimes and usage tracker"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 sm:pb-2.5 border-b border-[var(--border)]">
         <div className="flex items-center gap-2 min-w-0">
@@ -68,10 +68,10 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight truncate">
-              Appliance Session Tracker
+              Appliance Usage Tracker
             </h3>
             <p className="hidden sm:block text-[11px] font-mono text-[var(--text-muted)]">
-              3-sample debounced runtime, trapezoidal kWh &amp; 90s Wi-Fi grace hold
+              Automatic runtime, energy, and cost tracking for running appliances
             </p>
           </div>
         </div>
@@ -138,7 +138,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                     {isGrace ? (
                       <>
                         <AlertTriangleIcon size={10} />
-                        <span>HOLD 90s</span>
+                        <span>PAUSED</span>
                       </>
                     ) : (
                       <>
@@ -186,13 +186,13 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
           <span className="leading-tight sm:leading-normal">
             <span className="sm:hidden">
               {isLive
-                ? "Auto-tracking active. Turn on a calibrated appliance."
-                : "Standby. Sessions auto-resume when power returns."}
+                ? "Auto-tracking ready. Turn on a saved appliance."
+                : "Standby. Timers resume when power returns."}
             </span>
             <span className="hidden sm:inline">
               {isLive
-                ? "Monitoring steady load transitions. Turn on a calibrated appliance for 3 consecutive samples to start automatic runtime & cost tracking."
-                : "Plug is currently offline or in standby. Active runtimes resume automatically within 90s when telemetry reconnects."}
+                ? "Ready to track usage. Turn on any saved appliance to start recording runtime and electricity cost."
+                : "Smart plug is offline or on standby. Running timers resume automatically if it reconnects soon."}
             </span>
           </span>
         </div>
