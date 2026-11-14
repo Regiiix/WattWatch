@@ -317,7 +317,7 @@ function WattWatchDashboardContent() {
         const [leaseRes, leaseCheckRes, settingsRes] = await Promise.all([
           supabase
             .from("device_owners")
-            .select("paired, active_until")
+            .select("paired, active_until, initial_energy, accumulated_kwh")
             .eq("device_id", "smart-wire-01")
             .eq("user_id", userId)
             .maybeSingle(),
@@ -337,6 +337,8 @@ function WattWatchDashboardContent() {
               isPairedByOtherUser?: boolean;
               isLive?: boolean;
               activeUntil?: string;
+              initialEnergy?: number;
+              accumulatedKwh?: number;
             })
           : null;
 
@@ -355,6 +357,14 @@ function WattWatchDashboardContent() {
         if (isLeaseActive) {
           setIsPaired(true);
           setIsReturningUser(true);
+          const leaseInitial = Number(leaseCheck?.initialEnergy ?? leaseData?.initial_energy);
+          if (Number.isFinite(leaseInitial) && leaseInitial >= 0) {
+            setUserInitialEnergy(leaseInitial);
+          }
+          const leaseAccumulated = Number(leaseCheck?.accumulatedKwh ?? leaseData?.accumulated_kwh);
+          if (Number.isFinite(leaseAccumulated) && leaseAccumulated >= 0) {
+            setUserAccumulatedKwh(leaseAccumulated);
+          }
           // Touch active_until to 24 hours immediately when device is alive so returning sessions stay alive seamlessly
           if (isDeviceAlive) {
             const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
@@ -409,9 +419,9 @@ function WattWatchDashboardContent() {
                 localStorage.setItem(getUserStorageKey("baseline", userId), String(row.setting_value));
                 localStorage.setItem(getUserStorageKey("baseline-measured", userId), "true");
               } catch (_) {}
-            } else if (row.setting_key === "initial_energy") {
+              } else if (row.setting_key === "initial_energy" && leaseCheck?.initialEnergy == null) {
               setUserInitialEnergy(Number(row.setting_value) || 0);
-            } else if (row.setting_key === "accumulated_kwh") {
+            } else if (row.setting_key === "accumulated_kwh" && leaseCheck?.accumulatedKwh == null) {
               setUserAccumulatedKwh(Number(row.setting_value) || 0);
             }
           }
@@ -846,6 +856,17 @@ function WattWatchDashboardContent() {
     if (user) {
       try {
         localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
+        const supabase = createBrowserSupabaseClient();
+        const { data: leaseInfo } = await supabase.rpc("check_device_lease", { p_device_id: "smart-wire-01" });
+        if (leaseInfo && typeof leaseInfo === "object") {
+          const infoObj = leaseInfo as { initialEnergy?: number; accumulatedKwh?: number };
+          if (typeof infoObj.initialEnergy === "number" && Number.isFinite(infoObj.initialEnergy)) {
+            setUserInitialEnergy(infoObj.initialEnergy);
+          }
+          if (typeof infoObj.accumulatedKwh === "number" && Number.isFinite(infoObj.accumulatedKwh)) {
+            setUserAccumulatedKwh(infoObj.accumulatedKwh);
+          }
+        }
       } catch (_) {}
     }
   };
@@ -853,9 +874,10 @@ function WattWatchDashboardContent() {
   const handleUnpairDevice = useCallback(async () => {
     // 1. Optimistic UI update: instantly update unpair state
     setIsPaired(false);
+    setUserInitialEnergy(0);
     info("Smart plug unlinked from your account.", "Device Unpaired");
 
-    // 2. Fire single asynchronous backend unpair call
+    // 2. Fire single asynchronous backend unpair call and refresh accumulated kWh baseline
     try {
       const supabase = createBrowserSupabaseClient();
       const {
@@ -869,6 +891,15 @@ function WattWatchDashboardContent() {
             Authorization: `Bearer ${session.access_token}`
           }
         });
+        const { data: ownerRow } = await supabase
+          .from("device_owners")
+          .select("accumulated_kwh")
+          .eq("device_id", "smart-wire-01")
+          .eq("user_id", session.user.id)
+          .maybeSingle();
+        if (ownerRow && typeof ownerRow.accumulated_kwh === "number") {
+          setUserAccumulatedKwh(ownerRow.accumulated_kwh);
+        }
       }
     } catch (_) {}
   }, [info]);

@@ -33,6 +33,7 @@ import {
   getApplianceIcon
 } from "@/components/ui/icons";
 import { findTestingGuide, type ApplianceTestingGuide } from "@/lib/applianceTestingGuide";
+import { getApplianceCategory } from "@/lib/applianceCombos";
 
 interface CalibrationModalProps {
   isOpen: boolean;
@@ -417,44 +418,55 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     if (isMultiMode && multiStage === "prompt_high") return;
 
     let secondsRemaining = totalDuration;
-    const collected: number[] = [];
+    const initialLiveReading = livePowerRef.current;
+    const collected: number[] =
+      isLive && initialLiveReading > 0
+        ? [initialLiveReading]
+        : !isLive
+        ? [parseFloat(customWattsInput) || 65]
+        : [];
 
     const interval = setInterval(() => {
       secondsRemaining -= 1;
-      const curWatt = livePowerRef.current > 0 ? livePowerRef.current : parseFloat(customWattsInput) || 65;
-      collected.push(curWatt);
-      setSamples((prev) => [...prev, curWatt]);
+      const liveReading = livePowerRef.current;
+      // Never contaminate real live hardware calibration averages with hardcoded fallback wattage (65W)
+      const curWatt = isLive
+        ? liveReading > 0
+          ? liveReading
+          : null
+        : parseFloat(customWattsInput) || 65;
 
-      if (isMultiMode) {
-        if (multiStage === "stage1") {
-          setStage1Samples((prev) => [...prev, curWatt]);
-        } else if (multiStage === "stage2") {
-          setStage2Samples((prev) => [...prev, curWatt]);
+      if (curWatt !== null) {
+        collected.push(curWatt);
+        setSamples([...collected]);
+
+        if (isMultiMode) {
+          if (multiStage === "stage1") {
+            setStage1Samples([...collected]);
+          } else if (multiStage === "stage2") {
+            setStage2Samples([...collected]);
+          }
         }
-      }
 
-      setPeakWatts((prev) => Math.max(prev, curWatt));
-      setLowWatts((prev) => (prev === 0 ? curWatt : Math.min(prev, curWatt)));
+        setPeakWatts((prev) => Math.max(prev, curWatt));
+        setLowWatts((prev) => (prev === 0 ? curWatt : Math.min(prev, curWatt)));
+      }
       setCountdown(Math.max(0, secondsRemaining));
 
       if (secondsRemaining <= 0) {
         clearInterval(interval);
         setIsMeasuring(false);
+        const avgSource = collected.length > 0 ? collected : [Math.max(0, liveReading)];
+        const avg = avgSource.reduce((a, b) => a + b, 0) / avgSource.length;
         if (isMultiMode) {
           if (multiStage === "stage1") {
-            const all1 = [...collected];
-            const avg1 = all1.reduce((a, b) => a + b, 0) / (all1.length || 1);
-            setMode1Watts(Math.max(0, parseFloat((avg1 - baselineWatts).toFixed(1))));
+            setMode1Watts(Math.max(0, parseFloat((avg - baselineWatts).toFixed(1))));
             setMultiStage("prompt_high");
           } else if (multiStage === "stage2") {
-            const all2 = [...collected];
-            const avg2 = all2.reduce((a, b) => a + b, 0) / (all2.length || 1);
-            setMode2Watts(Math.max(0, parseFloat((avg2 - baselineWatts).toFixed(1))));
+            setMode2Watts(Math.max(0, parseFloat((avg - baselineWatts).toFixed(1))));
             setStep(3);
           }
         } else {
-          const all = [...collected];
-          const avg = all.reduce((a, b) => a + b, 0) / (all.length || 1);
           setMeasuredAvgWatts(parseFloat(avg.toFixed(2)));
           setStep(3);
         }
@@ -462,7 +474,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [step, isMeasuring, isMultiMode, multiStage, totalDuration, customWattsInput, baselineWatts]);
+  }, [step, isMeasuring, isMultiMode, multiStage, totalDuration, customWattsInput, baselineWatts, isLive]);
 
   if (!isOpen) return null;
 
@@ -678,9 +690,11 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       ? initialAppliance!.id
       : `app_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
+    const trimmedName = applianceName.trim();
     const newAppliance: ApplianceRecord = {
       id: targetId,
-      name: applianceName.trim(),
+      name: trimmedName,
+      category: initialAppliance?.category || getApplianceCategory(trimmedName),
       signatureWatts: finalSig,
       baselineWatts,
       minWatts: finalMin,

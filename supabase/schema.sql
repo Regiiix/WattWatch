@@ -809,6 +809,9 @@ set search_path = public, extensions
 as $$
 declare
   v_key_hash text;
+  v_prev record;
+  v_is_newer_sample boolean;
+  v_preserve_energy boolean;
   v_voltage double precision;
   v_current double precision;
   v_power double precision;
@@ -819,6 +822,7 @@ declare
   v_pairing_requested boolean;
   v_active_code integer;
   v_last_sample record;
+  v_hist_ts timestamptz;
 begin
   v_key_hash := encode(digest(p_device_key, 'sha256'), 'hex');
 
@@ -829,87 +833,59 @@ begin
     and paired = true
     and active_until <= now();
 
+  select updated_at_ms, timestamp_source, energy
+  into v_prev
+  from public.devices
+  where device_id = p_device_id
+    and device_key_hash = v_key_hash
+  for update;
+
+  if not found then
+    raise exception 'Unauthorized device key for %', p_device_id;
+  end if;
+
+  v_is_newer_sample :=
+    coalesce(p_timestamp_source, 'ntp') <> 'ntp'
+    or coalesce(p_updated_at_ms, 0) = 0
+    or coalesce(v_prev.updated_at_ms, 0) = 0
+    or coalesce(v_prev.timestamp_source, 'ntp') <> 'ntp'
+    or p_updated_at_ms >= v_prev.updated_at_ms;
+
+  -- Protect lifetime PZEM energy counter from accidental zeroing when ESP32 boots before AC mains energizes
+  v_preserve_energy :=
+    coalesce(p_voltage, 0) < 10
+    and coalesce(p_energy, 0) = 0
+    and coalesce(v_prev.energy, 0) > 0;
+
   -- Single atomic verify + update on public.devices with out-of-order guard & pairing TTL cleanup
   update public.devices
-  set voltage = case
-        when coalesce(p_timestamp_source, 'ntp') <> 'ntp'
-          or coalesce(p_updated_at_ms, 0) = 0
-          or updated_at_ms = 0
-          or timestamp_source <> 'ntp'
-          or p_updated_at_ms >= updated_at_ms
-        then greatest(0, coalesce(p_voltage, 0))
-        else voltage
-      end,
-      current = case
-        when coalesce(p_timestamp_source, 'ntp') <> 'ntp'
-          or coalesce(p_updated_at_ms, 0) = 0
-          or updated_at_ms = 0
-          or timestamp_source <> 'ntp'
-          or p_updated_at_ms >= updated_at_ms
-        then greatest(0, coalesce(p_current, 0))
-        else current
-      end,
-      power = case
-        when coalesce(p_timestamp_source, 'ntp') <> 'ntp'
-          or coalesce(p_updated_at_ms, 0) = 0
-          or updated_at_ms = 0
-          or timestamp_source <> 'ntp'
-          or p_updated_at_ms >= updated_at_ms
-        then greatest(0, coalesce(p_power, 0))
-        else power
-      end,
+  set voltage = case when v_is_newer_sample then greatest(0, coalesce(p_voltage, 0)) else voltage end,
+      current = case when v_is_newer_sample then greatest(0, coalesce(p_current, 0)) else current end,
+      power = case when v_is_newer_sample then greatest(0, coalesce(p_power, 0)) else power end,
       energy = case
-        when coalesce(p_timestamp_source, 'ntp') <> 'ntp'
-          or coalesce(p_updated_at_ms, 0) = 0
-          or updated_at_ms = 0
-          or timestamp_source <> 'ntp'
-          or p_updated_at_ms >= updated_at_ms
-        then greatest(0, coalesce(p_energy, 0))
+        when v_is_newer_sample and not v_preserve_energy then greatest(0, coalesce(p_energy, 0))
         else energy
       end,
-      frequency = case
-        when coalesce(p_timestamp_source, 'ntp') <> 'ntp'
-          or coalesce(p_updated_at_ms, 0) = 0
-          or updated_at_ms = 0
-          or timestamp_source <> 'ntp'
-          or p_updated_at_ms >= updated_at_ms
-        then greatest(0, coalesce(p_frequency, 60))
-        else frequency
-      end,
-      pf = case
-        when coalesce(p_timestamp_source, 'ntp') <> 'ntp'
-          or coalesce(p_updated_at_ms, 0) = 0
-          or updated_at_ms = 0
-          or timestamp_source <> 'ntp'
-          or p_updated_at_ms >= updated_at_ms
-        then greatest(0, coalesce(p_pf, 0))
-        else pf
-      end,
+      frequency = case when v_is_newer_sample then greatest(0, coalesce(p_frequency, 60)) else frequency end,
+      pf = case when v_is_newer_sample then greatest(0, coalesce(p_pf, 0)) else pf end,
       pairing_code = coalesce(p_pairing_code, pairing_code),
       pairing_requested = case
         when pairing_requested and pairing_requested_at < now() - interval '5 minutes' then false
         else pairing_requested
       end,
       updated_at_ms = case
-        when coalesce(p_updated_at_ms, 0) > 0 and (
-          coalesce(p_timestamp_source, 'ntp') <> 'ntp'
-          or updated_at_ms = 0
-          or timestamp_source <> 'ntp'
-          or p_updated_at_ms >= updated_at_ms
-        )
-        then p_updated_at_ms
+        when v_is_newer_sample and coalesce(p_updated_at_ms, 0) > 0 then p_updated_at_ms
         else updated_at_ms
       end,
-      timestamp_source = coalesce(p_timestamp_source, timestamp_source, 'ntp'),
+      timestamp_source = case
+        when v_is_newer_sample then coalesce(p_timestamp_source, timestamp_source, 'ntp')
+        else timestamp_source
+      end,
       updated_at = now()
   where device_id = p_device_id
     and device_key_hash = v_key_hash
   returning voltage, current, power, energy, frequency, pf, pairing_requested, pairing_code
   into v_voltage, v_current, v_power, v_energy, v_frequency, v_pf, v_pairing_requested, v_active_code;
-
-  if not found then
-    raise exception 'Unauthorized device key for %', p_device_id;
-  end if;
 
   -- Check confirmed active lease (> 1 minute remaining)
   select exists (
@@ -920,28 +896,54 @@ begin
   ) into v_has_paired_user;
 
   -- Downsampled historical telemetry log: record every >=10s or on >=3W power step
-  select power_w, recorded_at into v_last_sample
-  from public.device_telemetry_samples
-  where device_id = p_device_id
-  order by recorded_at desc
-  limit 1;
+  if v_is_newer_sample then
+    select power_w, recorded_at into v_last_sample
+    from public.device_telemetry_samples
+    where device_id = p_device_id
+    order by recorded_at desc
+    limit 1;
 
-  if v_last_sample.recorded_at is null
-     or v_last_sample.recorded_at <= now() - interval '10 seconds'
-     or abs(coalesce(v_power, 0) - coalesce(v_last_sample.power_w, 0)) >= 3.0 then
-    insert into public.device_telemetry_samples (
-      device_id, voltage_v, current_a, power_w, energy_kwh, frequency_hz, pf, recorded_at
-    )
-    values (
-      p_device_id,
-      coalesce(v_voltage, 0),
-      coalesce(v_current, 0),
-      coalesce(v_power, 0),
-      coalesce(v_energy, 0),
-      coalesce(v_frequency, 60),
-      coalesce(v_pf, 0),
-      now()
-    );
+    if v_last_sample.recorded_at is null
+       or v_last_sample.recorded_at <= now() - interval '10 seconds'
+       or abs(coalesce(v_power, 0) - coalesce(v_last_sample.power_w, 0)) >= 3.0 then
+      insert into public.device_telemetry_samples (
+        device_id, voltage_v, current_a, power_w, energy_kwh, frequency_hz, pf, recorded_at
+      )
+      values (
+        p_device_id,
+        coalesce(v_voltage, 0),
+        coalesce(v_current, 0),
+        coalesce(v_power, 0),
+        coalesce(v_energy, 0),
+        coalesce(v_frequency, 60),
+        coalesce(v_pf, 0),
+        now()
+      );
+    end if;
+  elsif coalesce(p_timestamp_source, 'ntp') = 'ntp'
+        and coalesce(p_updated_at_ms, 0) > 1000000000000 then
+    v_hist_ts := to_timestamp(p_updated_at_ms / 1000.0);
+    if v_hist_ts <= now() + interval '5 minutes'
+       and v_hist_ts >= now() - interval '7 days'
+       and not exists (
+         select 1 from public.device_telemetry_samples s
+         where s.device_id = p_device_id
+           and s.recorded_at between v_hist_ts - interval '8 seconds' and v_hist_ts + interval '8 seconds'
+       ) then
+      insert into public.device_telemetry_samples (
+        device_id, voltage_v, current_a, power_w, energy_kwh, frequency_hz, pf, recorded_at
+      )
+      values (
+        p_device_id,
+        greatest(0, coalesce(p_voltage, 0)),
+        greatest(0, coalesce(p_current, 0)),
+        greatest(0, coalesce(p_power, 0)),
+        greatest(0, coalesce(p_energy, 0)),
+        greatest(0, coalesce(p_frequency, 60)),
+        greatest(0, coalesce(p_pf, 0)),
+        v_hist_ts
+      );
+    end if;
   end if;
 
   return jsonb_build_object(

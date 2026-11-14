@@ -415,3 +415,16 @@ assert.equal(stitchedSnap.activeSessions.length, 1);
 assert.equal(stitchedSnap.activeSessions[0].sessionId, openedId, "Must stitch back into original sessionId within 180s cooldown");
 assert.equal(stitchedSnap.completedSessions.length, 0, "Stitched session must be removed from completedHistory");
 console.log("✔ Replay 7: Online pause grace-hold, micro-blip classification & 180s session stitch passed");
+
+// =========================================================================
+// Test 8: Cold-Start SMPS Phone Charger Taper Detection at Measured PF 0.46
+// =========================================================================
+const coldStartTaper = runNilmDisaggregation(4.5, [tightPhoneCharger, speakerCharger], null, {
+  voltage: 232.4,
+  current: 0.051,
+  pf: 0.46,
+  previousActiveIds: []
+});
+assert.equal(coldStartTaper.status, "matched", "Cold start after reload must recognize tapering 4.5W phone charger");
+assert.equal(coldStartTaper.primaryMatch?.id, "app-phone-vivo");
+console.log("✔ Replay 8: Cold-start SMPS taper recognition with real PF=0.46 passed");

@@ -173,9 +173,12 @@ export function useDeviceTelemetry({
 
     // Safe pre-pairing / RLS-fallback probe via /api/device/pair (server-side age eliminates clock skew)
     let lastProbeTime = 0;
+    let isProbing = false;
     const probeApiForPresence = async (force = false) => {
       const now = Date.now();
-      if (!force && now - lastProbeTime < 5000) return;
+      if (isProbing) return;
+      if (!force && now - lastProbeTime < 3000) return;
+      isProbing = true;
       lastProbeTime = now;
       try {
         const {
@@ -236,7 +239,10 @@ export function useDeviceTelemetry({
             setIsLive(false);
           }
         }
-      } catch (_) {}
+      } catch (_) {
+      } finally {
+        isProbing = false;
+      }
     };
 
     const fetchLatestSnapshot = (forceProbe = false) => {

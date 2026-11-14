@@ -94,12 +94,16 @@ void enqueueOfflineSample(float v, float i, float p, float e, float f, float pf)
   }
 }
 
-bool dequeueOfflineSample(OfflineSample &outSample) {
+bool peekOfflineSample(OfflineSample &outSample) {
   if (offlineCount == 0) return false;
   outSample = offlineQueue[offlineHead];
+  return true;
+}
+
+void commitOfflineDequeue() {
+  if (offlineCount == 0) return;
   offlineHead = (offlineHead + 1) % OFFLINE_QUEUE_CAP;
   offlineCount--;
-  return true;
 }
 
 uint64_t currentTimestampMs() {
@@ -258,6 +262,10 @@ bool sendTelemetryPayload(
   const String errorBody = https.getString();
   Serial.printf("Supabase telemetry sync failed (%d): %s\n", httpCode, errorBody.c_str());
   https.end();
+  if (httpCode <= 0) {
+    // Reset reused TLS socket after transport timeouts or closed sockets so the next request recovers cleanly
+    tlsClient.stop();
+  }
   return false;
 }
 
@@ -342,7 +350,9 @@ void loop() {
     isnan(voltage) || isnan(current) || isnan(power) || isnan(energy);
 
   if (!pzemInvalid) {
-    lastValidEnergy = energy;
+    if (energy > 0.0f || voltage >= 50.0f || lastValidEnergy == 0.0f) {
+      lastValidEnergy = energy;
+    }
   } else {
     // Keep device heartbeat alive even when mains switch / PZEM sensor is unpowered or momentarily NAN
     voltage = 0.0f;
@@ -406,10 +416,10 @@ void loop() {
   if (millis() - lastSendTime < sendInterval) return;
   lastSendTime = millis();
 
-  // Flush at most 1 queued offline sample per cycle before streaming live reading
+  // Flush at most 1 queued offline sample non-destructively per cycle before streaming live reading
   OfflineSample buffered;
-  if (dequeueOfflineSample(buffered)) {
-    sendTelemetryPayload(
+  if (peekOfflineSample(buffered)) {
+    const bool flushed = sendTelemetryPayload(
       buffered.voltage,
       buffered.current,
       buffered.power,
@@ -419,7 +429,21 @@ void loop() {
       buffered.tsMs,
       buffered.isNtp ? "ntp" : "uptime"
     );
+    if (!flushed) {
+      // Preserve offline backlog and avoid back-to-back blocking TLS timeouts in a single loop tick
+      if (!pzemInvalid && (millis() - lastOfflineBufferTime >= offlineBufferInterval)) {
+        lastOfflineBufferTime = millis();
+        enqueueOfflineSample(voltage, current, power, energy, frequency, pf);
+      }
+      return;
+    }
+    commitOfflineDequeue();
   }
 
-  sendTelemetryToSupabase(voltage, current, power, energy, frequency, pf);
+  if (!sendTelemetryToSupabase(voltage, current, power, energy, frequency, pf)) {
+    if (!pzemInvalid && (millis() - lastOfflineBufferTime >= offlineBufferInterval)) {
+      lastOfflineBufferTime = millis();
+      enqueueOfflineSample(voltage, current, power, energy, frequency, pf);
+    }
+  }
 }

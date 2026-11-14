@@ -153,7 +153,8 @@ export function classifyLoadPhysics(appliance: ApplianceRecord): {
     return { loadClass: "motor", alpha: 1, expectedPf: 0.72 };
   }
   if (matchesKeyword(haystack, SMPS_KEYWORDS)) {
-    return { loadClass: "smps", alpha: 0, expectedPf: 0.65 };
+    const isLowPowerAdapter = (appliance.signatureWatts || 0) > 0 && appliance.signatureWatts < 25;
+    return { loadClass: "smps", alpha: 0, expectedPf: isLowPowerAdapter ? 0.52 : 0.65 };
   }
   return { loadClass: "mixed", alpha: 1, expectedPf: 0.85 };
 }
@@ -268,7 +269,11 @@ function pickBestStateForAppliance(
   const isCurrentlyActive = Boolean(context?.previousActiveIds?.includes(app.id));
   const sagMarginFor = (exp: number) => (voltage && voltage > 80 ? exp * 0.03 : 0);
   const minFloorFor = (exp: number) =>
-    loadClass === "smps" ? Math.max(2.5, exp * 0.22) : Math.max(2.0, exp * 0.08);
+    loadClass === "smps"
+      ? exp <= 12
+        ? Math.max(3.5, exp * 0.52)
+        : Math.max(2.5, exp * 0.22)
+      : Math.max(2.0, exp * 0.08);
 
   if (app.modes && app.modes.length > 0) {
     let bestMode = app.modes[0];
