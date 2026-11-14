@@ -1050,7 +1050,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           Live High-Speed Telemetry & Real-Time Appliance Detection Console
           Unified Luminora Bento Console (Zero Redundant Gauges or Duplicate Budget Bars)
           ==================================================================== */}
-      <section className="bento-card p-3 sm:p-5 lg:p-6" aria-label="Real-time power and appliance detection console">
+      <section
+        className={`bento-card p-3 sm:p-5 lg:p-6 ${isTrackModeMenuOpen ? "relative z-40" : "relative z-10"}`}
+        style={{ overflow: "visible" }}
+        aria-label="Real-time power and appliance detection console"
+      >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-6 items-stretch">
           {/* Left 7 Columns: Active Load Appliance Detection & Hardware Status */}
           <div className="col-span-1 lg:col-span-7 flex flex-col justify-between p-3 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm">
@@ -1106,61 +1110,62 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         <div
                           role="listbox"
                           aria-label="Appliance tracking mode"
-                          className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-[var(--surface-card)] border-2 border-[var(--border)] shadow-2xl ring-1 ring-black/15 p-2 z-50"
+                          className="analysis-popover right-0"
                         >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEffectiveManualLockedId(null);
-                              setIsTrackModeMenuOpen(false);
-                            }}
-                            className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs transition-colors ${
-                              !effectiveManualLockedId
-                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 font-bold"
-                                : "hover:bg-[var(--surface-hover)] text-[var(--text-heading)]"
-                            }`}
-                          >
-                            <div>
-                              <span className="block font-semibold">Auto Detect (Smart NILM)</span>
-                              <span className="block text-[11px] text-[var(--text-muted)]">
-                                Automatically matches saved appliances
-                              </span>
-                            </div>
-                            {!effectiveManualLockedId && <CheckIcon size={14} className="shrink-0" />}
-                          </button>
+                          <div className="p-2 border-b border-[var(--border)] bg-slate-50/90 dark:bg-slate-800/80">
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={!effectiveManualLockedId}
+                              onClick={() => {
+                                setEffectiveManualLockedId(null);
+                                setIsTrackModeMenuOpen(false);
+                              }}
+                              className={`analysis-popover-item ${!effectiveManualLockedId ? "is-selected" : ""}`}
+                            >
+                              <div className="min-w-0">
+                                <span className="block font-semibold text-xs font-sans">Auto Detect (Smart NILM)</span>
+                                <span className="block text-[11px] font-sans text-[var(--text-muted)]">
+                                  Automatically matches saved appliances
+                                </span>
+                              </div>
+                              {!effectiveManualLockedId && <CheckIcon size={14} className="shrink-0" />}
+                            </button>
+                          </div>
 
-                          <div className="my-2 pt-2 border-t border-[var(--border)] px-2">
-                            <span className="block text-[10px] font-mono uppercase tracking-wider font-bold text-[var(--text-muted)]">
-                              Manual Single-Plug Lock
-                            </span>
-                            <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-snug">
+                          <div className="analysis-popover-header flex-col items-start gap-0.5 py-2">
+                            <div className="w-full flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-[var(--text-heading)]">
+                                Manual Single-Plug Lock ({appliances.length})
+                              </span>
+                              <span className="text-[10px] font-mono text-[var(--text-muted)]">Typical Draw</span>
+                            </div>
+                            <p className="text-[11px] text-[var(--text-muted)] leading-snug">
                               Bypass ±15% limits. Keep ONLY the selected appliance plugged in.
                             </p>
                           </div>
 
-                          <div className="max-h-52 overflow-y-auto space-y-1">
+                          <div className="analysis-popover-list">
                             {appliances.map((app) => {
                               const isSelected = effectiveManualLockedId === app.id;
                               return (
                                 <button
                                   key={app.id}
                                   type="button"
+                                  role="option"
+                                  aria-selected={isSelected}
                                   onClick={() => {
                                     setEffectiveManualLockedId(app.id);
                                     setIsTrackModeMenuOpen(false);
                                   }}
-                                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs transition-colors ${
-                                    isSelected
-                                      ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/40 font-bold"
-                                      : "hover:bg-[var(--surface-hover)] text-[var(--text-heading)]"
-                                  }`}
+                                  className={`analysis-popover-item ${isSelected ? "is-selected" : ""}`}
                                 >
                                   <span className="flex items-center gap-2 min-w-0">
                                     {getApplianceIcon(app.name, 14, "", app.category)}
-                                    <span className="truncate">{app.name}</span>
+                                    <span className="truncate font-sans font-medium">{app.name}</span>
                                   </span>
-                                  <span className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
-                                    <span>{formatWatts(app.signatureWatts)}</span>
+                                  <span className="flex items-center gap-1.5 shrink-0 font-mono text-xs text-[var(--text-muted)]">
+                                    <span className="font-semibold text-[var(--text-heading)]">{formatWatts(app.signatureWatts)}</span>
                                     {isSelected && <CheckIcon size={13} className="text-sky-500" />}
                                   </span>
                                 </button>
