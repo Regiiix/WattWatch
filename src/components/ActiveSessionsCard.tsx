@@ -32,6 +32,7 @@ function formatDurationClock(startIso: string, endMs: number): string {
 }
 
 function formatMethodLabel(method?: string): string {
+  if (method === "manual_lock") return "Manual Lock";
   if (method === "subset_sum") return "Multiple Appliances";
   if (method === "voltage_pf_disambiguated") return "Smart Match";
   if (method === "override") return "Confirmed";

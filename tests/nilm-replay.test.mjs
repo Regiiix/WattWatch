@@ -428,3 +428,54 @@ const coldStartTaper = runNilmDisaggregation(4.5, [tightPhoneCharger, speakerCha
 assert.equal(coldStartTaper.status, "matched", "Cold start after reload must recognize tapering 4.5W phone charger");
 assert.equal(coldStartTaper.primaryMatch?.id, "app-phone-vivo");
 console.log("✔ Replay 8: Cold-start SMPS taper recognition with real PF=0.46 passed");
+
+// =========================================================================
+// Test 9: Manual Single-Appliance Lock Bypasses ±15% Tolerance & Uses Live Watts
+// =========================================================================
+const lockedSurge = runNilmDisaggregation(125.4, householdInventory, null, {
+  voltage: 230,
+  manualLockApplianceId: "app-laptop"
+});
+assert.equal(lockedSurge.status, "matched");
+assert.equal(lockedSurge.method, "manual_lock");
+assert.equal(lockedSurge.primaryMatch?.id, "app-laptop");
+assert.equal(lockedSurge.activeAppliances?.[0]?.attributedWatts, 125.4, "Manual lock must attribute real measured live watts");
+
+const lockedSleep = runNilmDisaggregation(18.2, householdInventory, null, {
+  voltage: 230,
+  manualLockApplianceId: "app-laptop"
+});
+assert.equal(lockedSleep.status, "matched");
+assert.equal(lockedSleep.method, "manual_lock");
+assert.equal(lockedSleep.activeAppliances?.[0]?.attributedWatts, 18.2, "Manual lock must track low-power dips below -15%");
+console.log("✔ Replay 9: Manual single-appliance lock bypasses ±15% bounds with true live watts passed");
+
+// =========================================================================
+// Test 10: Variable Load Session Continuity & Accurate Peak Under Manual Lock
+// =========================================================================
+const lockTracker = new ApplianceSessionTracker();
+const lockWattsStream = [45, 45, 45, 125.4, 90.0, 18.2, 68.5];
+let lockHist = [];
+for (let i = 0; i < lockWattsStream.length; i++) {
+  const w = lockWattsStream[i];
+  lockHist = [...lockHist.slice(-11), w];
+  const res = runNilmDisaggregation(w, householdInventory, null, {
+    voltage: 230,
+    powerHistory: lockHist,
+    manualLockApplianceId: "app-laptop"
+  });
+  lockTracker.step({
+    nowMs: 1_700_001_000_000 + i * 2000,
+    deviceId: "smart-wire-01",
+    isLive: true,
+    isOfflineDrop: false,
+    nilmResult: res,
+    rate: 14.83
+  });
+}
+const lockSnap = lockTracker.getSnapshot();
+assert.equal(lockSnap.activeSessions.length, 1, "Single locked session must stay open across 18W..125W swings");
+assert.equal(lockSnap.activeSessions[0].disaggregationMethod, "manual_lock");
+assert.equal(lockSnap.activeSessions[0].peakWatts, 125.4, "Peak watts must capture full 125.4W surge instead of static 45W");
+assert.ok(lockSnap.activeSessions[0].usageKwh > 0, "Session energy must accumulate continuously across spikes");
+console.log("✔ Replay 10: Manual lock continuous variable-wattage session tracking passed");

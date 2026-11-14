@@ -55,6 +55,9 @@ interface DashboardViewProps {
   onClearSessionHistory?: () => void;
   disambiguatedId?: string | null;
   onDisambiguate?: (id: string | null) => void;
+  manualLockedId?: string | null;
+  onManualLockChange?: (id: string | null) => void;
+  onExpandApplianceRange?: (applianceId: string, observedMinW: number, observedMaxW: number) => void;
   isReturningUser?: boolean;
   userInitialEnergy?: number;
   userAccumulatedKwh?: number;
@@ -135,6 +138,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   onClearSessionHistory,
   disambiguatedId,
   onDisambiguate,
+  manualLockedId,
+  onManualLockChange,
+  onExpandApplianceRange,
   isReturningUser = false,
   userInitialEnergy = 0,
   userAccumulatedKwh = 0,
@@ -264,6 +270,59 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     if (onDisambiguate) onDisambiguate(id);
   };
 
+  // Manual Single-Appliance Tracking Lock (bypasses ±15% envelope for wide-swing loads)
+  const [localManualLockedId, setLocalManualLockedId] = useState<string | null>(null);
+  const effectiveManualLockedId = manualLockedId !== undefined ? manualLockedId : localManualLockedId;
+  const setEffectiveManualLockedId = (id: string | null) => {
+    setLocalManualLockedId(id);
+    if (onManualLockChange) onManualLockChange(id);
+  };
+  const [isTrackModeMenuOpen, setIsTrackModeMenuOpen] = useState<boolean>(false);
+  const trackMenuRef = useRef<HTMLDivElement | null>(null);
+  const [observedLockRange, setObservedLockRange] = useState<{ id: string; min: number; max: number } | null>(null);
+
+  const lockedAppliance = useMemo(
+    () => (effectiveManualLockedId ? appliances.find((a) => a.id === effectiveManualLockedId) ?? null : null),
+    [effectiveManualLockedId, appliances]
+  );
+
+  // Close Manual Tracking popover on outside click or Escape key
+  useEffect(() => {
+    if (!isTrackModeMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (trackMenuRef.current && !trackMenuRef.current.contains(e.target as Node)) {
+        setIsTrackModeMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsTrackModeMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [isTrackModeMenuOpen]);
+
+  // Reset or update observed live min/max range while a Manual Lock appliance is drawing >= 2W
+  useEffect(() => {
+    if (!effectiveManualLockedId || !lockedAppliance) {
+      setObservedLockRange(null);
+      return;
+    }
+    if (!isLive || power < 2) return;
+    setObservedLockRange((prev) => {
+      if (!prev || prev.id !== effectiveManualLockedId) {
+        return { id: effectiveManualLockedId, min: power, max: power };
+      }
+      const nextMin = Math.min(prev.min, power);
+      const nextMax = Math.max(prev.max, power);
+      if (nextMin === prev.min && nextMax === prev.max) return prev;
+      return { id: effectiveManualLockedId, min: nextMin, max: nextMax };
+    });
+  }, [effectiveManualLockedId, lockedAppliance, isLive, power]);
+
   // Auto-reset manual disambiguation selection when power drops to idle / unplugged (< 2 W)
   useEffect(() => {
     if (power < 2 && userDisambiguatedId !== null) {
@@ -300,9 +359,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
       pf: reading?.pf,
       frequency,
       previousActiveIds,
-      powerHistory: nilmWindow.length > 0 ? nilmWindow : history
+      powerHistory: nilmWindow.length > 0 ? nilmWindow : history,
+      manualLockApplianceId: effectiveManualLockedId
     });
-  }, [isLive, smoothedNilmPower, appliances, userDisambiguatedId, voltage, current, reading?.pf, frequency, previousActiveIds, nilmWindow, history]);
+  }, [isLive, smoothedNilmPower, appliances, userDisambiguatedId, voltage, current, reading?.pf, frequency, previousActiveIds, nilmWindow, history, effectiveManualLockedId]);
 
   const matchedAppliance = nilmResult?.primaryMatch ?? null;
   const isAmbiguous = nilmResult?.isAmbiguous ?? false;
@@ -1002,23 +1062,116 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     Live Appliance Detection
                   </h3>
                 </div>
-                <span className={`text-xs font-mono px-2.5 py-0.5 rounded-full border font-semibold ${
-                  isLive
-                    ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                      ? "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40"
-                      : power >= HARDWARE_CAUTION_LIMIT_WATTS
-                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
-                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
-                    : "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20"
-                }`}>
-                  {isLive
-                    ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                      ? `${formatWatts(power)} · Overload Warning (≥2200W)`
-                      : power >= HARDWARE_CAUTION_LIMIT_WATTS
-                        ? `${formatWatts(power)} · High Power Alert (≥1800W)`
-                        : `${formatWatts(power)} · Safe Power Level`
-                    : "STANDBY (0 W)"}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`text-xs font-mono px-2.5 py-0.5 rounded-full border font-semibold ${
+                    isLive
+                      ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
+                        ? "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40"
+                        : power >= HARDWARE_CAUTION_LIMIT_WATTS
+                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
+                          : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
+                      : "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20"
+                  }`}>
+                    {isLive
+                      ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
+                        ? `${formatWatts(power)} · Overload Warning (≥2200W)`
+                        : power >= HARDWARE_CAUTION_LIMIT_WATTS
+                          ? `${formatWatts(power)} · High Power Alert (≥1800W)`
+                          : `${formatWatts(power)} · Safe Power Level`
+                      : "STANDBY (0 W)"}
+                  </span>
+
+                  {appliances.length > 0 && (
+                    <div className="relative" ref={trackMenuRef}>
+                      <button
+                        type="button"
+                        onClick={() => setIsTrackModeMenuOpen((prev) => !prev)}
+                        aria-expanded={isTrackModeMenuOpen}
+                        aria-haspopup="listbox"
+                        className={`inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full border font-semibold transition-colors ${
+                          lockedAppliance
+                            ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/45"
+                            : "bg-[var(--surface-card)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/40"
+                        }`}
+                        title="Choose Auto Detect or lock tracking to one specific saved appliance"
+                      >
+                        <SlidersIcon size={12} className="shrink-0" />
+                        <span className="max-w-[140px] truncate">
+                          {lockedAppliance ? `Locked: ${lockedAppliance.name}` : "Mode: Auto"}
+                        </span>
+                        <ChevronDownIcon size={12} className={`shrink-0 transition-transform ${isTrackModeMenuOpen ? "rotate-180" : ""}`} />
+                      </button>
+
+                      {isTrackModeMenuOpen && (
+                        <div
+                          role="listbox"
+                          aria-label="Appliance tracking mode"
+                          className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-[var(--surface-card)] border-2 border-[var(--border)] shadow-2xl ring-1 ring-black/15 p-2 z-50"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEffectiveManualLockedId(null);
+                              setIsTrackModeMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs transition-colors ${
+                              !effectiveManualLockedId
+                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 font-bold"
+                                : "hover:bg-[var(--surface-hover)] text-[var(--text-heading)]"
+                            }`}
+                          >
+                            <div>
+                              <span className="block font-semibold">Auto Detect (Smart NILM)</span>
+                              <span className="block text-[11px] text-[var(--text-muted)]">
+                                Automatically matches saved appliances
+                              </span>
+                            </div>
+                            {!effectiveManualLockedId && <CheckIcon size={14} className="shrink-0" />}
+                          </button>
+
+                          <div className="my-2 pt-2 border-t border-[var(--border)] px-2">
+                            <span className="block text-[10px] font-mono uppercase tracking-wider font-bold text-[var(--text-muted)]">
+                              Manual Single-Plug Lock
+                            </span>
+                            <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-snug">
+                              Bypass ±15% limits. Keep ONLY the selected appliance plugged in.
+                            </p>
+                          </div>
+
+                          <div className="max-h-52 overflow-y-auto space-y-1">
+                            {appliances.map((app) => {
+                              const isSelected = effectiveManualLockedId === app.id;
+                              return (
+                                <button
+                                  key={app.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setEffectiveManualLockedId(app.id);
+                                    setIsTrackModeMenuOpen(false);
+                                  }}
+                                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs transition-colors ${
+                                    isSelected
+                                      ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/40 font-bold"
+                                      : "hover:bg-[var(--surface-hover)] text-[var(--text-heading)]"
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2 min-w-0">
+                                    {getApplianceIcon(app.name, 14, "", app.category)}
+                                    <span className="truncate">{app.name}</span>
+                                  </span>
+                                  <span className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
+                                    <span>{formatWatts(app.signatureWatts)}</span>
+                                    {isSelected && <CheckIcon size={13} className="text-sky-500" />}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Active Appliance Detection State */}
@@ -1036,17 +1189,21 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               {matchedAppliance.name}
                             </span>
                             <span className={`text-xs font-mono px-2.5 py-0.5 rounded-full font-bold border ${
-                              isAmbiguous
-                                ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
-                                : nilmResult?.isMultiLoad
-                                  ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40"
-                                  : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
+                              nilmResult?.method === "manual_lock"
+                                ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40"
+                                : isAmbiguous
+                                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
+                                  : nilmResult?.isMultiLoad
+                                    ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40"
+                                    : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
                             }`}>
-                              {isAmbiguous
-                                ? (userDisambiguatedId ? "Confirmed Match" : `Similar Loads (${nilmCandidates.length})`)
-                                : nilmResult?.isMultiLoad && nilmResult.activeAppliances
-                                  ? `${nilmResult.activeAppliances.length} Running Together`
-                                  : "Appliance Detected"}
+                              {nilmResult?.method === "manual_lock"
+                                ? "Manual Lock · Direct"
+                                : isAmbiguous
+                                  ? (userDisambiguatedId ? "Confirmed Match" : `Similar Loads (${nilmCandidates.length})`)
+                                  : nilmResult?.isMultiLoad && nilmResult.activeAppliances
+                                    ? `${nilmResult.activeAppliances.length} Running Together`
+                                    : "Appliance Detected"}
                             </span>
                           </div>
                           <div className="flex items-center gap-2 mt-1 flex-wrap text-xs font-mono text-[var(--text-muted)]">
@@ -1112,15 +1269,74 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
                       <div className="text-right shrink-0">
                         <span className={`text-xs font-mono font-bold block ${
-                          isAmbiguous ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
+                          nilmResult?.method === "manual_lock"
+                            ? "text-sky-600 dark:text-sky-400"
+                            : isAmbiguous ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
                         }`}>
-                          {nilmConfidence ? `${nilmConfidence} Match` : "Active Match"}
+                          {nilmResult?.method === "manual_lock"
+                            ? `${formatWatts(power)} Live`
+                            : nilmConfidence ? `${nilmConfidence} Match` : "Active Match"}
                         </span>
                         <span className="text-xs font-mono text-[var(--text-muted)] block">
-                          {isAmbiguous ? "Similar Power Draw" : "Current Power Draw"}
+                          {nilmResult?.method === "manual_lock"
+                            ? "Direct Power Tracking"
+                            : isAmbiguous ? "Similar Power Draw" : "Current Power Draw"}
                         </span>
                       </div>
                     </div>
+
+                    {/* Manual Single-Appliance Tracking Banner, Contamination Caution & Range Learning */}
+                    {nilmResult?.method === "manual_lock" && (
+                      <div className="mt-3 pt-2.5 border-t border-[var(--border)] space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs">
+                          <span className="flex items-center gap-2 text-sky-800 dark:text-sky-200 font-medium">
+                            <ShieldCheckIcon size={14} className="shrink-0 text-sky-500" />
+                            <span>
+                              Single-Appliance Mode: Keep <strong>only {matchedAppliance.name}</strong> plugged in for accurate kWh &amp; cost.
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setEffectiveManualLockedId(null)}
+                            className="text-[11px] font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline px-2 py-0.5 rounded-md bg-sky-500/15 shrink-0"
+                          >
+                            Switch to Auto
+                          </button>
+                        </div>
+
+                        {power > Math.max(matchedAppliance.maxWatts || matchedAppliance.signatureWatts, matchedAppliance.signatureWatts) * 1.6 + 20 && (
+                          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-200">
+                            <AlertTriangleIcon size={14} className="shrink-0 text-amber-500" />
+                            <span>
+                              Draw ({formatWatts(power)}) is much higher than {matchedAppliance.name}&apos;s ~{formatWatts(matchedAppliance.signatureWatts)} profile — check that no second device is plugged in.
+                            </span>
+                          </div>
+                        )}
+
+                        {(() => {
+                          if (!observedLockRange || !onExpandApplianceRange) return null;
+                          const savedMin = matchedAppliance.minWatts > 0 ? matchedAppliance.minWatts : matchedAppliance.signatureWatts * 0.85;
+                          const savedMax = matchedAppliance.maxWatts > 0 ? matchedAppliance.maxWatts : matchedAppliance.signatureWatts * 1.15;
+                          if (observedLockRange.min >= savedMin - 1.5 && observedLockRange.max <= savedMax + 1.5) return null;
+                          const proposedMin = parseFloat(Math.max(1.5, Math.min(savedMin, observedLockRange.min)).toFixed(1));
+                          const proposedMax = parseFloat(Math.max(savedMax, observedLockRange.max).toFixed(1));
+                          return (
+                            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs">
+                              <span className="text-[var(--text-muted)]">
+                                Live watts stretched outside the saved ±15% envelope ({proposedMin}–{proposedMax} W observed).
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => onExpandApplianceRange(matchedAppliance.id, proposedMin, proposedMax)}
+                                className="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-2 py-0.5 rounded-md bg-emerald-500/15 shrink-0"
+                              >
+                                Widen Auto Range ({proposedMin}–{proposedMax} W)
+                              </button>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    )}
 
                     {/* Interactive 1-Click Candidate Switcher / Disambiguation Tray when overlapping signatures exist */}
                     {isAmbiguous && nilmCandidates.length > 1 && (
@@ -1177,15 +1393,53 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         </span>
                       </div>
                     </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+                      {appliances.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setIsTrackModeMenuOpen(true);
+                          }}
+                          className="btn-vercel-ghost text-xs px-3.5 py-2 flex-1 sm:flex-none shrink-0 font-semibold border border-[var(--border)] inline-flex items-center justify-center gap-1"
+                        >
+                          <span>Track Saved</span>
+                          <ChevronDownIcon size={12} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenCalibration();
+                        }}
+                        className="btn-vercel-primary text-xs px-4 py-2 flex-1 sm:flex-none shrink-0 font-semibold"
+                      >
+                        Save Appliance →
+                      </button>
+                    </div>
+                  </div>
+                ) : lockedAppliance ? (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-1">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-500 flex items-center justify-center shrink-0">
+                        {getApplianceIcon(lockedAppliance.name, 20, "", lockedAppliance.category)}
+                      </div>
+                      <div className="min-w-0">
+                        <span className="font-bold text-sm text-[var(--text-heading)] block truncate">
+                          Manual Lock Ready: {lockedAppliance.name}
+                        </span>
+                        <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
+                          Keep <strong>only this appliance</strong> plugged in. Tracking starts automatically above 2 W.
+                        </span>
+                      </div>
+                    </div>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenCalibration();
-                      }}
-                      className="btn-vercel-primary text-xs px-4 py-2 w-full sm:w-auto shrink-0 font-semibold"
+                      onClick={() => setEffectiveManualLockedId(null)}
+                      className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 hover:bg-sky-500/20 shrink-0"
                     >
-                      Save Appliance →
+                      Switch to Auto
                     </button>
                   </div>
                 ) : (
@@ -1208,7 +1462,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
             {/* Appliance Detection Diagnostic Status Strip */}
             <div className="hidden sm:flex pt-3 border-t border-[var(--border)] flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 font-semibold">
-              <span>Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? (isAmbiguous ? (userDisambiguatedId ? "Confirmed" : "Similar Matches") : "Matched") : isLive && power > 5 ? "Unsaved Device" : "Standby"}</strong></span>
+              <span>Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? (nilmResult?.method === "manual_lock" ? "Manual Lock" : isAmbiguous ? (userDisambiguatedId ? "Confirmed" : "Similar Matches") : "Matched") : isLive && power > 5 ? "Unsaved Device" : lockedAppliance ? "Lock Armed" : "Standby"}</strong></span>
               <span>Idle Offset: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
               <span>Updates: <strong className="text-[var(--text-heading)] font-bold">Live</strong></span>
               <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? (isLive ? "Connected" : "Offline") : isLive ? "Online (Unpaired)" : "Pending"}</strong></span>

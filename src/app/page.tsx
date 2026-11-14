@@ -623,6 +623,8 @@ function WattWatchDashboardContent() {
   });
 
   const [disambiguatedId, setDisambiguatedId] = useState<string | null>(null);
+  const [manualLockedId, setManualLockedId] = useState<string | null>(null);
+  const hadLockedSessionRef = useRef<boolean>(false);
   const [sessionPowerHistory, setSessionPowerHistory] = useState<number[]>([]);
   const lastSessionTsRef = useRef<number>(0);
   const activeSessionIdsRef = useRef<string[]>([]);
@@ -663,9 +665,10 @@ function WattWatchDashboardContent() {
       pf: liveReading.pf,
       frequency: liveReading.frequency,
       previousActiveIds: activeSessionIdsRef.current,
-      powerHistory: sessionPowerHistory
+      powerHistory: sessionPowerHistory,
+      manualLockApplianceId: manualLockedId
     });
-  }, [isPaired, hardwareIsLive, liveReading, medianNetPower, appliances, disambiguatedId, sessionPowerHistory]);
+  }, [isPaired, hardwareIsLive, liveReading, medianNetPower, appliances, disambiguatedId, sessionPowerHistory, manualLockedId]);
 
   const { activeSessions, recentSessions, clearSessionHistory } = useApplianceSessions({
     userId: user?.id,
@@ -683,6 +686,31 @@ function WattWatchDashboardContent() {
       .map((s) => s.applianceId)
       .filter((id): id is string => Boolean(id));
   }, [activeSessions]);
+
+  // Option A Unplug Safety: reset manual target lock automatically once the locked appliance's
+  // session ends at idle (< 2W) or if that profile is deleted, preventing future misattribution.
+  useEffect(() => {
+    if (!manualLockedId) {
+      hadLockedSessionRef.current = false;
+      return;
+    }
+    const lockedApp = appliances.find((a) => a.id === manualLockedId);
+    if (!lockedApp) {
+      hadLockedSessionRef.current = false;
+      setManualLockedId(null);
+      return;
+    }
+    const hasActiveForLocked = activeSessions.some((s) => s.applianceId === manualLockedId);
+    if (hasActiveForLocked) {
+      hadLockedSessionRef.current = true;
+      return;
+    }
+    if (hadLockedSessionRef.current && pairedNetPower < 2 && medianNetPower < 2) {
+      hadLockedSessionRef.current = false;
+      setManualLockedId(null);
+      info(`Returned to Auto Detect after ${lockedApp.name} finished unplugging.`, "Auto Detect Resumed");
+    }
+  }, [manualLockedId, appliances, activeSessions, pairedNetPower, medianNetPower, info]);
 
   // Continuous 15-minute background lease heartbeat: keeps active_until 24 hours in the future
   // ONLY while the dashboard is open AND the physical hardware is actively online & streaming
@@ -1049,6 +1077,52 @@ function WattWatchDashboardContent() {
     success(`Updated "${updatedAppliance.name}" profile (${cleanHours} hrs/day · ${updatedAppliance.signatureWatts.toFixed(1)}W).`, "Appliance Saved");
   }, [appliances, user, persistAppliances, success]);
 
+  const handleExpandApplianceRange = useCallback((applianceId: string, observedMinW: number, observedMaxW: number) => {
+    const target = appliances.find((a) => a.id === applianceId);
+    if (!target) return;
+
+    const existingMin = target.minWatts > 0 ? target.minWatts : target.signatureWatts;
+    const existingMax = target.maxWatts > 0 ? target.maxWatts : target.signatureWatts;
+    const nextMin = parseFloat(Math.max(1.5, Math.min(existingMin, observedMinW)).toFixed(1));
+    const nextMax = parseFloat(Math.max(existingMax, observedMaxW).toFixed(1));
+
+    const updated = appliances.map((a) =>
+      a.id === applianceId ? { ...a, minWatts: nextMin, maxWatts: nextMax } : a
+    );
+    persistAppliances(updated);
+
+    if (user) {
+      try {
+        const supabase = createBrowserSupabaseClient();
+        supabase
+          .from("user_devices")
+          .update({
+            min_watts: nextMin,
+            max_watts: nextMax,
+            updated_at: new Date().toISOString()
+          })
+          .eq("user_id", user.id)
+          .eq("appliance_id", applianceId)
+          .then(() => {});
+
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "appliances",
+              setting_value: updated,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      } catch (_) {}
+    }
+
+    success(`Widened "${target.name}" range to ${nextMin}–${nextMax} W for future Auto Detect matching.`, "Profile Range Updated");
+  }, [appliances, user, persistAppliances, success]);
+
   const handleClearHighlightStep = useCallback(() => setHighlightStep(null), []);
   const handleClearFocusTarget = useCallback(() => setFocusTarget(null), []);
   const handleOpenPairModal = useCallback(() => setIsPairOpen(true), []);
@@ -1123,6 +1197,9 @@ function WattWatchDashboardContent() {
                 onClearSessionHistory={clearSessionHistory}
                 disambiguatedId={disambiguatedId}
                 onDisambiguate={setDisambiguatedId}
+                manualLockedId={manualLockedId}
+                onManualLockChange={setManualLockedId}
+                onExpandApplianceRange={handleExpandApplianceRange}
                 isReturningUser={isReturningUser}
                 userInitialEnergy={userInitialEnergy}
                 userAccumulatedKwh={userAccumulatedKwh}

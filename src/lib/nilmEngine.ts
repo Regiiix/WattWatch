@@ -8,7 +8,8 @@ export type DisaggregationMethod =
   | "single"
   | "voltage_pf_disambiguated"
   | "subset_sum"
-  | "override";
+  | "override"
+  | "manual_lock";
 
 export interface NilmTelemetryContext {
   voltage?: number;
@@ -17,6 +18,7 @@ export interface NilmTelemetryContext {
   frequency?: number;
   previousActiveIds?: string[];
   powerHistory?: number[];
+  manualLockApplianceId?: string | null;
 }
 
 export interface ActiveLoadAttribution {
@@ -484,6 +486,36 @@ export function runNilmDisaggregation(
       method: "idle",
       stepEvent
     };
+  }
+
+  // Manual Single-Appliance Tracking Mode (Target Lock):
+  // Bypasses ±15%/±20% envelope limits and attributes exact live measured watts when the user
+  // explicitly locks the plug to monitor one specific appliance.
+  if (context?.manualLockApplianceId) {
+    const lockedApp = appliances.find((a) => a.id === context.manualLockApplianceId);
+    if (lockedApp) {
+      const liveRounded = parseFloat(p.toFixed(1));
+      const delta = Math.abs((lockedApp.signatureWatts || 0) - p);
+      return {
+        status: "matched",
+        primaryMatch: lockedApp,
+        candidates: [lockedApp],
+        confidenceScore: 100,
+        powerDelta: parseFloat(delta.toFixed(1)),
+        isAmbiguous: false,
+        activeAppliances: [
+          {
+            appliance: lockedApp,
+            attributedWatts: liveRounded,
+            confidence: 100
+          }
+        ],
+        unattributedResidualWatts: 0,
+        isMultiLoad: false,
+        method: "manual_lock",
+        stepEvent: stepEvent ? { ...stepEvent, isInrush: false } : undefined
+      };
+    }
   }
 
   // Evaluate every appliance using voltage scaling & multi-feature distance
