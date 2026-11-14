@@ -26,7 +26,7 @@
 
   <!-- Diagram Title -->
   <text x="90" y="38" class="title">System Architecture: Data Flow Diagram (DFD) Level 0</text>
-  <text x="90" y="62" class="sub-title">Gane and Sarson Notation: 6 Core Processes, 8 Data Stores, 20s Gate, 16-Slot Buffer, 3-State Presence &amp; 4-Stage Physics NILM</text>
+  <text x="90" y="62" class="sub-title">Gane and Sarson Notation: 6 Core Processes, 8 Data Stores, 20s Direct Pairing Gate, 60-Slot Buffer, 4-Stage NILM &amp; Manual Lock</text>
 
   <!-- ========================================================================= -->
   <!-- COLUMN 1: EXTERNAL ENTITIES (Left: x=90..370)                             -->
@@ -44,14 +44,14 @@
   <g transform="translate(90, 420)">
     <rect x="0" y="0" width="280" height="490" class="entity-box" />
     <text x="140" y="55" class="entity-hdr">HOUSEHOLD CONSUMER</text>
-    <text x="140" y="95" class="entity-sub">• Views LCD 1602 &amp; 6-Digit Pair Code</text>
-    <text x="140" y="130" class="entity-sub">• Requests/Enters 6-Digit PIN (20s Gate)</text>
-    <text x="140" y="165" class="entity-sub">• Calibrates &amp; Edits Home Appliances</text>
+    <text x="140" y="95" class="entity-sub">• Views 3-Page OLED (BOOT Button)</text>
+    <text x="140" y="130" class="entity-sub">• Connects Plug via Direct Claim (20s Gate)</text>
+    <text x="140" y="165" class="entity-sub">• Calibrates &amp; Syncs Home Appliances</text>
     <text x="140" y="200" class="entity-sub">• Sets Monthly Peso Budget &amp; Tariff</text>
     <text x="140" y="235" class="entity-sub">• Sees 1800W / 2200W Safety Banners</text>
     <text x="140" y="270" class="entity-sub">• Checks 3-State Presence &amp; Sparkline</text>
-    <text x="140" y="305" class="entity-sub">• Tracks Active / 90s Grace-Hold Sessions</text>
-    <text x="140" y="340" class="entity-sub">• Uses Mobile/Desktop &amp; PDF/CSV Exports</text>
+    <text x="140" y="305" class="entity-sub">• Uses Auto NILM or Manual Lock Mode</text>
+    <text x="140" y="340" class="entity-sub">• Downloads CSV Data &amp; PDF Reports</text>
   </g>
 
   <!-- ========================================================================= -->
@@ -64,8 +64,8 @@
     <path d="M 0,30 L 350,30" stroke="#111827" stroke-width="1.8" />
     <text x="175" y="22" class="proc-num">1.0</text>
     <text x="175" y="58" class="proc-title">Measure Power &amp; Send to Cloud</text>
-    <text x="175" y="82" class="proc-sub">1s PZEM Sample, 16-Slot Buffer &amp; Persistent TLS</text>
-    <text x="175" y="102" class="proc-sub">Updates D1, Logs D8 (10s/3W) &amp; 16x2 LCD</text>
+    <text x="175" y="82" class="proc-sub">1s PZEM Sample, NVS Wi-Fi &amp; 60-Slot Buffer</text>
+    <text x="175" y="102" class="proc-sub">Updates D1, Logs D8 (10s/3W) &amp; 3-Page OLED</text>
   </g>
 
   <!-- P2.0: Connect Meter to Account (x=540, y=420, w=350, h=120) -->
@@ -74,8 +74,8 @@
     <path d="M 0,30 L 350,30" stroke="#111827" stroke-width="1.8" />
     <text x="175" y="22" class="proc-num">2.0</text>
     <text x="175" y="58" class="proc-title">Connect Meter to Account</text>
-    <text x="175" y="82" class="proc-sub">20s Gate, 5-Try Lockout &amp; check_device_lease</text>
-    <text x="175" y="102" class="proc-sub">Exclusive 24h Lease &amp; Baseline Snapshot</text>
+    <text x="175" y="82" class="proc-sub">Direct Account Claim (20s Live Signal Gate)</text>
+    <text x="175" y="102" class="proc-sub">Exclusive 24h Lease, Renewal &amp; Baseline Snapshot</text>
   </g>
 
   <!-- P3.0: Learn Appliance Power Use (x=540, y=720, w=350, h=120) -->
@@ -85,7 +85,7 @@
     <text x="175" y="22" class="proc-num">3.0</text>
     <text x="175" y="58" class="proc-title">Learn Appliance Power Use</text>
     <text x="175" y="82" class="proc-sub">Measures Standby Idle Power (~0.8W)</text>
-    <text x="175" y="102" class="proc-sub">Captures V/A/W/PF &amp; Multi-Mode Signatures</text>
+    <text x="175" y="102" class="proc-sub">Multi-Mode Signatures &amp; Dual-Store Cloud Sync</text>
   </g>
 
   <!-- ========================================================================= -->
@@ -162,8 +162,8 @@
     <path d="M 0,30 L 350,30" stroke="#111827" stroke-width="1.8" />
     <text x="175" y="22" class="proc-num">6.0</text>
     <text x="175" y="58" class="proc-title">Show Web Dashboard &amp; 4-Stage NILM</text>
-    <text x="175" y="82" class="proc-sub">3-State Presence, ZIP/PF/Inrush/Subset-Sum NILM</text>
-    <text x="175" y="102" class="proc-sub">90s Grace-Hold Sessions, Responsive UI &amp; PDF</text>
+    <text x="175" y="82" class="proc-sub">3-State Presence, 4-Stage NILM &amp; Manual Lock</text>
+    <text x="175" y="102" class="proc-sub">120s Grace-Hold Sessions, Searchable Picker &amp; PDF</text>
   </g>
 
   <!-- ========================================================================= -->
@@ -203,33 +203,33 @@
   <rect x="400" y="192" width="110" height="26" class="flow-badge" />
   <text x="455" y="209" class="flow-label">Electricity Draw</text>
 
-  <!-- 2. P1.0 -> E2 (LCD V/W & 6-Digit Code) -->
+  <!-- 2. P1.0 -> E2 (3-Page OLED V/A/W & Status) -->
   <path d="M 620,270 L 620,340 L 230,340 L 230,420" class="flow-line" marker-end="url(#arr)" />
-  <rect x="335" y="327" width="180" height="26" class="flow-badge" />
-  <text x="425" y="344" class="flow-label">LCD V/W &amp; 6-Digit Code</text>
+  <rect x="330" y="327" width="190" height="26" class="flow-badge" />
+  <text x="425" y="344" class="flow-label">3-Page OLED V/A/W &amp; Status</text>
 
   <!-- 3. P1.0 <-> D1 -->
   <path d="M 890,198 L 1050,198" class="flow-line" marker-end="url(#arr)" />
   <rect x="910" y="170" width="120" height="24" class="flow-badge" />
   <text x="970" y="186" class="flow-label">Save Live Readings</text>
   <path d="M 1050,220 L 890,220" class="flow-line" marker-end="url(#arr)" />
-  <rect x="910" y="224" width="120" height="24" class="flow-badge" />
-  <text x="970" y="240" class="flow-label">6-Digit Pair Code</text>
+  <rect x="900" y="224" width="140" height="24" class="flow-badge" />
+  <text x="970" y="240" class="flow-label">Sync Ack &amp; Device State</text>
 
   <!-- 4. E2 -> P2.0 -->
   <path d="M 370,460 L 540,460" class="flow-line" marker-end="url(#arr)" />
-  <rect x="395" y="447" width="120" height="26" class="flow-badge" />
-  <text x="455" y="464" class="flow-label">6-Digit Pair Code</text>
+  <rect x="390" y="447" width="130" height="26" class="flow-badge" />
+  <text x="455" y="464" class="flow-label">Direct Pair / Unpair</text>
 
   <!-- 5. P2.0 -> E2 -->
   <path d="M 540,505 L 370,505" class="flow-line" marker-end="url(#arr)" />
   <rect x="395" y="492" width="120" height="26" class="flow-badge" />
   <text x="455" y="509" class="flow-label">24h Lease Active</text>
 
-  <!-- 6. D1 -> P2.0 (20s Signal & Code Match) -->
+  <!-- 6. D1 -> P2.0 (20s Live Signal & Energy) -->
   <path d="M 1110,235 L 1110,340 L 715,340 L 715,420" class="flow-line" marker-end="url(#arr)" />
-  <rect x="830" y="327" width="160" height="26" class="flow-badge" />
-  <text x="910" y="344" class="flow-label">20s Signal &amp; Code Match</text>
+  <rect x="825" y="327" width="170" height="26" class="flow-badge" />
+  <text x="910" y="344" class="flow-label">20s Live Signal &amp; Energy</text>
 
   <!-- 7. P2.0 -> D2 -->
   <path d="M 890,480 L 1050,480" class="flow-line" marker-end="url(#arr)" />
@@ -273,8 +273,8 @@
 
   <!-- 15. P3.0 -> D3 -->
   <path d="M 890,780 L 1050,780" class="flow-line" marker-end="url(#arr)" />
-  <rect x="905" y="767" width="130" height="26" class="flow-badge" />
-  <text x="970" y="784" class="flow-label">Save Appliance Profile</text>
+  <rect x="895" y="767" width="150" height="26" class="flow-badge" />
+  <text x="970" y="784" class="flow-label">Save &amp; Sync Appliances</text>
 
   <!-- 16. P3.0 -> D6 -->
   <path d="M 760,840 L 760,965 L 1050,965" class="flow-line" marker-end="url(#arr)" />

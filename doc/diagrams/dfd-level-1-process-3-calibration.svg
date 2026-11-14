@@ -22,7 +22,7 @@
   </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
   <text x="60" y="46" class="title">DFD Level 1: Process 3.0 - Learn Appliance Power Use</text>
-  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: Idle Baseline Subtraction (~0.8W), V/A/W/PF &amp; Multi-Mode Sampling, Filipino Alias Guide &amp; Trial Logs</text>
+  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: Idle Baseline Subtraction (~0.8W), V/A/W/PF &amp; Multi-Mode Sampling, Dual-Store Sync &amp; Trial Logs</text>
 
   <!-- External Entity E2: Household Consumer -->
   <g transform="translate(60, 150)">
@@ -61,14 +61,14 @@
     <text x="140" y="98" class="proc-sub">Tokenized Guide (plantsa/sinaing/aircon)</text>
   </g>
 
-  <!-- Process 3.3: Save Profile & Trial Log -->
+  <!-- Process 3.3: Save Profile & Sync Cloud -->
   <g transform="translate(1150, 150)">
     <rect x="0" y="0" width="280" height="120" class="proc-box" />
     <path d="M 0,28 L 280,28" stroke="#111827" stroke-width="1.6" />
     <text x="140" y="20" class="proc-num">3.3</text>
-    <text x="140" y="53" class="proc-title">Save Profile &amp; Trial Log</text>
+    <text x="140" y="53" class="proc-title">Save Profile &amp; Sync Cloud</text>
     <text x="140" y="78" class="proc-sub">Tare: max(0, P_raw - P_baseline)</text>
-    <text x="140" y="98" class="proc-sub">Targeted Profile &amp; Trial Persistence</text>
+    <text x="140" y="98" class="proc-sub">Non-Destructive Merge Sync &amp; Trial Log</text>
   </g>
 
   <!-- Data Store D3: user_devices (Appliances) -->
@@ -104,7 +104,7 @@
   <rect x="1055" y="197" width="90" height="26" class="flow-badge" /><text x="1100" y="214" class="flow-label">Mode Samples</text>
 
   <path d="M 1215,270 L 1215,440" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1135" y="335" width="160" height="26" class="flow-badge" /><text x="1215" y="352" class="flow-label">Save Appliance Profile</text>
+  <rect x="1135" y="335" width="160" height="26" class="flow-badge" /><text x="1215" y="352" class="flow-label">Save &amp; Sync Appliances</text>
 
   <path d="M 1365,270 L 1365,560" class="flow-line" marker-end="url(#arr)" />
   <rect x="1285" y="400" width="160" height="26" class="flow-badge" /><text x="1365" y="417" class="flow-label">Save Calibration Trial</text>

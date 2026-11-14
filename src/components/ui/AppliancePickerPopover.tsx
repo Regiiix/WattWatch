@@ -36,6 +36,28 @@ interface AppliancePickerPopoverProps {
   ariaLabel?: string;
 }
 
+const CATEGORY_DISPLAY_LABELS: Record<string, string> = {
+  All: "All",
+  tv_media: "TV & Media",
+  cooking_thermal: "Heating",
+  cooling: "Cooling",
+  computing: "Computing",
+  charger: "Charger",
+  fan: "Fan",
+  lighting: "Lighting",
+  general: "General",
+};
+
+/**
+ * Formats internal category keys into clean human-readable labels for filter chips.
+ */
+function formatCategoryLabel(category: string): string {
+  if (CATEGORY_DISPLAY_LABELS[category]) return CATEGORY_DISPLAY_LABELS[category];
+  return category
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
 /**
  * Searchable, category-filterable, viewport-aware appliance & mode picker popover.
  * Handles large appliance lists cleanly with instant client-side filtering,
@@ -138,6 +160,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       if (!q) return true;
       if (app.name.toLowerCase().includes(q)) return true;
       if (cat.toLowerCase().includes(q)) return true;
+      if (formatCategoryLabel(cat).toLowerCase().includes(q)) return true;
       if (String(Math.round(app.signatureWatts)).includes(q)) return true;
       if (app.modes?.some((m) => m.name.toLowerCase().includes(q))) return true;
       return false;
@@ -160,7 +183,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       } ${openUpward ? "bottom-full top-auto mb-2 mt-0" : "top-full bottom-auto mt-2 mb-0"}`}
     >
       {topOption && (
-        <div className="p-2 border-b border-[var(--border)] bg-gradient-to-r from-sky-500/8 via-slate-50/90 to-emerald-500/8 dark:from-sky-500/12 dark:via-slate-800/85 dark:to-emerald-500/10">
+        <div className="p-2.5 border-b-2 border-sky-500/25 bg-gradient-to-r from-sky-500/10 via-slate-50 to-emerald-500/10 dark:from-sky-500/14 dark:via-slate-800/90 dark:to-emerald-500/12">
           <button
             type="button"
             role="option"
@@ -184,7 +207,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
         </div>
       )}
 
-      <div className="analysis-popover-header flex-col items-stretch gap-2">
+      <div className="analysis-popover-header">
         <div className="w-full flex items-center justify-between gap-2">
           <span className="text-xs font-mono uppercase tracking-wider font-bold text-[var(--text-heading)] truncate">
             {title}
@@ -214,7 +237,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
         )}
 
         {showSearch && (
-          <search className="relative flex items-center">
+          <search className="relative flex items-center w-full">
             <label htmlFor="appliance-picker-search" className="sr-only">
               Search saved appliances or modes
             </label>
@@ -232,7 +255,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
-              className="analysis-popover-search w-full pl-8 pr-8 rounded-lg border border-[var(--border)] bg-[var(--surface-card)] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+              className="analysis-popover-search w-full min-w-0 block text-left rounded-lg text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/25"
             />
             {query && (
               <button
@@ -251,7 +274,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
         )}
 
         {categories.length > 0 && appliances.length >= 6 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <div className="w-full flex flex-wrap items-center justify-start gap-1.5 pt-0.5">
             {categories.map((cat) => {
               const active = activeCategory === cat;
               return (
@@ -261,11 +284,11 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                   onClick={() => setActiveCategory(cat)}
                   className={`px-2.5 py-1 rounded-full text-xs font-mono font-semibold whitespace-nowrap border transition-colors ${
                     active
-                      ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/45"
-                      : "bg-[var(--surface-card)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                      ? "bg-sky-600 text-white border-sky-700 dark:bg-sky-500/25 dark:text-sky-200 dark:border-sky-400/60 shadow-xs"
+                      : "bg-white dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:border-sky-500 hover:text-sky-700 dark:hover:text-sky-300"
                   }`}
                 >
-                  {cat}
+                  {formatCategoryLabel(cat)}
                 </button>
               );
             })}
@@ -324,13 +347,13 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                     {getApplianceIcon(app.name, 15, "", app.category)}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <span className="truncate block font-sans font-semibold text-[13px] text-[var(--text-heading)]">
+                    <span className="font-sans font-semibold text-[13px] leading-snug text-[var(--text-heading)] break-words [overflow-wrap:anywhere] line-clamp-2">
                       {app.name}
                     </span>
-                    <span className="truncate block text-xs font-mono text-[var(--text-muted)]">
+                    <span className="truncate block text-xs font-mono text-[var(--text-muted)] mt-0.5">
                       {hasModes
                         ? `${app.modes!.length} modes · ${Math.round(modeMin)}–${Math.round(modeMax)} W`
-                        : `${cat} · ${(app.dailyHours ?? 4).toFixed(1).replace(/\.0$/, "")}h/day`}
+                        : `${formatCategoryLabel(cat)} · ${(app.dailyHours ?? 4).toFixed(1).replace(/\.0$/, "")}h/day`}
                     </span>
                   </div>
                 </div>

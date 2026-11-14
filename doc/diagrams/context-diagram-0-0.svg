@@ -23,7 +23,7 @@
 
   <!-- Diagram Title -->
   <text x="70" y="50" class="title">System Architecture: Context Diagram (Process 0.0)</text>
-  <text x="70" y="78" class="sub-title">Gane and Sarson Notation: Boundary Interfaces, 20s Gate &amp; 24h Lease, 3-State Presence &amp; 4-Stage Physics NILM</text>
+  <text x="70" y="78" class="sub-title">Gane and Sarson Notation: Boundary Interfaces, Direct Pairing (20s Gate &amp; 24h Lease), 3-State Presence, 4-Stage NILM &amp; Manual Lock</text>
 
   <!-- ========================================================================= -->
   <!-- CENTRAL PROCESS 0.0: WATTWATCH SMART ELECTRICITY MONITORING SYSTEM        -->
@@ -34,12 +34,12 @@
     <text x="255" y="30" class="proc-id">0.0</text>
     <text x="255" y="76" class="proc-title">WATTWATCH SMART ELECTRICITY</text>
     <text x="255" y="100" class="proc-title">MONITORING &amp; DISAGGREGATION SYSTEM</text>
-    <text x="255" y="136" class="proc-desc">• ESP32 + PZEM-004T v3.0, Persistent TLS &amp; 16-Slot Offline Ring Buffer</text>
-    <text x="255" y="162" class="proc-desc">• WAGO 221-413 Splicing, 18 AWG Mains &amp; I2C LCD 1602 (16x2)</text>
-    <text x="255" y="188" class="proc-desc">• 20s Gate, 6-Digit PIN Lockout &amp; Exclusive 24-Hour Hardware Lease</text>
+    <text x="255" y="136" class="proc-desc">• ESP32 + PZEM-004T v3.0, Dual NVS Wi-Fi &amp; 60-Slot Offline Ring Buffer</text>
+    <text x="255" y="162" class="proc-desc">• WAGO 221-413 Splicing, 18 AWG Mains &amp; 3-Page 128x64 OLED (BOOT Button)</text>
+    <text x="255" y="188" class="proc-desc">• Direct Account Pairing (20s Live Gate) &amp; Exclusive 24-Hour Hardware Lease</text>
     <text x="255" y="214" class="proc-desc">• 3-State Presence Hysteresis (ONLINE &lt;=15s / DELAYED 15-30s / OFFLINE &gt;30s)</text>
-    <text x="255" y="240" class="proc-desc">• 4-Stage Physics NILM (ZIP Voltage, P/PF/Q/I, Inrush Guard, Subset-Sum)</text>
-    <text x="255" y="266" class="proc-desc">• Active Appliance Session FSM (N=3 Debounce, 90s Grace Hold, Responsive UI)</text>
+    <text x="255" y="240" class="proc-desc">• 4-Stage Physics NILM &amp; Manual Single-Appliance Lock Mode (Dynamic Range)</text>
+    <text x="255" y="266" class="proc-desc">• Active Session FSM (N=3/5 Debounce, 120s Grace Hold) &amp; Dual-Store Cloud Sync</text>
   </g>
 
   <!-- ========================================================================= -->
@@ -60,10 +60,10 @@
     <rect x="0" y="0" width="350" height="175" class="entity-box" />
     <text x="175" y="35" class="entity-hdr">HOUSEHOLD USER /</text>
     <text x="175" y="58" class="entity-hdr">RESIDENTIAL CONSUMER</text>
-    <text x="175" y="90" class="entity-sub">• Reads LCD 1602 Metrics &amp; 6-Digit Code</text>
-    <text x="175" y="114" class="entity-sub">• Requests/Submits 6-Digit PIN (20s Gate)</text>
-    <text x="175" y="138" class="entity-sub">• Calibrates Loads, Edits Hours &amp; Sets Budget</text>
-    <text x="175" y="162" class="entity-sub">• Uses Mobile/Desktop Dashboard &amp; Reports</text>
+    <text x="175" y="90" class="entity-sub">• Cycles 3-Page OLED via BOOT Button</text>
+    <text x="175" y="114" class="entity-sub">• Claims Smart Plug via Direct Pairing (20s Gate)</text>
+    <text x="175" y="138" class="entity-sub">• Calibrates Loads, Locks Single Appliance &amp; Sets Budget</text>
+    <text x="175" y="162" class="entity-sub">• Uses Auto/Manual Tracking &amp; PDF/CSV Reports</text>
   </g>
 
   <!-- ========================================================================= -->
@@ -78,7 +78,7 @@
     <text x="167" y="140" class="entity-sub">• 10s / 3W Downsampled Sample History</text>
     <text x="167" y="164" class="entity-sub">• 24h Lease &amp; Per-User Energy Baseline</text>
     <text x="167" y="188" class="entity-sub">• Realtime WebSocket Telemetry &amp; Sessions</text>
-    <text x="167" y="212" class="entity-sub">• NTP Ordering &amp; 5-Attempt PIN Lockout</text>
+    <text x="167" y="212" class="entity-sub">• NTP Ordering &amp; Dual-Store Appliance Sync</text>
   </g>
 
   <!-- ========================================================================= -->
@@ -93,22 +93,22 @@
   <!-- Flow 2: User -> System [Pairing Config, Calibration & Budgets] -->
   <path d="M 420,715 L 650,715 L 650,635" class="flow-line" marker-end="url(#arr)" />
   <rect x="435" y="702" width="205" height="26" class="flow-badge" />
-  <text x="537" y="719" class="flow-label">6-Digit Pair, Calibrate &amp; Budget</text>
+  <text x="537" y="719" class="flow-label">Direct Pair, Calibrate &amp; Budget</text>
 
-  <!-- Flow 3: System -> User [LCD 1602 Live V/A/W, Status & 6-Digit Code] -->
+  <!-- Flow 3: System -> User [3-Page OLED V/A/W, Wi-Fi & Sync Status] -->
   <path d="M 760,635 L 760,785 L 420,785" class="flow-line" marker-end="url(#arr)" />
   <rect x="450" y="772" width="290" height="26" class="flow-badge" />
-  <text x="595" y="789" class="flow-label">LCD 1602 Live V/A/W, Offline &amp; Pair Code</text>
+  <text x="595" y="789" class="flow-label">3-Page OLED V/A/W, Wi-Fi &amp; Sync Status</text>
 
   <!-- Flow 4: System -> Supabase [Signed Telemetry, Buffered Flush & Pair RPCs] -->
   <path d="M 1030,440 L 1335,440" class="flow-line" marker-end="url(#arr)" />
   <rect x="1055" y="427" width="250" height="26" class="flow-badge" />
   <text x="1180" y="444" class="flow-label">HTTPS Telemetry, Flush &amp; Pair RPC</text>
 
-  <!-- Flow 5: Supabase -> System [6-Digit Code, 24h Lease & Downsampled History] -->
+  <!-- Flow 5: Supabase -> System [Lease Status, Sync Ack & Sample State] -->
   <path d="M 1335,515 L 1030,515" class="flow-line" marker-end="url(#arr)" />
   <rect x="1055" y="502" width="250" height="26" class="flow-badge" />
-  <text x="1180" y="519" class="flow-label">6-Digit Code, Lease &amp; Sample State</text>
+  <text x="1180" y="519" class="flow-label">Lease Status, Sync Ack &amp; Sample State</text>
 
   <!-- Flow 6: Supabase -> User [Realtime Dashboard, Presence, Sessions & Reports] -->
   <path d="M 1502,585 L 1502,895 L 245,895 L 245,845" class="flow-line" marker-end="url(#arr)" />

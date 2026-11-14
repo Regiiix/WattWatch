@@ -22,88 +22,88 @@
   </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
   <text x="60" y="46" class="title">DFD Level 1: Process 2.0 - Connect Meter to Account</text>
-  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: 20s Presence Gate, 5-Min / 5-Try PIN Lockout, Single-Owner Index &amp; 24-Hour Sliding Lease</text>
+  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: 20s Live Hardware Presence Gate, Direct Account Claim, Single-Owner Index &amp; 24-Hour Sliding Lease</text>
 
   <!-- External Entity E2: Household Consumer -->
-  <g transform="translate(60, 155)">
-    <rect x="0" y="0" width="240" height="110" class="entity-box" />
-    <text x="120" y="38" class="entity-hdr">HOUSEHOLD CONSUMER</text>
-    <text x="120" y="65" class="entity-sub">Requests 6-Digit Pairing PIN</text>
-    <text x="120" y="85" class="entity-sub">Submits Code From 16x2 LCD</text>
+  <g transform="translate(35, 155)">
+    <rect x="0" y="0" width="235" height="110" class="entity-box" />
+    <text x="117" y="38" class="entity-hdr">HOUSEHOLD CONSUMER</text>
+    <text x="117" y="65" class="entity-sub">Clicks Connect Smart Plug in App</text>
+    <text x="117" y="85" class="entity-sub">Manages Active Lease or Unpairs</text>
   </g>
 
-  <!-- Process 2.1: Request 6-Digit Pairing Code -->
-  <g transform="translate(400, 150)">
+  <!-- Process 2.1: Verify 20s Live Presence Gate -->
+  <g transform="translate(405, 150)">
     <rect x="0" y="0" width="270" height="120" class="proc-box" />
     <path d="M 0,28 L 270,28" stroke="#111827" stroke-width="1.6" />
     <text x="135" y="20" class="proc-num">2.1</text>
-    <text x="135" y="53" class="proc-title">Request 6-Digit Pairing Code</text>
-    <text x="135" y="78" class="proc-sub">Verifies Fresh Signal (&lt;= 20 Sec Gate)</text>
-    <text x="135" y="98" class="proc-sub">Generates 5-Min PIN &amp; Resets Lockout</text>
+    <text x="135" y="53" class="proc-title">Verify 20s Live Presence Gate</text>
+    <text x="135" y="78" class="proc-sub">Checks Fresh Telemetry (&lt;= 20 Sec Gate)</text>
+    <text x="135" y="98" class="proc-sub">Rejects Unplugged / Offline Plug Claims</text>
   </g>
 
   <!-- Data Store D1: devices (Meter & Pair State) -->
-  <g transform="translate(395, 440)">
+  <g transform="translate(400, 440)">
     <path d="M 280,0 L 0,0 L 0,48 L 280,48" fill="none" stroke="#111827" stroke-width="2.0" />
     <rect x="0" y="0" width="48" height="48" class="store-id-box" />
     <text x="24" y="30" class="proc-num">D1</text>
     <text x="60" y="30" class="store-text">devices (Meter &amp; Pair State)</text>
   </g>
 
-  <!-- Process 2.2: Verify Code & Bind 24h Lease -->
-  <g transform="translate(770, 150)">
+  <!-- Process 2.2: Claim Plug & Bind 24h Lease -->
+  <g transform="translate(790, 150)">
     <rect x="0" y="0" width="275" height="120" class="proc-box" />
     <path d="M 0,28 L 275,28" stroke="#111827" stroke-width="1.6" />
     <text x="137" y="20" class="proc-num">2.2</text>
-    <text x="137" y="53" class="proc-title">Verify Code &amp; Bind 24h Lease</text>
-    <text x="137" y="78" class="proc-sub">Checks 5-Try Lockout &amp; Single-Owner UQ</text>
-    <text x="137" y="98" class="proc-sub">Burns Code &amp; Snapshots initial_energy</text>
+    <text x="137" y="53" class="proc-title">Claim Plug &amp; Bind 24h Lease</text>
+    <text x="137" y="78" class="proc-sub">Enforces Single-Owner UQ (claim_device_lease)</text>
+    <text x="137" y="98" class="proc-sub">Binds 24h Lease &amp; Snapshots initial_energy</text>
   </g>
 
   <!-- Data Store D2: device_owners (24h Lease) -->
-  <g transform="translate(765, 440)">
+  <g transform="translate(787, 440)">
     <path d="M 280,0 L 0,0 L 0,48 L 280,48" fill="none" stroke="#111827" stroke-width="2.0" />
     <rect x="0" y="0" width="48" height="48" class="store-id-box" />
     <text x="24" y="30" class="proc-num">D2</text>
     <text x="60" y="30" class="store-text">device_owners (24h Lease)</text>
   </g>
 
-  <!-- Process 2.3: Renew 24h Lease & Unpair -->
-  <g transform="translate(1145, 150)">
+  <!-- Process 2.3: Renew Lease & Unpair Safely -->
+  <g transform="translate(1175, 150)">
     <rect x="0" y="0" width="275" height="120" class="proc-box" />
     <path d="M 0,28 L 275,28" stroke="#111827" stroke-width="1.6" />
     <text x="137" y="20" class="proc-num">2.3</text>
-    <text x="137" y="53" class="proc-title">Check Lease &amp; Unpair Safely</text>
-    <text x="137" y="78" class="proc-sub">check_device_lease (No 3m Auto-Unpair)</text>
+    <text x="137" y="53" class="proc-title">Renew Lease &amp; Unpair Safely</text>
+    <text x="137" y="78" class="proc-sub">15m Lease Renewal &amp; check_device_lease</text>
     <text x="137" y="98" class="proc-sub">Banks accumulated_kwh on Unpair/Expiry</text>
   </g>
 
   <!-- Flow Lines -->
   <!-- E2 -> P2.1 -->
-  <path d="M 300,210 L 400,210" class="flow-line" marker-end="url(#arr)" />
-  <rect x="302" y="197" width="96" height="26" class="flow-badge" /><text x="350" y="214" class="flow-label">6-Digit Pair Code</text>
+  <path d="M 270,210 L 405,210" class="flow-line" marker-end="url(#arr)" />
+  <rect x="278" y="197" width="118" height="26" class="flow-badge" /><text x="337" y="214" class="flow-label">Direct Pair / Unpair</text>
 
   <!-- D1 -> P2.1 -->
-  <path d="M 535,440 L 535,270" class="flow-line" marker-end="url(#arr)" />
-  <rect x="450" y="340" width="170" height="26" class="flow-badge" /><text x="535" y="357" class="flow-label">20s Signal &amp; Code Match</text>
+  <path d="M 540,440 L 540,270" class="flow-line" marker-end="url(#arr)" />
+  <rect x="455" y="340" width="170" height="26" class="flow-badge" /><text x="540" y="357" class="flow-label">20s Live Signal &amp; Energy</text>
 
   <!-- P2.1 -> P2.2 -->
-  <path d="M 670,210 L 770,210" class="flow-line" marker-end="url(#arr)" />
-  <rect x="675" y="197" width="90" height="26" class="flow-badge" /><text x="720" y="214" class="flow-label">Code Verified</text>
+  <path d="M 675,210 L 790,210" class="flow-line" marker-end="url(#arr)" />
+  <rect x="680" y="197" width="106" height="26" class="flow-badge" /><text x="733" y="214" class="flow-label">Presence Verified</text>
 
   <!-- P2.2 -> D2 -->
-  <path d="M 907,270 L 907,440" class="flow-line" marker-end="url(#arr)" />
-  <rect x="827" y="340" width="160" height="26" class="flow-badge" /><text x="907" y="357" class="flow-label">Save 24h Lease &amp; kWh</text>
+  <path d="M 927,270 L 927,440" class="flow-line" marker-end="url(#arr)" />
+  <rect x="847" y="340" width="160" height="26" class="flow-badge" /><text x="927" y="357" class="flow-label">Save 24h Lease &amp; kWh</text>
 
   <!-- P2.2 -> E2 (24h Lease Active) -->
-  <path d="M 907,150 L 907,100 L 180,100 L 180,155" class="flow-line" marker-end="url(#arr)" />
-  <rect x="465" y="87" width="140" height="26" class="flow-badge" /><text x="535" y="104" class="flow-label">24h Lease Active</text>
+  <path d="M 927,150 L 927,100 L 152,100 L 152,155" class="flow-line" marker-end="url(#arr)" />
+  <rect x="470" y="87" width="140" height="26" class="flow-badge" /><text x="540" y="104" class="flow-label">24h Lease Active</text>
 
   <!-- P2.2 -> P2.3 -->
-  <path d="M 1045,210 L 1145,210" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1050" y="197" width="90" height="26" class="flow-badge" /><text x="1095" y="214" class="flow-label">Active Lease</text>
+  <path d="M 1065,210 L 1175,210" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1075" y="197" width="90" height="26" class="flow-badge" /><text x="1120" y="214" class="flow-label">Active Lease</text>
 
   <!-- P2.3 -> D2 -->
-  <path d="M 1282,270 L 1282,464 L 1045,464" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1095" y="451" width="150" height="26" class="flow-badge" /><text x="1170" y="468" class="flow-label">Renew / Bank kWh</text>
+  <path d="M 1312,270 L 1312,464 L 1067,464" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1115" y="451" width="150" height="26" class="flow-badge" /><text x="1190" y="468" class="flow-label">Renew / Bank kWh</text>
 </svg>

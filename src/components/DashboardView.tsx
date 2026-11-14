@@ -503,8 +503,20 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <span>Welcome to WattWatch<span className="hidden sm:inline"> · Smart IoT Energy Monitor</span></span>
                 </div>
                 <h1 className="luminora-hero-title">
-                  Appliance-Level Energy &amp;<br className="hidden sm:inline" />{" "}
-                  Consumption Awareness
+                  {appliancesCount > 0 ? (
+                    <>
+                      <span className="sm:hidden">Smart Energy Monitor</span>
+                      <span className="hidden sm:inline">
+                        Appliance-Level Energy &amp;<br />{" "}
+                        Consumption Awareness
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      Appliance-Level Energy &amp;<br className="hidden sm:inline" />{" "}
+                      Consumption Awareness
+                    </>
+                  )}
                 </h1>
                 <p className="luminora-hero-subtitle hidden sm:block">
                   See how much electricity your appliances use in real time, find out what each device costs, and take control of your monthly electric bill.
@@ -753,8 +765,16 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           <div className="luminora-card" tabIndex={0} role="region" aria-label="Overview card">
             <div>
               <div className="flex items-center justify-between gap-1 min-w-0">
-                <h2 className="luminora-card-title truncate">Overview</h2>
-                <div className="flex items-center gap-1 shrink-0">
+                <h2 className="luminora-card-title shrink-0 sm:shrink sm:truncate">Overview</h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab && onNavigateTab("analysis")}
+                  className="sm:hidden luminora-card-badge text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide shrink-0"
+                  title="View In-Depth Energy Analysis"
+                >
+                  BILL →
+                </button>
+                <div className="hidden sm:flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => onNavigateTab && onNavigateTab("analysis")}
@@ -783,8 +803,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     >
                       <span className="text-slate-300 dark:text-slate-700 mr-0.5 hidden sm:inline">·</span>
                       <SlidersIcon size={11} />
-                      <span className="sm:hidden">Budget</span>
-                      <span className="hidden sm:inline">Set Budget</span>
+                      <span>Set Budget</span>
                     </button>
                   )}
                 </div>
@@ -1176,9 +1195,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         aria-expanded={isTrackModeMenuOpen}
                         aria-haspopup="listbox"
                         className={`inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 min-h-[38px] rounded-full border font-semibold transition-all shadow-xs ${
-                          lockedAppliance
-                            ? "bg-gradient-to-r from-sky-500/20 to-cyan-500/15 text-sky-800 dark:text-sky-200 border-sky-500/50"
-                            : "bg-gradient-to-r from-white/95 to-slate-50/90 dark:from-slate-800/95 dark:to-slate-900/90 text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/45"
+                          lockedAppliance || isTrackModeMenuOpen
+                            ? "bg-gradient-to-r from-sky-500/20 to-cyan-500/15 text-sky-900 dark:text-sky-100 border-sky-600 ring-2 ring-sky-500/25"
+                            : "bg-gradient-to-r from-slate-100 to-white dark:from-slate-800/95 dark:to-slate-900/90 text-[var(--text-heading)] border-slate-300 dark:border-slate-600 hover:border-sky-500/60"
                         }`}
                         title="Choose Auto Detect or lock tracking to one specific saved appliance"
                       >
@@ -1504,7 +1523,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         Standby / Empty Socket
                       </span>
                       <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                        Power draw is below 2 W. Turn on any appliance to identify it automatically.
+                        <span className="sm:hidden">Below 2 W · Plug in an appliance to auto-detect.</span>
+                        <span className="hidden sm:inline">Power draw is below 2 W. Turn on any appliance to identify it automatically.</span>
                       </span>
                     </div>
                   </div>

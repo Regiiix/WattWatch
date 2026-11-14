@@ -22,7 +22,7 @@
   </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
   <text x="60" y="46" class="title">DFD Level 1: Process 6.0 - Show Web Dashboard &amp; 4-Stage NILM</text>
-  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: 3-State Presence Hysteresis, ZIP/PF/Inrush/Subset-Sum NILM, Session FSM (90s Grace Hold), Responsive UI &amp; PDF</text>
+  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: 3-State Presence, 4-Stage NILM &amp; Manual Lock Mode, Session FSM (120s Grace Hold), Searchable Picker &amp; PDF</text>
 
   <!-- Top Row Data Stores (y=105..153) -->
   <g transform="translate(700, 105)">
@@ -77,10 +77,10 @@
     <rect x="0" y="0" width="295" height="145" class="proc-box" />
     <path d="M 0,28 L 295,28" stroke="#111827" stroke-width="1.6" />
     <text x="147" y="20" class="proc-num">6.2</text>
-    <text x="147" y="53" class="proc-title">Run 4-Stage NILM &amp; Session FSM</text>
-    <text x="147" y="78" class="proc-sub">ZIP (a=2/1/0), (P,PF,Q,I), Inrush, Subset-Sum</text>
-    <text x="147" y="99" class="proc-sub">FSM: N_on=3 -&gt; ACTIVE -&gt; N_off=3 -&gt; GRACE 90s</text>
-    <text x="147" y="120" class="proc-sub">Logs Active &amp; Completed Metadata to D7</text>
+    <text x="147" y="53" class="proc-title">Run 4-Stage NILM &amp; Manual Lock</text>
+    <text x="147" y="78" class="proc-sub">Auto 4-Stage NILM or Manual Appliance Lock</text>
+    <text x="147" y="99" class="proc-sub">FSM: N_on=3 -&gt; ACTIVE -&gt; N_off=5 -&gt; GRACE 120s</text>
+    <text x="147" y="120" class="proc-sub">Dynamic Range Learning &amp; Session Log (D7)</text>
   </g>
 
   <!-- Process 6.3 -->
@@ -89,8 +89,8 @@
     <path d="M 0,28 L 305,28" stroke="#111827" stroke-width="1.6" />
     <text x="152" y="20" class="proc-num">6.3</text>
     <text x="152" y="53" class="proc-title">Render Responsive UI &amp; PDF</text>
-    <text x="152" y="78" class="proc-sub">next/dynamic Views &amp; Bottom-Sheet Modals</text>
-    <text x="152" y="99" class="proc-sub">44px Touch Targets &amp; Savings Projections</text>
+    <text x="152" y="78" class="proc-sub">Searchable Appliance Picker &amp; Category Filters</text>
+    <text x="152" y="99" class="proc-sub">next/dynamic Views &amp; Bottom-Sheet Modals</text>
     <text x="152" y="120" class="proc-sub">Generates Downloadable CSV &amp; PDF Reports</text>
   </g>
 

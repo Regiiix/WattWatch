@@ -22,7 +22,7 @@
   </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
   <text x="60" y="46" class="title">DFD Level 1: Process 1.0 - Measure Power &amp; Send to Cloud</text>
-  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: 1s PZEM Sampling, 16-Slot Offline Buffer, Persistent TLS, 10s/3W Downsampling &amp; 16x2 LCD</text>
+  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: 1s PZEM Sampling, NVS Wi-Fi Persistence, 60-Slot Buffer, 10s/3W Downsampling &amp; 3-Page OLED</text>
 
   <!-- External Entity E1: Electrical Appliance -->
   <g transform="translate(60, 160)">
@@ -39,7 +39,7 @@
     <text x="137" y="20" class="proc-num">1.1</text>
     <text x="137" y="53" class="proc-title">Sample PZEM &amp; Buffer Offline</text>
     <text x="137" y="78" class="proc-sub">Samples V, A, W, kWh, Hz, PF Every 1s</text>
-    <text x="137" y="98" class="proc-sub">NTP Sync &amp; 16-Slot RAM Ring Buffer (10s)</text>
+    <text x="137" y="98" class="proc-sub">NVS Wi-Fi Auto-Reconnect &amp; 60-Slot Buffer</text>
   </g>
 
   <!-- Process 1.2: Send Measurements to Cloud -->
@@ -52,14 +52,14 @@
     <text x="142" y="98" class="proc-sub">NTP Guard + Logs D8 Every &gt;=10s or &gt;=3W</text>
   </g>
 
-  <!-- Process 1.3: Show Readings or Code on LCD -->
+  <!-- Process 1.3: Show 3-Page OLED & Status -->
   <g transform="translate(1135, 150)">
     <rect x="0" y="0" width="275" height="120" class="proc-box" />
     <path d="M 0,28 L 275,28" stroke="#111827" stroke-width="1.6" />
     <text x="137" y="20" class="proc-num">1.3</text>
-    <text x="137" y="53" class="proc-title">Show Readings or Code on LCD</text>
-    <text x="137" y="78" class="proc-sub">Live V/A/W &amp; 60s Offline Grace Mode</text>
-    <text x="137" y="98" class="proc-sub">Displays 6-Digit Code When Requested</text>
+    <text x="137" y="53" class="proc-title">Show 3-Page OLED &amp; Status</text>
+    <text x="137" y="78" class="proc-sub">BOOT Cycles 3 Pages on 128x64 OLED</text>
+    <text x="137" y="98" class="proc-sub">8s Offline Grace &amp; 4s Hold Wi-Fi Reset</text>
   </g>
 
   <!-- Data Store D8: device_telemetry_samples -->
@@ -82,8 +82,8 @@
   <g transform="translate(1135, 440)">
     <rect x="0" y="0" width="275" height="100" class="entity-box" />
     <text x="137" y="38" class="entity-hdr">HOUSEHOLD CONSUMER</text>
-    <text x="137" y="65" class="entity-sub">Views Physical 16x2 Meter LCD</text>
-    <text x="137" y="85" class="entity-sub">Reads Live Watts or 6-Digit Code</text>
+    <text x="137" y="65" class="entity-sub">Cycles 3-Page OLED via BOOT Button</text>
+    <text x="137" y="85" class="entity-sub">Reads Live V/A/W, kWh, PF &amp; Sync Status</text>
   </g>
 
   <!-- Flow Lines (Zero Crossings) -->
@@ -103,15 +103,15 @@
   <path d="M 855,270 L 855,450" class="flow-line" marker-end="url(#arr)" />
   <rect x="787" y="315" width="136" height="26" class="flow-badge" /><text x="855" y="332" class="flow-label">Save Live Readings</text>
 
-  <!-- D1 -> P1.2 (6-Digit Pair Code) -->
+  <!-- D1 -> P1.2 (Sync Ack & Device State) -->
   <path d="M 955,450 L 955,270" class="flow-line" marker-end="url(#arr)" />
-  <rect x="890" y="375" width="130" height="26" class="flow-badge" /><text x="955" y="392" class="flow-label">6-Digit Pair Code</text>
+  <rect x="880" y="375" width="150" height="26" class="flow-badge" /><text x="955" y="392" class="flow-label">Sync Ack &amp; Device State</text>
 
   <!-- P1.2 -> P1.3 -->
   <path d="M 1040,210 L 1135,210" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1041" y="197" width="92" height="26" class="flow-badge" /><text x="1087" y="214" class="flow-label">V/W &amp; Code</text>
+  <rect x="1041" y="197" width="92" height="26" class="flow-badge" /><text x="1087" y="214" class="flow-label">V/W &amp; State</text>
 
   <!-- P1.3 -> E2 -->
   <path d="M 1272,270 L 1272,440" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1187" y="340" width="170" height="26" class="flow-badge" /><text x="1272" y="357" class="flow-label">LCD V/W &amp; 6-Digit Code</text>
+  <rect x="1182" y="340" width="180" height="26" class="flow-badge" /><text x="1272" y="357" class="flow-label">3-Page OLED V/A/W &amp; Status</text>
 </svg>

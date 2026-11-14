@@ -25,6 +25,7 @@ import {
   RotateCwIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ChevronDownIcon,
   SearchIcon,
   FileTextIcon,
   EditIcon,
@@ -188,6 +189,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingAppliance, setEditingAppliance] = useState<ApplianceRecord | null>(null);
   const [expandedModeApplianceId, setExpandedModeApplianceId] = useState<string | null>(null);
+  const [expandedMobileCardId, setExpandedMobileCardId] = useState<string | null>(null);
 
 
   // Scalable Multi-Appliance Search & Category Filter State
@@ -388,12 +390,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
     <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="ww-page-shell w-full px-3 sm:px-6 lg:px-10 xl:px-12 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
       {/* Sleek Minimalist Page Header Bento Card */}
       <section
-        className="bento-card p-4 sm:p-5 lg:p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 border border-emerald-500/25 dark:border-emerald-500/20 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-emerald-500/[0.04] shadow-md shadow-emerald-500/5 dark:shadow-emerald-500/5 relative z-10"
+        className="bento-card p-3 sm:p-5 lg:p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4 border border-emerald-500/25 dark:border-emerald-500/20 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-emerald-500/[0.04] shadow-md shadow-emerald-500/5 dark:shadow-emerald-500/5 relative z-10"
         aria-label="Tracked appliances header"
       >
         <div className="max-w-2xl">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-[var(--text-heading)]">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold tracking-tight text-[var(--text-heading)]">
               My Tracked Appliances
             </h1>
             <span
@@ -505,7 +507,42 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
       {/* Combined Daily, Weekly & Monthly Cost Awareness Summary Strip */}
       {appliances.length > 0 && (
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4.5" aria-label="Combined appliance cost summary">
+        <>
+          {/* Minimalist Mobile Summary Pill Bar (< 640px): Replaces 4 large stacked boxes to bring appliances into immediate view */}
+          <section
+            className="sm:hidden bento-card px-3 py-2.5 rounded-xl border border-[var(--border)] flex items-center justify-between gap-2 shadow-xs"
+            aria-label="Mobile combined appliance cost summary"
+          >
+            <div className="min-w-0">
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                Est. Total (30d)
+              </span>
+              <strong className={`text-sm font-mono font-bold block leading-tight tabular-nums ${totalMonthlySeverity.textClass}`}>
+                {formatPhp(totalMonthlyCost)}/mo
+              </strong>
+            </div>
+            <div className="h-6 w-px bg-[var(--border)] shrink-0" />
+            <div className="min-w-0 text-center">
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                Daily
+              </span>
+              <strong className="text-xs font-mono font-bold text-[var(--text-heading)] block tabular-nums">
+                {formatPhp(totalDailyCost)}/d
+              </strong>
+            </div>
+            <div className="h-6 w-px bg-[var(--border)] shrink-0" />
+            <div className="min-w-0 flex-1 text-right">
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                Top Driver
+              </span>
+              <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 truncate block">
+                {highestCostAppliance ? highestCostAppliance.name : "—"}
+              </span>
+            </div>
+          </section>
+
+          {/* Desktop / Tablet Full 4-Card Summary Grid (>= 640px) */}
+          <section className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4.5" aria-label="Combined appliance cost summary">
           <div className="bento-card p-2.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
             <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
               Daily Cost
@@ -560,7 +597,8 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 : ""}
             </span>
           </div>
-        </section>
+          </section>
+        </>
       )}
 
       {/* Tracked Appliances Data Table or Minimalist Empty State */}
@@ -851,10 +889,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </div>
           )}
 
-          {/* Mobile Card List View (< 768px): Touch-friendly, zero horizontal scrolling */}
-          <div className="calibrated-mobile-cards space-y-3">
+          {/* Mobile Compact Expandable List (< 768px): Minimal vertical height, full name wrapping */}
+          <div className="calibrated-mobile-cards space-y-2">
             {paginatedAppliances.length === 0 ? (
-              <div className="py-12 text-center text-xs font-mono text-[var(--text-muted)] bg-[var(--surface)] rounded-xl border border-[var(--border)] p-4">
+              <div className="py-10 text-center text-xs font-mono text-[var(--text-muted)] bg-[var(--surface)] rounded-xl border border-[var(--border)] p-4">
                 {searchQuery ? (
                   <div className="space-y-2">
                     <p>No appliances matching "{searchQuery}"</p>
@@ -892,11 +930,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                       app.maxWatts > 0 &&
                       netLiveWatts >= app.minWatts * 0.85 &&
                       netLiveWatts <= app.maxWatts * 1.15));
+                const isCardExpanded = expandedMobileCardId === app.id || confirmDeleteId === app.id;
 
                 return (
                   <div
                     key={`mobile-${app.id}`}
-                    className={`calibrated-mobile-card p-3 rounded-xl transition-all ${
+                    className={`calibrated-mobile-card p-2.5 rounded-xl transition-all ${
                       isSelected
                         ? "bg-sky-500/10 border-sky-500/50 shadow-sm"
                         : isApplianceActive
@@ -904,203 +943,222 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                         : ""
                     }`}
                   >
-                    {/* Top row: Checkbox, Icon, Name, Net Draw & Monthly Cost */}
-                    <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${app.name}`}
-                          checked={isSelected}
-                          onChange={() => {
-                            const next = new Set(selectedIds);
-                            if (next.has(app.id)) next.delete(app.id);
-                            else next.add(app.id);
-                            setSelectedIds(next);
-                          }}
-                          className="w-5 h-5 rounded border-[var(--btn-secondary-border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer shrink-0"
-                        />
-                        <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                            isApplianceActive
-                              ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40"
-                              : "bg-[var(--surface-sunken)] border border-[var(--border)] text-sky-600 dark:text-sky-400"
-                          }`}
-                        >
-                          {getApplianceIcon(app.name, 18, "", app.category)}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h3 className="font-bold text-sm text-[var(--text-heading)] truncate">
+                    {/* Compact Summary Row: Grid enforces hard width boundary on long unbroken appliance names */}
+                    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${app.name}`}
+                        checked={isSelected}
+                        onChange={() => {
+                          const next = new Set(selectedIds);
+                          if (next.has(app.id)) next.delete(app.id);
+                          else next.add(app.id);
+                          setSelectedIds(next);
+                        }}
+                        className="mt-1.5 w-4 h-4 rounded border-[var(--btn-secondary-border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer shrink-0"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedMobileCardId((prev) => (prev === app.id ? null : app.id))
+                        }
+                        aria-expanded={isCardExpanded}
+                        aria-label={`${isCardExpanded ? "Collapse" : "Expand"} details for ${app.name}`}
+                        className="w-full min-w-0 block text-left cursor-pointer"
+                      >
+                        <div className="w-full min-w-0 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2">
+                          <div
+                            className={`mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                              isApplianceActive
+                                ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40"
+                                : "bg-[var(--surface-sunken)] border border-[var(--border)] text-sky-600 dark:text-sky-400"
+                            }`}
+                          >
+                            {getApplianceIcon(app.name, 16, "", app.category)}
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-[13.5px] leading-snug text-[var(--text-heading)] ww-wrap-anywhere">
                               {app.name}
                             </h3>
-                            {isApplianceActive && (
-                              <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0">
-                                LIVE
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-mono text-[var(--text-muted)] mt-0.5">
+                              <span>{formatWatts(app.signatureWatts)}</span>
+                              <span>·</span>
+                              <span>{dailyHours}h/day</span>
+                              {scenarios.hasModes && (
+                                <span className="px-1.5 py-0 rounded bg-sky-500/12 text-sky-700 dark:text-sky-300 text-[11px] font-semibold">
+                                  {app.modes?.length || 2} speeds
+                                </span>
+                              )}
+                              {isApplianceActive && (
+                                <span className="text-[11px] font-mono px-1.5 py-0 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold">
+                                  LIVE
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0 pt-0.5 pl-1">
+                            <div className="text-right tabular-nums">
+                              <span className={`text-[13px] font-bold font-mono block leading-tight ${costSeverity.textClass}`}>
+                                {formatPhp(estMonthlyCost)}
                               </span>
-                            )}
-                          </div>
-                          <div className="text-xs font-mono text-[var(--text-muted)] truncate mt-0.5">
-                            {formatWatts(app.signatureWatts)} avg · -{formatWatts(app.baselineWatts)} plug idle
+                              <span className="text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 block">
+                                / month
+                              </span>
+                            </div>
+                            <span
+                              className={`w-6 h-6 rounded-md border flex items-center justify-center transition-transform ${
+                                isCardExpanded
+                                  ? "bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-sky-300 rotate-180"
+                                  : "bg-[var(--surface-sunken)] border-[var(--border)] text-[var(--text-muted)]"
+                              }`}
+                            >
+                              <ChevronDownIcon size={14} />
+                            </span>
                           </div>
                         </div>
-                      </div>
-
-                      {/* Monthly Cost Pill */}
-                      <div className="text-right shrink-0">
-                        <span className={`text-sm font-bold font-mono block ${costSeverity.textClass}`}>
-                          {formatPhp(estMonthlyCost)}
-                        </span>
-                        <span className="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 block">
-                          / month
-                        </span>
-                        {scenarios.hasModes && scenarios.lowMode && scenarios.highMode && (
-                          <span className="text-xs font-mono font-medium text-slate-500 dark:text-slate-400 block mt-0.5">
-                            {formatPhp(scenarios.lowMode.monthlyCost)}–{formatPhp(scenarios.highMode.monthlyCost)}
-                          </span>
-                        )}
-                      </div>
+                      </button>
                     </div>
 
-                    {/* Middle row: Daily/Weekly Cost & Compact Daily Hours Stepper */}
-                    <div className="calibrated-mobile-card-band grid grid-cols-2 gap-2 py-2.5 border-b border-[var(--border)] items-center">
-                      <div className="min-w-0">
-                        <div className="text-xs font-mono text-[var(--text-muted)] truncate">
-                          Day: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost)}</strong>
-                        </div>
-                        <div className="text-xs font-mono text-[var(--text-muted)] truncate mt-0.5">
-                          Week: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost * 7)}</strong>
-                        </div>
-                      </div>
-                      <div className="flex justify-end">
-                        <DailyHoursInput
-                          applianceId={app.id}
-                          applianceName={app.name}
-                          currentHours={dailyHours}
-                          onUpdate={onUpdateApplianceHours}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Expandable Speed Modes Drawer (Mobile) */}
-                    {scenarios.hasModes && (
-                      <div className="py-2 border-b border-[var(--border)]">
-                        <button
-                          type="button"
-                          onClick={() => setExpandedModeApplianceId(expandedModeApplianceId === app.id ? null : app.id)}
-                          className="w-full flex items-center justify-between text-xs font-mono font-bold text-sky-600 dark:text-sky-400 py-1.5 px-2.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/25 transition-colors cursor-pointer"
-                        >
-                          <span>{expandedModeApplianceId === app.id ? "Hide Speed Modes ▴" : `View ${app.modes?.length || 2} Speeds & Range ▾`}</span>
-                          <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full">
-                            Save {formatPhp(scenarios.monthlySavingsDelta)}/mo
+                    {/* Expanded Details Drawer (Hours Stepper, Day/Week Cost, Speed Modes, Actions) */}
+                    {isCardExpanded && (
+                      <div className="mt-2.5 p-2.5 rounded-lg bg-slate-50/90 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 space-y-2.5 animate-fade-in">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)] pb-2 border-b border-[var(--border)]">
+                          <span>
+                            Net: <strong className="text-[var(--text-heading)]">{formatWatts(app.signatureWatts)} avg</strong>
                           </span>
-                        </button>
+                          <span>
+                            Plug idle: <strong className="text-[var(--text-heading)]">-{formatWatts(app.baselineWatts)}</strong>
+                          </span>
+                        </div>
 
-                        {expandedModeApplianceId === app.id && (
-                          <div className="mt-2 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-2 text-xs font-mono animate-fade-in">
-                            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 pb-1.5 text-xs flex-wrap gap-1">
-                              <span className="font-bold">Speed Scenarios ({scenarios.totalDailyHours}h total):</span>
-                              <span className="text-emerald-600 dark:text-emerald-400 font-bold">Eco: {formatPhp(scenarios.lowMode?.monthlyCost || 0)}/mo</span>
+                        <div className="grid grid-cols-2 gap-2 items-center pb-2 border-b border-[var(--border)]">
+                          <div className="min-w-0 text-xs font-mono">
+                            <div className="text-[var(--text-muted)] truncate">
+                              Day: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost)}</strong>
+                            </div>
+                            <div className="text-[var(--text-muted)] truncate mt-0.5">
+                              Week: <strong className="text-[var(--text-heading)]">{formatPhp(estDailyCost * 7)}</strong>
+                            </div>
+                          </div>
+                          <div className="flex justify-end">
+                            <DailyHoursInput
+                              applianceId={app.id}
+                              applianceName={app.name}
+                              currentHours={dailyHours}
+                              onUpdate={onUpdateApplianceHours}
+                            />
+                          </div>
+                        </div>
+
+                        {scenarios.hasModes && (
+                          <div className="space-y-2 pb-2 border-b border-[var(--border)] text-xs font-mono">
+                            <div className="flex items-center justify-between gap-1 flex-wrap text-slate-700 dark:text-slate-300">
+                              <span className="font-bold">
+                                Speeds ({scenarios.totalDailyHours}h total)
+                              </span>
+                              <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full">
+                                Save {formatPhp(scenarios.monthlySavingsDelta)}/mo on Eco
+                              </span>
                             </div>
                             <div className="grid grid-cols-1 gap-1.5">
                               {scenarios.modes.map((m, idx) => (
                                 <div
                                   key={m.name}
-                                  className={`p-2 rounded-lg border flex items-center justify-between ${
+                                  className={`p-2 rounded-lg border flex items-center justify-between gap-2 ${
                                     idx === 0
                                       ? "bg-emerald-500/[0.08] border-emerald-500/25 text-emerald-950 dark:text-emerald-200"
                                       : "bg-amber-500/[0.08] border-amber-500/25 text-amber-950 dark:text-amber-200"
                                   }`}
                                 >
-                                  <div>
-                                    <strong className="block text-xs font-bold">
+                                  <div className="min-w-0">
+                                    <strong className="block text-xs font-bold break-words">
                                       {m.name} ({formatWatts(m.watts)})
                                     </strong>
-                                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                                      Rate: {formatPhp(m.hourlyCost)}/hr · Habit: {m.dailyHours}h/day
+                                    <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                                      {formatPhp(m.hourlyCost)}/hr · {m.dailyHours}h/day
                                     </span>
                                   </div>
-                                  <div className="text-right">
+                                  <div className="text-right shrink-0">
                                     <span className="text-xs font-bold text-slate-900 dark:text-white block">
                                       {formatPhp(m.monthlyCost)}
                                     </span>
-                                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                                      (if 100% {idx === 0 ? "Eco" : "Peak"})
+                                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                                      / month
                                     </span>
                                   </div>
                                 </div>
                               ))}
                             </div>
-                            <div className="text-xs text-slate-600 dark:text-slate-400 pt-1 leading-snug">
-                              Tip: Running on <strong className="text-slate-800 dark:text-slate-200">{scenarios.lowMode?.name}</strong> saves up to <strong className="text-emerald-600 dark:text-emerald-400">{formatPhp(scenarios.monthlySavingsDelta)}/month</strong>.
-                            </div>
                           </div>
                         )}
+
+                        <div>
+                          {confirmDeleteId === app.id ? (
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onDeleteAppliance(app.id);
+                                  setConfirmDeleteId(null);
+                                  setExpandedMobileCardId(null);
+                                }}
+                                className="btn-danger text-xs font-mono !h-8 !py-1 !px-3 rounded-lg shadow-sm font-semibold"
+                                aria-label={`Confirm delete ${app.name}`}
+                              >
+                                Confirm Delete
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="btn-vercel-ghost text-xs font-mono !h-8 !py-1 !px-2.5 rounded-lg"
+                                aria-label="Cancel delete"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1.5 w-full">
+                              {onEditAppliance && (
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingAppliance(app)}
+                                  className="mobile-compact-action-btn flex-1 gap-1.5 text-emerald-700 dark:text-emerald-400 bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/25 transition-colors active:scale-95 whitespace-nowrap"
+                                  title={`Edit ${app.name} category and profile`}
+                                  aria-label={`Edit ${app.name}`}
+                                >
+                                  <EditIcon size={13} className="shrink-0" />
+                                  <span>Edit</span>
+                                </button>
+                              )}
+                              {onRetestAppliance && (
+                                <button
+                                  type="button"
+                                  onClick={() => onRetestAppliance(app)}
+                                  className="mobile-compact-action-btn flex-1 gap-1.5 text-sky-700 dark:text-sky-400 bg-sky-500/12 hover:bg-sky-500/20 border border-sky-500/25 transition-colors active:scale-95 whitespace-nowrap"
+                                  title={`Retest ${app.name} power`}
+                                  aria-label={`Retest ${app.name}`}
+                                >
+                                  <RotateCwIcon size={13} className="shrink-0" />
+                                  <span>Retest</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(app.id)}
+                                className="mobile-compact-action-btn flex-1 gap-1.5 text-red-700 dark:text-red-400 bg-red-500/12 hover:bg-red-500/20 border border-red-500/25 transition-colors active:scale-95 whitespace-nowrap"
+                                title="Remove appliance profile"
+                                aria-label={`Remove ${app.name}`}
+                              >
+                                <TrashIcon size={13} className="shrink-0" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
-
-                    {/* Bottom row: Single-Row Action Bar (never wraps on 320px-375px) */}
-                    <div className="pt-2">
-                      {confirmDeleteId === app.id ? (
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onDeleteAppliance(app.id);
-                              setConfirmDeleteId(null);
-                            }}
-                            className="btn-danger text-xs font-mono !h-8 !py-1 !px-3 rounded-lg shadow-sm font-semibold"
-                            aria-label={`Confirm delete ${app.name}`}
-                          >
-                            Confirm Delete
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="btn-vercel-ghost text-xs font-mono !h-8 !py-1 !px-2.5 rounded-lg"
-                            aria-label="Cancel delete"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 w-full">
-                          {onEditAppliance && (
-                            <button
-                              type="button"
-                              onClick={() => setEditingAppliance(app)}
-                              className="mobile-compact-action-btn flex-1 gap-1.5 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors active:scale-95 whitespace-nowrap"
-                              title={`Edit ${app.name} category and profile`}
-                              aria-label={`Edit ${app.name}`}
-                            >
-                              <EditIcon size={13} className="shrink-0" />
-                              <span>Edit</span>
-                            </button>
-                          )}
-                          {onRetestAppliance && (
-                            <button
-                              type="button"
-                              onClick={() => onRetestAppliance(app)}
-                              className="mobile-compact-action-btn flex-1 gap-1.5 text-sky-600 dark:text-sky-400 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/20 transition-colors active:scale-95 whitespace-nowrap"
-                              title={`Retest ${app.name} power`}
-                              aria-label={`Retest ${app.name}`}
-                            >
-                              <RotateCwIcon size={13} className="shrink-0" />
-                              <span>Retest</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(app.id)}
-                            className="mobile-compact-action-btn flex-1 gap-1.5 text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition-colors active:scale-95 whitespace-nowrap"
-                            title="Remove appliance profile"
-                            aria-label={`Remove ${app.name}`}
-                          >
-                            <TrashIcon size={13} className="shrink-0" />
-                            <span>Delete</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
                   </div>
                 );
               })
@@ -1240,7 +1298,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-sans font-semibold text-[var(--text-heading)] text-base truncate">
+                                  <span className="font-sans font-semibold text-[var(--text-heading)] text-base leading-snug break-words [overflow-wrap:anywhere]">
                                     {app.name}
                                   </span>
                                   {isApplianceActive && (

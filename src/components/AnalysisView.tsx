@@ -1237,10 +1237,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         }}
                         className={`analysis-breakdown-row ${isSelected ? "is-selected" : ""}`}
                       >
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <div className="flex items-center gap-2 min-w-0 flex-1">
-                            {getApplianceIcon(item.name, 15, itemSeverity.textClass, item.category)}
-                            <strong className="text-xs sm:text-sm font-bold text-[var(--text-heading)] truncate">
+                        <div className="flex items-start justify-between gap-2 mb-1.5">
+                          <div className="flex items-start gap-2 min-w-0 flex-1">
+                            <span className="mt-0.5 shrink-0">
+                              {getApplianceIcon(item.name, 15, itemSeverity.textClass, item.category)}
+                            </span>
+                            <strong className="text-xs sm:text-sm font-bold text-[var(--text-heading)] ww-wrap-anywhere line-clamp-2">
                               {item.name}
                             </strong>
                             <span className="text-xs font-mono text-[var(--text-muted)] hidden sm:inline shrink-0">
@@ -1475,9 +1477,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                           key={rollup.applianceId}
                           className="p-2.5 sm:px-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2"
                         >
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-xs sm:text-sm font-bold text-[var(--text-heading)] truncate">
+                              <span className="text-xs sm:text-sm font-bold text-[var(--text-heading)] ww-wrap-anywhere line-clamp-2">
                                 {rollup.applianceName}
                               </span>
                               <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)]">

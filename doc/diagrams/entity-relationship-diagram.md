@@ -9,8 +9,8 @@
 ## 2. Notation & Architecture
 This diagram uses **Crow's Foot Notation** to model the live, multi-tenant relational schema deployed on Supabase PostgreSQL (`supabase/schema.sql`).
 - **Tables (Entities)**: 9 production tables (`auth.users` + 8 `public.*` tables) partitioned across user and hardware boundaries.
-- **Multi-Tenant Security**: Enforced via PostgreSQL Row-Level Security (`auth.uid() = user_id`), verified-user gates (`public.is_verified_user()`), and `SECURITY DEFINER` RPCs for safe cross-user lease checks and claiming (`check_device_lease`, `get_device_pairing_status`, `claim_device_lease`, `renew_device_lease`, `request_pairing_code`, `pair_device`, `unpair_device`).
-- **Hardware Lease Isolation**: Enforced via a 24-hour sliding TTL (`device_owners.active_until`), partial unique active-owner index (`idx_unique_active_device_owner WHERE (paired = true)`), brute-force lockout protection (`devices.pairing_failed_attempts`), and cumulative energy baseline snapshots (`initial_energy`, `accumulated_kwh`).
+- **Multi-Tenant Security**: Enforced via PostgreSQL Row-Level Security (`auth.uid() = user_id`), verified-user gates (`public.is_verified_user()`), and `SECURITY DEFINER` RPCs for safe cross-user lease checks and claiming (`check_device_lease`, `get_device_pairing_status`, `claim_device_lease`, `renew_device_lease`, `unpair_device`, plus legacy/internal `request_pairing_code` / `pair_device`).
+- **Hardware Lease Isolation**: Enforced via a 24-hour sliding TTL (`device_owners.active_until`), partial unique active-owner index (`idx_unique_active_device_owner WHERE (paired = true)`), 20-second live hardware presence gate on claim, and cumulative energy baseline snapshots (`initial_energy`, `accumulated_kwh`).
 - **Keys**: Primary Keys (`PK`), Foreign Keys (`FK`), Unique Constraints (`UQ`).
 
 ---
@@ -25,10 +25,10 @@ Internal Supabase Auth user identity table.
 - `created_at` (`timestamptz`): User registration timestamp.
 
 ### 2. `user_settings`
-User-customized system and billing preferences.
+User-customized system, dual-store appliance sync backup, and billing preferences.
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Owning user ID.
-- `setting_key` (`text`, PK): Preference key (`tariff_rate`, `monthly_budget`, `alert_notifications`, `baseline_offset`, `initial_energy`, `onboarding_completed`).
-- `setting_value` (`jsonb`): Dynamic setting configuration payload.
+- `setting_key` (`text`, PK): Preference key (`appliances`, `tariff_rate`, `monthly_budget`, `baseline_watts`, `initial_energy`, `accumulated_kwh`, `smart_plug_name`, `onboarding_completed`).
+- `setting_value` (`jsonb`): Dynamic setting configuration payload (including serialized `ApplianceRecord[]` backup under `appliances` for non-destructive merge sync).
 - `updated_at` (`timestamptz`): Last modification timestamp.
 
 ### 3. `user_history`
@@ -40,25 +40,25 @@ Aggregated daily kilowatt-hour (kWh) and utility cost rollups (Asia/Manila date 
 - `updated_at` (`timestamptz`): Record update timestamp.
 
 ### 4. `device_owners`
-Hardware lease management, per-user energy delta tracking, and 24-hour exclusive session binding (`idx_unique_active_device_owner`).
+Hardware lease management, per-user energy delta tracking, and 24-hour exclusive Direct Account Pairing (`idx_unique_active_device_owner`).
 - `device_id` (`text`, PK, FK -> `devices.device_id`): Physical hardware identifier (`smart-wire-01`).
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Paired user ID.
 - `paired` (`bool`): Active pairing boolean flag.
-- `pairing_code` (`int4`): 6-digit pairing handshake code used during binding (`100000`–`999999`).
+- `pairing_code` (`int4`): Optional internal pairing marker stored alongside Direct Account Claim (`claim_device_lease`).
 - `initial_energy` (`float8`): Snapshot of `devices.energy` at the start of the current lease window.
 - `accumulated_kwh` (`float8`): Cumulative energy (kWh) banked by this user across prior pairing sessions.
 - `paired_at` (`timestamptz`): Timestamp when pairing was completed.
-- `active_until` (`timestamptz`): 24-hour lease expiration timestamp (automatically renewed while the dashboard is active).
+- `active_until` (`timestamptz`): 24-hour lease expiration timestamp (automatically renewed every 15 minutes while the dashboard is active).
 
 ### 5. `devices`
-Physical hardware device state, hardened pairing handshake state, and real-time metrology cache (`fillfactor = 70` for high-frequency HOT updates).
+Physical hardware device state, legacy internal pairing fields, and real-time metrology cache (`fillfactor = 70` for high-frequency HOT updates). Active web pairing uses Direct Account Claim (`claim_device_lease`) verified against a 20-second `updated_at` presence gate rather than a user-entered PIN.
 - `device_id` (`text`, PK): Hardware serial identifier (`smart-wire-01`).
 - `device_key_hash` (`text`): SHA-256 hash of permanent device secret key.
-- `pairing_code` (`int4`): Ephemeral 6-digit handshake code (`100000`–`999999`, rotated after successful claim or 5 failed attempts).
-- `pairing_requested` (`bool`): Indicates whether a user has requested a fresh 6-digit pairing code.
-- `pairing_requested_at` (`timestamptz`): Timestamp when the pairing request was initiated (5-minute expiration window).
-- `pairing_requested_by` (`uuid`, FK -> `auth.users.id`): Optional reference to the user who initiated the pairing code request.
-- `pairing_failed_attempts` (`int4`): Failed 6-digit pairing attempt counter (resets on success/request; auto-rotates & clears `pairing_requested` at `>= 5`).
+- `pairing_code` (`int4`): Legacy internal pairing column preserved for schema compatibility (active pairing uses `claim_device_lease`).
+- `pairing_requested` (`bool`): Legacy internal flag preserved in `supabase/schema.sql`.
+- `pairing_requested_at` (`timestamptz`): Legacy timestamp column preserved in `supabase/schema.sql`.
+- `pairing_requested_by` (`uuid`, FK -> `auth.users.id`): Legacy nullable reference to requesting user (`auth.users.id`).
+- `pairing_failed_attempts` (`int4`): Legacy failed pairing counter column preserved in schema.
 - `voltage` (`float8`): Live true-RMS AC voltage (V).
 - `current` (`float8`): Live true-RMS AC current (A).
 - `power` (`float8`): Live active power consumption (W).
@@ -82,15 +82,15 @@ Downsampled historical time-series telemetry log populated inside `ingest_device
 - `recorded_at` (`timestamptz`): Server ingestion timestamp (`now()`).
 
 ### 7. `user_devices`
-User's calibrated electrical appliance catalog and multi-mode NILM signatures.
+User's calibrated electrical appliance catalog and multi-mode NILM signatures (synced non-destructively with `user_settings["appliances"]` via `mergeCloudAppliances`).
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Owning user ID.
 - `appliance_id` (`text`, PK): Unique appliance identifier.
 - `name` (`text`): Human-readable appliance name.
 - `category` (`text`): Load classification (`Fixed`, `Multi-Setting`, `Variable`, `Inverter`, `Heating`, `Motor`).
 - `signature_watts` (`float8`): Net active power draw (after idle baseline subtraction).
 - `baseline_watts` (`float8`): Idle baseline power draw during calibration (~0.8W).
-- `min_watts` (`float8`): Minimum operational power envelope.
-- `max_watts` (`float8`): Maximum operational power envelope.
+- `min_watts` (`float8`): Minimum operational power envelope (dynamically expandable in Manual Lock Mode).
+- `max_watts` (`float8`): Maximum operational power envelope (dynamically expandable in Manual Lock Mode).
 - `monthly_cap` (`float8`): Optional monthly energy budget cap (kWh).
 - `daily_hours` (`float8`): Estimated daily operating duration (hours/day) for bill projections.
 - `tolerance_pct` (`float8`): Acceptance window percentage.
@@ -123,7 +123,7 @@ Active Appliance Session Tracker persistence storing active, 120s grace-hold, an
 - `peak_w` (`float8`): Maximum net wattage observed during session (W).
 - `confidence` (`float8`): 4-stage NILM classification confidence score (`0`–`100`).
 - `tariff_rate` (`float8`): Utility rate snapshot applied during session (PHP/kWh).
-- `disaggregation_method` (`text`): Matcher stage used (`single_match`, `subset_sum`, `transient_step`, `manual_override`).
+- `disaggregation_method` (`text`): Matcher stage used (`single_match`, `subset_sum`, `transient_step`, `manual_lock`, `manual_override`).
 - `usage_kwh` (`float8`): Energy accumulated via trapezoidal integration (kWh; paused during `grace_hold`).
 - `cost` (`float8`): Philippine Peso (PHP) cost incurred during session.
 - `started_at` (`timestamptz`): Session start timestamp.
@@ -136,7 +136,7 @@ Active Appliance Session Tracker persistence storing active, 120s grace-hold, an
 ## 4. Entity Relationships & Data Flows
 1. **`USERS (1..1) ——o< user_settings (0..N)` [`configures`]**: A user configures zero or more personalized system and billing preferences (`user_settings.user_id -> auth.users.id`).
 2. **`USERS (1..1) ——o< user_history (0..N)` [`accumulates`]**: A user accumulates zero or more daily consumption history rollups (`user_history.user_id -> auth.users.id`).
-3. **`USERS (0..1) o|——o< devices (0..N)` [`requests_pair`]**: A user optionally initiates an on-demand 6-digit pairing request on a physical meter (`devices.pairing_requested_by -> auth.users.id`).
+3. **`USERS (0..1) o|——o< devices (0..N)` [`requests_pair`]**: Nullable foreign-key reference (`devices.pairing_requested_by -> auth.users.id`) linking optional pairing request metadata in `devices` to an owning user.
 4. **`USERS (1..1) ——o< device_owners (0..N)` [`leases`]**: A user leases hardware device ownership records with a 24-hour renewable TTL (`device_owners.user_id -> auth.users.id`).
 5. **`device_owners (0..N) >o——|| devices (1..1)` [`leased_by`]**: A physical smart meter is leased exclusively (`WHERE paired = true`), isolating each user's energy delta via `initial_energy` and `accumulated_kwh` (`device_owners.device_id -> devices.device_id`).
 6. **`USERS (1..1) ——o< user_calibrations (0..N)` [`calibrates`]**: A user executes and owns appliance calibration audit trials (`user_calibrations.user_id -> auth.users.id`).
