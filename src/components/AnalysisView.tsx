@@ -511,7 +511,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     ) : (
                       <>
                         <SlidersIcon size={14} className="shrink-0" />
-                        <span>Select Appliance</span>
+                        <span className="sm:hidden">Appliance</span>
+                        <span className="hidden sm:inline">Select Appliance</span>
                       </>
                     )}
                     <ChevronDownIcon
@@ -541,7 +542,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         : "bg-amber-500"
                     }`}
                   />
-                  <span>Live Smart Plug ({formatWatts(Math.max(0, averagePower - baselineWatts))})</span>
+                  <span>
+                    <span className="sm:hidden">Live ({formatWatts(Math.max(0, averagePower - baselineWatts))})</span>
+                    <span className="hidden sm:inline">Live Smart Plug ({formatWatts(Math.max(0, averagePower - baselineWatts))})</span>
+                  </span>
                   {isPlugOffline && (
                     <span className="horizon-tab-offline-badge text-[11px] sm:text-xs font-semibold">
                       Offline
@@ -612,7 +616,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               <FileTextIcon size={14} className="shrink-0" />
               <span className="truncate"><span className="hidden sm:inline">Preview Executive </span>Report</span>
             </button>
-            <span className={`text-xs sm:text-sm font-mono px-2.5 sm:px-3 py-1.5 rounded-full border font-bold whitespace-nowrap text-center shrink-0 w-full sm:w-auto truncate ${loadSeverity.badgeClass}`}>
+            <span className={`inline-flex items-center justify-center min-h-[38px] text-xs sm:text-sm font-mono px-2.5 sm:px-3 py-1.5 rounded-full border font-bold whitespace-nowrap text-center shrink-0 w-full sm:w-auto truncate ${loadSeverity.badgeClass}`}>
               {formatWatts(netWatts)} · <span className="hidden sm:inline">{loadSeverity.label}</span>
               <span className="sm:hidden">{loadSeverity.label.replace("Low / Eco Draw", "Eco Draw").replace("High Power Draw", "High Draw").replace("Moderate Load", "Moderate").replace("Heavy Load", "Heavy")}</span>
             </span>
