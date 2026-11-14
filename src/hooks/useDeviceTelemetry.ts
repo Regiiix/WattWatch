@@ -249,7 +249,7 @@ export function useDeviceTelemetry({
       if (!isMounted) return;
       supabase
         .from("devices")
-        .select("*")
+        .select("voltage, current, power, energy, frequency, pf, updated_at")
         .eq("device_id", deviceId)
         .maybeSingle()
         .then(({ data, error: fetchErr }) => {
@@ -272,6 +272,7 @@ export function useDeviceTelemetry({
 
     // Realtime subscription with automatic exponential-backoff recovery on drop
     let activeChannel: ReturnType<typeof supabase.channel> | null = null;
+    let isRealtimeSubscribed = false;
     const subscribeRealtime = () => {
       if (!isMounted) return;
       if (activeChannel) {
@@ -291,15 +292,18 @@ export function useDeviceTelemetry({
           (payload) => {
             if (!isMounted || !payload.new) return;
             reconnectAttempt = 0;
+            isRealtimeSubscribed = true;
             applyFreshReading(payload.new as DeviceRow, Date.now(), true);
           }
         )
         .subscribe((status, err) => {
           if (!isMounted) return;
           if (status === "SUBSCRIBED") {
+            isRealtimeSubscribed = true;
             reconnectAttempt = 0;
             setError(null);
-          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            isRealtimeSubscribed = false;
             if (err) setError(err.message);
             const delayMs = Math.min(30000, 2000 * Math.pow(2, reconnectAttempt));
             reconnectAttempt += 1;
@@ -313,8 +317,14 @@ export function useDeviceTelemetry({
 
     subscribeRealtime();
 
-    // Fallback 4s poll to recover missed Realtime frames
-    const pollInterval = setInterval(() => fetchLatestSnapshot(false), 4000);
+    // Adaptive fallback poll: paused when tab is hidden; backed off to 12s while Realtime streams cleanly
+    const pollInterval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      if (isRealtimeSubscribed && lastHeartbeatRef.current > 0 && Date.now() - lastHeartbeatRef.current < 12000) {
+        return;
+      }
+      fetchLatestSnapshot(false);
+    }, 4000);
 
     // Immediate sync when returning from background tab or regaining network
     const handleResumeSync = () => {
@@ -329,6 +339,7 @@ export function useDeviceTelemetry({
     // Hysteresis watchdog: ONLINE (<=15s) -> DELAYED (15s-30s, keeps graph) -> OFFLINE (>30s)
     const watchdog = setInterval(() => {
       if (!isMounted) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       if (lastHeartbeatRef.current === 0) return;
 
       const elapsed = Date.now() - lastHeartbeatRef.current;

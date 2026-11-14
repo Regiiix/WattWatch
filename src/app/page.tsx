@@ -12,6 +12,11 @@ import { useApplianceSessions } from "@/hooks/useApplianceSessions";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
 import { getApplianceCategory } from "@/lib/applianceCombos";
 import { disaggregateActiveLoad } from "@/lib/calculations";
+import {
+  DEFAULT_ALERT_PREFS,
+  evaluateUsageAlerts,
+  type AlertPreferences
+} from "@/lib/alertRules";
 import type { ApplianceRecord } from "@/types";
 
 const AnalysisView = dynamic(
@@ -65,9 +70,14 @@ function getUserStorageKey(key: string, userId?: string | null): string {
 }
 
 function WattWatchDashboardContent() {
-  const { success, info } = useToast();
+  const { success, info, error: toastError } = useToast();
   const [, startTransition] = useTransition();
   const [activeTab, setActiveTab] = useState<"dashboard" | "analysis" | "appliances">("dashboard");
+  const [visitedTabs, setVisitedTabs] = useState<{
+    dashboard: boolean;
+    analysis: boolean;
+    appliances: boolean;
+  }>({ dashboard: true, analysis: false, appliances: false });
   const [focusTarget, setFocusTarget] = useState<"tariff" | "simulator" | "calibrate" | "baseline" | null>(null);
   const [highlightStep, setHighlightStep] = useState<number | null>(null);
   const [isPairOpen, setIsPairOpen] = useState(false);
@@ -92,6 +102,10 @@ function WattWatchDashboardContent() {
 
   // Calibrated appliances list starts empty until user calibrates an appliance
   const [appliances, setAppliances] = useState<ApplianceRecord[]>([]);
+  const [plugLabel, setPlugLabel] = useState<string>("Main Smart Plug");
+  const [alertPrefs, setAlertPrefs] = useState<AlertPreferences>(DEFAULT_ALERT_PREFS);
+  const highLoadSustainedSinceRef = useRef<number | null>(null);
+  const alertCooldownRef = useRef<Record<string, number>>({});
 
   // Test and developer event listener to mock pairing & telemetry
   useEffect(() => {
@@ -268,6 +282,10 @@ function WattWatchDashboardContent() {
       setUserInitialEnergy(0);
       setUserAccumulatedKwh(0);
       setIsReturningUser(false);
+      setPlugLabel("Main Smart Plug");
+      setAlertPrefs(DEFAULT_ALERT_PREFS);
+      highLoadSustainedSinceRef.current = null;
+      alertCooldownRef.current = {};
       return;
     }
 
@@ -307,6 +325,17 @@ function WattWatchDashboardContent() {
       const onboardedFlag = localStorage.getItem(getUserStorageKey("user-onboarded", userId));
       if (onboardedFlag === "true") {
         setIsReturningUser(true);
+      }
+      const cachedPlugLabel = localStorage.getItem(getUserStorageKey("plug-label", userId));
+      if (cachedPlugLabel && cachedPlugLabel.trim()) {
+        setPlugLabel(cachedPlugLabel.trim());
+      }
+      const cachedAlertPrefs = localStorage.getItem(getUserStorageKey("alert-prefs", userId));
+      if (cachedAlertPrefs) {
+        const parsedPrefs = JSON.parse(cachedAlertPrefs);
+        if (parsedPrefs && typeof parsedPrefs === "object") {
+          setAlertPrefs({ ...DEFAULT_ALERT_PREFS, ...parsedPrefs });
+        }
       }
     } catch (_) {}
 
@@ -419,10 +448,22 @@ function WattWatchDashboardContent() {
                 localStorage.setItem(getUserStorageKey("baseline", userId), String(row.setting_value));
                 localStorage.setItem(getUserStorageKey("baseline-measured", userId), "true");
               } catch (_) {}
-              } else if (row.setting_key === "initial_energy" && leaseCheck?.initialEnergy == null) {
+            } else if (row.setting_key === "initial_energy" && leaseCheck?.initialEnergy == null) {
               setUserInitialEnergy(Number(row.setting_value) || 0);
             } else if (row.setting_key === "accumulated_kwh" && leaseCheck?.accumulatedKwh == null) {
               setUserAccumulatedKwh(Number(row.setting_value) || 0);
+            } else if (row.setting_key === "plug_label" && typeof row.setting_value === "string" && row.setting_value.trim()) {
+              const cleanPlugLabel = row.setting_value.trim();
+              setPlugLabel(cleanPlugLabel);
+              try {
+                localStorage.setItem(getUserStorageKey("plug-label", userId), cleanPlugLabel);
+              } catch (_) {}
+            } else if (row.setting_key === "alert_prefs" && row.setting_value && typeof row.setting_value === "object") {
+              const mergedPrefs = { ...DEFAULT_ALERT_PREFS, ...(row.setting_value as Partial<AlertPreferences>) };
+              setAlertPrefs(mergedPrefs);
+              try {
+                localStorage.setItem(getUserStorageKey("alert-prefs", userId), JSON.stringify(mergedPrefs));
+              } catch (_) {}
             }
           }
         }
@@ -523,6 +564,34 @@ function WattWatchDashboardContent() {
     };
   }, [user?.id]);
 
+  useEffect(() => {
+    setVisitedTabs((prev) => (prev[activeTab] ? prev : { ...prev, [activeTab]: true }));
+  }, [activeTab]);
+
+  // Idle chunk pre-warming after auth so switching tabs on slow devices has zero bundle wait
+  useEffect(() => {
+    if (!user || authLoading) return;
+    let cancelled = false;
+    const warmChunks = () => {
+      if (cancelled) return;
+      void import("@/components/AnalysisView");
+      void import("@/components/AppliancesView");
+    };
+    const w = typeof window !== "undefined" ? (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }) : null;
+    if (w?.requestIdleCallback) {
+      const id = w.requestIdleCallback(warmChunks, { timeout: 2000 });
+      return () => {
+        cancelled = true;
+        w.cancelIdleCallback?.(id);
+      };
+    }
+    const timer = setTimeout(warmChunks, 1200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [user, authLoading]);
+
   const handleTabChange = useCallback((tab: "dashboard" | "analysis" | "appliances") => {
     startTransition(() => {
       setActiveTab(tab);
@@ -530,7 +599,7 @@ function WattWatchDashboardContent() {
     setFocusTarget(null);
     setHighlightStep(null);
     if (typeof window !== "undefined" && window.scrollY > 150) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo(0, 0);
     }
   }, []);
 
@@ -546,7 +615,7 @@ function WattWatchDashboardContent() {
       setHighlightStep(null);
     }
     if (!target && typeof window !== "undefined" && window.scrollY > 150) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo(0, 0);
     }
   }, []);
 
@@ -600,6 +669,55 @@ function WattWatchDashboardContent() {
     }
     success(`Monthly ceiling budget set to ₱${newBudget.toFixed(0)}. Real-time alerts enabled.`, "Budget Target Saved");
   }, [user, success]);
+
+  const handlePlugLabelChange = useCallback((nextLabel: string) => {
+    const cleanLabel = nextLabel.trim().slice(0, 32) || "Main Smart Plug";
+    setPlugLabel(cleanLabel);
+    if (user) {
+      try {
+        localStorage.setItem(getUserStorageKey("plug-label", user.id), cleanLabel);
+        const supabase = createBrowserSupabaseClient();
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "plug_label",
+              setting_value: cleanLabel,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      } catch (_) {}
+    }
+    success(`Smart plug labeled as "${cleanLabel}".`, "Location Updated");
+  }, [user, success]);
+
+  const handleAlertPrefsChange = useCallback((nextPrefs: AlertPreferences) => {
+    setAlertPrefs(nextPrefs);
+    if (user) {
+      try {
+        localStorage.setItem(getUserStorageKey("alert-prefs", user.id), JSON.stringify(nextPrefs));
+        const supabase = createBrowserSupabaseClient();
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "alert_prefs",
+              setting_value: nextPrefs,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      } catch (_) {}
+    }
+  }, [user]);
+
+  const latestAppliancesRef = useRef<ApplianceRecord[]>(appliances);
+  latestAppliancesRef.current = appliances;
 
   const persistAppliances = (nextList: ApplianceRecord[]) => {
     setAppliances(nextList);
@@ -686,6 +804,89 @@ function WattWatchDashboardContent() {
       .map((s) => s.applianceId)
       .filter((id): id is string => Boolean(id));
   }, [activeSessions]);
+
+  // Proactive Energy Alerts (Sustained High-Load, Monthly Budget Warnings, & Left-On Reminders)
+  useEffect(() => {
+    if (!user || authLoading) return;
+    const nowMs = Date.now();
+    const livePowerWatts = isPaired && hardwareIsLive && liveReading ? liveReading.power : 0;
+
+    if (isPaired && hardwareIsLive && alertPrefs.highLoadWatts > 0 && livePowerWatts >= alertPrefs.highLoadWatts) {
+      if (highLoadSustainedSinceRef.current === null) {
+        highLoadSustainedSinceRef.current = nowMs;
+      }
+    } else {
+      highLoadSustainedSinceRef.current = null;
+    }
+
+    const totalCalibratedMonthlyCost = appliances.reduce((sum, a) => {
+      const sigWatts = Number(a.signatureWatts) || 0;
+      const hours = Number(a.dailyHours) || 4;
+      return sum + ((sigWatts * hours * 30) / 1000) * rate;
+    }, 0);
+    const liveMonthlyProj = (livePowerWatts * rate * 8 * 30) / 1000;
+    const effectiveMonthlyForecast = totalCalibratedMonthlyCost > 0 ? totalCalibratedMonthlyCost : liveMonthlyProj;
+    const budgetPercent = monthlyBudget > 0 ? Math.round((effectiveMonthlyForecast / monthlyBudget) * 100) : 0;
+
+    const triggered = evaluateUsageAlerts({
+      isLive: hardwareIsLive,
+      isPaired,
+      livePowerWatts,
+      highLoadSustainedSinceMs: highLoadSustainedSinceRef.current,
+      budgetPercent,
+      monthlyBudget,
+      effectiveMonthlyForecast,
+      activeSessions,
+      appliances,
+      prefs: alertPrefs,
+      nowMs
+    });
+
+    for (const alert of triggered) {
+      const cooldownMs = alert.key.startsWith("budget_") ? 30 * 60_000 : 10 * 60_000;
+      const lastFired = alertCooldownRef.current[alert.key] ?? 0;
+      if (nowMs - lastFired < cooldownMs) continue;
+      alertCooldownRef.current[alert.key] = nowMs;
+
+      if (alert.severity === "danger") {
+        toastError(alert.message, alert.title, 7000);
+      } else {
+        info(alert.message, alert.title, 7000);
+      }
+
+      if (
+        alertPrefs.browserNotifyEnabled &&
+        typeof window !== "undefined" &&
+        "Notification" in window &&
+        Notification.permission === "granted" &&
+        typeof document !== "undefined" &&
+        document.visibilityState === "hidden"
+      ) {
+        try {
+          new Notification(alert.title, {
+            body: alert.message,
+            icon: "/icon.svg",
+            tag: alert.key
+          });
+        } catch (_) {
+          // Ignore browser Notification failures
+        }
+      }
+    }
+  }, [
+    user,
+    authLoading,
+    isPaired,
+    hardwareIsLive,
+    liveReading,
+    alertPrefs,
+    appliances,
+    rate,
+    monthlyBudget,
+    activeSessions,
+    toastError,
+    info
+  ]);
 
   // Option A Unplug Safety: reset manual target lock automatically once the locked appliance's
   // session ends at idle (< 2W) or if that profile is deleted, preventing future misattribution.
@@ -934,15 +1135,77 @@ function WattWatchDashboardContent() {
 
   const handleDeleteMultipleAppliances = useCallback((ids: string[]) => {
     if (!ids || ids.length === 0) return;
-    const count = ids.length;
-    const target = count === 1 ? appliances.find((a) => a.id === ids[0]) : null;
+    const removedApps = appliances.filter((a) => ids.includes(a.id));
+    if (removedApps.length === 0) return;
+    const count = removedApps.length;
+    const target = count === 1 ? removedApps[0] : null;
     const updated = appliances.filter((a) => !ids.includes(a.id));
     persistAppliances(updated);
+
+    const restoreDeleted = () => {
+      const currentList = latestAppliancesRef.current;
+      const existingIds = new Set(currentList.map((item) => item.id));
+      const missingToRestore = removedApps.filter((item) => !existingIds.has(item.id));
+      if (missingToRestore.length === 0) return;
+      const restoredList = [...missingToRestore, ...currentList];
+      persistAppliances(restoredList);
+      if (user) {
+        try {
+          const supabase = createBrowserSupabaseClient();
+          const upsertRows = missingToRestore.map((app) => ({
+            user_id: user.id,
+            appliance_id: app.id,
+            name: app.name,
+            category: app.category || getApplianceCategory(app.name),
+            daily_hours: app.dailyHours ?? 4,
+            modes: app.modes || [],
+            signature_watts: app.signatureWatts,
+            baseline_watts: app.baselineWatts,
+            min_watts: app.minWatts || 0,
+            max_watts: app.maxWatts || 0,
+            monthly_cap: app.monthlyCap || 0,
+            tolerance_pct: app.tolerancePct || 0.2,
+            calibrated_at: app.calibratedAt || new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }));
+          supabase
+            .from("user_devices")
+            .upsert(upsertRows, { onConflict: "user_id,appliance_id" })
+            .then(() => {});
+          supabase
+            .from("user_settings")
+            .upsert(
+              {
+                user_id: user.id,
+                setting_key: "appliances",
+                setting_value: restoredList,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "user_id,setting_key" }
+            )
+            .then(() => {});
+        } catch (_) {}
+      }
+      success(
+        count === 1 && target
+          ? `Restored "${target.name}" profile.`
+          : `Restored ${count} appliance profiles.`,
+        "Restored"
+      );
+    };
+
     if (count === 1 && target) {
-      info(`Removed "${target.name}" profile`);
+      info(`Removed "${target.name}" profile`, "Appliance Removed", 7000, {
+        label: "Undo",
+        onClick: restoreDeleted
+      });
     } else {
-      info(`Removed ${count} appliance profiles`);
+      info(`Removed ${count} appliance profiles`, "Appliances Removed", 7000, {
+        label: "Undo",
+        onClick: restoreDeleted
+      });
     }
+
     if (user) {
       try {
         const supabase = createBrowserSupabaseClient();
@@ -967,7 +1230,7 @@ function WattWatchDashboardContent() {
           .then(() => {});
       } catch (_) {}
     }
-  }, [appliances, user, info]);
+  }, [appliances, user, info, success]);
 
   const handleDeleteAppliance = useCallback((id: string) => {
     handleDeleteMultipleAppliances([id]);
@@ -1128,6 +1391,18 @@ function WattWatchDashboardContent() {
   const handleOpenPairModal = useCallback(() => setIsPairOpen(true), []);
   const handleOpenAccountModal = useCallback(() => setIsAccountOpen(true), []);
 
+  // Freeze inactive tab live telemetry props so hidden views never waste 1Hz React cycles
+  const heldDashboardReadingRef = useRef(liveReading);
+  const heldLastPacketAtRef = useRef(lastPacketAt);
+  if (activeTab === "dashboard") {
+    heldDashboardReadingRef.current = liveReading;
+    heldLastPacketAtRef.current = lastPacketAt;
+  }
+  const dashboardReading = isPaired ? heldDashboardReadingRef.current : null;
+  const dashboardLastPacketAt = activeTab === "dashboard" ? lastPacketAt : heldLastPacketAtRef.current;
+  const analysisAvgPower = activeTab === "analysis" && isPaired ? Math.round((liveReading?.power ?? 0) * 10) / 10 : 0;
+  const appliancesRawPower = activeTab === "appliances" && isPaired ? Math.round((liveReading?.power ?? 0) * 10) / 10 : 0;
+
   return (
     <div className={`min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col ${!user ? "auth-page-root" : ""}`}>
       <a href="#main-content" className="skip-link print-hide">
@@ -1174,13 +1449,16 @@ function WattWatchDashboardContent() {
             </div>
           </div>
         ) : (
-          <div key={activeTab} className="tab-panel-fade">
-            {activeTab === "dashboard" && (
+          <>
+            <div
+              className={activeTab === "dashboard" ? "tab-panel-fade" : "hidden"}
+              aria-hidden={activeTab !== "dashboard"}
+            >
               <DashboardView
-                reading={isPaired ? liveReading : null}
+                reading={dashboardReading}
                 isLive={hardwareIsLive}
                 presenceState={presenceState}
-                lastPacketAt={lastPacketAt}
+                lastPacketAt={dashboardLastPacketAt}
                 rate={rate}
                 isRateConfirmed={isRateConfirmed}
                 onRateChange={handleRateChange}
@@ -1208,48 +1486,61 @@ function WattWatchDashboardContent() {
                 onNavigateTab={handleNavigateTab}
                 highlightStep={highlightStep}
                 onClearHighlightStep={handleClearHighlightStep}
+                plugLabel={plugLabel}
               />
+            </div>
+
+            {visitedTabs.analysis && (
+              <div
+                className={activeTab === "analysis" ? "tab-panel-fade" : "hidden"}
+                aria-hidden={activeTab !== "analysis"}
+              >
+                <AnalysisView
+                  rate={rate}
+                  onRateChange={handleRateChange}
+                  monthlyBudget={monthlyBudget}
+                  onBudgetChange={handleBudgetChange}
+                  averagePower={analysisAvgPower}
+                  baselineWatts={baselineWatts}
+                  appliances={appliances}
+                  onUpdateApplianceHours={handleUpdateApplianceHours}
+                  onEditAppliance={handleEditAppliance}
+                  focusTarget={activeTab === "analysis" ? focusTarget : null}
+                  onClearFocusTarget={handleClearFocusTarget}
+                  isLive={activeTab === "analysis" && hardwareIsLive && isPaired}
+                  activeSessions={activeSessions}
+                  recentSessions={recentSessions}
+                />
+              </div>
             )}
 
-            {activeTab === "analysis" && (
-              <AnalysisView
-                rate={rate}
-                onRateChange={handleRateChange}
-                monthlyBudget={monthlyBudget}
-                onBudgetChange={handleBudgetChange}
-                averagePower={isPaired ? (liveReading?.power ?? 0) : 0}
-                baselineWatts={baselineWatts}
-                appliances={appliances}
-                onUpdateApplianceHours={handleUpdateApplianceHours}
-                onEditAppliance={handleEditAppliance}
-                focusTarget={focusTarget}
-                onClearFocusTarget={handleClearFocusTarget}
-                isLive={hardwareIsLive && isPaired}
-              />
+            {visitedTabs.appliances && (
+              <div
+                className={activeTab === "appliances" ? "tab-panel-fade" : "hidden"}
+                aria-hidden={activeTab !== "appliances"}
+              >
+                <AppliancesView
+                  appliances={appliances}
+                  baselineWatts={baselineWatts}
+                  isBaselineMeasured={isBaselineMeasured}
+                  isLive={activeTab === "appliances" && hardwareIsLive && isPaired}
+                  isPaired={isPaired}
+                  rawPower={appliancesRawPower}
+                  rate={rate}
+                  onRateChange={handleRateChange}
+                  onOpenCalibration={handleOpenCalibration}
+                  onMeasureBaseline={handleMeasureBaseline}
+                  onDeleteAppliance={handleDeleteAppliance}
+                  onDeleteMultipleAppliances={handleDeleteMultipleAppliances}
+                  onUpdateApplianceHours={handleUpdateApplianceHours}
+                  onRetestAppliance={handleRetestAppliance}
+                  onEditAppliance={handleEditAppliance}
+                  focusTarget={activeTab === "appliances" ? focusTarget : null}
+                  onClearFocusTarget={handleClearFocusTarget}
+                />
+              </div>
             )}
-
-            {activeTab === "appliances" && (
-              <AppliancesView
-                appliances={appliances}
-                baselineWatts={baselineWatts}
-                isBaselineMeasured={isBaselineMeasured}
-                isLive={hardwareIsLive && isPaired}
-                isPaired={isPaired}
-                rawPower={isPaired ? (liveReading?.power ?? 0) : 0}
-                rate={rate}
-                onRateChange={handleRateChange}
-                onOpenCalibration={handleOpenCalibration}
-                onMeasureBaseline={handleMeasureBaseline}
-                onDeleteAppliance={handleDeleteAppliance}
-                onDeleteMultipleAppliances={handleDeleteMultipleAppliances}
-                onUpdateApplianceHours={handleUpdateApplianceHours}
-                onRetestAppliance={handleRetestAppliance}
-                onEditAppliance={handleEditAppliance}
-                focusTarget={focusTarget}
-                onClearFocusTarget={handleClearFocusTarget}
-              />
-            )}
-          </div>
+          </>
         )}
       </main>
 
@@ -1263,6 +1554,11 @@ function WattWatchDashboardContent() {
           isPaired={isPaired}
           isLive={hardwareIsLive}
           rawPower={liveReading?.power ?? 0}
+          plugLabel={plugLabel}
+          onPlugLabelChange={handlePlugLabelChange}
+          presenceState={presenceState}
+          lastPacketAt={lastPacketAt}
+          baselineWatts={baselineWatts}
         />
       )}
 
@@ -1271,6 +1567,8 @@ function WattWatchDashboardContent() {
           isOpen={isAccountOpen}
           onClose={handleCloseAccount}
           user={user}
+          alertPrefs={alertPrefs}
+          onAlertPrefsChange={handleAlertPrefsChange}
           onAuthChange={(newUser) => {
             const wasAuthed = !!user;
             setUser(newUser);

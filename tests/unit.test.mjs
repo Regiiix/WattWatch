@@ -29,6 +29,8 @@ import {
   mapAuthError,
   evaluatePasswordStrength
 } from "../src/lib/authHelpers.ts";
+import { aggregateSessionAnalytics } from "../src/lib/sessionAnalytics.ts";
+import { evaluateUsageAlerts, DEFAULT_ALERT_PREFS } from "../src/lib/alertRules.ts";
 
 assert.equal(formatCurrency(12.5), "₱ 12.50");
 assert.deepEqual(
@@ -313,4 +315,142 @@ assert.equal(fairPw.hasNumberOrSymbol, true);
 const strongPw = evaluatePasswordStrength("SuperSecure#2026");
 assert.equal(strongPw.label, "Strong");
 
-console.log("Unit tests passed: 53 assertions");
+// 7. Session Usage Analytics (7-Day / 30-Day Rollups + Daily Hours Sync)
+const fixedNowMs = Date.parse("2026-11-14T12:00:00Z");
+const oneDayMs = 86_400_000;
+const testAppliances = [
+  {
+    id: "app-fan",
+    name: "Electric Fan",
+    signatureWatts: 45,
+    baselineWatts: 1,
+    minWatts: 38,
+    maxWatts: 52,
+    monthlyCap: 0,
+    dailyHours: 8,
+    tolerancePct: 0.15,
+    calibratedAt: new Date(fixedNowMs).toISOString()
+  }
+];
+const testSessions = [
+  // Valid 2-hour session 1 day ago (within 7d)
+  {
+    sessionId: "sess-1",
+    deviceId: "smart-wire-01",
+    applianceId: "app-fan",
+    applianceName: "Electric Fan",
+    startedAt: new Date(fixedNowMs - oneDayMs - 2 * 3_600_000).toISOString(),
+    endedAt: new Date(fixedNowMs - oneDayMs).toISOString(),
+    lastSeenAt: new Date(fixedNowMs - oneDayMs).toISOString(),
+    avgWatts: 45,
+    peakWatts: 48,
+    usageKwh: 0.09,
+    estimatedCost: 1.33,
+    status: "completed"
+  },
+  // Valid 4-hour session today (within 7d, same appliance -> 6h / 2 active days = 3.0h/day)
+  {
+    sessionId: "sess-2",
+    deviceId: "smart-wire-01",
+    applianceId: "app-fan",
+    applianceName: "Electric Fan",
+    startedAt: new Date(fixedNowMs - 4 * 3_600_000).toISOString(),
+    endedAt: new Date(fixedNowMs).toISOString(),
+    lastSeenAt: new Date(fixedNowMs).toISOString(),
+    avgWatts: 45,
+    peakWatts: 47,
+    usageKwh: 0.18,
+    estimatedCost: 2.67,
+    status: "completed"
+  },
+  // Micro-blip completed session (10s, <0.0005 kWh) -> must be ignored
+  {
+    sessionId: "sess-blip",
+    deviceId: "smart-wire-01",
+    applianceId: "app-fan",
+    applianceName: "Electric Fan",
+    startedAt: new Date(fixedNowMs - 20_000).toISOString(),
+    endedAt: new Date(fixedNowMs - 10_000).toISOString(),
+    lastSeenAt: new Date(fixedNowMs - 10_000).toISOString(),
+    avgWatts: 45,
+    peakWatts: 45,
+    usageKwh: 0.0001,
+    estimatedCost: 0.01,
+    status: "completed"
+  },
+  // Older session 15 days ago -> included in 30d only, excluded from 7d
+  {
+    sessionId: "sess-old",
+    deviceId: "smart-wire-01",
+    applianceId: "app-fan",
+    applianceName: "Electric Fan",
+    startedAt: new Date(fixedNowMs - 15 * oneDayMs).toISOString(),
+    endedAt: new Date(fixedNowMs - 15 * oneDayMs + 3_600_000).toISOString(),
+    lastSeenAt: new Date(fixedNowMs - 15 * oneDayMs + 3_600_000).toISOString(),
+    avgWatts: 50,
+    peakWatts: 50,
+    usageKwh: 0.05,
+    estimatedCost: 0.74,
+    status: "completed"
+  }
+];
+const analytics = aggregateSessionAnalytics(testSessions, testAppliances, 14.83, fixedNowMs);
+assert.equal(analytics.totalSessions7d, 2);
+assert.equal(analytics.totalSessions30d, 3);
+assert.ok(Math.abs(analytics.totalKwh7d - 0.27) < 0.001);
+assert.ok(Math.abs(analytics.totalKwh30d - 0.32) < 0.001);
+assert.equal(analytics.dailyBuckets7d.length, 7);
+assert.equal(analytics.applianceRollups.length, 1);
+assert.equal(analytics.applianceRollups[0].avgDailyHours, 3.0);
+
+// 8. Proactive Usage Alert Rules Engine
+const alertsTriggered = evaluateUsageAlerts({
+  isLive: true,
+  isPaired: true,
+  livePowerWatts: 1650,
+  highLoadSustainedSinceMs: fixedNowMs - 35_000,
+  budgetPercent: 85,
+  monthlyBudget: 1000,
+  effectiveMonthlyForecast: 850,
+  activeSessions: [
+    {
+      sessionId: "sess-long",
+      deviceId: "smart-wire-01",
+      applianceId: "app-fan",
+      applianceName: "Electric Fan",
+      startedAt: new Date(fixedNowMs - 7 * 3_600_000).toISOString(),
+      lastSeenAt: new Date(fixedNowMs).toISOString(),
+      avgWatts: 45,
+      peakWatts: 45,
+      usageKwh: 0.315,
+      estimatedCost: 4.67,
+      status: "active"
+    }
+  ],
+  appliances: testAppliances,
+  prefs: DEFAULT_ALERT_PREFS,
+  nowMs: fixedNowMs
+});
+assert.equal(alertsTriggered.length, 3);
+assert.equal(alertsTriggered[0].key, "high_load_sustained");
+assert.equal(alertsTriggered[1].key, "budget_80");
+assert.equal(alertsTriggered[2].key, "left_on:sess-long");
+
+// Brief spike (<30s) should NOT trigger sustained high load
+const briefSpikeAlerts = evaluateUsageAlerts({
+  isLive: true,
+  isPaired: true,
+  livePowerWatts: 1700,
+  highLoadSustainedSinceMs: fixedNowMs - 10_000,
+  budgetPercent: 105,
+  monthlyBudget: 1000,
+  effectiveMonthlyForecast: 1050,
+  activeSessions: [],
+  appliances: testAppliances,
+  prefs: DEFAULT_ALERT_PREFS,
+  nowMs: fixedNowMs
+});
+assert.equal(briefSpikeAlerts.length, 1);
+assert.equal(briefSpikeAlerts[0].key, "budget_100");
+
+console.log("Unit tests passed: 64 assertions");

@@ -4,6 +4,8 @@ import React, { useState, useEffect, useMemo } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
 import { sanitizeEmail, mapAuthError, evaluatePasswordStrength } from "@/lib/authHelpers";
+import type { AlertPreferences } from "@/lib/alertRules";
+import { DEFAULT_ALERT_PREFS } from "@/lib/alertRules";
 import {
   XIcon,
   UserIcon,
@@ -19,13 +21,17 @@ interface AccountModalProps {
   onClose: () => void;
   user: User | null;
   onAuthChange: (user: User | null) => void;
+  alertPrefs?: AlertPreferences;
+  onAlertPrefsChange?: (next: AlertPreferences) => void;
 }
 
 export const AccountModal: React.FC<AccountModalProps> = ({
   isOpen,
   onClose,
   user,
-  onAuthChange
+  onAuthChange,
+  alertPrefs = DEFAULT_ALERT_PREFS,
+  onAlertPrefsChange
 }) => {
   const [authMode, setAuthMode] = useState<"signin" | "register" | "forgot">("signin");
   const isRegister = authMode === "register";
@@ -228,6 +234,92 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
               Your calibrated appliances, electricity tariff rates, and monthly budget protection are saved securely to your private cloud profile.
             </p>
+
+            {/* Proactive Household Energy & Safety Alerts */}
+            {onAlertPrefsChange && (
+              <div className="p-3.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border)] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)]">
+                    Proactive Energy Alerts
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (typeof window === "undefined" || !("Notification" in window)) return;
+                      if (Notification.permission === "default") {
+                        const perm = await Notification.requestPermission();
+                        onAlertPrefsChange({
+                          ...alertPrefs,
+                          browserNotifyEnabled: perm === "granted"
+                        });
+                      } else if (Notification.permission === "granted") {
+                        onAlertPrefsChange({
+                          ...alertPrefs,
+                          browserNotifyEnabled: !alertPrefs.browserNotifyEnabled
+                        });
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-bold border transition-colors ${
+                      alertPrefs.browserNotifyEnabled
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
+                        : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                    }`}
+                  >
+                    {alertPrefs.browserNotifyEnabled ? "Browser Alerts: ON" : "Enable Browser Alerts"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-mono">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[11px] text-[var(--text-muted)]">High-Load Limit (30s)</span>
+                    <select
+                      value={alertPrefs.highLoadWatts}
+                      onChange={(e) =>
+                        onAlertPrefsChange({ ...alertPrefs, highLoadWatts: Number(e.target.value) })
+                      }
+                      className="form-input text-xs py-1.5 px-2.5"
+                    >
+                      <option value={0}>Off</option>
+                      <option value={1000}>1,000 W</option>
+                      <option value={1500}>1,500 W (Default)</option>
+                      <option value={2000}>2,000 W</option>
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[11px] text-[var(--text-muted)]">Left-On Reminder</span>
+                    <select
+                      value={alertPrefs.leftOnReminderHours}
+                      onChange={(e) =>
+                        onAlertPrefsChange({
+                          ...alertPrefs,
+                          leftOnReminderHours: Number(e.target.value)
+                        })
+                      }
+                      className="form-input text-xs py-1.5 px-2.5"
+                    >
+                      <option value={0}>Off</option>
+                      <option value={2}>After 2 hours</option>
+                      <option value={4}>After 4 hours</option>
+                      <option value={6}>After 6 hours (Default)</option>
+                      <option value={10}>After 10 hours</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label className="flex items-center gap-2 text-xs font-mono text-[var(--text-heading)] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={alertPrefs.budgetWarningEnabled}
+                    onChange={(e) =>
+                      onAlertPrefsChange({ ...alertPrefs, budgetWarningEnabled: e.target.checked })
+                    }
+                    className="rounded border-[var(--border)] text-emerald-500 focus:ring-emerald-500"
+                  />
+                  <span>Warn at 80% &amp; 100% of Monthly Budget</span>
+                </label>
+              </div>
+            )}
 
             <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
               <button

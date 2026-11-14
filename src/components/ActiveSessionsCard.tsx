@@ -39,6 +39,22 @@ function formatMethodLabel(method?: string): string {
   return "Auto-Detected";
 }
 
+function formatSessionTimestamp(isoStr: string): string {
+  const ms = Date.parse(isoStr);
+  if (!Number.isFinite(ms)) return "";
+  const date = new Date(ms);
+  const now = new Date();
+  const timeStr = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfTarget = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const diffDays = Math.round((startOfToday - startOfTarget) / 86_400_000);
+
+  if (diffDays === 0) return `Today, ${timeStr}`;
+  if (diffDays === 1) return `Yesterday, ${timeStr}`;
+  return `${date.toLocaleDateString([], { month: "short", day: "numeric" })}, ${timeStr}`;
+}
+
 export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(({
   activeSessions,
   recentSessions,
@@ -49,6 +65,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [showHistory, setShowHistory] = useState<boolean>(false);
   const [showMicroBlips, setShowMicroBlips] = useState<boolean>(false);
+  const [confirmClear, setConfirmClear] = useState<boolean>(false);
 
   const meaningfulHistory = useMemo(
     () => recentSessions.filter((s) => !isMicroBlipSession(s)),
@@ -56,6 +73,12 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   );
   const hiddenBlipCount = recentSessions.length - meaningfulHistory.length;
   const visibleHistory = showMicroBlips ? recentSessions : meaningfulHistory;
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = setTimeout(() => setConfirmClear(false), 6000);
+    return () => clearTimeout(timer);
+  }, [confirmClear]);
 
   useEffect(() => {
     if (activeSessions.length === 0) return;
@@ -70,7 +93,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
 
   return (
     <section
-      className="bento-card p-3 sm:p-5 lg:p-6 flex flex-col gap-2.5 sm:gap-4"
+      className="bento-card perf-contain-section p-3 sm:p-5 lg:p-6 flex flex-col gap-2.5 sm:gap-4"
       aria-label="Real-time appliance runtimes and usage tracker"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 sm:pb-2.5 border-b border-[var(--border)]">
@@ -237,16 +260,39 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                 </button>
               )}
               {onClearHistory && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClearHistory();
-                    setShowHistory(false);
-                  }}
-                  className="text-[11px] font-mono font-bold text-rose-500 hover:text-rose-400 hover:underline"
-                >
-                  Clear History
-                </button>
+                confirmClear ? (
+                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-rose-500/10 border border-rose-500/30">
+                    <span className="text-[11px] font-mono text-rose-600 dark:text-rose-300 font-semibold">
+                      Delete all?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClearHistory();
+                        setConfirmClear(false);
+                        setShowHistory(false);
+                      }}
+                      className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-rose-600 text-white hover:bg-rose-500 transition-colors"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClear(false)}
+                      className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(true)}
+                    className="text-[11px] font-mono font-bold text-rose-500 hover:text-rose-400 hover:underline"
+                  >
+                    Clear History
+                  </button>
+                )
               )}
             </div>
           </div>
@@ -254,23 +300,39 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {visibleHistory.slice(0, 8).map((s) => {
                 const endMs = s.endedAt ? Date.parse(s.endedAt) : Date.parse(s.lastSeenAt || s.startedAt);
+                const startedLabel = formatSessionTimestamp(s.startedAt);
+                const isManualLock = s.disaggregationMethod === "manual_lock";
                 return (
                   <div
                     key={s.sessionId}
                     className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-2 text-xs font-mono"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <CheckIcon size={13} className="text-emerald-500 shrink-0" />
-                      <span className="font-semibold text-[var(--text-heading)] truncate">
-                        {s.applianceName || "Appliance Run"}
-                      </span>
-                      <span className="text-[11px] text-[var(--text-muted)] shrink-0">
-                        ({formatDurationClock(s.startedAt, Number.isFinite(endMs) ? endMs : Date.now())})
-                      </span>
+                    <div className="flex items-start gap-2 min-w-0">
+                      <CheckIcon size={13} className="text-emerald-500 shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-semibold text-[var(--text-heading)] truncate">
+                            {s.applianceName || "Appliance Run"}
+                          </span>
+                          <span
+                            className={`text-[10px] px-1.5 py-0.2 rounded-full border font-semibold shrink-0 ${
+                              isManualLock
+                                ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
+                                : "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20"
+                            }`}
+                          >
+                            {isManualLock ? "Locked" : "Auto"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                          {startedLabel ? `${startedLabel} · ` : ""}
+                          {formatDurationClock(s.startedAt, Number.isFinite(endMs) ? endMs : Date.now())}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-[var(--text-muted)]">{formatKwh(s.usageKwh, 3)}</span>
+                    <div className="flex flex-col items-end shrink-0 tabular-nums">
                       <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatPhp(s.cost)}</span>
+                      <span className="text-[11px] text-[var(--text-muted)]">{formatKwh(s.usageKwh, 3)}</span>
                     </div>
                   </div>
                 );

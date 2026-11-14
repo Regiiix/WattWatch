@@ -26,6 +26,7 @@ import {
   AlertCircleIcon,
   AlertTriangleIcon,
   SlidersIcon,
+  EditIcon,
   XIcon,
   ChevronDownIcon,
   ChevronUpIcon,
@@ -69,6 +70,7 @@ interface DashboardViewProps {
   ) => void;
   highlightStep?: number | null;
   onClearHighlightStep?: () => void;
+  plugLabel?: string;
 }
 
 interface LiveFreshnessBadgeProps {
@@ -148,15 +150,18 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   onOpenCalibration,
   onNavigateTab,
   highlightStep = null,
-  onClearHighlightStep
+  onClearHighlightStep,
+  plugLabel = "Main Smart Plug"
 }) => {
   const { success: toastSuccess } = useToast();
   const canCalibrate = isBaselineMeasured || appliancesCount > 0;
   const effectivePresence: PresenceState = presenceState ?? (isLive ? "ONLINE" : "OFFLINE");
 
-  // First-time users vs Returning users for guide display
+  // First-time users vs Configured households for onboarding hero collapse
   const isFirstTime = !isReturningUser && appliancesCount === 0 && !isPaired;
-  const [showGuide, setShowGuide] = useState<boolean>(isFirstTime);
+  const isConfiguredHousehold = isPaired && appliancesCount > 0;
+  const [showGuide, setShowGuide] = useState<boolean>(!isConfiguredHousehold && isFirstTime);
+  const hasUserToggledGuideRef = useRef<boolean>(false);
 
   // Telemetry freshness & heartbeat signal
   const [lastPacketTime, setLastPacketTime] = useState<number>(() => lastPacketAt || Date.now());
@@ -181,6 +186,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   }, [reading, reading?.timestamp, isLive, lastPacketAt]);
 
   useEffect(() => {
+    if (hasUserToggledGuideRef.current || highlightStep) return;
+    if (isConfiguredHousehold) {
+      setShowGuide(false);
+      return;
+    }
     try {
       const savedGuide = localStorage.getItem("wattwatch-show-guide");
       if (savedGuide !== null) {
@@ -191,7 +201,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     } catch (_) {
       // Ignore storage access errors
     }
-  }, [isFirstTime]);
+  }, [isFirstTime, isConfiguredHousehold, highlightStep]);
 
   // Reactive guidance: automatically reveal checklist and scroll into view when a step is highlighted
   useEffect(() => {
@@ -208,6 +218,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   }, [highlightStep]);
 
   const handleToggleGuide = (visible: boolean) => {
+    hasUserToggledGuideRef.current = true;
     setShowGuide(visible);
     try {
       localStorage.setItem("wattwatch-show-guide", String(visible));
@@ -453,49 +464,84 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           Luminora 1:1 Full Scenic Smart Home Electricity Landscape Container
           ==================================================================== */}
       <div className="luminora-scenic-container" aria-label="Appliance energy intelligence overview">
-        {/* Top Hero Masthead & Segmented Meter */}
+        {/* Top Hero Masthead & Segmented Meter (Auto-compacts once plug + appliances are configured) */}
         <section className="luminora-hero" aria-label="Appliance energy masthead">
-          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-2.5 sm:gap-6">
-            <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1 sm:mb-3 backdrop-blur-sm">
-                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Welcome to WattWatch<span className="hidden sm:inline"> · Smart IoT Energy Monitor</span></span>
+          {isConfiguredHousehold && !showGuide ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 py-0.5 sm:py-1">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 backdrop-blur-sm shrink-0">
+                  <span className={`w-1.5 h-1.5 rounded-full ${isLive ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+                  <h1 className="text-xs sm:text-sm font-bold tracking-tight text-inherit m-0">
+                    Welcome to WattWatch
+                  </h1>
+                </div>
+                <span className="text-xs font-mono text-[var(--text-muted)] truncate hidden sm:inline">
+                  {appliancesCount} {appliancesCount === 1 ? "appliance" : "appliances"} tracked · {isLive ? "Plug online" : "Plug on standby"}
+                </span>
               </div>
-              <h1 className="luminora-hero-title">
-                Appliance-Level Energy &amp;<br className="hidden sm:inline" />{" "}
-                Consumption Awareness
-              </h1>
-              <p className="luminora-hero-subtitle hidden sm:block">
-                See how much electricity your appliances use in real time, find out what each device costs, and take control of your monthly electric bill.
-              </p>
-            </div>
 
-            {/* Quick Setup Checklist Collapsible Trigger */}
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
-                onClick={() => handleToggleGuide(!showGuide)}
-                className="setup-toggle-btn group"
-                aria-expanded={showGuide}
+                onClick={() => handleToggleGuide(true)}
+                className="setup-toggle-btn group shrink-0"
+                aria-expanded={false}
                 aria-controls="setup-checklist-section"
-                aria-label={showGuide ? "Hide 4-step setup checklist" : "Show 4-step setup checklist"}
-                title={showGuide ? "Click to collapse setup checklist" : "Click to view 4-step setup checklist"}
+                aria-label="Show 4-step setup guide"
+                title="Click to expand the 4-step setup guide"
               >
                 <span className="w-5 h-5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <CheckIcon size={12} className="stroke-[2.5]" />
                 </span>
-                <span className="font-semibold text-slate-800 dark:text-slate-100">Setup Checklist</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-100">Setup Guide</span>
                 <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[var(--border)]">
-                  {completedSteps}/4<span className="hidden sm:inline"> Ready</span>
+                  {completedSteps}/4
                 </span>
-                <span className="w-px h-3.5 bg-[var(--border)] shrink-0 mx-0.5" />
-                <span className="flex items-center gap-1 text-xs font-mono font-bold text-sky-600 dark:text-sky-400 group-hover:text-sky-500 transition-colors">
-                  <span>{showGuide ? "Hide" : "Show"}</span>
-                  {showGuide ? <ChevronUpIcon size={13} /> : <ChevronDownIcon size={13} />}
-                </span>
+                <ChevronDownIcon size={13} className="text-sky-600 dark:text-sky-400" />
               </button>
             </div>
-          </div>
+          ) : (
+            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-2.5 sm:gap-6">
+              <div className="max-w-3xl">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1 sm:mb-3 backdrop-blur-sm">
+                  <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>Welcome to WattWatch<span className="hidden sm:inline"> · Smart IoT Energy Monitor</span></span>
+                </div>
+                <h1 className="luminora-hero-title">
+                  Appliance-Level Energy &amp;<br className="hidden sm:inline" />{" "}
+                  Consumption Awareness
+                </h1>
+                <p className="luminora-hero-subtitle hidden sm:block">
+                  See how much electricity your appliances use in real time, find out what each device costs, and take control of your monthly electric bill.
+                </p>
+              </div>
+
+              {/* Quick Setup Checklist Collapsible Trigger */}
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleToggleGuide(!showGuide)}
+                  className="setup-toggle-btn group"
+                  aria-expanded={showGuide}
+                  aria-controls="setup-checklist-section"
+                  aria-label={showGuide ? "Hide 4-step setup checklist" : "Show 4-step setup checklist"}
+                  title={showGuide ? "Click to collapse setup checklist" : "Click to view 4-step setup checklist"}
+                >
+                  <span className="w-5 h-5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <CheckIcon size={12} className="stroke-[2.5]" />
+                  </span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">Setup Checklist</span>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[var(--border)]">
+                    {completedSteps}/4<span className="hidden sm:inline"> Ready</span>
+                  </span>
+                  <span className="w-px h-3.5 bg-[var(--border)] shrink-0 mx-0.5" />
+                  <span className="flex items-center gap-1 text-xs font-mono font-bold text-sky-600 dark:text-sky-400 group-hover:text-sky-500 transition-colors">
+                    <span>{showGuide ? "Hide" : "Show"}</span>
+                    {showGuide ? <ChevronUpIcon size={13} /> : <ChevronDownIcon size={13} />}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Minimalist Collapsible 4-Step Setup Checklist */}
@@ -723,11 +769,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   </button>
                   {isEditingBudget ? (
                     <>
-                      <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">·</span>
+                      <span className="text-slate-300 dark:text-slate-700">·</span>
                       <button
                         type="button"
                         onClick={() => setIsEditingBudget(false)}
-                        className="text-xs font-mono text-[var(--text-muted)] hover:underline hidden sm:inline"
+                        className="text-xs font-mono text-[var(--text-muted)] hover:underline"
                       >
                         Cancel
                       </button>
@@ -736,12 +782,13 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => setIsEditingBudget(true)}
-                      className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline hidden sm:inline-flex items-center gap-1 z-10"
+                      className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 z-10 px-1 py-0.5 rounded hover:bg-sky-500/10 transition-colors"
                       title="Set Monthly Electricity Budget"
                     >
-                      <span className="text-slate-300 dark:text-slate-700 mr-1">·</span>
+                      <span className="text-slate-300 dark:text-slate-700 mr-0.5 hidden sm:inline">·</span>
                       <SlidersIcon size={11} />
-                      <span>Set Budget</span>
+                      <span className="sm:hidden">Budget</span>
+                      <span className="hidden sm:inline">Set Budget</span>
                     </button>
                   )}
                 </div>
@@ -756,25 +803,23 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     <span className="hidden sm:inline">Projected Monthly Bill</span>
                   </span>
                 </div>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setIsTariffModalOpen(true)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setIsTariffModalOpen(true);
-                    }
-                  }}
-                  className="cursor-pointer group/rate rounded-lg hover:bg-emerald-500/10 transition-colors p-0.5 -m-0.5 sm:p-1 sm:-m-1"
-                  title="Click to view or edit electricity tariff rate"
-                  aria-label={`Electricity Rate ₱${rate.toFixed(2)} per kWh. Tap to edit.`}
-                >
-                  <span className="luminora-metric-val block group-hover/rate:text-emerald-500 transition-colors">₱{rate.toFixed(2)}</span>
-                  <span className="luminora-metric-sub block" title="Your electricity price in Philippine Pesos per kWh">
-                    <span className="sm:hidden">Rate/kWh</span>
-                    <span className="hidden sm:inline">Electricity Rate (₱/kWh)</span>
-                  </span>
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setIsTariffModalOpen(true)}
+                    className="text-left w-full cursor-pointer group/rate rounded-lg hover:bg-emerald-500/10 transition-colors p-0.5 -m-0.5 sm:p-1 sm:-m-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    title="Click to view or edit electricity tariff rate"
+                    aria-label={`Electricity Rate ₱${rate.toFixed(2)} per kWh. Tap to edit.`}
+                  >
+                    <span className="luminora-metric-val inline-flex items-center gap-1 group-hover/rate:text-emerald-500 transition-colors">
+                      <span>₱{rate.toFixed(2)}</span>
+                      <EditIcon size={11} className="opacity-50 group-hover/rate:opacity-100 text-emerald-500 shrink-0" />
+                    </span>
+                    <span className="luminora-metric-sub block" title="Your electricity price in Philippine Pesos per kWh">
+                      <span className="sm:hidden">Rate/kWh</span>
+                      <span className="hidden sm:inline">Electricity Rate (₱/kWh)</span>
+                    </span>
+                  </button>
                 </div>
                 <div>
                   {isEditingBudget ? (
@@ -787,7 +832,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         value={budgetInput}
                         onChange={(e) => setBudgetInput(e.target.value)}
                         onKeyDown={(e) => {
-                           if (e.key === "Enter") handleBudgetSubmit();
+                          if (e.key === "Enter") handleBudgetSubmit();
+                          if (e.key === "Escape") setIsEditingBudget(false);
                         }}
                         className="w-20 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-sky-400 text-xs font-bold font-mono text-[var(--text-heading)] shadow-inner"
                         autoFocus
@@ -801,14 +847,23 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       </button>
                     </div>
                   ) : (
-                    <span className={`luminora-metric-val block ${isOverBudget ? "text-red-500" : "text-slate-800 dark:text-slate-100"}`}>
-                      {budgetPercent}%
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingBudget(true)}
+                      className="text-left w-full cursor-pointer group/budget rounded-lg hover:bg-sky-500/10 transition-colors p-0.5 -m-0.5 sm:p-1 sm:-m-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                      title="Tap to change your monthly electricity budget goal"
+                      aria-label={`Monthly budget used ${budgetPercent} percent of ₱${monthlyBudget.toFixed(0)}. Tap to edit goal.`}
+                    >
+                      <span className={`luminora-metric-val inline-flex items-center gap-1 ${isOverBudget ? "text-red-500" : "text-slate-800 dark:text-slate-100"} group-hover/budget:text-sky-500 transition-colors`}>
+                        <span>{budgetPercent}%</span>
+                        <EditIcon size={11} className="opacity-50 group-hover/budget:opacity-100 text-sky-500 shrink-0" />
+                      </span>
+                      <span className="luminora-metric-sub block" title="Percentage of your monthly electricity budget used">
+                        <span className="sm:hidden">{isOverBudget ? `Over ₱${monthlyBudget.toFixed(0)}` : `₱${monthlyBudget.toFixed(0)} Goal`}</span>
+                        <span className="hidden sm:inline">{isOverBudget ? `Exceeded ₱${monthlyBudget.toFixed(0)} Budget` : `₱${monthlyBudget.toFixed(0)} Monthly Budget`}</span>
+                      </span>
+                    </button>
                   )}
-                  <span className="luminora-metric-sub block" title="Percentage of your monthly electricity budget used">
-                    <span className="sm:hidden">{isOverBudget ? `Over ₱${monthlyBudget.toFixed(0)}` : `₱${monthlyBudget.toFixed(0)} Goal`}</span>
-                    <span className="hidden sm:inline">{isOverBudget ? `Exceeded ₱${monthlyBudget.toFixed(0)} Budget` : `₱${monthlyBudget.toFixed(0)} Monthly Budget`}</span>
-                  </span>
                 </div>
               </div>
             </div>
@@ -820,16 +875,29 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           <div
             className="luminora-card cursor-pointer group"
             tabIndex={0}
-            role="region"
-            aria-label="Smart plug power and current card"
+            role="button"
+            aria-label="Smart plug power and current card, press Enter to manage smart plug"
             onClick={() => {
               if (onOpenPairModal) onOpenPairModal();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                if (onOpenPairModal) onOpenPairModal();
+              }
             }}
             title={isPaired ? (isLive ? "Smart plug linked & streaming. Click to manage." : "Smart plug paired but offline. Click to view.") : "Click to connect smart plug"}
           >
             <div>
               <div className="flex items-center justify-between gap-1 min-w-0">
-                <h2 className="luminora-card-title truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Smart Plug</h2>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <h2 className="luminora-card-title truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Smart Plug</h2>
+                  {plugLabel && plugLabel !== "Main Smart Plug" && (
+                    <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25 truncate max-w-[92px] shrink-0" title={plugLabel}>
+                      {plugLabel}
+                    </span>
+                  )}
+                </div>
                 <span className={`luminora-card-badge text-[11px] font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1 shrink-0 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"}`}>
                   {isLive ? (
                     <>
@@ -891,7 +959,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <img
                 src="/images/3d-smart-plug.svg"
                 alt="3D Smart Plug"
-                className="w-full h-full max-w-full max-h-full object-contain drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform duration-300"
+                className="w-full h-full max-w-full max-h-full object-contain sm:drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform duration-300"
               />
             </div>
           </div>
@@ -903,6 +971,12 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             role="button"
             aria-label="Electricity usage and wall voltage card, click to open Energy Analysis"
             onClick={() => onNavigateTab && onNavigateTab("analysis")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                if (onNavigateTab) onNavigateTab("analysis");
+              }
+            }}
             title="Click to view detailed energy analysis and history"
           >
             <div>
@@ -911,12 +985,25 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <span className="sm:hidden">Grid Power</span>
                   <span className="hidden sm:inline">Electricity &amp; Power</span>
                 </h2>
-                <span className="luminora-card-badge text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/40 font-bold tracking-wide group-hover:bg-sky-500 group-hover:text-white transition-colors shrink-0">
-                  {voltage > 0 ? (
-                    <>
-                      <span className="sm:hidden">220V</span>
-                      <span className="hidden sm:inline">220V · 60Hz</span>
-                    </>
+                <span
+                  className={`luminora-card-badge text-[11px] font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide transition-colors shrink-0 ${
+                    isLive && voltage > 0 && (voltage < 198 || voltage > 248)
+                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 group-hover:bg-amber-500 group-hover:text-white"
+                      : "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40 group-hover:bg-sky-500 group-hover:text-white"
+                  }`}
+                >
+                  {isLive && voltage > 0 ? (
+                    voltage >= 198 && voltage <= 248 ? (
+                      <>
+                        <span className="sm:hidden">GRID OK</span>
+                        <span className="hidden sm:inline">Grid OK · {Math.round(frequency || 60)}Hz</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="sm:hidden">{voltage < 198 ? "LOW V" : "HIGH V"}</span>
+                        <span className="hidden sm:inline">{voltage < 198 ? "Low Voltage" : "High Voltage"}</span>
+                      </>
+                    )
                   ) : (
                     <>
                       <span className="sm:hidden">GRID</span>
@@ -962,7 +1049,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <img
                 src="/images/3d-energy-meter.svg"
                 alt="3D Energy Meter"
-                className="w-full h-full max-w-full max-h-full object-contain drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
+                className="w-full h-full max-w-full max-h-full object-contain sm:drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
               />
             </div>
           </div>
@@ -976,6 +1063,12 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             onClick={(e) => {
               e.stopPropagation();
               onNavigateTab ? onNavigateTab("appliances") : onOpenCalibration();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onNavigateTab ? onNavigateTab("appliances") : onOpenCalibration();
+              }
             }}
             title="Click to manage appliances and power profiles"
           >
@@ -993,7 +1086,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   ) : (
                     <>
                       <span className="sm:hidden">+ ADD</span>
-                      <span className="hidden sm:inline">+ CALIBRATE</span>
+                      <span className="hidden sm:inline">+ ADD APPLIANCE</span>
                     </>
                   )}
                 </span>
@@ -1039,7 +1132,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <img
                 src="/images/3d-appliance-fan.svg"
                 alt="3D Electric Fan Appliance"
-                className="w-full h-full max-w-full max-h-full object-contain drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
+                className="w-full h-full max-w-full max-h-full object-contain sm:drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
               />
             </div>
           </div>

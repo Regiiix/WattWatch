@@ -1,0 +1,189 @@
+import type { ApplianceRecord, UsageSession } from "../types/index.ts";
+import { isMicroBlipSession } from "./sessionTracker.ts";
+
+export interface DailyUsageBucket {
+  dateKey: string;
+  dayLabel: string;
+  kwh: number;
+  cost: number;
+  sessionCount: number;
+}
+
+export interface MeasuredApplianceSummary {
+  applianceId: string;
+  applianceName: string;
+  totalKwh7d: number;
+  totalCost7d: number;
+  totalDurationSec7d: number;
+  sessionCount7d: number;
+  activeDaysCount7d: number;
+  avgDailyHours: number;
+}
+
+export interface SessionAnalyticsSummary {
+  totalKwh7d: number;
+  totalCost7d: number;
+  totalSessions7d: number;
+  totalKwh30d: number;
+  totalCost30d: number;
+  totalSessions30d: number;
+  activeDays7d: number;
+  dailyBuckets7d: DailyUsageBucket[];
+  applianceRollups: MeasuredApplianceSummary[];
+}
+
+const MS_PER_DAY = 86_400_000;
+
+function toLocalDateKey(ms: number): string {
+  const d = new Date(ms);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Aggregates real recorded appliance sessions into 7-day / 30-day measured consumption
+ * totals, per-day bars, and suggested rolling daily operating hours per appliance.
+ */
+export function aggregateSessionAnalytics(
+  sessions: UsageSession[],
+  appliances: ApplianceRecord[],
+  rate: number,
+  nowMs: number = Date.now()
+): SessionAnalyticsSummary {
+  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 14.83;
+  const nowDate = new Date(nowMs);
+  const todayStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()).getTime();
+  const cutoff7d = todayStart - 6 * MS_PER_DAY;
+  const cutoff30d = todayStart - 29 * MS_PER_DAY;
+
+  // Build 7 ordered local calendar buckets (6 days ago -> today)
+  const bucketMap = new Map<string, DailyUsageBucket>();
+  const dailyBuckets7d: DailyUsageBucket[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const dayMs = todayStart - i * MS_PER_DAY;
+    const key = toLocalDateKey(dayMs);
+    const label = i === 0
+      ? "Today"
+      : new Date(dayMs).toLocaleDateString([], { weekday: "short" });
+    const bucket: DailyUsageBucket = {
+      dateKey: key,
+      dayLabel: label,
+      kwh: 0,
+      cost: 0,
+      sessionCount: 0
+    };
+    bucketMap.set(key, bucket);
+    dailyBuckets7d.push(bucket);
+  }
+
+  let totalKwh7d = 0;
+  let totalCost7d = 0;
+  let totalSessions7d = 0;
+  let totalKwh30d = 0;
+  let totalCost30d = 0;
+  let totalSessions30d = 0;
+  const activeDayKeys7d = new Set<string>();
+
+  interface AppAcc {
+    applianceId: string;
+    applianceName: string;
+    totalKwh7d: number;
+    totalCost7d: number;
+    totalDurationSec7d: number;
+    sessionCount7d: number;
+    activeDayKeys: Set<string>;
+  }
+  const appAccMap = new Map<string, AppAcc>();
+
+  for (const s of sessions) {
+    if (!s || isMicroBlipSession(s)) continue;
+    const startMs = Date.parse(s.startedAt);
+    if (!Number.isFinite(startMs)) continue;
+    const endMs = s.endedAt
+      ? Date.parse(s.endedAt)
+      : s.lastSeenAt
+      ? Date.parse(s.lastSeenAt)
+      : startMs;
+    const durationSec = Math.max(0, ((Number.isFinite(endMs) ? endMs : startMs) - startMs) / 1000);
+    const kwh = Math.max(0, Number(s.usageKwh) || 0);
+    const cost = kwh * safeRate;
+
+    if (startMs >= cutoff30d && startMs <= nowMs + MS_PER_DAY) {
+      totalKwh30d += kwh;
+      totalCost30d += cost;
+      totalSessions30d += 1;
+    }
+
+    if (startMs >= cutoff7d && startMs <= nowMs + MS_PER_DAY) {
+      totalKwh7d += kwh;
+      totalCost7d += cost;
+      totalSessions7d += 1;
+
+      const dateKey = toLocalDateKey(startMs);
+      activeDayKeys7d.add(dateKey);
+
+      const bucket = bucketMap.get(dateKey);
+      if (bucket) {
+        bucket.kwh += kwh;
+        bucket.cost += cost;
+        bucket.sessionCount += 1;
+      }
+
+      const appId = s.applianceId || s.applianceName || "unknown";
+      const existing = appAccMap.get(appId);
+      const matchedProfile = appliances.find((a) => a.id === appId);
+      const displayName = matchedProfile?.name || s.applianceName || "Appliance";
+
+      if (existing) {
+        existing.totalKwh7d += kwh;
+        existing.totalCost7d += cost;
+        existing.totalDurationSec7d += durationSec;
+        existing.sessionCount7d += 1;
+        existing.activeDayKeys.add(dateKey);
+      } else {
+        const daySet = new Set<string>([dateKey]);
+        appAccMap.set(appId, {
+          applianceId: appId,
+          applianceName: displayName,
+          totalKwh7d: kwh,
+          totalCost7d: cost,
+          totalDurationSec7d: durationSec,
+          sessionCount7d: 1,
+          activeDayKeys: daySet
+        });
+      }
+    }
+  }
+
+  const applianceRollups: MeasuredApplianceSummary[] = Array.from(appAccMap.values())
+    .map((acc) => {
+      const days = Math.max(1, acc.activeDayKeys.size);
+      const totalHours = acc.totalDurationSec7d / 3600;
+      const rawAvgDailyHours = totalHours / days;
+      return {
+        applianceId: acc.applianceId,
+        applianceName: acc.applianceName,
+        totalKwh7d: acc.totalKwh7d,
+        totalCost7d: acc.totalCost7d,
+        totalDurationSec7d: acc.totalDurationSec7d,
+        sessionCount7d: acc.sessionCount7d,
+        activeDaysCount7d: acc.activeDayKeys.size,
+        avgDailyHours: Math.min(24, Math.max(0.1, parseFloat(rawAvgDailyHours.toFixed(1))))
+      };
+    })
+    .sort((a, b) => b.totalKwh7d - a.totalKwh7d);
+
+  return {
+    totalKwh7d,
+    totalCost7d,
+    totalSessions7d,
+    totalKwh30d,
+    totalCost30d,
+    totalSessions30d,
+    activeDays7d: activeDayKeys7d.size,
+    dailyBuckets7d,
+    applianceRollups
+  };
+}

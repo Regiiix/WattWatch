@@ -5,19 +5,46 @@ import { CheckIcon, AlertCircleIcon, XIcon, ZapIcon } from "@/components/ui/icon
 
 export type ToastType = "success" | "error" | "info";
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastItem {
   id: string;
   type: ToastType;
   title?: string;
   message: string;
   duration?: number;
+  action?: ToastAction;
 }
 
 interface ToastContextType {
-  showToast: (message: string, type?: ToastType, title?: string, duration?: number) => void;
-  success: (message: string, title?: string, duration?: number) => void;
-  error: (message: string, title?: string, duration?: number) => void;
-  info: (message: string, title?: string, duration?: number) => void;
+  showToast: (
+    message: string,
+    type?: ToastType,
+    title?: string,
+    duration?: number,
+    action?: ToastAction
+  ) => void;
+  success: (
+    message: string,
+    title?: string,
+    duration?: number,
+    action?: ToastAction
+  ) => void;
+  error: (
+    message: string,
+    title?: string,
+    duration?: number,
+    action?: ToastAction
+  ) => void;
+  info: (
+    message: string,
+    title?: string,
+    duration?: number,
+    action?: ToastAction
+  ) => void;
 }
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
@@ -91,6 +118,18 @@ const ToastCard: React.FC<ToastCardProps> = ({ toast, onRemove }) => {
       <div style={{ flex: 1, minWidth: 0, paddingRight: 4 }}>
         {toast.title && <h4 className="toast-title truncate">{toast.title}</h4>}
         <p className="toast-message">{toast.message}</p>
+        {toast.action && (
+          <button
+            type="button"
+            onClick={() => {
+              toast.action?.onClick();
+              onRemove(toast.id);
+            }}
+            className="mt-1.5 inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 transition-colors"
+          >
+            {toast.action.label}
+          </button>
+        )}
       </div>
 
       <button
@@ -122,7 +161,13 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const showToast = useCallback(
-    (message: string, type: ToastType = "info", title?: string, duration?: number) => {
+    (
+      message: string,
+      type: ToastType = "info",
+      title?: string,
+      duration?: number,
+      action?: ToastAction
+    ) => {
       setToasts((prev) => {
         // Prevent stacking identical duplicate toast messages on screen
         const isDuplicate = prev.some(
@@ -133,7 +178,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
 
         const id = `toast_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-        const newToast: ToastItem = { id, type, title, message, duration };
+        const newToast: ToastItem = { id, type, title, message, duration, action };
 
         return [...prev.slice(-3), newToast]; // Keep at most 4 toasts
       });
@@ -142,15 +187,18 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const success = useCallback(
-    (message: string, title?: string, duration?: number) => showToast(message, "success", title, duration),
+    (message: string, title?: string, duration?: number, action?: ToastAction) =>
+      showToast(message, "success", title, duration, action),
     [showToast]
   );
   const error = useCallback(
-    (message: string, title?: string, duration?: number) => showToast(message, "error", title, duration),
+    (message: string, title?: string, duration?: number, action?: ToastAction) =>
+      showToast(message, "error", title, duration, action),
     [showToast]
   );
   const info = useCallback(
-    (message: string, title?: string, duration?: number) => showToast(message, "info", title, duration),
+    (message: string, title?: string, duration?: number, action?: ToastAction) =>
+      showToast(message, "info", title, duration, action),
     [showToast]
   );
 

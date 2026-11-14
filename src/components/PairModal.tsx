@@ -18,9 +18,14 @@ interface PairModalProps {
   onPairedSuccess: () => void;
   onUnpair?: () => void;
   deviceId?: string;
+  plugLabel?: string;
+  onPlugLabelChange?: (nextLabel: string) => void;
   isPaired?: boolean;
   isLive?: boolean;
   rawPower?: number;
+  presenceState?: string;
+  lastPacketAt?: number | null;
+  baselineWatts?: number;
 }
 
 export const PairModal: React.FC<PairModalProps> = ({
@@ -29,9 +34,14 @@ export const PairModal: React.FC<PairModalProps> = ({
   onPairedSuccess,
   onUnpair,
   deviceId = "smart-wire-01",
+  plugLabel = "Main Smart Plug",
+  onPlugLabelChange,
   isPaired = false,
   isLive = false,
-  rawPower = 0
+  rawPower = 0,
+  presenceState = "UNKNOWN",
+  lastPacketAt = null,
+  baselineWatts = 0
 }) => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -43,8 +53,14 @@ export const PairModal: React.FC<PairModalProps> = ({
   const [isCheckingPresence, setIsCheckingPresence] = useState<boolean>(true);
   const [pinCode, setPinCode] = useState<string>("");
   const [showPinEntry, setShowPinEntry] = useState<boolean>(false);
+  const [labelDraft, setLabelDraft] = useState<string>(plugLabel);
+  const [showDiagnostics, setShowDiagnostics] = useState<boolean>(false);
   const backdropMouseDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    setLabelDraft(plugLabel);
+  }, [plugLabel, isOpen]);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -371,7 +387,96 @@ export const PairModal: React.FC<PairModalProps> = ({
               {isPaired ? "Active Lease (Auto-Releases on Disconnect)" : "24 Hours (Active While Online)"}
             </span>
           </div>
+
+          {/* Collapsible System & Sync Health Diagnostics */}
+          <div className="pt-2 border-t border-[var(--border)]">
+            <button
+              type="button"
+              onClick={() => setShowDiagnostics((prev) => !prev)}
+              className="w-full flex items-center justify-between text-[11px] font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline"
+              aria-expanded={showDiagnostics}
+            >
+              <span>Sync &amp; Sensor Health Diagnostics</span>
+              <span>{showDiagnostics ? "Hide" : "Inspect"}</span>
+            </button>
+
+            {showDiagnostics && (
+              <div className="mt-2 pt-2 border-t border-[var(--border)] grid grid-cols-2 gap-1.5 text-[11px] font-mono">
+                <div className="text-[var(--text-muted)]">Presence State:</div>
+                <div className="text-right font-semibold text-[var(--text-heading)]">{presenceState}</div>
+                <div className="text-[var(--text-muted)]">Last Packet:</div>
+                <div className="text-right font-semibold text-[var(--text-heading)]">
+                  {lastPacketAt && lastPacketAt > 0
+                    ? `${Math.max(0, Math.round((Date.now() - lastPacketAt) / 1000))}s ago`
+                    : "None yet"}
+                </div>
+                <div className="text-[var(--text-muted)]">Raw Load / Baseline:</div>
+                <div className="text-right font-semibold text-[var(--text-heading)]">
+                  {rawPower.toFixed(1)} W / -{baselineWatts.toFixed(1)} W
+                </div>
+                <div className="text-[var(--text-muted)]">Transport:</div>
+                <div className="text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                  Supabase Realtime + Poll
+                </div>
+              </div>
+            )}
+          </div>
         </div>
+
+        {/* Custom Room / Outlet Label */}
+        {onPlugLabelChange && (
+          <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] mb-4 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="plug-room-label" className="text-xs font-mono font-bold text-[var(--text-heading)]">
+                Smart Plug Location Name
+              </label>
+              <span className="text-[11px] font-mono text-[var(--text-muted)]">{deviceId}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                id="plug-room-label"
+                type="text"
+                maxLength={32}
+                value={labelDraft}
+                onChange={(e) => setLabelDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    const clean = labelDraft.trim() || "Main Smart Plug";
+                    onPlugLabelChange(clean);
+                  }
+                }}
+                placeholder="e.g., Living Room Outlet"
+                className="form-input text-xs py-1.5 px-2.5 flex-1 font-mono"
+              />
+              <button
+                type="button"
+                onClick={() => onPlugLabelChange(labelDraft.trim() || "Main Smart Plug")}
+                className="btn-vercel-ghost text-xs font-mono font-bold px-3 py-1.5 min-h-[34px] border border-[var(--border)] rounded-lg"
+              >
+                Save Name
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {["Main Smart Plug", "Living Room", "Bedroom", "Kitchen", "Workstation"].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    setLabelDraft(preset);
+                    onPlugLabelChange(preset);
+                  }}
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-mono border transition-colors ${
+                    labelDraft === preset
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 font-bold"
+                      : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Optional 6-Digit PIN Verification Drawer (Fallback for Shared Lab Bench) */}
         {!isPaired && !isPairedByOtherUser && (

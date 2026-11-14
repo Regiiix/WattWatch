@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import type { ApplianceRecord } from "@/types";
+import type { ApplianceRecord, UsageSession } from "@/types";
+import { aggregateSessionAnalytics } from "@/lib/sessionAnalytics";
 import {
   formatPhp,
   formatKwh,
@@ -47,6 +48,8 @@ interface AnalysisViewProps {
   focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline" | null;
   onClearFocusTarget?: () => void;
   isLive?: boolean;
+  activeSessions?: UsageSession[];
+  recentSessions?: UsageSession[];
 }
 
 export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
@@ -61,9 +64,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   onEditAppliance,
   focusTarget = null,
   onClearFocusTarget,
-  isLive = false
+  isLive = false,
+  activeSessions = [],
+  recentSessions = []
 }) => {
-  const { error: toastError } = useToast();
+  const { error: toastError, success: toastSuccess } = useToast();
+  const sessionSummary = useMemo(
+    () => aggregateSessionAnalytics([...activeSessions, ...recentSessions], appliances, rate),
+    [activeSessions, recentSessions, appliances, rate]
+  );
   // Editable string state for Tariff Rate so user can freely backspace, clear, and type decimals
   const [rateInput, setRateInput] = useState<string>(String(rate));
   const [isTariffFocused, setIsTariffFocused] = useState(false);
@@ -1197,7 +1206,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           ==================================================================== */}
       {applianceBreakdown.length > 0 && (
         <section
-          className={`bento-card p-3.5 sm:p-5 ${mobileSection === "breakdown" ? "block" : "hidden md:block"}`}
+          className={`bento-card perf-contain-section p-3.5 sm:p-5 ${mobileSection === "breakdown" ? "block" : "hidden md:block"}`}
           aria-label="Appliance cost breakdown and energy saving recommendations"
         >
           <div className={activeTips.length > 0 ? "analysis-split-grid analysis-split-grid--breakdown" : ""}>
@@ -1361,6 +1370,179 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           </div>
         </section>
       )}
+
+      {/* ====================================================================
+          SURFACE 3: REAL USAGE-BASED ANALYTICS (7-DAY & 30-DAY MEASURED ROLLUP)
+          ==================================================================== */}
+      {sessionSummary.totalSessions30d > 0 && (() => {
+        const maxDailyKwh = Math.max(0.001, ...sessionSummary.dailyBuckets7d.map((b) => b.kwh));
+        return (
+          <section
+            className="luminora-section p-3.5 sm:p-5 perf-contain-section"
+            aria-label="Measured usage history and session rollup"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)] mb-3.5">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-heading)]">
+                  Measured Session Analytics (7-Day &amp; 30-Day)
+                </h2>
+                <p className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">
+                  Actual logged kWh and runtime from detected smart plug sessions vs assumed daily hours
+                </p>
+              </div>
+              <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold shrink-0">
+                {sessionSummary.totalSessions7d} Runs (7d) · {sessionSummary.activeDays7d}d Active
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              {/* Left: 7d / 30d Measured Totals + 7-Day CSS Daily Bar Chart */}
+              <div className="lg:col-span-5 flex flex-col justify-between gap-3">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)]">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-bold">
+                      Last 7 Days Measured
+                    </div>
+                    <div className="text-base sm:text-lg font-mono font-extrabold text-[var(--text-heading)] mt-0.5 tabular-nums">
+                      {formatKwh(sessionSummary.totalKwh7d)}
+                    </div>
+                    <div className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      {formatPhp(sessionSummary.totalCost7d)} · {sessionSummary.totalSessions7d} runs
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)]">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-bold">
+                      Last 30 Days Measured
+                    </div>
+                    <div className="text-base sm:text-lg font-mono font-extrabold text-[var(--text-heading)] mt-0.5 tabular-nums">
+                      {formatKwh(sessionSummary.totalKwh30d)}
+                    </div>
+                    <div className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 tabular-nums">
+                      {formatPhp(sessionSummary.totalCost30d)} · {sessionSummary.totalSessions30d} runs
+                    </div>
+                  </div>
+                </div>
+
+                {/* Lightweight CSS 7-Day Daily Consumption Bars */}
+                <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)]">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      7-Day Daily Usage
+                    </span>
+                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                      Peak {formatKwh(maxDailyKwh)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5 items-end h-20 pt-2">
+                    {sessionSummary.dailyBuckets7d.map((bucket) => {
+                      const heightPct = bucket.kwh > 0 ? Math.max(10, Math.round((bucket.kwh / maxDailyKwh) * 100)) : 4;
+                      return (
+                        <div
+                          key={bucket.dateKey}
+                          className="flex flex-col items-center justify-end h-full gap-1 min-w-0"
+                          title={`${bucket.dayLabel} (${bucket.dateKey}): ${formatKwh(bucket.kwh)} · ${formatPhp(bucket.cost)} (${bucket.sessionCount} runs)`}
+                        >
+                          <div className="w-full flex-1 flex items-end justify-center">
+                            <div
+                              className={`w-full max-w-[22px] rounded-t transition-all duration-300 ${
+                                bucket.kwh > 0 ? "bg-emerald-500/80 dark:bg-emerald-400/80" : "bg-slate-300/60 dark:bg-slate-700/60"
+                              }`}
+                              style={{ height: `${heightPct}%` }}
+                            />
+                          </div>
+                          <span className="text-[10px] font-mono text-[var(--text-muted)] truncate w-full text-center">
+                            {bucket.dayLabel}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Per-Appliance Measured vs Forecast + Sync Daily Hours */}
+              <div className="lg:col-span-7 flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    Measured by Appliance (7 Days)
+                  </span>
+                  <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                    Sync measured avg hrs/day into bill forecast
+                  </span>
+                </div>
+
+                {sessionSummary.applianceRollups.length === 0 ? (
+                  <div className="p-3 rounded-xl border border-dashed border-[var(--border)] text-xs text-[var(--text-muted)]">
+                    Sessions recorded in the past 30 days are older than 7 days. Recent 7-day appliance averages will appear automatically on new runs.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {sessionSummary.applianceRollups.slice(0, 5).map((rollup) => {
+                      const matchedApp = appliances.find((a) => a.id === rollup.applianceId);
+                      const canSync =
+                        Boolean(onUpdateApplianceHours && matchedApp) &&
+                        Math.abs((matchedApp?.dailyHours ?? 0) - rollup.avgDailyHours) >= 0.1;
+
+                      return (
+                        <div
+                          key={rollup.applianceId}
+                          className="p-2.5 sm:px-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-xs sm:text-sm font-bold text-[var(--text-heading)] truncate">
+                                {rollup.applianceName}
+                              </span>
+                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)]">
+                                {rollup.sessionCount7d} {rollup.sessionCount7d === 1 ? "run" : "runs"}
+                              </span>
+                            </div>
+                            <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                              Measured avg: <strong className="text-[var(--text-heading)]">{rollup.avgDailyHours.toFixed(1)}h/day</strong>
+                              {matchedApp && (
+                                <span> · Assumed: {Number(matchedApp.dailyHours ?? 4).toFixed(1)}h/day</span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <div className="text-right font-mono">
+                              <div className="text-xs font-bold text-[var(--text-heading)] tabular-nums">
+                                {formatKwh(rollup.totalKwh7d)}
+                              </div>
+                              <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                {formatPhp(rollup.totalCost7d)}
+                              </div>
+                            </div>
+
+                            {canSync && matchedApp && onUpdateApplianceHours && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onUpdateApplianceHours(matchedApp.id, rollup.avgDailyHours);
+                                  toastSuccess(
+                                    `Updated "${matchedApp.name}" daily runtime assumption to ${rollup.avgDailyHours.toFixed(1)} hrs/day from measured usage.`,
+                                    "Daily Hours Synced"
+                                  );
+                                }}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 transition-colors cursor-pointer"
+                                title={`Sync assumed daily hours from ${Number(matchedApp.dailyHours ?? 4).toFixed(1)}h to measured ${rollup.avgDailyHours.toFixed(1)}h/day`}
+                              >
+                                Sync Hrs
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
       </div>
 
       {/* ====================================================================

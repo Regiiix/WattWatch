@@ -6,11 +6,11 @@ import {
   ZapIcon,
   SunIcon,
   MoonIcon,
-  PlusIcon,
   UserIcon,
   ActivityIcon,
   TrendingDownIcon,
-  CheckIcon
+  CheckIcon,
+  WifiIcon
 } from "@/components/ui/icons";
 
 interface HeaderProps {
@@ -224,7 +224,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         </div>
 
         {/* Right: Luminora Minimalist Action Bar */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2.5 md:gap-3 shrink-0">
           {/* Subtle Tariff Rate Pill */}
           {user && (
             <div className="relative shrink-0" ref={tariffPopoverRef}>
@@ -237,7 +237,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               >
                 <ZapIcon size={13} className="text-emerald-500 shrink-0" />
                 <span>₱{rate.toFixed(2)}</span>
-                <span className="hidden min-[380px]:inline">/kWh</span>
+                <span className="hidden min-[440px]:inline">/kWh</span>
               </button>
 
               {isTariffOpen && (
@@ -295,6 +295,23 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                     </button>
                   </div>
 
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {[
+                      { label: "NCR", rateVal: 12.05 },
+                      { label: "Provincial", rateVal: 14.83 },
+                      { label: "Submeter", rateVal: 16.12 }
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setRateDraft(preset.rateVal.toFixed(2))}
+                        className="px-2 py-1 rounded-md text-[11px] font-mono font-semibold bg-[var(--surface)] hover:bg-emerald-500/10 text-[var(--text-muted)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors"
+                      >
+                        {preset.label} ₱{preset.rateVal.toFixed(2)}
+                      </button>
+                    ))}
+                  </div>
+
                   <p className="text-[11px] font-mono text-[var(--text-muted)] pt-1 border-t border-[var(--border)] leading-relaxed">
                     Enter rate in ₱/kWh from your electric bill.
                   </p>
@@ -303,16 +320,48 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             </div>
           )}
 
-          {/* Connect Device Ghost Link (Hidden on small screens) */}
+          {/* Always-Accessible Smart Plug Status & Pair Pill (Mobile + Tablet + Desktop) */}
           {user && (
             <button
               type="button"
-              className="hidden lg:inline-flex items-center gap-1.5 text-xs font-mono font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 px-3.5 py-1.5 min-h-[44px] rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className={`inline-flex items-center gap-1.5 text-xs font-mono font-semibold px-2.5 sm:px-3.5 py-1.5 min-h-[44px] rounded-full border transition-colors shrink-0 ${
+                isPaired && isLive
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/15"
+                  : isPaired
+                  ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/15"
+                  : "text-slate-700 dark:text-slate-200 border-[var(--border)] hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              }`}
               onClick={onOpenPairModal}
-              title="Connect physical WattWatch smart plug"
+              title={
+                isPaired && isLive
+                  ? "Smart plug connected and live — click to manage"
+                  : isPaired
+                  ? "Smart plug paired (standby) — click to manage"
+                  : "Connect physical WattWatch smart plug"
+              }
+              aria-label={
+                isPaired && isLive
+                  ? "Smart plug live — manage hardware pairing"
+                  : isPaired
+                  ? "Smart plug paired on standby — manage hardware pairing"
+                  : "Connect WattWatch smart plug"
+              }
             >
-              <PlusIcon size={13} />
-              <span>{isPaired ? "Plug Connected" : "Connect Device"}</span>
+              {isPaired ? (
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    isLive ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
+                  }`}
+                />
+              ) : (
+                <WifiIcon size={13} className="shrink-0" />
+              )}
+              <span className="hidden min-[400px]:inline lg:hidden">
+                {isPaired ? "Plug" : "Pair"}
+              </span>
+              <span className="hidden lg:inline">
+                {isPaired && isLive ? "Plug Live" : isPaired ? "Plug Standby" : "Connect Device"}
+              </span>
             </button>
           )}
 
