@@ -3020,6 +3020,7 @@ td {
 .min-w-table { min-width: 580px; }
 .mx-auto { margin-left: auto; margin-right: auto; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.whitespace-nowrap { white-space: nowrap; }
 
 /* Margins & Paddings */
 .p-1 { padding: 4px; }

@@ -96,7 +96,7 @@ const LiveFreshnessBadge: React.FC<LiveFreshnessBadgeProps> = React.memo(({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-0.5 rounded-full border font-bold ${
+      className={`inline-flex items-center gap-1.5 text-xs font-mono tabular-nums whitespace-nowrap shrink-0 px-2.5 py-0.5 rounded-full border font-bold ${
         isDelayed
           ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
           : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
@@ -1207,16 +1207,16 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           {/* Right 5 Columns: Live High-Speed Power Usage Curve with Heartbeat Freshness */}
           <div className="col-span-1 lg:col-span-5 flex flex-col justify-between p-3 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm">
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2.5 sm:pb-3 border-b border-[var(--border)]">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight">
+              <div className="mb-2 pb-2.5 sm:pb-3 border-b border-[var(--border)] flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight truncate">
                     Live Power Usage Graph
                   </h3>
                   {isLive ? (
                     <LiveFreshnessBadge lastPacketTime={lastPacketTime} presenceState={effectivePresence} />
                   ) : (
-                    <div className="inline-flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 text-xs font-mono px-2.5 py-0.5 rounded-full bg-[var(--surface-card)] text-slate-700 dark:text-slate-300 border border-[var(--border)] font-bold">
+                    <div className="inline-flex items-center gap-1.5 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-xs font-mono whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[var(--surface-card)] text-slate-700 dark:text-slate-300 border border-[var(--border)] font-bold">
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                         Standby
                       </span>
@@ -1230,10 +1230,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-2 sm:gap-2.5 text-xs font-mono">
-                  <span>Now: <strong className={loadSeverity.textClass}>{formatWatts(power)}</strong></span>
-                  <span>Avg: <strong className="text-[var(--text-heading)] font-bold">{formatWatts(avgWatts)}</strong></span>
-                  <span>Peak: <strong className="text-[var(--text-heading)] font-bold">{formatWatts(peakWatts)}</strong></span>
+                <div className="grid grid-cols-3 gap-2 text-xs font-mono tabular-nums">
+                  <span className="whitespace-nowrap">Now: <strong className={loadSeverity.textClass}>{formatWatts(power)}</strong></span>
+                  <span className="whitespace-nowrap">Avg: <strong className="text-[var(--text-heading)] font-bold">{formatWatts(avgWatts)}</strong></span>
+                  <span className="whitespace-nowrap">Peak: <strong className="text-[var(--text-heading)] font-bold">{formatWatts(peakWatts)}</strong></span>
                 </div>
               </div>
 
