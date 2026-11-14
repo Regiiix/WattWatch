@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useTransition, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useTransition, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import type { User } from "@supabase/supabase-js";
 import { Header } from "@/components/Header";
@@ -613,28 +613,51 @@ function WattWatchDashboardContent() {
   });
 
   const [disambiguatedId, setDisambiguatedId] = useState<string | null>(null);
+  const [sessionPowerHistory, setSessionPowerHistory] = useState<number[]>([]);
+  const lastSessionTsRef = useRef<number>(0);
+  const activeSessionIdsRef = useRef<string[]>([]);
 
   const pairedNetPower = isPaired && hardwareIsLive && liveReading
     ? (isBaselineMeasured ? Math.max(0, liveReading.power - baselineWatts) : liveReading.power)
     : 0;
 
   useEffect(() => {
-    if (pairedNetPower < 2 && disambiguatedId !== null) {
+    if (!isPaired || !hardwareIsLive || !liveReading) {
+      lastSessionTsRef.current = 0;
+      setSessionPowerHistory([]);
+      return;
+    }
+    const pktTs = liveReading.timestamp || Date.now();
+    if (pktTs === lastSessionTsRef.current) return;
+    lastSessionTsRef.current = pktTs;
+    setSessionPowerHistory((prev) => [...prev.slice(-11), pairedNetPower]);
+  }, [isPaired, hardwareIsLive, liveReading, pairedNetPower]);
+
+  const medianNetPower = useMemo(() => {
+    if (sessionPowerHistory.length < 3) return pairedNetPower;
+    const window3 = [...sessionPowerHistory.slice(-3)].sort((a, b) => a - b);
+    return window3[1];
+  }, [sessionPowerHistory, pairedNetPower]);
+
+  useEffect(() => {
+    if (pairedNetPower < 2 && medianNetPower < 2 && disambiguatedId !== null) {
       setDisambiguatedId(null);
     }
-  }, [pairedNetPower, disambiguatedId]);
+  }, [pairedNetPower, medianNetPower, disambiguatedId]);
 
   const sessionNilmResult = useMemo(() => {
     if (!isPaired || !hardwareIsLive || !liveReading) return null;
-    return disaggregateActiveLoad(pairedNetPower, appliances, disambiguatedId, {
+    return disaggregateActiveLoad(medianNetPower, appliances, disambiguatedId, {
       voltage: liveReading.voltage,
       current: liveReading.current,
       pf: liveReading.pf,
-      frequency: liveReading.frequency
+      frequency: liveReading.frequency,
+      previousActiveIds: activeSessionIdsRef.current,
+      powerHistory: sessionPowerHistory
     });
-  }, [isPaired, hardwareIsLive, liveReading, pairedNetPower, appliances, disambiguatedId]);
+  }, [isPaired, hardwareIsLive, liveReading, medianNetPower, appliances, disambiguatedId, sessionPowerHistory]);
 
-  const { activeSessions, recentSessions } = useApplianceSessions({
+  const { activeSessions, recentSessions, clearSessionHistory } = useApplianceSessions({
     userId: user?.id,
     deviceId: "smart-wire-01",
     isPaired,
@@ -644,6 +667,12 @@ function WattWatchDashboardContent() {
     nilmResult: sessionNilmResult,
     rate
   });
+
+  useEffect(() => {
+    activeSessionIdsRef.current = activeSessions
+      .map((s) => s.applianceId)
+      .filter((id): id is string => Boolean(id));
+  }, [activeSessions]);
 
   // Continuous 15-minute background lease heartbeat: keeps active_until 24 hours in the future
   // ONLY while the dashboard is open AND the physical hardware is actively online & streaming
@@ -1060,6 +1089,7 @@ function WattWatchDashboardContent() {
                 appliances={appliances}
                 activeSessions={activeSessions}
                 recentSessions={recentSessions}
+                onClearSessionHistory={clearSessionHistory}
                 disambiguatedId={disambiguatedId}
                 onDisambiguate={setDisambiguatedId}
                 isReturningUser={isReturningUser}

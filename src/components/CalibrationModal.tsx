@@ -651,8 +651,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     const netLow = Math.max(0, parseFloat((lowWatts - baselineWatts).toFixed(2)));
     const netPeak = Math.max(0, parseFloat((peakWatts - baselineWatts).toFixed(2)));
 
-    let finalMin = netLow > 0 ? netLow : Math.max(0, correctedWatts * 0.9);
-    let finalMax = netPeak > 0 ? netPeak : correctedWatts * 1.1;
+    const minSpread = Math.max(2.0, parseFloat((correctedWatts * 0.15).toFixed(2)));
+    let finalMin = Math.max(
+      1.5,
+      parseFloat(Math.min(netLow > 0 ? netLow : correctedWatts, Math.max(0, correctedWatts - minSpread)).toFixed(2))
+    );
+    let finalMax = parseFloat(
+      Math.max(netPeak > 0 ? netPeak : correctedWatts, correctedWatts + minSpread).toFixed(2)
+    );
     let finalSig = correctedWatts;
     let modesToSave: ApplianceMode[] | undefined = undefined;
 

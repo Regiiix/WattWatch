@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import type { UsageSession } from "@/types";
 import { formatPhp, formatWatts, formatKwh } from "@/lib/formatters";
+import { isMicroBlipSession } from "@/lib/sessionTracker";
 import {
   ActivityIcon,
   ClockIcon,
@@ -14,6 +15,7 @@ import {
 interface ActiveSessionsCardProps {
   activeSessions: UsageSession[];
   recentSessions: UsageSession[];
+  onClearHistory?: () => void;
   isPaired: boolean;
   isLive: boolean;
 }
@@ -39,11 +41,20 @@ function formatMethodLabel(method?: string): string {
 export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(({
   activeSessions,
   recentSessions,
+  onClearHistory,
   isPaired,
   isLive
 }) => {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [showHistory, setShowHistory] = useState<boolean>(false);
+  const [showMicroBlips, setShowMicroBlips] = useState<boolean>(false);
+
+  const meaningfulHistory = useMemo(
+    () => recentSessions.filter((s) => !isMicroBlipSession(s)),
+    [recentSessions]
+  );
+  const hiddenBlipCount = recentSessions.length - meaningfulHistory.length;
+  const visibleHistory = showMicroBlips ? recentSessions : meaningfulHistory;
 
   useEffect(() => {
     if (activeSessions.length === 0) return;
@@ -80,13 +91,17 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
           <span className="text-xs font-mono px-2.5 py-0.5 sm:py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] font-bold text-[var(--text-heading)]">
             {activeSessions.length} Active
           </span>
-          {recentSessions.length > 0 && (
+          {(meaningfulHistory.length > 0 || recentSessions.length > 0) && (
             <button
               type="button"
               onClick={() => setShowHistory((prev) => !prev)}
               className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline px-2 py-1 min-h-[38px] lg:min-h-[34px] rounded-lg hover:bg-sky-500/10 transition-colors"
             >
-              {showHistory ? "Hide" : `History (${Math.min(5, recentSessions.length)})`}
+              {showHistory
+                ? "Hide"
+                : meaningfulHistory.length > 0
+                ? `History (${Math.min(5, meaningfulHistory.length)})`
+                : "History"}
             </button>
           )}
         </div>
@@ -153,7 +168,12 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   <div>
                     <span className="text-[10px] uppercase text-[var(--text-muted)] block">Duration</span>
                     <strong className="text-[var(--text-heading)] font-bold">
-                      {formatDurationClock(session.startedAt, nowMs)}
+                      {formatDurationClock(
+                        session.startedAt,
+                        isGrace && session.lastSeenAt
+                          ? Date.parse(session.lastSeenAt) || nowMs
+                          : nowMs
+                      )}
                     </strong>
                   </div>
                   <div>
@@ -201,34 +221,65 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
       {/* Completed Sessions History */}
       {showHistory && recentSessions.length > 0 && (
         <div className="pt-2 border-t border-[var(--border)] space-y-2 animate-fade-in">
-          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-            Recent Completed Sessions
-          </span>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {recentSessions.slice(0, 5).map((s) => {
-              const endMs = s.endedAt ? Date.parse(s.endedAt) : Date.parse(s.lastSeenAt || s.startedAt);
-              return (
-                <div
-                  key={s.sessionId}
-                  className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-2 text-xs font-mono"
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Recent Completed Sessions
+            </span>
+            <div className="flex items-center gap-3">
+              {hiddenBlipCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowMicroBlips((prev) => !prev)}
+                  className="text-[11px] font-mono font-semibold text-sky-600 dark:text-sky-400 hover:underline"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <CheckIcon size={13} className="text-emerald-500 shrink-0" />
-                    <span className="font-semibold text-[var(--text-heading)] truncate">
-                      {s.applianceName || "Appliance Run"}
-                    </span>
-                    <span className="text-[11px] text-[var(--text-muted)] shrink-0">
-                      ({formatDurationClock(s.startedAt, Number.isFinite(endMs) ? endMs : Date.now())})
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[var(--text-muted)]">{formatKwh(s.usageKwh, 3)}</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatPhp(s.cost)}</span>
-                  </div>
-                </div>
-              );
-            })}
+                  {showMicroBlips ? "Hide brief (<45s)" : `Show ${hiddenBlipCount} brief (<45s)`}
+                </button>
+              )}
+              {onClearHistory && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearHistory();
+                    setShowHistory(false);
+                  }}
+                  className="text-[11px] font-mono font-bold text-rose-500 hover:text-rose-400 hover:underline"
+                >
+                  Clear History
+                </button>
+              )}
+            </div>
           </div>
+          {visibleHistory.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {visibleHistory.slice(0, 8).map((s) => {
+                const endMs = s.endedAt ? Date.parse(s.endedAt) : Date.parse(s.lastSeenAt || s.startedAt);
+                return (
+                  <div
+                    key={s.sessionId}
+                    className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-2 text-xs font-mono"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CheckIcon size={13} className="text-emerald-500 shrink-0" />
+                      <span className="font-semibold text-[var(--text-heading)] truncate">
+                        {s.applianceName || "Appliance Run"}
+                      </span>
+                      <span className="text-[11px] text-[var(--text-muted)] shrink-0">
+                        ({formatDurationClock(s.startedAt, Number.isFinite(endMs) ? endMs : Date.now())})
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[var(--text-muted)]">{formatKwh(s.usageKwh, 3)}</span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatPhp(s.cost)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs font-mono text-[var(--text-muted)] py-1">
+              Only brief (&lt;45s) micro-runs recorded so far. Plugged-in appliances will log full sessions here automatically.
+            </p>
+          )}
         </div>
       )}
     </section>

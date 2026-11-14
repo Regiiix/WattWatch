@@ -262,9 +262,13 @@ function pickBestStateForAppliance(
   livePower: number,
   context?: NilmTelemetryContext
 ): { expectedWatts: number; rawDelta: number; inTolerance: boolean; modeName?: string; alpha: number; expectedPf: number } {
-  const { alpha, expectedPf } = classifyLoadPhysics(app);
+  const { loadClass, alpha, expectedPf } = classifyLoadPhysics(app);
   const tol = app.tolerancePct || 0.15;
   const voltage = context?.voltage;
+  const isCurrentlyActive = Boolean(context?.previousActiveIds?.includes(app.id));
+  const sagMarginFor = (exp: number) => (voltage && voltage > 80 ? exp * 0.03 : 0);
+  const minFloorFor = (exp: number) =>
+    loadClass === "smps" ? Math.max(2.5, exp * 0.22) : Math.max(2.0, exp * 0.08);
 
   if (app.modes && app.modes.length > 0) {
     let bestMode = app.modes[0];
@@ -274,9 +278,16 @@ function pickBestStateForAppliance(
 
     for (const m of app.modes) {
       const mExp = expectedWattsAtVoltage(m.watts, voltage, alpha);
-      const minW = Math.max(0, mExp * (1 - tol));
-      const maxW = mExp * (1 + tol);
-      if (livePower >= minW && livePower <= maxW) {
+      const minFloor = minFloorFor(mExp);
+      const spread = Math.max(mExp * tol, minFloor);
+      const baseMin = Math.max(0, mExp - spread);
+      const minW =
+        isCurrentlyActive && (loadClass === "smps" || loadClass === "motor")
+          ? Math.min(baseMin, Math.max(2.2, mExp * 0.4))
+          : baseMin;
+      const maxW = mExp + spread;
+      const sagMargin = sagMarginFor(mExp);
+      if (livePower >= Math.max(0, minW - sagMargin) && livePower <= maxW + sagMargin) {
         anyInWindow = true;
       }
       const d = Math.abs(mExp - livePower);
@@ -298,16 +309,29 @@ function pickBestStateForAppliance(
   }
 
   const expectedSig = expectedWattsAtVoltage(app.signatureWatts, voltage, alpha);
-  const rawMin = app.minWatts !== undefined && app.minWatts > 0
-    ? expectedWattsAtVoltage(app.minWatts, voltage, alpha)
-    : Math.max(0, expectedSig * (1 - tol));
-  const rawMax = app.maxWatts !== undefined && app.maxWatts > 0
-    ? expectedWattsAtVoltage(app.maxWatts, voltage, alpha)
-    : expectedSig * (1 + tol);
+  const minFloor = minFloorFor(expectedSig);
+  const calibratedMin =
+    app.minWatts !== undefined && app.minWatts > 0
+      ? expectedWattsAtVoltage(app.minWatts, voltage, alpha)
+      : Math.max(0, expectedSig * (1 - tol));
+  const calibratedMax =
+    app.maxWatts !== undefined && app.maxWatts > 0
+      ? expectedWattsAtVoltage(app.maxWatts, voltage, alpha)
+      : expectedSig * (1 + tol);
+
+  // Guarantee a realistic minimum tolerance envelope for low-wattage SMPS chargers & sensor jitter
+  const rawMin = Math.min(calibratedMin, Math.max(0, expectedSig - minFloor));
+  const rawMax = Math.max(calibratedMax, expectedSig + minFloor);
+
+  // Schmitt-trigger hold hysteresis: keep already-running SMPS/motor loads locked through taper dips
+  const holdLowerBound =
+    isCurrentlyActive && (loadClass === "smps" || loadClass === "motor")
+      ? Math.min(rawMin, Math.max(2.2, expectedSig * 0.4))
+      : rawMin;
 
   // Expand tolerance symmetrically around expected voltage-scaled signature when sags exceed 5%
-  const sagMargin = voltage && voltage > 80 ? expectedSig * 0.03 : 0;
-  const inTolerance = livePower >= Math.max(0, rawMin - sagMargin) && livePower <= rawMax + sagMargin;
+  const sagMargin = sagMarginFor(expectedSig);
+  const inTolerance = livePower >= Math.max(0, holdLowerBound - sagMargin) && livePower <= rawMax + sagMargin;
 
   return {
     expectedWatts: expectedSig,
@@ -567,21 +591,22 @@ export function runNilmDisaggregation(
     }
   }
 
-  // If PF clearly separates top candidates (>= 0.15 difference in feature distance), resolve ambiguity!
+  // If PF or clear wattage separation resolves top candidates, don't flag false ambiguity
   let isAmbiguous = singleMatches.length > 1;
   let method: DisaggregationMethod = usedOverride ? "override" : "single";
 
-  if (
-    !usedOverride &&
-    singleMatches.length > 1 &&
-    context?.pf !== undefined &&
-    Number.isFinite(context.pf) &&
-    context.pf > 0.05
-  ) {
+  if (!usedOverride && singleMatches.length > 1) {
     const runnerUp = singleMatches[1];
-    if (runnerUp.featureDistance - chosenEval.featureDistance >= 0.05) {
+    if (
+      context?.pf !== undefined &&
+      Number.isFinite(context.pf) &&
+      context.pf > 0.05 &&
+      runnerUp.featureDistance - chosenEval.featureDistance >= 0.05
+    ) {
       isAmbiguous = false;
       method = "voltage_pf_disambiguated";
+    } else if (chosenEval.errP <= 0.15 && runnerUp.errP >= 0.35) {
+      isAmbiguous = false;
     }
   }
 

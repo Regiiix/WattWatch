@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
-import { ApplianceSessionTracker } from "@/lib/sessionTracker";
+import { ApplianceSessionTracker, isMicroBlipSession } from "@/lib/sessionTracker";
 import type { PresenceState } from "@/hooks/useDeviceTelemetry";
 import type { NilmMatchResult } from "@/lib/nilmEngine";
 import type { UsageSession, UserSessionRow } from "@/types";
@@ -88,6 +88,11 @@ export function useApplianceSessions({
 
       if (due.length === 0) return;
 
+      const meaningfulUpserts = due.filter((s) => !isMicroBlipSession(s));
+      const microBlipsToPrune = due.filter(
+        (s) => isMicroBlipSession(s) && lastCloudSyncRef.current.has(s.sessionId)
+      );
+
       for (const s of due) {
         lastCloudSyncRef.current.set(s.sessionId, { ts: now, status: s.status });
       }
@@ -96,8 +101,19 @@ export function useApplianceSessions({
         const supabase = createBrowserSupabaseClient();
         const nowIso = new Date(now).toISOString();
 
+        if (microBlipsToPrune.length > 0) {
+          const blipIds = microBlipsToPrune.map((s) => s.sessionId);
+          await supabase
+            .from("user_sessions")
+            .delete()
+            .eq("user_id", uid)
+            .in("session_id", blipIds);
+        }
+
+        if (meaningfulUpserts.length === 0) return;
+
         if (supportsExtendedColsRef.current) {
-          const fullRows = due.map((s) => ({
+          const fullRows = meaningfulUpserts.map((s) => ({
             user_id: uid,
             session_id: s.sessionId,
             device_id: s.deviceId ?? deviceId,
@@ -133,7 +149,7 @@ export function useApplianceSessions({
         }
 
         // Fallback minimal schema write (maps grace_hold -> active cleanly)
-        const baseRows = due.map((s) => ({
+        const baseRows = meaningfulUpserts.map((s) => ({
           user_id: uid,
           session_id: s.sessionId,
           appliance_id: s.applianceId ?? null,
@@ -238,7 +254,7 @@ export function useApplianceSessions({
     upsertSessionsToCloud
   ]);
 
-  // Watchdog interval (5s) so GRACE_HOLD sessions expire at 90s even when no telemetry packets arrive
+  // Watchdog interval (5s) so GRACE_HOLD sessions expire at 120s even when no telemetry packets arrive
   useEffect(() => {
     if (!userId || !isPaired) return;
 
@@ -267,8 +283,24 @@ export function useApplianceSessions({
     return () => clearInterval(timer);
   }, [userId, deviceId, isPaired, rate, persistSnapshotToLocal, upsertSessionsToCloud]);
 
+  const clearSessionHistory = useCallback(async () => {
+    const snap = trackerRef.current.clearCompletedHistory();
+    setRecentSessions(snap.completedSessions);
+    if (!userId) return;
+    persistSnapshotToLocal(userId, snap.activeSessions, []);
+    try {
+      const supabase = createBrowserSupabaseClient();
+      await supabase
+        .from("user_sessions")
+        .delete()
+        .eq("user_id", userId)
+        .eq("status", "completed");
+    } catch (_) {}
+  }, [userId, persistSnapshotToLocal]);
+
   return {
     activeSessions,
-    recentSessions
+    recentSessions,
+    clearSessionHistory
   };
 }

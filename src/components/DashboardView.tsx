@@ -52,6 +52,7 @@ interface DashboardViewProps {
   appliances?: ApplianceRecord[];
   activeSessions?: UsageSession[];
   recentSessions?: UsageSession[];
+  onClearSessionHistory?: () => void;
   disambiguatedId?: string | null;
   onDisambiguate?: (id: string | null) => void;
   isReturningUser?: boolean;
@@ -131,6 +132,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   appliances = [],
   activeSessions = [],
   recentSessions = [],
+  onClearSessionHistory,
   disambiguatedId,
   onDisambiguate,
   isReturningUser = false,
@@ -234,14 +236,16 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const current = isLive && reading ? reading.current : 0;
   const frequency = isLive && reading ? reading.frequency ?? 60 : 0;
 
-  // Real-time telemetry history for the main IoT area chart
+  // Real-time telemetry history for the main IoT area chart & 3-sample median NILM smoothing
   const [history, setHistory] = useState<number[]>([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const [nilmWindow, setNilmWindow] = useState<number[]>([]);
   const lastSparkTimestampRef = useRef<number>(0);
 
   useEffect(() => {
     if (!isLive && effectivePresence !== "DELAYED") {
       lastSparkTimestampRef.current = 0;
       setHistory([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      setNilmWindow([]);
       return;
     }
     if (!isLive || !reading) return;
@@ -249,6 +253,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     if (pktTs === lastSparkTimestampRef.current) return;
     lastSparkTimestampRef.current = pktTs;
     setHistory((prev) => [...prev.slice(-11), power]);
+    setNilmWindow((prev) => [...prev.slice(-11), power]);
   }, [power, isLive, effectivePresence, reading, reading?.timestamp]);
 
   // User-assisted session disambiguation override for same-wattage appliances
@@ -281,17 +286,23 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     [activeSessions]
   );
 
+  const smoothedNilmPower = useMemo(() => {
+    if (nilmWindow.length < 3) return power;
+    const w3 = [...nilmWindow.slice(-3)].sort((a, b) => a - b);
+    return w3[1];
+  }, [nilmWindow, power]);
+
   const nilmResult = useMemo(() => {
     if (!isLive) return null;
-    return disaggregateActiveLoad(power, appliances, userDisambiguatedId, {
+    return disaggregateActiveLoad(smoothedNilmPower, appliances, userDisambiguatedId, {
       voltage,
       current,
       pf: reading?.pf,
       frequency,
       previousActiveIds,
-      powerHistory: history
+      powerHistory: nilmWindow.length > 0 ? nilmWindow : history
     });
-  }, [isLive, power, appliances, userDisambiguatedId, voltage, current, reading?.pf, frequency, previousActiveIds, history]);
+  }, [isLive, smoothedNilmPower, appliances, userDisambiguatedId, voltage, current, reading?.pf, frequency, previousActiveIds, nilmWindow, history]);
 
   const matchedAppliance = nilmResult?.primaryMatch ?? null;
   const isAmbiguous = nilmResult?.isAmbiguous ?? false;
@@ -1273,6 +1284,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
       <ActiveSessionsCard
         activeSessions={activeSessions}
         recentSessions={recentSessions}
+        onClearHistory={onClearSessionHistory}
         isPaired={isPaired}
         isLive={isLive}
       />

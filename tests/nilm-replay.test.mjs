@@ -4,7 +4,7 @@ import {
   detectTransientStep,
   runNilmDisaggregation
 } from "../src/lib/nilmEngine.ts";
-import { ApplianceSessionTracker } from "../src/lib/sessionTracker.ts";
+import { ApplianceSessionTracker, isMicroBlipSession } from "../src/lib/sessionTracker.ts";
 
 console.log("Running NILM Replay & Appliance Session Tracker test suite...");
 
@@ -281,7 +281,7 @@ assert.equal(snapResumed.activeSessions.length, 1);
 assert.equal(snapResumed.activeSessions[0].sessionId, originalSessionId, "Must resume same sessionId after 30s outage");
 assert.equal(snapResumed.activeSessions[0].status, "active");
 
-// Drop again at t = 40s and stay offline > 90s (t = 135s) -> finalized completed
+// Drop again at t = 40s and stay offline > 120s (t = 165s) -> finalized completed
 trackerGrace.step({
   nowMs: t0 + 40_000,
   deviceId: "smart-wire-01",
@@ -291,7 +291,7 @@ trackerGrace.step({
   rate: 14.83
 });
 trackerGrace.step({
-  nowMs: t0 + 135_000,
+  nowMs: t0 + 165_000,
   deviceId: "smart-wire-01",
   isLive: false,
   isOfflineDrop: true,
@@ -302,4 +302,116 @@ const snapExpired = trackerGrace.getSnapshot();
 assert.equal(snapExpired.activeSessions.length, 0);
 assert.equal(snapExpired.completedSessions.length, 1);
 assert.equal(snapExpired.completedSessions[0].sessionId, originalSessionId);
-console.log("✔ Replay 5: 90s GRACE_HOLD session continuity across 30s outage passed");
+console.log("✔ Replay 5: 120s GRACE_HOLD session continuity across 30s outage passed");
+
+// =========================================================================
+// Test 6: Low-Wattage SMPS Phone Charger Taper Hysteresis (8.2W -> 4.5W CV Taper)
+// =========================================================================
+const tightPhoneCharger = {
+  id: "app-phone-vivo",
+  name: "Vivo Phone Charger",
+  category: "computing",
+  signatureWatts: 8.2,
+  baselineWatts: 1.5,
+  minWatts: 8.1, // Simulates narrow 30s calibration min/max
+  maxWatts: 8.2,
+  monthlyCap: 150,
+  tolerancePct: 0.2,
+  calibratedAt: "2026-11-14T00:00:00.000Z"
+};
+const speakerCharger = {
+  id: "app-speaker-xiaomi",
+  name: "Xiaomi Sound Party Speaker Charger",
+  category: "tv_media",
+  signatureWatts: 15.1,
+  baselineWatts: 1.5,
+  minWatts: 14.9,
+  maxWatts: 15.3,
+  monthlyCap: 150,
+  tolerancePct: 0.2,
+  calibratedAt: "2026-11-14T00:00:00.000Z"
+};
+
+// Initial match with jitter (7.5W within minimum ±2.5W low-watt floor)
+const chargerInitial = runNilmDisaggregation(7.5, [tightPhoneCharger, speakerCharger], null, {
+  voltage: 230
+});
+assert.equal(chargerInitial.status, "matched");
+assert.equal(chargerInitial.primaryMatch?.id, "app-phone-vivo");
+
+// Phone tapers down to 4.5W while already active -> Schmitt-trigger hold keeps Vivo locked
+const chargerTaper = runNilmDisaggregation(4.5, [tightPhoneCharger, speakerCharger], null, {
+  voltage: 230,
+  previousActiveIds: ["app-phone-vivo"]
+});
+assert.equal(chargerTaper.status, "matched");
+assert.equal(chargerTaper.primaryMatch?.id, "app-phone-vivo", "Tapered 4.5W phone charge must stay matched");
+console.log("✔ Replay 6: SMPS Phone Charger taper hysteresis & narrow-band immunity passed");
+
+// =========================================================================
+// Test 7: Online Pause Hold (N_off = 5) + 180s Cooldown Session Stitching
+// =========================================================================
+const chargerTracker = new ApplianceSessionTracker();
+const tStart = 1_700_000_500_000;
+const chargerMatch = runNilmDisaggregation(8.2, [tightPhoneCharger]);
+const idleMatch = runNilmDisaggregation(0.5, [tightPhoneCharger]);
+
+// Open charger session (0s, 2s, 4s, 6s)
+for (let s = 0; s <= 6; s += 2) {
+  chargerTracker.step({
+    nowMs: tStart + s * 1000,
+    deviceId: "smart-wire-01",
+    isLive: true,
+    isOfflineDrop: false,
+    nilmResult: chargerMatch,
+    rate: 14.83
+  });
+}
+const openedId = chargerTracker.getSnapshot().activeSessions[0].sessionId;
+
+// 5 online idle frames (8s..16s = 5 ticks) -> transitions to PAUSED (grace_hold), NOT completed!
+for (let s = 8; s <= 16; s += 2) {
+  chargerTracker.step({
+    nowMs: tStart + s * 1000,
+    deviceId: "smart-wire-01",
+    isLive: true,
+    isOfflineDrop: false,
+    nilmResult: idleMatch,
+    rate: 14.83
+  });
+}
+const afterOnlineMisses = chargerTracker.getSnapshot();
+assert.equal(afterOnlineMisses.activeSessions.length, 1);
+assert.equal(afterOnlineMisses.activeSessions[0].status, "grace_hold", "Online dip must enter grace_hold instead of fragmenting");
+assert.equal(afterOnlineMisses.completedSessions.length, 0);
+
+// Stay paused past 120s grace window (16s + 125s = 141s) -> expires cleanly into completed
+chargerTracker.step({
+  nowMs: tStart + 141_000,
+  deviceId: "smart-wire-01",
+  isLive: true,
+  isOfflineDrop: false,
+  nilmResult: idleMatch,
+  rate: 14.83
+});
+const finalizedSnap = chargerTracker.getSnapshot();
+assert.equal(finalizedSnap.activeSessions.length, 0);
+assert.equal(finalizedSnap.completedSessions.length, 1);
+assert.equal(isMicroBlipSession(finalizedSnap.completedSessions[0]), true, "6s test run is flagged as <45s micro-blip for history filtering");
+
+// Charger returns 60s after completion (within 180s stitch window) -> stitches back into openedId!
+for (let i = 0; i < 3; i++) {
+  chargerTracker.step({
+    nowMs: tStart + 201_000 + i * 2000,
+    deviceId: "smart-wire-01",
+    isLive: true,
+    isOfflineDrop: false,
+    nilmResult: chargerMatch,
+    rate: 14.83
+  });
+}
+const stitchedSnap = chargerTracker.getSnapshot();
+assert.equal(stitchedSnap.activeSessions.length, 1);
+assert.equal(stitchedSnap.activeSessions[0].sessionId, openedId, "Must stitch back into original sessionId within 180s cooldown");
+assert.equal(stitchedSnap.completedSessions.length, 0, "Stitched session must be removed from completedHistory");
+console.log("✔ Replay 7: Online pause grace-hold, micro-blip classification & 180s session stitch passed");
