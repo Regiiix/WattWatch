@@ -135,12 +135,13 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   return (
     <header role="banner" style={{ position: "sticky", top: 0, zIndex: 50 }}>
       <div className="sticky-header app-header">
+        <div className="w-full max-w-[1760px] mx-auto flex items-center justify-between gap-2 sm:gap-4 min-w-0">
         {/* Left & Center: Luminora Seamless Typography Navigation Grouped with Brand */}
         <div className="flex items-center gap-3 sm:gap-8 lg:gap-11 min-w-0">
           {/* Luminora Minimalist Clean Brand Logo with Ergonomic Touch Padding */}
           <button
             type="button"
-            className="flex items-center gap-1.5 sm:gap-2.5 px-1.5 sm:px-3 py-1 sm:py-1.5 -ml-1 sm:-ml-3 rounded-2xl cursor-pointer text-left transition-all hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-emerald-500 shrink-0"
+            className="flex items-center gap-1.5 sm:gap-2.5 px-1.5 sm:px-3 py-1 sm:py-1.5 -ml-1 sm:-ml-3 min-h-[44px] rounded-2xl cursor-pointer text-left transition-all hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-emerald-500 shrink-0"
             onClick={() => onTabChange("dashboard")}
             title="WattWatch Home"
             aria-label="WattWatch Home"
@@ -229,7 +230,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             <div className="relative shrink-0" ref={tariffPopoverRef}>
               <button
                 type="button"
-                className="tariff-rate-btn"
+                className="tariff-rate-btn touch-target min-h-[44px]"
                 onClick={() => setIsTariffOpen((prev) => !prev)}
                 aria-expanded={isTariffOpen}
                 title="Click to view or edit electricity tariff rate"
@@ -281,7 +282,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                     <span className="tariff-unit-suffix">/kWh</span>
                     <button
                       type="button"
-                      className="btn-vercel-primary tariff-save-btn"
+                      className="btn-vercel-primary tariff-save-btn min-h-[44px]"
                       onClick={() => {
                         const parsed = parseFloat(rateDraft);
                         const finalVal = !Number.isNaN(parsed) && parsed > 0 ? parsed : rate;
@@ -306,7 +307,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           {user && (
             <button
               type="button"
-              className="hidden lg:inline-flex items-center gap-1.5 text-xs font-mono font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 px-3.5 py-1.5 min-h-[36px] rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="hidden lg:inline-flex items-center gap-1.5 text-xs font-mono font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 px-3.5 py-1.5 min-h-[44px] rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               onClick={onOpenPairModal}
               title="Connect physical WattWatch smart plug"
             >
@@ -320,7 +321,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+            className="touch-target w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
             title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
             {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
@@ -330,7 +331,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           {user && (
             <button
               type="button"
-              className="user-avatar-pill"
+              className="user-avatar-pill touch-target min-h-[44px]"
               onClick={onOpenAccountModal}
               title="Manage profile & account settings"
               aria-label="Manage profile and account settings"
@@ -343,6 +344,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               </span>
             </button>
           )}
+        </div>
         </div>
       </div>
 

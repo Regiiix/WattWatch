@@ -1,22 +1,63 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useTransition } from "react";
+import React, { useState, useEffect, useCallback, useTransition, useMemo } from "react";
+import dynamic from "next/dynamic";
 import type { User } from "@supabase/supabase-js";
 import { Header } from "@/components/Header";
 import { DashboardView } from "@/components/DashboardView";
-import { AnalysisView } from "@/components/AnalysisView";
-import { AppliancesView } from "@/components/AppliancesView";
-import { PairModal } from "@/components/PairModal";
-import { AccountModal } from "@/components/AccountModal";
-import { CalibrationModal } from "@/components/CalibrationModal";
-import { BaselineModal } from "@/components/BaselineModal";
 import { AuthView } from "@/components/AuthView";
-import { UpdatePasswordModal } from "@/components/UpdatePasswordModal";
 import { ToastProvider, useToast } from "@/components/ui/Toast";
 import { useDeviceTelemetry } from "@/hooks/useDeviceTelemetry";
+import { useApplianceSessions } from "@/hooks/useApplianceSessions";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
 import { getApplianceCategory } from "@/lib/applianceCombos";
+import { disaggregateActiveLoad } from "@/lib/calculations";
 import type { ApplianceRecord } from "@/types";
+
+const AnalysisView = dynamic(
+  () => import("@/components/AnalysisView").then((m) => m.AnalysisView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="ww-page-shell w-full px-4 py-12 text-center text-xs font-mono text-[var(--text-muted)]">
+        Loading Energy Analysis...
+      </div>
+    )
+  }
+);
+
+const AppliancesView = dynamic(
+  () => import("@/components/AppliancesView").then((m) => m.AppliancesView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="ww-page-shell w-full px-4 py-12 text-center text-xs font-mono text-[var(--text-muted)]">
+        Loading My Appliances...
+      </div>
+    )
+  }
+);
+
+const PairModal = dynamic(
+  () => import("@/components/PairModal").then((m) => m.PairModal),
+  { ssr: false }
+);
+const AccountModal = dynamic(
+  () => import("@/components/AccountModal").then((m) => m.AccountModal),
+  { ssr: false }
+);
+const CalibrationModal = dynamic(
+  () => import("@/components/CalibrationModal").then((m) => m.CalibrationModal),
+  { ssr: false }
+);
+const BaselineModal = dynamic(
+  () => import("@/components/BaselineModal").then((m) => m.BaselineModal),
+  { ssr: false }
+);
+const UpdatePasswordModal = dynamic(
+  () => import("@/components/UpdatePasswordModal").then((m) => m.UpdatePasswordModal),
+  { ssr: false }
+);
 
 function getUserStorageKey(key: string, userId?: string | null): string {
   if (!userId) return `wattwatch-guest-${key}`;
@@ -272,29 +313,15 @@ function WattWatchDashboardContent() {
     // Step B: Fetch authoritative cloud state from Supabase for this user
     async function syncUserData() {
       try {
-        // 1. Fetch hardware pairing lease, hardware freshness & user settings concurrently in one roundtrip
-        const [leaseRes, otherLeaseRes, devRes, settingsRes] = await Promise.all([
+        // 1. Fetch hardware pairing lease, server-evaluated device presence/conflict RPC & user settings concurrently
+        const [leaseRes, leaseCheckRes, settingsRes] = await Promise.all([
           supabase
             .from("device_owners")
             .select("paired, active_until")
             .eq("device_id", "smart-wire-01")
             .eq("user_id", userId)
             .maybeSingle(),
-          supabase
-            .from("device_owners")
-            .select("user_id, paired, active_until")
-            .eq("device_id", "smart-wire-01")
-            .neq("user_id", userId)
-            .eq("paired", true)
-            .gt("active_until", new Date(Date.now() + 60000).toISOString())
-            .order("active_until", { ascending: false })
-            .limit(1)
-            .maybeSingle(),
-          supabase
-            .from("devices")
-            .select("updated_at")
-            .eq("device_id", "smart-wire-01")
-            .maybeSingle(),
+          supabase.rpc("check_device_lease", { p_device_id: "smart-wire-01" }),
           supabase
             .from("user_settings")
             .select("setting_key, setting_value")
@@ -304,21 +331,26 @@ function WattWatchDashboardContent() {
         if (isCancelled) return;
 
         const leaseData = leaseRes.data;
-        const otherLeaseData = otherLeaseRes.data;
-        setIsPairedByOtherUser(Boolean(otherLeaseData));
-        const devRow = devRes.data;
-        const devUpdatedAtMs = devRow?.updated_at ? new Date(devRow.updated_at).getTime() : 0;
-        const devAgeMs = devUpdatedAtMs > 0 ? Math.abs(Date.now() - devUpdatedAtMs) : Infinity;
-        // 60-second hardware presence window: device must have transmitted within the last 60 seconds
-        const isDeviceAlive = devUpdatedAtMs > 0 && devAgeMs <= 60000;
+        const leaseCheck = (leaseCheckRes.data && typeof leaseCheckRes.data === "object")
+          ? (leaseCheckRes.data as {
+              isPaired?: boolean;
+              isPairedByOtherUser?: boolean;
+              isLive?: boolean;
+              activeUntil?: string;
+            })
+          : null;
 
-        const remainingMs = leaseData?.active_until
-          ? new Date(leaseData.active_until).getTime() - Date.now()
+        setIsPairedByOtherUser(Boolean(leaseCheck?.isPairedByOtherUser));
+        const isDeviceAlive = Boolean(leaseCheck?.isLive);
+
+        const activeUntilIso = leaseCheck?.activeUntil || leaseData?.active_until || null;
+        const remainingMs = activeUntilIso
+          ? new Date(activeUntilIso).getTime() - Date.now()
           : 0;
 
         // A confirmed paired lease has more than 1 minute remaining (24-hour lease).
         // If the plug is momentarily offline/unplugged, we preserve pairing so moving outlets or Wi-Fi blips don't purge ownership.
-        const isLeaseActive = !!leaseData?.paired && remainingMs > 60000;
+        const isLeaseActive = Boolean(leaseCheck?.isPaired || (leaseData?.paired && remainingMs > 60000));
 
         if (isLeaseActive) {
           setIsPaired(true);
@@ -336,8 +368,8 @@ function WattWatchDashboardContent() {
         } else {
           // New or expired user (remainingMs <= 60000): requires explicit Step 2 pairing via Connect Device / PairModal
           setIsPaired(false);
-          if (leaseData && remainingMs <= 60000) {
-            // Clean up expired probe lease so OLED displays 'Needs Pairing'
+          if (leaseData && !leaseData.paired && remainingMs <= 60000) {
+            // Clean up already-expired probe lease so OLED displays 'Needs Pairing'
             supabase
               .from("device_owners")
               .delete()
@@ -570,9 +602,47 @@ function WattWatchDashboardContent() {
 
   // Real-time telemetry hook connecting to Supabase PostgreSQL table `devices`
   // Privacy & hardware exclusivity: only connect and stream live telemetry when actively paired
-  const { reading: liveReading, isLive: hardwareIsLive } = useDeviceTelemetry({
+  const {
+    reading: liveReading,
+    isLive: hardwareIsLive,
+    presenceState,
+    lastPacketAt
+  } = useDeviceTelemetry({
     deviceId: "smart-wire-01",
     enabled: true
+  });
+
+  const [disambiguatedId, setDisambiguatedId] = useState<string | null>(null);
+
+  const pairedNetPower = isPaired && hardwareIsLive && liveReading
+    ? (isBaselineMeasured ? Math.max(0, liveReading.power - baselineWatts) : liveReading.power)
+    : 0;
+
+  useEffect(() => {
+    if (pairedNetPower < 2 && disambiguatedId !== null) {
+      setDisambiguatedId(null);
+    }
+  }, [pairedNetPower, disambiguatedId]);
+
+  const sessionNilmResult = useMemo(() => {
+    if (!isPaired || !hardwareIsLive || !liveReading) return null;
+    return disaggregateActiveLoad(pairedNetPower, appliances, disambiguatedId, {
+      voltage: liveReading.voltage,
+      current: liveReading.current,
+      pf: liveReading.pf,
+      frequency: liveReading.frequency
+    });
+  }, [isPaired, hardwareIsLive, liveReading, pairedNetPower, appliances, disambiguatedId]);
+
+  const { activeSessions, recentSessions } = useApplianceSessions({
+    userId: user?.id,
+    deviceId: "smart-wire-01",
+    isPaired,
+    isLive: hardwareIsLive,
+    presenceState,
+    readingTimestamp: liveReading?.timestamp,
+    nilmResult: sessionNilmResult,
+    rate
   });
 
   // Continuous 15-minute background lease heartbeat: keeps active_until 24 hours in the future
@@ -598,28 +668,6 @@ function WattWatchDashboardContent() {
     const interval = setInterval(touchLease, 15 * 60 * 1000);
     return () => clearInterval(interval);
   }, [user, isPaired, hardwareIsLive]);
-
-  // Watchdog: Auto-unpair if smart plug is unplugged and stays offline for > 3 minutes (180,000ms)
-  useEffect(() => {
-    if (!user || !isPaired) return;
-    if (hardwareIsLive) return;
-
-    // Hardware went offline while paired: start 3-minute disconnect grace period
-    const timer = setTimeout(async () => {
-      try {
-        const supabase = createBrowserSupabaseClient();
-        await supabase
-          .from("device_owners")
-          .delete()
-          .eq("device_id", "smart-wire-01")
-          .eq("user_id", user.id);
-        setIsPaired(false);
-        info("Smart plug was unplugged. Device unlinked.", "Device Disconnected");
-      } catch (_) {}
-    }, 180000);
-
-    return () => clearTimeout(timer);
-  }, [user, isPaired, hardwareIsLive, info]);
 
   const handleOpenBaseline = useCallback(() => setIsBaselineOpen(true), []);
   const handleCloseBaseline = useCallback(() => setIsBaselineOpen(false), []);
@@ -997,6 +1045,8 @@ function WattWatchDashboardContent() {
               <DashboardView
                 reading={isPaired ? liveReading : null}
                 isLive={hardwareIsLive}
+                presenceState={presenceState}
+                lastPacketAt={lastPacketAt}
                 rate={rate}
                 isRateConfirmed={isRateConfirmed}
                 onRateChange={handleRateChange}
@@ -1008,6 +1058,10 @@ function WattWatchDashboardContent() {
                 isPairedByOtherUser={isPairedByOtherUser}
                 appliancesCount={appliances.length}
                 appliances={appliances}
+                activeSessions={activeSessions}
+                recentSessions={recentSessions}
+                disambiguatedId={disambiguatedId}
+                onDisambiguate={setDisambiguatedId}
                 isReturningUser={isReturningUser}
                 userInitialEnergy={userInitialEnergy}
                 userAccumulatedKwh={userAccumulatedKwh}
@@ -1061,62 +1115,72 @@ function WattWatchDashboardContent() {
         )}
       </main>
 
-      <PairModal
-        isOpen={isPairOpen}
-        onClose={handleClosePair}
-        onPairedSuccess={handlePairSuccess}
-        onUnpair={handleUnpairDevice}
-        deviceId="smart-wire-01"
-        isPaired={isPaired}
-        isLive={hardwareIsLive}
-        rawPower={liveReading?.power ?? 0}
-      />
+      {isPairOpen && (
+        <PairModal
+          isOpen={isPairOpen}
+          onClose={handleClosePair}
+          onPairedSuccess={handlePairSuccess}
+          onUnpair={handleUnpairDevice}
+          deviceId="smart-wire-01"
+          isPaired={isPaired}
+          isLive={hardwareIsLive}
+          rawPower={liveReading?.power ?? 0}
+        />
+      )}
 
-      <AccountModal
-        isOpen={isAccountOpen}
-        onClose={handleCloseAccount}
-        user={user}
-        onAuthChange={(newUser) => {
-          const wasAuthed = !!user;
-          setUser(newUser);
-          if (!newUser) {
-            setIsPaired(false);
-            if (wasAuthed) {
-              info("Signed out of your WattWatch account. Hardware lease unlinked.", "Signed Out");
+      {isAccountOpen && (
+        <AccountModal
+          isOpen={isAccountOpen}
+          onClose={handleCloseAccount}
+          user={user}
+          onAuthChange={(newUser) => {
+            const wasAuthed = !!user;
+            setUser(newUser);
+            if (!newUser) {
+              setIsPaired(false);
+              if (wasAuthed) {
+                info("Signed out of your WattWatch account. Hardware lease unlinked.", "Signed Out");
+              }
+            } else {
+              success(`Signed in as ${newUser.email}. Private cloud profile synced.`, "Welcome Back");
             }
-          } else {
-            success(`Signed in as ${newUser.email}. Private cloud profile synced.`, "Welcome Back");
-          }
-        }}
-      />
+          }}
+        />
+      )}
 
-      <UpdatePasswordModal
-        isOpen={isUpdatePasswordOpen}
-        onClose={() => setIsUpdatePasswordOpen(false)}
-        onSuccess={() => {
-          success("Your password has been updated successfully!", "Password Changed");
-        }}
-      />
+      {isUpdatePasswordOpen && (
+        <UpdatePasswordModal
+          isOpen={isUpdatePasswordOpen}
+          onClose={() => setIsUpdatePasswordOpen(false)}
+          onSuccess={() => {
+            success("Your password has been updated successfully!", "Password Changed");
+          }}
+        />
+      )}
 
-      <CalibrationModal
-        isOpen={isCalibrationOpen}
-        onClose={handleCloseCalibration}
-        baselineWatts={baselineWatts}
-        livePower={liveReading?.power ?? 0}
-        isLive={hardwareIsLive}
-        rate={rate}
-        onSaveAppliance={handleSaveAppliance}
-        initialAppliance={retestingAppliance}
-      />
+      {isCalibrationOpen && (
+        <CalibrationModal
+          isOpen={isCalibrationOpen}
+          onClose={handleCloseCalibration}
+          baselineWatts={baselineWatts}
+          livePower={liveReading?.power ?? 0}
+          isLive={hardwareIsLive}
+          rate={rate}
+          onSaveAppliance={handleSaveAppliance}
+          initialAppliance={retestingAppliance}
+        />
+      )}
 
-      <BaselineModal
-        isOpen={isBaselineOpen}
-        onClose={handleCloseBaseline}
-        isLive={hardwareIsLive}
-        livePower={liveReading?.power ?? 0}
-        currentBaseline={baselineWatts}
-        onSaveBaseline={handleSaveBaseline}
-      />
+      {isBaselineOpen && (
+        <BaselineModal
+          isOpen={isBaselineOpen}
+          onClose={handleCloseBaseline}
+          isLive={hardwareIsLive}
+          livePower={liveReading?.power ?? 0}
+          currentBaseline={baselineWatts}
+          onSaveBaseline={handleSaveBaseline}
+        />
+      )}
     </div>
   );
 }

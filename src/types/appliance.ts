@@ -41,11 +41,19 @@ export interface CalibrationProfile {
 
 export interface UsageSession {
   sessionId: string;
+  deviceId?: string;
   applianceId?: string;
   applianceName?: string;
-  status: "active" | "completed";
+  category?: string;
+  status: "active" | "grace_hold" | "completed";
   usageKwh: number;
   cost: number;
+  avgWatts?: number;
+  peakWatts?: number;
+  confidence?: number;
+  tariffRate?: number;
+  disaggregationMethod?: string;
   startedAt: string;
+  lastSeenAt?: string;
   endedAt?: string;
 }

@@ -14,10 +14,22 @@ export async function POST(req: NextRequest) {
     const expectedSecret =
       process.env.PROVISIONING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
-    const isAuthorized =
-      !expectedSecret ||
-      provSecret === expectedSecret ||
-      authHeader.replace(/^Bearer\s+/i, "").trim() === expectedSecret;
+    if (!expectedSecret) {
+      return NextResponse.json(
+        { error: "Server provisioning secret not configured." },
+        { status: 503 }
+      );
+    }
+
+    const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
+    const safeEqual = (a: string, b: string) => {
+      const bufA = Buffer.from(a, "utf8");
+      const bufB = Buffer.from(b, "utf8");
+      if (bufA.length !== bufB.length) return false;
+      return crypto.timingSafeEqual(bufA, bufB);
+    };
+
+    const isAuthorized = safeEqual(provSecret, expectedSecret) || safeEqual(bearerToken, expectedSecret);
 
     if (!isAuthorized) {
       return NextResponse.json(

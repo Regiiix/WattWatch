@@ -8,9 +8,9 @@
 
 ## 2. Notation & Architecture
 This diagram uses **Crow's Foot Notation** to model the live, multi-tenant relational schema deployed on Supabase PostgreSQL (`supabase/schema.sql`).
-- **Tables (Entities)**: 8 core production tables partitioned across user boundaries.
-- **Multi-Tenant Security**: Enforced via PostgreSQL Row-Level Security (`auth.uid() = user_id`).
-- **Hardware Lease Isolation**: Enforced via 24-hour sliding TTL (`device_owners.active_until`) and cumulative energy baseline snapshots (`initial_energy`, `accumulated_kwh`).
+- **Tables (Entities)**: 9 production tables (`auth.users` + 8 `public.*` tables) partitioned across user and hardware boundaries.
+- **Multi-Tenant Security**: Enforced via PostgreSQL Row-Level Security (`auth.uid() = user_id`), verified-user gates (`public.is_verified_user()`), and `SECURITY DEFINER` RPCs for safe cross-user lease checks (`check_device_lease`, `get_device_pairing_status`, `pair_device`, `unpair_device`).
+- **Hardware Lease Isolation**: Enforced via a 24-hour sliding TTL (`device_owners.active_until`), partial unique active-owner index (`idx_unique_active_device_owner WHERE (paired = true)`), brute-force lockout protection (`devices.pairing_failed_attempts`), and cumulative energy baseline snapshots (`initial_energy`, `accumulated_kwh`).
 - **Keys**: Primary Keys (`PK`), Foreign Keys (`FK`), Unique Constraints (`UQ`).
 
 ---
@@ -27,48 +27,61 @@ Internal Supabase Auth user identity table.
 ### 2. `user_settings`
 User-customized system and billing preferences.
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Owning user ID.
-- `setting_key` (`text`, PK): Preference key (`tariff_rate`, `monthly_budget`, `alert_notifications`, `baseline_offset`, `onboarding_completed`).
+- `setting_key` (`text`, PK): Preference key (`tariff_rate`, `monthly_budget`, `alert_notifications`, `baseline_offset`, `initial_energy`, `onboarding_completed`).
 - `setting_value` (`jsonb`): Dynamic setting configuration payload.
 - `updated_at` (`timestamptz`): Last modification timestamp.
 
 ### 3. `user_history`
-Aggregated daily kilowatt-hour (kWh) and utility cost rollups.
+Aggregated daily kilowatt-hour (kWh) and utility cost rollups (Asia/Manila date keys).
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Owning user ID.
 - `date_key` (`text`, PK): ISO date identifier (`YYYY-MM-DD`).
 - `kwh` (`float8`): Cumulative kilowatt-hours consumed on that date.
-- `mode` (`text`): Energy mode or billing tier (`live` or `simulated`).
+- `mode` (`text`): Energy mode (`live` or `estimated`).
 - `updated_at` (`timestamptz`): Record update timestamp.
 
 ### 4. `device_owners`
-Hardware lease management, per-user energy delta tracking, and 24-hour exclusive session binding.
+Hardware lease management, per-user energy delta tracking, and 24-hour exclusive session binding (`idx_unique_active_device_owner`).
 - `device_id` (`text`, PK, FK -> `devices.device_id`): Physical hardware identifier (`smart-wire-01`).
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Paired user ID.
 - `paired` (`bool`): Active pairing boolean flag.
-- `pairing_code` (`int4`): 6-digit pairing handshake code used during binding.
+- `pairing_code` (`int4`): 6-digit pairing handshake code used during binding (`100000`–`999999`).
 - `initial_energy` (`float8`): Snapshot of `devices.energy` at the start of the current lease window.
 - `accumulated_kwh` (`float8`): Cumulative energy (kWh) banked by this user across prior pairing sessions.
 - `paired_at` (`timestamptz`): Timestamp when pairing was completed.
 - `active_until` (`timestamptz`): 24-hour lease expiration timestamp (automatically renewed while the dashboard is active).
 
 ### 5. `devices`
-Physical hardware device state, dynamic pairing handshake state, and real-time metrology cache.
-- `device_id` (`text`, PK): Hardware MAC / serial identifier (`smart-wire-01`).
-- `device_key_hash` (`text`): SHA-256 HMAC hash of device secret key.
-- `pairing_code` (`int4`): Ephemeral 6-digit handshake code (`100000`–`999999`, cleared after successful claim).
+Physical hardware device state, hardened pairing handshake state, and real-time metrology cache (`fillfactor = 70` for high-frequency HOT updates).
+- `device_id` (`text`, PK): Hardware serial identifier (`smart-wire-01`).
+- `device_key_hash` (`text`): SHA-256 hash of permanent device secret key.
+- `pairing_code` (`int4`): Ephemeral 6-digit handshake code (`100000`–`999999`, rotated after successful claim or 5 failed attempts).
 - `pairing_requested` (`bool`): Indicates whether a user has requested a fresh 6-digit pairing code.
-- `pairing_requested_at` (`timestamptz`): Timestamp when the pairing request was initiated (10-minute validity window).
+- `pairing_requested_at` (`timestamptz`): Timestamp when the pairing request was initiated (5-minute expiration window).
 - `pairing_requested_by` (`uuid`, FK -> `auth.users.id`): Optional reference to the user who initiated the pairing code request.
+- `pairing_failed_attempts` (`int4`): Failed 6-digit pairing attempt counter (resets on success/request; auto-rotates & clears `pairing_requested` at `>= 5`).
 - `voltage` (`float8`): Live true-RMS AC voltage (V).
 - `current` (`float8`): Live true-RMS AC current (A).
 - `power` (`float8`): Live active power consumption (W).
 - `energy` (`float8`): Cumulative hardware meter energy reading (kWh).
 - `frequency` (`float8`): AC grid frequency (Hz, ~60.0 Hz).
 - `pf` (`float8`): Power factor (`0.00` to `1.00`).
-- `timestamp_source` (`text`): Origin timestamp indicator (`ntp`, `server_fallback`, `pairing_request`, `paired`).
-- `updated_at_ms` (`int8`): Millisecond epoch of latest telemetry.
+- `timestamp_source` (`text`): Origin timestamp indicator (`ntp`, `uptime_fallback`, etc.).
+- `updated_at_ms` (`int8`): Millisecond epoch of latest NTP-guarded telemetry sample.
 - `updated_at` (`timestamptz`): PostgreSQL timestamp of latest update.
 
-### 6. `user_devices`
+### 6. `device_telemetry_samples`
+Downsampled historical time-series telemetry log populated inside `ingest_device_telemetry()` whenever `>= 10 seconds` have elapsed since the previous row or active power changes by `>= 3.0 W` (indexed on `(device_id, recorded_at desc)`).
+- `id` (`int8` / `bigserial`, PK): Monotonic sample sequence identifier.
+- `device_id` (`text`, FK -> `devices.device_id`): Source physical smart meter identifier (`ON DELETE CASCADE`).
+- `voltage_v` (`float8`): Sampled AC RMS voltage (V).
+- `current_a` (`float8`): Sampled AC RMS current (A).
+- `power_w` (`float8`): Sampled active power (W).
+- `energy_kwh` (`float8`): Cumulative meter energy at sample time (kWh).
+- `frequency_hz` (`float8`): AC grid frequency (Hz).
+- `pf` (`float8`): Power factor (`0.00` to `1.00`).
+- `recorded_at` (`timestamptz`): Server ingestion timestamp (`now()`).
+
+### 7. `user_devices`
 User's calibrated electrical appliance catalog and multi-mode NILM signatures.
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Owning user ID.
 - `appliance_id` (`text`, PK): Unique appliance identifier.
@@ -80,12 +93,12 @@ User's calibrated electrical appliance catalog and multi-mode NILM signatures.
 - `max_watts` (`float8`): Maximum operational power envelope.
 - `monthly_cap` (`float8`): Optional monthly energy budget cap (kWh).
 - `daily_hours` (`float8`): Estimated daily operating duration (hours/day) for bill projections.
-- `tolerance_pct` (`float8`): Acceptance window percentage (default `10.0%`).
+- `tolerance_pct` (`float8`): Acceptance window percentage.
 - `modes` (`jsonb`): Optional array of multi-mode wattage profiles (e.g., Low/Med/High settings).
 - `calibrated_at` (`timestamptz`): Timestamp of initial calibration run.
 - `updated_at` (`timestamptz`): Last profile modification timestamp.
 
-### 7. `user_calibrations`
+### 8. `user_calibrations`
 Raw time-series audit trail of appliance calibration runs.
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Owning user ID.
 - `appliance_id` (`text`, PK, FK -> `user_devices.appliance_id`): Calibrated appliance identifier.
@@ -97,29 +110,39 @@ Raw time-series audit trail of appliance calibration runs.
 - `samples` (`jsonb`): Array of raw time-series active power samples captured during trial.
 - `calibrated_at` (`timestamptz`): Calibration execution timestamp.
 
-### 8. `user_sessions`
-Appliance runtime sessions and energy accumulation history.
+### 9. `user_sessions`
+Active Appliance Session Tracker persistence storing active, 90s grace-hold, and completed NILM appliance runtime sessions with full disaggregation telemetry metadata.
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Owning user ID.
 - `session_id` (`text`, PK): Unique session ID.
+- `device_id` (`text`, FK -> `devices.device_id`): Originating hardware meter ID (`ON DELETE SET NULL`).
 - `appliance_id` (`text`, FK -> `user_devices.appliance_id`): Recognized appliance ID.
 - `appliance_name` (`text`): Recognized appliance name.
-- `status` (`text`): Session state (`active`, `completed`).
-- `usage_kwh` (`float8`): Energy accumulated during this session (kWh).
+- `category` (`text`): Load category label (default `'Other'`).
+- `status` (`text`): Session FSM state (`active`, `grace_hold`, `completed`).
+- `avg_w` (`float8`): Running average net wattage during session (W).
+- `peak_w` (`float8`): Maximum net wattage observed during session (W).
+- `confidence` (`float8`): 4-stage NILM classification confidence score (`0`–`100`).
+- `tariff_rate` (`float8`): Utility rate snapshot applied during session (PHP/kWh).
+- `disaggregation_method` (`text`): Matcher stage used (`single_match`, `subset_sum`, `transient_step`, `manual_override`).
+- `usage_kwh` (`float8`): Energy accumulated via trapezoidal integration (kWh; paused during `grace_hold`).
 - `cost` (`float8`): Philippine Peso (PHP) cost incurred during session.
 - `started_at` (`timestamptz`): Session start timestamp.
-- `ended_at` (`timestamptz`): Session end timestamp.
-- `updated_at` (`timestamptz`): Last session heartbeat update.
+- `last_seen_at` (`timestamptz`): Timestamp of last confirmed telemetry match.
+- `ended_at` (`timestamptz`): Session completion timestamp (`NULL` while `active` or `grace_hold`).
+- `updated_at` (`timestamptz`): Last session persistence update.
 
 ---
 
 ## 4. Entity Relationships & Data Flows
-1. **`USERS (1..1) ——< user_settings (0..N)` [`configures`]**: A user configures zero or more personalized system and billing preferences (`user_settings.user_id -> auth.users.id`).
-2. **`USERS (1..1) ——< user_history (0..N)` [`accumulates`]**: A user accumulates zero or more daily consumption history rollups (`user_history.user_id -> auth.users.id`).
-3. **`USERS (0..1) ——< devices (0..N)` [`requests_pair`]**: A user optionally initiates an on-demand 6-digit pairing request on a physical meter (`devices.pairing_requested_by -> auth.users.id`).
-4. **`USERS (1..1) ——< device_owners (0..N)` [`leases`]**: A user leases hardware device ownership records with a 24-hour renewable TTL (`device_owners.user_id -> auth.users.id`).
-5. **`devices (1..1) ——< device_owners (0..N)` [`leased_by`]**: A physical smart meter is leased by user ownership records, isolating each user's energy delta via `initial_energy` and `accumulated_kwh` (`device_owners.device_id -> devices.device_id`).
-6. **`USERS (1..1) ——< user_calibrations (0..N)` [`calibrates`]**: A user executes and owns appliance calibration audit trials (`user_calibrations.user_id -> auth.users.id`).
-7. **`USERS (1..1) ——< user_devices (0..N)` [`owns`]**: A user owns zero or more calibrated appliance profiles (`user_devices.user_id -> auth.users.id`).
-8. **`user_devices (1..1) ——< user_calibrations (0..N)` [`logs`]**: Each calibrated appliance profile logs its empirical calibration trial parameters and raw sample array (`(user_id, appliance_id)`).
-9. **`user_devices (1..1) ——< user_sessions (0..N)` [`records`]**: Each calibrated appliance profile records disaggregated runtime usage sessions (`(user_id, appliance_id)`).
-10. **`USERS (1..1) ——< user_sessions (0..N)` [`tracks`]**: A user tracks all active and completed appliance usage sessions (`user_sessions.user_id -> auth.users.id`).
+1. **`USERS (1..1) ——o< user_settings (0..N)` [`configures`]**: A user configures zero or more personalized system and billing preferences (`user_settings.user_id -> auth.users.id`).
+2. **`USERS (1..1) ——o< user_history (0..N)` [`accumulates`]**: A user accumulates zero or more daily consumption history rollups (`user_history.user_id -> auth.users.id`).
+3. **`USERS (0..1) o|——o< devices (0..N)` [`requests_pair`]**: A user optionally initiates an on-demand 6-digit pairing request on a physical meter (`devices.pairing_requested_by -> auth.users.id`).
+4. **`USERS (1..1) ——o< device_owners (0..N)` [`leases`]**: A user leases hardware device ownership records with a 24-hour renewable TTL (`device_owners.user_id -> auth.users.id`).
+5. **`device_owners (0..N) >o——|| devices (1..1)` [`leased_by`]**: A physical smart meter is leased exclusively (`WHERE paired = true`), isolating each user's energy delta via `initial_energy` and `accumulated_kwh` (`device_owners.device_id -> devices.device_id`).
+6. **`USERS (1..1) ——o< user_calibrations (0..N)` [`calibrates`]**: A user executes and owns appliance calibration audit trials (`user_calibrations.user_id -> auth.users.id`).
+7. **`USERS (1..1) ——o< user_devices (0..N)` [`owns`]**: A user owns zero or more calibrated appliance profiles (`user_devices.user_id -> auth.users.id`).
+8. **`user_devices (1..1) ——o< user_calibrations (0..N)` [`logs`]**: Each calibrated appliance profile logs its empirical calibration trial parameters and raw sample array (`(user_id, appliance_id)`).
+9. **`user_devices (1..1) ——o< user_sessions (0..N)` [`records`]**: Each calibrated appliance profile records disaggregated runtime usage sessions (`(user_id, appliance_id)`).
+10. **`USERS (1..1) ——o< user_sessions (0..N)` [`tracks`]**: A user tracks all `active`, `grace_hold`, and `completed` appliance usage sessions (`user_sessions.user_id -> auth.users.id`).
+11. **`devices (1..1) ——o< device_telemetry_samples (0..N)` [`logs_samples`]**: Each physical meter logs downsampled (`>= 10s` or `>= 3W` delta) telemetry snapshots (`device_telemetry_samples.device_id -> devices.device_id`).
+12. **`devices (0..1) o|——o< user_sessions (0..N)` [`monitored_on`]**: Disaggregated appliance sessions optionally reference the originating hardware meter (`user_sessions.device_id -> devices.device_id`).

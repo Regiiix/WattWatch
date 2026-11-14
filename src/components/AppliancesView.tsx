@@ -74,14 +74,14 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
 
   return (
     <div className="inline-flex items-center gap-2">
-      <div className="daily-hours-stepper h-8 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all shadow-sm overflow-hidden">
+      <div className="daily-hours-stepper h-11 lg:h-9 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all shadow-sm overflow-hidden">
         <button
           type="button"
           onClick={() => handleStep(-0.5)}
           disabled={parseFloat(val) <= 0.5}
           title="Decrease daily hours by 0.5h"
           aria-label={`Decrease hours for ${applianceName}`}
-          className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
+          className="w-11 lg:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
         >
           <MinusIcon size={12} className="stroke-[2.5]" />
         </button>
@@ -119,7 +119,7 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
           disabled={parseFloat(val) >= 24}
           title="Increase daily hours by 0.5h"
           aria-label={`Increase hours for ${applianceName}`}
-          className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
+          className="w-11 lg:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
         >
           <PlusIcon size={12} className="stroke-[2.5]" />
         </button>
@@ -379,7 +379,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   );
 
   return (
-    <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="w-full px-3 sm:px-6 lg:px-10 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
+    <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="ww-page-shell w-full px-3 sm:px-6 lg:px-10 xl:px-12 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
       {/* Sleek Minimalist Page Header Bento Card */}
       <section
         className="bento-card p-4 sm:p-5 lg:p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 border border-emerald-500/25 dark:border-emerald-500/20 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-emerald-500/[0.04] shadow-md shadow-emerald-500/5 dark:shadow-emerald-500/5 relative z-10"
@@ -1039,16 +1039,16 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             </button>
                           </div>
                         ) : (
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex items-center gap-2">
                             {onEditAppliance && (
                               <button
                                 type="button"
                                 onClick={() => setEditingAppliance(app)}
-                                className="h-9 px-2.5 rounded-lg text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1 transition-colors active:scale-95"
+                                className="h-11 min-h-[44px] px-3 rounded-lg text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-95"
                                 title={`Edit ${app.name} category and profile`}
                                 aria-label={`Edit ${app.name}`}
                               >
-                                <EditIcon size={12} />
+                                <EditIcon size={13} />
                                 <span>Edit</span>
                               </button>
                             )}
@@ -1056,7 +1056,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               <button
                                 type="button"
                                 onClick={() => onRetestAppliance(app)}
-                                className="h-9 px-2.5 rounded-lg text-sky-600 dark:text-sky-400 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1 transition-colors active:scale-95"
+                                className="h-11 min-h-[44px] px-3 rounded-lg text-sky-600 dark:text-sky-400 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-95"
                                 title={`Retest ${app.name} power`}
                                 aria-label={`Retest ${app.name}`}
                               >
@@ -1067,7 +1067,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(app.id)}
-                              className="h-9 px-2.5 rounded-lg text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1 transition-colors active:scale-95"
+                              className="h-11 min-h-[44px] px-3 rounded-lg text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-xs font-mono font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-95"
                               title="Remove appliance profile"
                               aria-label={`Remove ${app.name}`}
                             >

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabaseAdmin } from "@/lib/supabase";
+import { createServerSupabaseAnon } from "@/lib/supabase";
 
 /**
  * POST /api/device/ingest
  * Permanent-key telemetry ingestion endpoint for the WattWatch ESP32 smart meter.
  * Eliminates 1-hour token expiration: authenticates using permanent DEVICE_API_KEY
- * and returns whether an active user lease exists for the device display.
+ * via SECURITY DEFINER RPC `ingest_device_telemetry` and returns active lease state.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -17,6 +17,8 @@ export async function POST(req: NextRequest) {
       current = 0,
       power = 0,
       energy = 0,
+      frequency = 60,
+      pf = 0,
       pairingCode = 100000,
       updatedAt = Date.now(),
       timestampSource = "ntp"
@@ -29,7 +31,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const supabase = createServerSupabaseAdmin();
+    const supabase = createServerSupabaseAnon();
     const { data, error } = await supabase.rpc("ingest_device_telemetry", {
       p_device_id: String(deviceId),
       p_device_key: String(deviceKey),
@@ -38,6 +40,8 @@ export async function POST(req: NextRequest) {
       p_power: Number(power) || 0,
       p_energy: Number(energy) || 0,
       p_pairing_code: Number(pairingCode) || 100000,
+      p_frequency: Number(frequency) || 60,
+      p_pf: Number(pf) || 0,
       p_updated_at_ms: Number(updatedAt) || Date.now(),
       p_timestamp_source: String(timestampSource || "ntp")
     });

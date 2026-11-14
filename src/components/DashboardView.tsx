@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import type { TelemetryReading, ApplianceRecord } from "@/types";
+import type { TelemetryReading, ApplianceRecord, UsageSession } from "@/types";
+import type { PresenceState } from "@/hooks/useDeviceTelemetry";
 import {
   formatPhp,
   formatWatts,
@@ -14,6 +15,7 @@ import {
   disaggregateActiveLoad
 } from "@/lib/calculations";
 import { LiveSparkline } from "@/components/LiveSparkline";
+import { ActiveSessionsCard } from "@/components/ActiveSessionsCard";
 import {
   ZapIcon,
   ActivityIcon,
@@ -35,6 +37,8 @@ import { TariffModal } from "@/components/TariffModal";
 interface DashboardViewProps {
   reading: TelemetryReading | null;
   isLive: boolean;
+  presenceState?: PresenceState;
+  lastPacketAt?: number | null;
   rate: number;
   isRateConfirmed?: boolean;
   onRateChange?: (newRate: number) => void;
@@ -46,6 +50,10 @@ interface DashboardViewProps {
   isPairedByOtherUser?: boolean;
   appliancesCount?: number;
   appliances?: ApplianceRecord[];
+  activeSessions?: UsageSession[];
+  recentSessions?: UsageSession[];
+  disambiguatedId?: string | null;
+  onDisambiguate?: (id: string | null) => void;
   isReturningUser?: boolean;
   userInitialEnergy?: number;
   userAccumulatedKwh?: number;
@@ -61,9 +69,13 @@ interface DashboardViewProps {
 
 interface LiveFreshnessBadgeProps {
   lastPacketTime: number;
+  presenceState?: PresenceState;
 }
 
-const LiveFreshnessBadge: React.FC<LiveFreshnessBadgeProps> = React.memo(({ lastPacketTime }) => {
+const LiveFreshnessBadge: React.FC<LiveFreshnessBadgeProps> = React.memo(({
+  lastPacketTime,
+  presenceState = "ONLINE"
+}) => {
   const [secondsAgo, setSecondsAgo] = useState<number>(0);
 
   useEffect(() => {
@@ -75,10 +87,22 @@ const LiveFreshnessBadge: React.FC<LiveFreshnessBadgeProps> = React.memo(({ last
     return () => clearInterval(timer);
   }, [lastPacketTime]);
 
+  const isDelayed = presenceState === "DELAYED";
+
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold">
-      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-      Live · {secondsAgo <= 1 ? "Just now" : `${secondsAgo}s`}
+    <span
+      className={`inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-0.5 rounded-full border font-bold ${
+        isDelayed
+          ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
+          : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+      }`}
+    >
+      <span
+        className={`w-1.5 h-1.5 rounded-full ${
+          isDelayed ? "bg-amber-500 animate-pulse" : "bg-emerald-500 animate-ping"
+        }`}
+      />
+      {isDelayed ? `Delayed · ${secondsAgo}s` : `Live · ${secondsAgo <= 1 ? "Just now" : `${secondsAgo}s`}`}
     </span>
   );
 });
@@ -87,6 +111,8 @@ LiveFreshnessBadge.displayName = "LiveFreshnessBadge";
 export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   reading,
   isLive,
+  presenceState,
+  lastPacketAt = null,
   rate,
   isRateConfirmed = false,
   onRateChange,
@@ -98,6 +124,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   isPairedByOtherUser = false,
   appliancesCount = 0,
   appliances = [],
+  activeSessions = [],
+  recentSessions = [],
+  disambiguatedId,
+  onDisambiguate,
   isReturningUser = false,
   userInitialEnergy = 0,
   userAccumulatedKwh = 0,
@@ -109,13 +139,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 }) => {
   const { success: toastSuccess } = useToast();
   const canCalibrate = isBaselineMeasured || appliancesCount > 0;
+  const effectivePresence: PresenceState = presenceState ?? (isLive ? "ONLINE" : "OFFLINE");
 
   // First-time users vs Returning users for guide display
   const isFirstTime = !isReturningUser && appliancesCount === 0 && !isPaired;
   const [showGuide, setShowGuide] = useState<boolean>(isFirstTime);
 
   // Telemetry freshness & heartbeat signal
-  const [lastPacketTime, setLastPacketTime] = useState<number>(Date.now());
+  const [lastPacketTime, setLastPacketTime] = useState<number>(() => lastPacketAt || Date.now());
   const [showTroubleshoot, setShowTroubleshoot] = useState<boolean>(false);
 
   // Step 1: In-Place Tariff Rate Dialog State
@@ -132,9 +163,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   // Keep track of data packet arrival
   useEffect(() => {
     if (isLive && reading) {
-      setLastPacketTime(Date.now());
+      setLastPacketTime(lastPacketAt || reading.timestamp || Date.now());
     }
-  }, [reading, isLive]);
+  }, [reading, reading?.timestamp, isLive, lastPacketAt]);
 
   useEffect(() => {
     try {
@@ -200,24 +231,36 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
   // Real-time telemetry history for the main IoT area chart
   const [history, setHistory] = useState<number[]>([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const lastSparkTimestampRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!isLive) {
+    if (!isLive && effectivePresence !== "DELAYED") {
+      lastSparkTimestampRef.current = 0;
       setHistory([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    } else {
-      setHistory((prev) => [...prev.slice(-11), power]);
+      return;
     }
-  }, [power, isLive]);
+    if (!isLive || !reading) return;
+    const pktTs = reading.timestamp || Date.now();
+    if (pktTs === lastSparkTimestampRef.current) return;
+    lastSparkTimestampRef.current = pktTs;
+    setHistory((prev) => [...prev.slice(-11), power]);
+  }, [power, isLive, effectivePresence, reading, reading?.timestamp]);
 
   // User-assisted session disambiguation override for same-wattage appliances
-  const [userDisambiguatedId, setUserDisambiguatedId] = useState<string | null>(null);
+  const [localDisambiguatedId, setLocalDisambiguatedId] = useState<string | null>(null);
+  const userDisambiguatedId = disambiguatedId !== undefined ? disambiguatedId : localDisambiguatedId;
+  const setUserDisambiguatedId = (id: string | null) => {
+    setLocalDisambiguatedId(id);
+    if (onDisambiguate) onDisambiguate(id);
+  };
 
   // Auto-reset manual disambiguation selection when power drops to idle / unplugged (< 2 W)
   useEffect(() => {
     if (power < 2 && userDisambiguatedId !== null) {
-      setUserDisambiguatedId(null);
+      setLocalDisambiguatedId(null);
+      if (onDisambiguate) onDisambiguate(null);
     }
-  }, [power, userDisambiguatedId]);
+  }, [power, userDisambiguatedId, onDisambiguate]);
 
   // Semantic severity tiers
   const loadSeverity = getLoadSeverity(power);
@@ -227,11 +270,23 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const avgWatts =
     history.length > 0 ? history.reduce((sum, val) => sum + val, 0) / history.length : 0;
 
-  // Active Appliance NILM Disaggregation with Multi-Candidate Collision Resolution
+  // Active Appliance NILM Disaggregation with Multi-Feature & Subset-Sum Collision Resolution
+  const previousActiveIds = useMemo(
+    () => activeSessions.map((s) => s.applianceId).filter((id): id is string => Boolean(id)),
+    [activeSessions]
+  );
+
   const nilmResult = useMemo(() => {
     if (!isLive) return null;
-    return disaggregateActiveLoad(power, appliances, userDisambiguatedId);
-  }, [isLive, power, appliances, userDisambiguatedId]);
+    return disaggregateActiveLoad(power, appliances, userDisambiguatedId, {
+      voltage,
+      current,
+      pf: reading?.pf,
+      frequency,
+      previousActiveIds,
+      powerHistory: history
+    });
+  }, [isLive, power, appliances, userDisambiguatedId, voltage, current, reading?.pf, frequency, previousActiveIds, history]);
 
   const matchedAppliance = nilmResult?.primaryMatch ?? null;
   const isAmbiguous = nilmResult?.isAmbiguous ?? false;
@@ -317,7 +372,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   };
 
   return (
-    <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" className="w-full px-3 sm:px-6 lg:px-10 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
+    <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" className="ww-page-shell w-full px-3 sm:px-6 lg:px-10 xl:px-12 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
       {/* ====================================================================
           Luminora 1:1 Full Scenic Smart Home Electricity Landscape Container
           ==================================================================== */}
@@ -928,11 +983,15 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                             <span className={`text-xs font-mono px-2.5 py-0.5 rounded-full font-bold border ${
                               isAmbiguous
                                 ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
-                                : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
+                                : nilmResult?.isMultiLoad
+                                  ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40"
+                                  : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
                             }`}>
                               {isAmbiguous
                                 ? (userDisambiguatedId ? "Confirmed Match" : `Similar Loads (${nilmCandidates.length})`)
-                                : "Appliance Detected"}
+                                : nilmResult?.isMultiLoad && nilmResult.activeAppliances
+                                  ? `${nilmResult.activeAppliances.length} Concurrent Loads`
+                                  : "Appliance Detected"}
                             </span>
                           </div>
                           <div className="flex items-center gap-2 mt-1 flex-wrap text-xs font-mono text-[var(--text-muted)]">
@@ -944,7 +1003,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                     )
                                   : null;
 
-                              if (closestMode) {
+                              if (closestMode && !nilmResult?.isMultiLoad) {
                                 const minWatts = Math.min(...matchedAppliance.modes!.map((m) => m.watts));
                                 const maxWatts = Math.max(...matchedAppliance.modes!.map((m) => m.watts));
                                 const isEco = closestMode.watts === minWatts && matchedAppliance.modes!.length > 1;
@@ -974,6 +1033,25 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               );
                             })()}
                           </div>
+                          {nilmResult?.isMultiLoad && nilmResult.activeAppliances && nilmResult.activeAppliances.length > 1 && (
+                            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                              {nilmResult.activeAppliances.map((item) => (
+                                <span
+                                  key={item.appliance.id}
+                                  className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25 font-semibold"
+                                >
+                                  {getApplianceIcon(item.appliance.name, 11, "", item.appliance.category)}
+                                  <span>{item.appliance.name}</span>
+                                  <span className="opacity-80">~{item.attributedWatts.toFixed(0)}W</span>
+                                </span>
+                              ))}
+                              {(nilmResult.unattributedResidualWatts ?? 0) > 5 && (
+                                <span className="inline-flex items-center text-[11px] font-mono px-2 py-0.5 rounded-md bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)]">
+                                  Residual ~{(nilmResult.unattributedResidualWatts ?? 0).toFixed(0)}W
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -1091,7 +1169,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     Live Power Usage Graph
                   </h3>
                   {isLive ? (
-                    <LiveFreshnessBadge lastPacketTime={lastPacketTime} />
+                    <LiveFreshnessBadge lastPacketTime={lastPacketTime} presenceState={effectivePresence} />
                   ) : (
                     <div className="inline-flex items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 text-xs font-mono px-2.5 py-0.5 rounded-full bg-[var(--surface-card)] text-slate-700 dark:text-slate-300 border border-[var(--border)] font-bold">
@@ -1146,6 +1224,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           </div>
         </div>
       </section>
+
+      {/* Active Appliance Session Tracker & Recent Runtimes */}
+      <ActiveSessionsCard
+        activeSessions={activeSessions}
+        recentSessions={recentSessions}
+        isPaired={isPaired}
+        isLive={isLive}
+      />
 
       {/* Step 1: In-Place Tariff Rate Dialog */}
       {isTariffModalOpen && onRateChange && (

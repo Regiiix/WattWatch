@@ -22,7 +22,7 @@
   </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
   <text x="60" y="46" class="title">DFD Level 1: Process 5.0 - Overload &amp; Safety Warning System</text>
-  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: Evaluating 1800W Caution &amp; 2200W Critical Thresholds, High-Load Combo Checks &amp; Web Alert Banners</text>
+  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: 1500W Safe, 1800W Caution &amp; 2200W Critical Thresholds, Combo Risk Guidance &amp; Web Banners</text>
 
   <!-- Data Store D1: devices (Meter & Pair State) -->
   <g transform="translate(60, 186)">
@@ -48,7 +48,7 @@
     <path d="M 0,28 L 270,28" stroke="#111827" stroke-width="1.6" />
     <text x="135" y="20" class="proc-num">5.2</text>
     <text x="135" y="55" class="proc-title">Assess High-Load Risk &amp; Combos</text>
-    <text x="135" y="80" class="proc-sub">Detects High-Draw Heating Loads</text>
+    <text x="135" y="80" class="proc-sub">Detects High-Draw Heating Combinations</text>
     <text x="135" y="102" class="proc-sub">Generates Thermal Safety Advice</text>
   </g>
 
@@ -71,23 +71,18 @@
   </g>
 
   <!-- Flow Lines -->
-  <!-- D1 -> P5.1 -->
   <path d="M 330,210 L 430,210" class="flow-line" marker-end="url(#arr)" />
   <rect x="331" y="197" width="98" height="26" class="flow-badge" /><text x="380" y="214" class="flow-label">Live Active Watts</text>
 
-  <!-- P5.1 -> P5.2 -->
   <path d="M 710,210 L 800,210" class="flow-line" marker-end="url(#arr)" />
   <rect x="715" y="197" width="80" height="26" class="flow-badge" /><text x="755" y="214" class="flow-label">Load Tier</text>
 
-  <!-- P5.2 -> E2 (Safety Guidance) -->
   <path d="M 935,270 L 935,430" class="flow-line" marker-end="url(#arr)" />
   <rect x="855" y="335" width="160" height="26" class="flow-badge" /><text x="935" y="352" class="flow-label">Safe Load &amp; Combo Tips</text>
 
-  <!-- P5.2 -> P5.3 -->
   <path d="M 1070,210 L 1160,210" class="flow-line" marker-end="url(#arr)" />
   <rect x="1075" y="197" width="80" height="26" class="flow-badge" /><text x="1115" y="214" class="flow-label">Alert State</text>
 
-  <!-- P5.3 -> E2 (Screen Banner) -->
   <path d="M 1295,270 L 1295,480 L 1070,480" class="flow-line" marker-end="url(#arr)" />
   <rect x="1100" y="467" width="185" height="26" class="flow-badge" /><text x="1192" y="484" class="flow-label">Safety Banner (1800W / 2200W)</text>
 </svg>

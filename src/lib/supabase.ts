@@ -31,9 +31,22 @@ export const createBrowserSupabaseClient = (): SupabaseClient => {
   return browserClient;
 };
 
+export const createServerSupabaseAnon = (): SupabaseClient => {
+  return createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false
+    }
+  });
+};
+
 export const createServerSupabaseAdmin = (): SupabaseClient => {
-  const serviceKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY || supabaseAnonKey;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceKey) {
+    throw new Error(
+      "SUPABASE_SERVICE_ROLE_KEY is not configured; refusing to fall back to anon key for admin client."
+    );
+  }
   return createClient(supabaseUrl, serviceKey, {
     auth: {
       persistSession: false,

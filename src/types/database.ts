@@ -63,15 +63,36 @@ export interface UserHistoryRow {
   updated_at: string;
 }
 
+export interface DeviceTelemetrySampleRow {
+  id: number;
+  device_id: string;
+  recorded_at: string;
+  voltage: number;
+  current: number;
+  power: number;
+  energy: number;
+  frequency: number;
+  pf: number;
+  timestamp_source: string;
+}
+
 export interface UserSessionRow {
   user_id: string;
   session_id: string;
+  device_id?: string;
   appliance_id?: string;
   appliance_name?: string;
-  status: "active" | "completed";
+  category?: string;
+  status: "active" | "grace_hold" | "completed";
   usage_kwh: number;
   cost: number;
+  avg_w?: number;
+  peak_w?: number;
+  confidence?: number;
+  tariff_rate?: number;
+  disaggregation_method?: string;
   started_at: string;
+  last_seen_at?: string;
   ended_at?: string;
   updated_at: string;
 }

@@ -451,7 +451,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   const budgetDiff = Math.abs(currentTotalMonthly - targetBudget);
 
   return (
-    <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" className="w-full px-2.5 sm:px-6 lg:px-8 py-2.5 sm:py-4 flex flex-col gap-2.5 sm:gap-4">
+    <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" className="ww-page-shell w-full px-2.5 sm:px-6 lg:px-10 xl:px-12 py-2.5 sm:py-4 flex flex-col gap-2.5 sm:gap-4">
       <div className="flex flex-col gap-2.5 sm:gap-4 print-hide">
         {/* ====================================================================
             Appliance Quick-Picker Bar

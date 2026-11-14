@@ -1,0 +1,45 @@
+# Data Flow Diagram (DFD) Level 1 - Exploded Core Processes (`1.0` – `6.0`)
+
+## 1. Visual Diagrams
+- Process `1.0` Ingest: [dfd-level-1-process-1-ingest.png](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-1-ingest.png) | [SVG](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-1-ingest.svg)
+- Process `2.0` Pairing & Lease: [dfd-level-1-process-2-pairing.png](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-2-pairing.png) | [SVG](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-2-pairing.svg)
+- Process `3.0` Calibration: [dfd-level-1-process-3-calibration.png](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-3-calibration.png) | [SVG](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-3-calibration.svg)
+- Process `4.0` Energy & Costs: [dfd-level-1-process-4-energy-costs.png](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-4-energy-costs.png) | [SVG](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-4-energy-costs.svg)
+- Process `5.0` Safety & Alerts: [dfd-level-1-process-5-alerts-combos.png](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-5-alerts-combos.png) | [SVG](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-5-alerts-combos.svg)
+- Process `6.0` Dashboard & NILM: [dfd-level-1-process-6-dashboard.png](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-6-dashboard.png) | [SVG](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-1-process-6-dashboard.svg)
+
+---
+
+## 2. Parent-Child Boundary Balance Summary
+
+Every boundary flow entering or exiting Process `1.0` through `6.0` in [dfd-level-0.md](file:///d:/Codes/Capstone/Smart%20Electricity/doc/diagrams/dfd-level-0.md) maps 1-to-1 onto the boundary of its exploded Level 1 diagram:
+
+### Process `1.0` — Measure Power & Send to Cloud
+- **1.1 Sample PZEM & Buffer Offline**: Polls PZEM-004T via UART every `1,000ms` (maintaining zero-load heartbeats on `NAN`), attaches NTP epoch + `timestamp_source`, and records up to `16` downsampled `OfflineSample` frames (`>= 10s` cadence) into RAM during Wi-Fi dropouts.
+- **1.2 Send Telemetry & Flush Buffer**: Sends live readings (`2,000ms` cadence) and drains up to `1` buffered sample per cycle over persistent `WiFiClientSecure` TLS (`setReuse(true)`) to `public.ingest_device_telemetry`. Applies out-of-order NTP guarding on `D1: devices` (`fillfactor = 70`) and inserts downsampled history into `D8: device_telemetry_samples` (`>= 10s` elapsed or `>= 3.0W` step).
+- **1.3 Show Readings or Code on LCD**: Displays live voltage, current, and active power (or `60s` offline grace fallback) on the 16x2 I2C LCD, switching to the ephemeral 6-digit pairing PIN whenever `pairingRequested` is active.
+
+### Process `2.0` — Connect Meter to Account
+- **2.1 Request 6-Digit Pairing Code**: Validates live hardware presence within the **20-second** server window (`PAIRING_PRESENCE_GATE_WINDOW_MS = 20000`), generates a 5-minute 6-digit PIN (`100000`–`999999`), and resets `pairing_failed_attempts = 0`.
+- **2.2 Verify Code & Bind 24h Lease**: Enforces 5-attempt brute-force lockout (`pairing_failed_attempts >= 5`), partial unique active-owner mutual exclusion (`idx_unique_active_device_owner`), burns the single-use code, and snapshots `devices.energy` into `initial_energy`.
+- **2.3 Check Lease & Unpair Safely**: Exposes read-only lease checks via `check_device_lease` RPC (eliminating destructive 3-minute client auto-unpair clears) and banks session consumption into `accumulated_kwh` on explicit unpair or expiry.
+
+### Process `3.0` — Learn Appliance Power Use
+- **3.1 Measure Standby Idle Power**: Samples quiescent meter draw (~0.8W) with external loads off to anchor the tare baseline.
+- **3.2 Test Running Appliance**: Records active `V, A, W, PF` telemetry across single or multi-setting modes (`modes` JSONB) assisted by Filipino tokenized guidance (`findTestingGuide`).
+- **3.3 Save Profile & Trial Log**: Subtracts idle baseline (`max(0, P_raw - P_baseline)`), computes Load Family ZIP behavior, and saves targeted updates into `D3: user_devices` and `D6: user_calibrations`.
+
+### Process `4.0` — Calculate Electric Bill & Usage
+- **4.1 Compute Isolated User kWh**: Computes per-lease consumption (`max(0, energy - initial_energy) + accumulated_kwh`) and integrates appliance session energy trapezoidally (`<= 30s` step cap, skipping `GRACE_HOLD`).
+- **4.2 Compute Electric Bill Cost**: Applies user utility tariff (`D5: user_settings`, PHP/kWh) to compute live burn rates and accumulated peso cost.
+- **4.3 Predict Monthly Bill & Rollup**: Projects 30-day household electricity bills and persists daily rollups (`YYYY-MM-DD`, Asia/Manila) to `D4: user_history`.
+
+### Process `5.0` — Overload & Safety Warning System
+- **5.1 Check Active Power Limits**: Classifies live wattage into Safe (`< 1500W`), Caution (`>= 1800W`), and Critical Overload (`>= 2200W`).
+- **5.2 Assess High-Load Risk & Combos**: Evaluates high-draw thermal appliance combinations on shared extension cords and generates mitigation advice.
+- **5.3 Show Web Safety Alert Banners**: Surfaces amber caution banners (`1800W`) and red critical banners (`2200W+`) to the household consumer.
+
+### Process `6.0` — Show Web Dashboard & 4-Stage NILM
+- **6.1 Update Presence & Gauges**: Runs 3-state presence hysteresis (`ONLINE <= 15s`, `DELAYED 15–30s`, `OFFLINE > 30s`) with server clock-skew compensation and `visibilitychange`/`online` immediate resync; hydrates sparkline history from `D1` + `D8` and renders interactive SVG arc gauges and pointer-scrubbable sparklines.
+- **6.2 Run 4-Stage NILM & Session FSM**: Executes Stage 1 ZIP Voltage Normalization (`α = 2` resistive, `α = 1` motor, `α = 0` SMPS around `230V`), Stage 2 `(P, PF, Q, I)` multi-feature scoring, Stage 3 transient `ΔP` step & motor inrush rejection (`ε = max(3W, 0.02*P)`), and Stage 4 bounded 0-1 subset-sum (`N <= 20, K <= 5`); drives `ApplianceSessionTracker` (`CANDIDATE N_on=3 -> ACTIVE -> CLOSING N_off=3 -> GRACE_HOLD 90s -> COMPLETED`) writing full session telemetry to `D7: user_sessions`.
+- **6.3 Render Responsive UI & PDF**: Delivers code-split `next/dynamic` views with `>= 44px` touch targets, `<= 639px` mobile bottom-sheet modals, bill-reduction projections, and CSV/PDF report exports.

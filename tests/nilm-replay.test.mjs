@@ -1,0 +1,305 @@
+import assert from "node:assert/strict";
+import {
+  normalizeWattsForVoltage,
+  detectTransientStep,
+  runNilmDisaggregation
+} from "../src/lib/nilmEngine.ts";
+import { ApplianceSessionTracker } from "../src/lib/sessionTracker.ts";
+
+console.log("Running NILM Replay & Appliance Session Tracker test suite...");
+
+const kettle = {
+  id: "app-kettle",
+  name: "Electric Kettle",
+  category: "cooking_thermal",
+  signatureWatts: 1000,
+  baselineWatts: 1.5,
+  minWatts: 880,
+  maxWatts: 1120,
+  monthlyCap: 1500,
+  tolerancePct: 0.12,
+  calibratedAt: "2026-11-01T00:00:00.000Z"
+};
+
+const fan = {
+  id: "app-fan",
+  name: "Stand Electric Fan",
+  category: "fan",
+  signatureWatts: 65,
+  baselineWatts: 1.5,
+  minWatts: 55,
+  maxWatts: 75,
+  monthlyCap: 400,
+  tolerancePct: 0.15,
+  calibratedAt: "2026-11-01T00:00:00.000Z"
+};
+
+const tv = {
+  id: "app-tv",
+  name: "Living Room Smart TV",
+  category: "tv_media",
+  signatureWatts: 110,
+  baselineWatts: 1.5,
+  minWatts: 92,
+  maxWatts: 128,
+  monthlyCap: 400,
+  tolerancePct: 0.15,
+  calibratedAt: "2026-11-01T00:00:00.000Z"
+};
+
+const laptop = {
+  id: "app-laptop",
+  name: "Laptop Charger",
+  category: "computing",
+  signatureWatts: 45,
+  baselineWatts: 1.5,
+  minWatts: 36,
+  maxWatts: 54,
+  monthlyCap: 300,
+  tolerancePct: 0.18,
+  calibratedAt: "2026-11-01T00:00:00.000Z"
+};
+
+const aircon = {
+  id: "app-ac",
+  name: "Bedroom Inverter Aircon",
+  category: "ac",
+  signatureWatts: 780,
+  baselineWatts: 1.5,
+  minWatts: 680,
+  maxWatts: 880,
+  monthlyCap: 3000,
+  tolerancePct: 0.14,
+  calibratedAt: "2026-11-01T00:00:00.000Z"
+};
+
+const householdInventory = [kettle, fan, tv, laptop, aircon];
+
+// =========================================================================
+// Test 1: Stage 1 ZIP Voltage Sag Normalization (230V -> 212V)
+// =========================================================================
+const saggedKettleWatts = 1000 * Math.pow(212 / 230, 2); // ~849.59W resistive load at 212V
+const normalizedKettle = normalizeWattsForVoltage(saggedKettleWatts, 212, 2);
+assert.ok(Math.abs(normalizedKettle - 1000) < 0.5, "Resistive normalization should recover 1000W");
+
+const sagResult = runNilmDisaggregation(saggedKettleWatts, [kettle, fan, tv], null, {
+  voltage: 212,
+  pf: 0.99
+});
+assert.equal(sagResult.status, "matched");
+assert.equal(sagResult.primaryMatch?.id, "app-kettle", "Should keep matching Kettle during 212V sag");
+assert.ok(sagResult.powerDelta < 5, "Voltage-compensated delta should remain near 0W");
+console.log("✔ Replay 1: ZIP voltage sag normalization (230V -> 212V) passed");
+
+// =========================================================================
+// Test 2: Stage 2 Power Factor & Reactive Power Tie-Breaking (60W Fan vs 60W Iron)
+// =========================================================================
+const fan60 = {
+  id: "tie-fan",
+  name: "Compact Desk Fan",
+  category: "fan",
+  signatureWatts: 60,
+  baselineWatts: 1,
+  minWatts: 52,
+  maxWatts: 68,
+  monthlyCap: 200,
+  tolerancePct: 0.15,
+  calibratedAt: "2026-11-01T00:00:00.000Z"
+};
+const iron60 = {
+  id: "tie-iron",
+  name: "Mini Craft Clothes Iron",
+  category: "cooking_thermal",
+  signatureWatts: 60,
+  baselineWatts: 1,
+  minWatts: 52,
+  maxWatts: 68,
+  monthlyCap: 200,
+  tolerancePct: 0.15,
+  calibratedAt: "2026-11-01T00:00:00.000Z"
+};
+
+const noPfTie = runNilmDisaggregation(60, [fan60, iron60]);
+assert.equal(noPfTie.isAmbiguous, true, "Without PF telemetry, identical wattage remains ambiguous");
+
+const inductiveMatch = runNilmDisaggregation(60, [fan60, iron60], null, {
+  voltage: 230,
+  pf: 0.71,
+  current: 60 / (230 * 0.71)
+});
+assert.equal(inductiveMatch.primaryMatch?.id, "tie-fan", "PF 0.71 must resolve tie to Motor Fan");
+assert.equal(inductiveMatch.isAmbiguous, false);
+
+const resistiveMatch = runNilmDisaggregation(60, [fan60, iron60], null, {
+  voltage: 230,
+  pf: 0.99,
+  current: 60 / (230 * 0.99)
+});
+assert.equal(resistiveMatch.primaryMatch?.id, "tie-iron", "PF 0.99 must resolve tie to Resistive Iron");
+assert.equal(resistiveMatch.isAmbiguous, false);
+console.log("✔ Replay 2: Power factor + reactive power tie-breaking passed");
+
+// =========================================================================
+// Test 3: Stage 3 Motor Inrush Rejection + Session Debounce (N_on = 3)
+// =========================================================================
+const spikeStep = detectTransientStep([0, 0, 0, 290]);
+assert.equal(spikeStep.isInrush, true);
+assert.equal(spikeStep.type, "inrush_ignored");
+
+const settleStep = detectTransientStep([0, 0, 0, 290, 65]);
+assert.equal(settleStep.isInrush, false, "Settled 65W sample after inrush spike is valid steady load");
+assert.equal(settleStep.recoveredFromInrush, true);
+assert.equal(settleStep.deltaWatts, 65);
+
+// Replay sample stream through SessionTracker:
+// t0-t2: 0W | t3: 290W inrush spike (near high-watt load range!) | t4-t6: 65W sustained fan
+const highLoad = { ...fan, id: "app-toaster", name: "Mini Toaster", category: "cooking_thermal", signatureWatts: 290, minWatts: 250, maxWatts: 330 };
+const inrushStream = [0, 0, 0, 290, 65, 65, 65];
+const trackerInrush = new ApplianceSessionTracker();
+let historyBuf = [];
+for (let i = 0; i < inrushStream.length; i++) {
+  const w = inrushStream[i];
+  historyBuf = [...historyBuf.slice(-11), w];
+  const res = runNilmDisaggregation(w, [fan, highLoad], null, { powerHistory: historyBuf });
+  trackerInrush.step({
+    nowMs: 1_700_000_000_000 + i * 2000,
+    deviceId: "smart-wire-01",
+    isLive: true,
+    isOfflineDrop: false,
+    nilmResult: res,
+    rate: 14.83
+  });
+}
+const snapAfterInrush = trackerInrush.getSnapshot();
+assert.equal(snapAfterInrush.activeSessions.length, 1, "Only the settled fan session should open");
+assert.equal(snapAfterInrush.activeSessions[0].applianceId, "app-fan");
+assert.equal(snapAfterInrush.completedSessions.length, 0, "Inrush spike must NOT create phantom toaster session");
+console.log("✔ Replay 3: Motor inrush spike rejection & N_on=3 session opening passed");
+
+// =========================================================================
+// Test 4: Stage 4 Multi-Appliance Combinatorial Replay (F1 >= 0.90, SAE <= 0.08)
+// =========================================================================
+const replayFrames = [
+  { p: 65, truth: ["app-fan"], weights: { "app-fan": 65 } },
+  { p: 110, truth: ["app-tv"], weights: { "app-tv": 110 } },
+  { p: 176, truth: ["app-fan", "app-tv"], weights: { "app-fan": 65, "app-tv": 110 } },
+  { p: 1175, truth: ["app-kettle", "app-tv", "app-fan"], weights: { "app-kettle": 1000, "app-tv": 110, "app-fan": 65 } },
+  { p: 846, truth: ["app-ac", "app-fan"], weights: { "app-ac": 780, "app-fan": 65 } },
+  { p: 892, truth: ["app-ac", "app-fan", "app-laptop"], weights: { "app-ac": 780, "app-fan": 65, "app-laptop": 45 } },
+  { p: 1045, truth: ["app-kettle", "app-laptop"], weights: { "app-kettle": 1000, "app-laptop": 45 } }
+];
+
+let tp = 0;
+let fp = 0;
+let fn = 0;
+let totalTrueWatts = 0;
+let totalPredWatts = 0;
+let prevIds = [];
+
+for (const frame of replayFrames) {
+  const res = runNilmDisaggregation(frame.p, householdInventory, null, {
+    voltage: 230,
+    previousActiveIds: prevIds
+  });
+  const predSet = new Set((res.activeAppliances ?? []).map((a) => a.appliance.id));
+  const truthSet = new Set(frame.truth);
+
+  for (const id of predSet) {
+    if (truthSet.has(id)) tp += 1;
+    else fp += 1;
+  }
+  for (const id of truthSet) {
+    if (!predSet.has(id)) fn += 1;
+  }
+  for (const attr of res.activeAppliances ?? []) {
+    totalPredWatts += attr.attributedWatts;
+  }
+  for (const w of Object.values(frame.weights)) {
+    totalTrueWatts += w;
+  }
+  prevIds = Array.from(predSet);
+}
+
+const precision = tp / (tp + fp);
+const recall = tp / (tp + fn);
+const f1 = (2 * precision * recall) / (precision + recall);
+const sae = Math.abs(totalPredWatts - totalTrueWatts) / totalTrueWatts;
+
+assert.ok(f1 >= 0.9, `Expected F1 >= 0.90, got ${f1.toFixed(3)}`);
+assert.ok(sae <= 0.08, `Expected SAE <= 0.08, got ${sae.toFixed(4)}`);
+console.log(`✔ Replay 4: Multi-appliance subset-sum accuracy passed (F1=${f1.toFixed(3)}, SAE=${sae.toFixed(4)})`);
+
+// =========================================================================
+// Test 5: GRACE_HOLD Continuity Across 30s Wi-Fi Drop vs 90s Timeout Close
+// =========================================================================
+const trackerGrace = new ApplianceSessionTracker();
+const fanMatch = runNilmDisaggregation(65, [fan]);
+const t0 = 1_700_000_000_000;
+
+// 4 ticks (0s, 2s, 4s, 6s): opens on tick 3 (4s) and integrates 2s -> 6s segment
+for (let s = 0; s <= 6; s += 2) {
+  trackerGrace.step({
+    nowMs: t0 + s * 1000,
+    deviceId: "smart-wire-01",
+    isLive: true,
+    isOfflineDrop: false,
+    nilmResult: fanMatch,
+    rate: 14.83
+  });
+}
+
+let snapBeforeDrop = trackerGrace.getSnapshot();
+assert.equal(snapBeforeDrop.activeSessions.length, 1);
+const originalSessionId = snapBeforeDrop.activeSessions[0].sessionId;
+const kwhBeforeDrop = snapBeforeDrop.activeSessions[0].usageKwh;
+assert.ok(kwhBeforeDrop > 0, "Should integrate kWh while actively streaming");
+
+// 30s outage drop at t = 8s -> moves to GRACE_HOLD without adding kWh
+trackerGrace.step({
+  nowMs: t0 + 8_000,
+  deviceId: "smart-wire-01",
+  isLive: false,
+  isOfflineDrop: true,
+  nilmResult: null,
+  rate: 14.83
+});
+const snapDuringDrop = trackerGrace.getSnapshot();
+assert.equal(snapDuringDrop.activeSessions[0].status, "grace_hold");
+assert.equal(snapDuringDrop.activeSessions[0].usageKwh, kwhBeforeDrop, "Outage must NOT integrate phantom kWh");
+
+// Resume at t = 38s (30s gap <= 90s grace window): SAME sessionId preserved!
+trackerGrace.step({
+  nowMs: t0 + 38_000,
+  deviceId: "smart-wire-01",
+  isLive: true,
+  isOfflineDrop: false,
+  nilmResult: fanMatch,
+  rate: 14.83
+});
+const snapResumed = trackerGrace.getSnapshot();
+assert.equal(snapResumed.activeSessions.length, 1);
+assert.equal(snapResumed.activeSessions[0].sessionId, originalSessionId, "Must resume same sessionId after 30s outage");
+assert.equal(snapResumed.activeSessions[0].status, "active");
+
+// Drop again at t = 40s and stay offline > 90s (t = 135s) -> finalized completed
+trackerGrace.step({
+  nowMs: t0 + 40_000,
+  deviceId: "smart-wire-01",
+  isLive: false,
+  isOfflineDrop: true,
+  nilmResult: null,
+  rate: 14.83
+});
+trackerGrace.step({
+  nowMs: t0 + 135_000,
+  deviceId: "smart-wire-01",
+  isLive: false,
+  isOfflineDrop: true,
+  nilmResult: null,
+  rate: 14.83
+});
+const snapExpired = trackerGrace.getSnapshot();
+assert.equal(snapExpired.activeSessions.length, 0);
+assert.equal(snapExpired.completedSessions.length, 1);
+assert.equal(snapExpired.completedSessions[0].sessionId, originalSessionId);
+console.log("✔ Replay 5: 90s GRACE_HOLD session continuity across 30s outage passed");

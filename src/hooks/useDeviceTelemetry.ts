@@ -4,13 +4,16 @@ import { useEffect, useState, useRef } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
 import type { TelemetryReading, DeviceRow } from "@/types";
 
+export type PresenceState = "ONLINE" | "DELAYED" | "OFFLINE" | "UNKNOWN";
+
 interface UseDeviceTelemetryOptions {
   deviceId?: string;
   initialReading?: TelemetryReading | null;
   enabled?: boolean;
 }
 
-const HEARTBEAT_TIMEOUT_MS = 6000;
+const ONLINE_WINDOW_MS = 15000;   // <= 15s since last packet => ONLINE
+const OFFLINE_TIMEOUT_MS = 30000; // > 30s sustained silence => OFFLINE
 
 export function useDeviceTelemetry({
   deviceId = "smart-wire-01",
@@ -19,15 +22,25 @@ export function useDeviceTelemetry({
 }: UseDeviceTelemetryOptions = {}) {
   const [reading, setReading] = useState<TelemetryReading | null>(initialReading);
   const [isLive, setIsLive] = useState(false);
+  const [presenceState, setPresenceState] = useState<PresenceState>("UNKNOWN");
+  const [lastPacketAt, setLastPacketAt] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
+
   const lastHeartbeatRef = useRef<number>(0);
+  const lastSeenServerUpdatedAtRef = useRef<string | null>(null);
+  const clockOffsetMsRef = useRef<number>(0); // Date.now() - serverTimeMs
+  const hasCalibratedOffsetRef = useRef<boolean>(false);
 
   // Allow developer and test harness mock telemetry events regardless of network state
   useEffect(() => {
     const handleMockTelemetry = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (!detail) return;
-      lastHeartbeatRef.current = Date.now() + 3600000;
+      const now = Date.now();
+      const liveFlag = detail.isLive !== false;
+      lastHeartbeatRef.current = liveFlag ? now + 3600000 : 0;
+      setLastPacketAt(now);
+      setPresenceState(liveFlag ? "ONLINE" : "OFFLINE");
       setReading({
         voltage: Number(detail.voltage ?? 230.0),
         current: Number(detail.current ?? 0.31),
@@ -35,9 +48,9 @@ export function useDeviceTelemetry({
         energy: Number(detail.energy ?? 12.5),
         frequency: Number(detail.frequency ?? 60.0),
         pf: Number(detail.pf ?? 0.98),
-        timestamp: Date.now()
+        timestamp: now
       });
-      setIsLive(detail.isLive !== false);
+      setIsLive(liveFlag);
     };
     window.addEventListener("wattwatch:mock-telemetry", handleMockTelemetry);
     return () => window.removeEventListener("wattwatch:mock-telemetry", handleMockTelemetry);
@@ -47,29 +60,84 @@ export function useDeviceTelemetry({
     if (!enabled && lastHeartbeatRef.current === 0) {
       setReading(null);
       setIsLive(false);
+      setPresenceState("UNKNOWN");
       return;
     }
 
     const supabase = createBrowserSupabaseClient();
     let isMounted = true;
+    let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
+    let reconnectAttempt = 0;
 
-    // Heartbeat & telemetry processor
-    const processDeviceRow = (data: unknown) => {
-      if (!isMounted || !data) return;
-      const row = data as DeviceRow;
-      const rowTime = row.updated_at ? new Date(row.updated_at).getTime() : 0;
-      // Fresh if updated within the last 8 seconds (absorbing client/server NTP skew while ensuring fast disconnect detection)
-      const diff = Math.abs(Date.now() - rowTime);
-      const isFresh = rowTime > 0 && diff <= 8000;
+    const applyFreshReading = (
+      row: Partial<DeviceRow>,
+      localReceiptMs: number,
+      fromRealtime: boolean,
+      serverAgeMs?: number
+    ) => {
+      if (!isMounted || !row) return;
+
+      const serverRowTime = row.updated_at ? new Date(row.updated_at).getTime() : 0;
+      const rowUpdatedAtStr = row.updated_at || null;
+      const rowAdvanced =
+        Boolean(rowUpdatedAtStr) &&
+        lastSeenServerUpdatedAtRef.current !== null &&
+        rowUpdatedAtStr !== lastSeenServerUpdatedAtRef.current;
+
+      if (fromRealtime || rowAdvanced) {
+        if (serverRowTime > 0) {
+          clockOffsetMsRef.current = localReceiptMs - serverRowTime;
+          hasCalibratedOffsetRef.current = true;
+        }
+        lastHeartbeatRef.current = localReceiptMs;
+        if (rowUpdatedAtStr) {
+          lastSeenServerUpdatedAtRef.current = rowUpdatedAtStr;
+        }
+      } else if (typeof serverAgeMs === "number" && Number.isFinite(serverAgeMs)) {
+        // Server-computed age eliminates browser clock skew completely
+        lastHeartbeatRef.current = localReceiptMs - Math.max(0, serverAgeMs);
+        if (serverRowTime > 0) {
+          clockOffsetMsRef.current = localReceiptMs - (serverRowTime + serverAgeMs);
+          hasCalibratedOffsetRef.current = true;
+        }
+        if (rowUpdatedAtStr) {
+          lastSeenServerUpdatedAtRef.current = rowUpdatedAtStr;
+        }
+      } else if (serverRowTime > 0) {
+        const adjustedRowTime = hasCalibratedOffsetRef.current
+          ? serverRowTime + clockOffsetMsRef.current
+          : serverRowTime;
+        const estimatedAge = Math.abs(localReceiptMs - adjustedRowTime);
+        if (estimatedAge <= OFFLINE_TIMEOUT_MS) {
+          lastHeartbeatRef.current = localReceiptMs - estimatedAge;
+          if (rowUpdatedAtStr) {
+            lastSeenServerUpdatedAtRef.current = rowUpdatedAtStr;
+          }
+        }
+      }
+
+      const effectiveAge =
+        lastHeartbeatRef.current > 0 ? localReceiptMs - lastHeartbeatRef.current : Infinity;
+      const isFresh =
+        fromRealtime ||
+        rowAdvanced ||
+        (effectiveAge >= -5000 && effectiveAge <= OFFLINE_TIMEOUT_MS);
 
       if (isFresh) {
-        lastHeartbeatRef.current = Date.now();
+        const nextPresence: PresenceState =
+          effectiveAge <= ONLINE_WINDOW_MS ? "ONLINE" : "DELAYED";
+
+        setPresenceState(nextPresence);
+        setLastPacketAt(lastHeartbeatRef.current || localReceiptMs);
+        setIsLive(true);
+
         const newV = Number(row.voltage || 0);
         const newC = Number(row.current || 0);
         const newP = Number(row.power || 0);
         const newE = Number(row.energy || 0);
         const newF = Number(row.frequency ?? 60);
         const newPf = Number(row.pf ?? 0);
+        const packetTimestamp = fromRealtime || rowAdvanced ? localReceiptMs : serverRowTime || localReceiptMs;
 
         setReading((prev) => {
           if (
@@ -80,9 +148,11 @@ export function useDeviceTelemetry({
             prev.energy === newE &&
             prev.frequency === newF &&
             prev.pf === newPf &&
-            Math.abs(prev.timestamp - rowTime) < 500
+            !fromRealtime &&
+            !rowAdvanced &&
+            Math.abs(prev.timestamp - packetTimestamp) < 400
           ) {
-            return prev; // Unchanged: keep existing object reference to avoid cascading re-renders
+            return prev;
           }
           return {
             voltage: newV,
@@ -91,84 +161,85 @@ export function useDeviceTelemetry({
             energy: newE,
             frequency: newF,
             pf: newPf,
-            timestamp: rowTime
+            timestamp: packetTimestamp
           };
         });
-        setIsLive((prevLive) => (!prevLive ? true : prevLive));
       } else if (lastHeartbeatRef.current === 0) {
+        setPresenceState("OFFLINE");
         setReading(null);
         setIsLive(false);
       }
     };
 
-    // Fallback presence probe via /api/device/pair when direct RLS table read is restricted before pairing
+    // Safe pre-pairing / RLS-fallback probe via /api/device/pair (server-side age eliminates clock skew)
     let lastProbeTime = 0;
-    const probeApiForPresence = async () => {
+    const probeApiForPresence = async (force = false) => {
       const now = Date.now();
-      if (now - lastProbeTime < 8000) return; // Throttle presence probes to at most once every 8s
+      if (!force && now - lastProbeTime < 5000) return;
       lastProbeTime = now;
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const {
+          data: { session }
+        } = await supabase.auth.getSession();
         if (!session?.access_token || !isMounted) return;
-        const res = await fetch(`/api/device/pair?deviceId=${encodeURIComponent(deviceId)}`, {
-          headers: { Authorization: `Bearer ${session.access_token}` }
-        });
+
+        const res = await fetch(
+          `/api/device/pair?deviceId=${encodeURIComponent(deviceId)}`,
+          {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+            cache: "no-store"
+          }
+        );
+
         if (res.ok && isMounted) {
           const pairData = await res.json();
+          const receiptNow = Date.now();
+          if (typeof pairData.serverNowMs === "number" && pairData.lastSeen) {
+            const seenMs = new Date(pairData.lastSeen).getTime();
+            const srvAge = Math.max(0, pairData.serverNowMs - seenMs);
+            if (srvAge <= OFFLINE_TIMEOUT_MS) {
+              applyFreshReading(
+                {
+                  updated_at: pairData.lastSeen,
+                  voltage: pairData.voltage,
+                  current: pairData.current ?? 0,
+                  power: pairData.power,
+                  energy: pairData.energy,
+                  frequency: pairData.frequency ?? 60,
+                  pf: pairData.pf ?? 0
+                },
+                receiptNow,
+                false,
+                typeof pairData.ageMs === "number" ? pairData.ageMs : srvAge
+              );
+              return;
+            }
+          }
+
           if (pairData.isLive) {
-            processDeviceRow({
-              updated_at: pairData.lastSeen || new Date().toISOString(),
-              voltage: pairData.voltage,
-              current: 0,
-              power: pairData.power,
-              energy: pairData.energy,
-              frequency: pairData.frequency || 60,
-              pf: 1
-            });
+            applyFreshReading(
+              {
+                updated_at: pairData.lastSeen || new Date().toISOString(),
+                voltage: pairData.voltage,
+                current: pairData.current ?? 0,
+                power: pairData.power,
+                energy: pairData.energy,
+                frequency: pairData.frequency ?? 60,
+                pf: pairData.pf ?? 0
+              },
+              receiptNow,
+              false,
+              typeof pairData.ageMs === "number" ? pairData.ageMs : 0
+            );
+          } else if (lastHeartbeatRef.current === 0) {
+            setPresenceState("OFFLINE");
+            setIsLive(false);
           }
         }
       } catch (_) {}
     };
 
-    // Initial fetch
-    supabase
-      .from("devices")
-      .select("*")
-      .eq("device_id", deviceId)
-      .maybeSingle()
-      .then(({ data, error: fetchErr }) => {
-        if (!isMounted) return;
-        if (fetchErr || !data) {
-          probeApiForPresence();
-          return;
-        }
-        processDeviceRow(data);
-      });
-
-    // Realtime channel subscription for instant ESP32 pushes
-    const channel = supabase
-      .channel(`device-live-${deviceId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "devices",
-          filter: `device_id=eq.${deviceId}`
-        },
-        (payload) => {
-          if (!isMounted || !payload.new) return;
-          processDeviceRow(payload.new);
-        }
-      )
-      .subscribe((_status, err) => {
-        if (err && isMounted) {
-          setError(err.message);
-        }
-      });
-
-    // Fallback 4s polling loop (WebSockets deliver sub-second pushes; this serves only as network reconnect watchdog)
-    const pollInterval = setInterval(() => {
+    const fetchLatestSnapshot = (forceProbe = false) => {
       if (!isMounted) return;
       supabase
         .from("devices")
@@ -178,32 +249,104 @@ export function useDeviceTelemetry({
         .then(({ data, error: fetchErr }) => {
           if (!isMounted) return;
           if (fetchErr || !data) {
-            probeApiForPresence();
+            probeApiForPresence(forceProbe);
             return;
           }
-          processDeviceRow(data);
+          // Calibrate clock offset on first fetch via /api/device/pair once, then track row advances directly
+          applyFreshReading(data as DeviceRow, Date.now(), false);
+          if (!hasCalibratedOffsetRef.current) {
+            probeApiForPresence(false);
+          }
         });
-    }, 4000);
+    };
 
-    // Heartbeat watchdog: transition to offline & mask stale state within 6s if ESP32 stops reporting
+    // Initial snapshot + server clock calibration
+    fetchLatestSnapshot(true);
+    probeApiForPresence(true);
+
+    // Realtime subscription with automatic exponential-backoff recovery on drop
+    let activeChannel: ReturnType<typeof supabase.channel> | null = null;
+    const subscribeRealtime = () => {
+      if (!isMounted) return;
+      if (activeChannel) {
+        supabase.removeChannel(activeChannel);
+      }
+
+      activeChannel = supabase
+        .channel(`device-live-${deviceId}-${Date.now()}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "devices",
+            filter: `device_id=eq.${deviceId}`
+          },
+          (payload) => {
+            if (!isMounted || !payload.new) return;
+            reconnectAttempt = 0;
+            applyFreshReading(payload.new as DeviceRow, Date.now(), true);
+          }
+        )
+        .subscribe((status, err) => {
+          if (!isMounted) return;
+          if (status === "SUBSCRIBED") {
+            reconnectAttempt = 0;
+            setError(null);
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            if (err) setError(err.message);
+            const delayMs = Math.min(30000, 2000 * Math.pow(2, reconnectAttempt));
+            reconnectAttempt += 1;
+            if (reconnectTimeout) clearTimeout(reconnectTimeout);
+            reconnectTimeout = setTimeout(() => {
+              if (isMounted) subscribeRealtime();
+            }, delayMs);
+          }
+        });
+    };
+
+    subscribeRealtime();
+
+    // Fallback 4s poll to recover missed Realtime frames
+    const pollInterval = setInterval(() => fetchLatestSnapshot(false), 4000);
+
+    // Immediate sync when returning from background tab or regaining network
+    const handleResumeSync = () => {
+      if (!isMounted) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      fetchLatestSnapshot(true);
+      probeApiForPresence(true);
+    };
+    document.addEventListener("visibilitychange", handleResumeSync);
+    window.addEventListener("online", handleResumeSync);
+
+    // Hysteresis watchdog: ONLINE (<=15s) -> DELAYED (15s-30s, keeps graph) -> OFFLINE (>30s)
     const watchdog = setInterval(() => {
       if (!isMounted) return;
-      if (
-        lastHeartbeatRef.current > 0 &&
-        Date.now() - lastHeartbeatRef.current > HEARTBEAT_TIMEOUT_MS
-      ) {
+      if (lastHeartbeatRef.current === 0) return;
+
+      const elapsed = Date.now() - lastHeartbeatRef.current;
+      if (elapsed > OFFLINE_TIMEOUT_MS) {
+        setPresenceState("OFFLINE");
         setIsLive(false);
         setReading(null);
+      } else if (elapsed > ONLINE_WINDOW_MS) {
+        setPresenceState("DELAYED");
+      } else {
+        setPresenceState("ONLINE");
       }
-    }, 1500);
+    }, 2000);
 
     return () => {
       isMounted = false;
+      if (reconnectTimeout) clearTimeout(reconnectTimeout);
       clearInterval(pollInterval);
       clearInterval(watchdog);
-      supabase.removeChannel(channel);
+      document.removeEventListener("visibilitychange", handleResumeSync);
+      window.removeEventListener("online", handleResumeSync);
+      if (activeChannel) supabase.removeChannel(activeChannel);
     };
   }, [deviceId, enabled]);
 
-  return { reading, isLive, error };
+  return { reading, isLive, presenceState, lastPacketAt, error };
 }

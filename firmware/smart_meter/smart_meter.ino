@@ -33,19 +33,74 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 PZEM004Tv30 pzem(Serial2, PZEM_RX_PIN, PZEM_TX_PIN);
 
 WiFiManager wifiManager;
+// Persistent TLS client with connection reuse prevents per-2s mbedTLS heap churn
+WiFiClientSecure tlsClient;
 
 unsigned long lastSendTime = 0;
 unsigned long lastSampleTime = 0;
 unsigned long lastWifiRetry = 0;
+unsigned long lastOfflineBufferTime = 0;
 unsigned long offlineStartTime = 0;
 const unsigned long sendInterval = 2000;
 const unsigned long sampleInterval = 1000;
 const unsigned long wifiRetryInterval = 5000;
 const unsigned long offlineGracePeriod = 60000; // 1 minute before showing offline local readings
+const unsigned long offlineBufferInterval = 10000; // Downsample buffered samples every 10s while offline
+
 bool hasPairedUser = false;
 bool pairingRequested = false;
 bool wasConnectedBefore = false;
 unsigned long wifiIpDisplayUntil = 0;
+float lastValidEnergy = 0.0f;
+
+// 16-slot offline RAM ring buffer for short Wi-Fi dropouts (~2.5 minutes at 10s cadence)
+struct OfflineSample {
+  uint64_t tsMs;
+  bool isNtp;
+  float voltage;
+  float current;
+  float power;
+  float energy;
+  float frequency;
+  float pf;
+};
+
+static const size_t OFFLINE_QUEUE_CAP = 16;
+OfflineSample offlineQueue[OFFLINE_QUEUE_CAP];
+size_t offlineHead = 0;
+size_t offlineTail = 0;
+size_t offlineCount = 0;
+
+void enqueueOfflineSample(float v, float i, float p, float e, float f, float pf) {
+  const time_t nowSec = time(nullptr);
+  const bool isNtp = nowSec > 1000000000;
+  const uint64_t tsMs = isNtp ? static_cast<uint64_t>(nowSec) * 1000ULL : static_cast<uint64_t>(millis());
+
+  offlineQueue[offlineTail] = {
+    tsMs,
+    isNtp,
+    isnan(v) ? 0.0f : v,
+    isnan(i) ? 0.0f : i,
+    isnan(p) ? 0.0f : p,
+    isnan(e) ? lastValidEnergy : e,
+    isnan(f) ? 60.0f : f,
+    isnan(pf) ? 0.0f : pf
+  };
+  offlineTail = (offlineTail + 1) % OFFLINE_QUEUE_CAP;
+  if (offlineCount < OFFLINE_QUEUE_CAP) {
+    offlineCount++;
+  } else {
+    offlineHead = (offlineHead + 1) % OFFLINE_QUEUE_CAP; // Overwrite oldest sample when full
+  }
+}
+
+bool dequeueOfflineSample(OfflineSample &outSample) {
+  if (offlineCount == 0) return false;
+  outSample = offlineQueue[offlineHead];
+  offlineHead = (offlineHead + 1) % OFFLINE_QUEUE_CAP;
+  offlineCount--;
+  return true;
+}
 
 uint64_t currentTimestampMs() {
   const time_t now = time(nullptr);
@@ -65,9 +120,8 @@ void showDisplay(const String &line1, const String &line2 = "", const String &li
 /**
  * Resilient Wi-Fi Connection Manager
  * - On boot (allowPortal = true): attempts fast 8s connection to saved credentials.
- *   If router is still booting from blackout, gracefully enters autonomous local mode
- *   without freezing in a 3-minute captive portal.
- * - In loop (allowPortal = false): non-blockingly retries WiFi.reconnect() every 5 seconds.
+ *   If router is still booting from blackout, gracefully enters autonomous local mode.
+ * - In loop (allowPortal = false): non-blockingly retries Wi-Fi every 5s cleanly.
  */
 bool connectWiFi(bool allowPortal = false) {
   if (WiFi.status() == WL_CONNECTED) return true;
@@ -76,12 +130,16 @@ bool connectWiFi(bool allowPortal = false) {
     if (millis() - lastWifiRetry >= wifiRetryInterval) {
       lastWifiRetry = millis();
       Serial.println("Wi-Fi offline; background reconnect attempt...");
-      WiFi.reconnect();
+      if (WiFi.SSID().length() > 0) {
+        WiFi.disconnect(false, false);
+        WiFi.begin();
+      } else {
+        WiFi.reconnect();
+      }
     }
     return false;
   }
 
-  // Fast boot attempt using saved NVS credentials (e.g. after blackout recovery)
   WiFi.mode(WIFI_STA);
   if (WiFi.SSID().length() > 0) {
     Serial.printf("Connecting to saved Wi-Fi '%s' (timeout 8s)...\n", WiFi.SSID().c_str());
@@ -103,14 +161,12 @@ bool connectWiFi(bool allowPortal = false) {
       return true;
     }
 
-    // Router is likely booting up after blackout; proceed immediately to local monitoring
     Serial.println("Router not ready yet (Blackout recovery). Entering autonomous local monitoring mode.");
     showDisplay("WattWatch ready", "Mode: Local (Offline)", "Waiting for router...", "PZEM Active");
     delay(1500);
     return false;
   }
 
-  // First-time setup: No credentials saved in NVS, start captive portal
   Serial.println("No saved Wi-Fi found. Starting setup portal 'WattWatch-Setup'...");
   showDisplay("Wi-Fi setup", "Connect to:", "WattWatch-Setup");
   wifiManager.setConfigPortalTimeout(180);
@@ -130,15 +186,34 @@ bool connectWiFi(bool allowPortal = false) {
   return true;
 }
 
-bool sendTelemetryToSupabase(float voltage, float current, float power, float energy, float frequency, float pf) {
+void configureTlsClient() {
+#ifdef WATTWATCH_ROOT_CA_PEM
+  tlsClient.setCACert(WATTWATCH_ROOT_CA_PEM);
+#else
+  // Define WATTWATCH_ROOT_CA_PEM in secrets.h to pin production Supabase Root CA
+  tlsClient.setInsecure();
+#endif
+  tlsClient.setTimeout(3500);
+}
+
+bool sendTelemetryPayload(
+  float voltage,
+  float current,
+  float power,
+  float energy,
+  float frequency,
+  float pf,
+  uint64_t tsMs,
+  const char *tsSource
+) {
   if (WiFi.status() != WL_CONNECTED) return false;
 
-  WiFiClientSecure client;
-  client.setInsecure();
-
   HTTPClient https;
+  https.setReuse(true);
+  https.setTimeout(3500);
+
   const String endpoint = String(SUPABASE_URL) + "/rest/v1/rpc/ingest_device_telemetry";
-  if (!https.begin(client, endpoint)) {
+  if (!https.begin(tlsClient, endpoint)) {
     Serial.println("Supabase HTTPS begin failed");
     return false;
   }
@@ -147,19 +222,21 @@ bool sendTelemetryToSupabase(float voltage, float current, float power, float en
   https.addHeader("apikey", SUPABASE_ANON_KEY);
   https.addHeader("Authorization", String("Bearer ") + SUPABASE_ANON_KEY);
 
-  char payload[384];
+  char payload[512];
   snprintf(
     payload,
     sizeof(payload),
-    "{\"p_device_id\":\"%s\",\"p_device_key\":\"%s\",\"p_voltage\":%.2f,\"p_current\":%.3f,\"p_power\":%.2f,\"p_energy\":%.4f,\"p_frequency\":%.1f,\"p_pf\":%.2f,\"p_pairing_code\":null}",
+    "{\"p_device_id\":\"%s\",\"p_device_key\":\"%s\",\"p_voltage\":%.2f,\"p_current\":%.3f,\"p_power\":%.2f,\"p_energy\":%.4f,\"p_frequency\":%.1f,\"p_pf\":%.2f,\"p_pairing_code\":null,\"p_updated_at_ms\":%llu,\"p_timestamp_source\":\"%s\"}",
     DEVICE_ID,
     DEVICE_API_KEY,
     isnan(voltage) ? 0.0f : voltage,
     isnan(current) ? 0.0f : current,
     isnan(power) ? 0.0f : power,
-    isnan(energy) ? 0.0f : energy,
+    isnan(energy) ? lastValidEnergy : energy,
     isnan(frequency) ? 60.0f : frequency,
-    isnan(pf) ? 0.0f : pf
+    isnan(pf) ? 0.0f : pf,
+    static_cast<unsigned long long>(tsMs),
+    tsSource
   );
 
   const int httpCode = https.POST(reinterpret_cast<uint8_t *>(payload), strlen(payload));
@@ -184,6 +261,21 @@ bool sendTelemetryToSupabase(float voltage, float current, float power, float en
   return false;
 }
 
+bool sendTelemetryToSupabase(float voltage, float current, float power, float energy, float frequency, float pf) {
+  const time_t nowSec = time(nullptr);
+  const char *tsSource = (nowSec > 1000000000) ? "ntp" : "uptime";
+  return sendTelemetryPayload(
+    voltage,
+    current,
+    power,
+    energy,
+    frequency,
+    pf,
+    currentTimestampMs(),
+    tsSource
+  );
+}
+
 void setup() {
   Serial.begin(115200);
   delay(200);
@@ -200,6 +292,8 @@ void setup() {
   display.setTextColor(SSD1306_WHITE);
   display.setTextSize(1);
   showDisplay("Starting WattWatch...");
+
+  configureTlsClient();
 
   const bool wifiOk = connectWiFi(true);
   if (wifiOk) {
@@ -220,12 +314,11 @@ void loop() {
     if (offlineStartTime == 0) {
       offlineStartTime = millis();
     }
-    connectWiFi(false); // Retries every 5s non-blockingly
+    connectWiFi(false);
     wasConnectedBefore = false;
   } else {
     offlineStartTime = 0;
     if (!wasConnectedBefore) {
-      // State transition from offline to connected
       wasConnectedBefore = true;
       Serial.print("Wi-Fi connection restored! IP: ");
       Serial.println(WiFi.localIP());
@@ -238,20 +331,30 @@ void loop() {
   if (millis() - lastSampleTime < sampleInterval) return;
   lastSampleTime = millis();
 
-  const float voltage = pzem.voltage();
-  const float current = pzem.current();
-  const float power = pzem.power();
-  const float energy = pzem.energy();
-  const float frequency = pzem.frequency();
-  const float pf = pzem.pf();
+  float voltage = pzem.voltage();
+  float current = pzem.current();
+  float power = pzem.power();
+  float energy = pzem.energy();
+  float frequency = pzem.frequency();
+  float pf = pzem.pf();
+
+  const bool pzemInvalid =
+    isnan(voltage) || isnan(current) || isnan(power) || isnan(energy);
+
+  if (!pzemInvalid) {
+    lastValidEnergy = energy;
+  } else {
+    // Keep device heartbeat alive even when mains switch / PZEM sensor is unpowered or momentarily NAN
+    voltage = 0.0f;
+    current = 0.0f;
+    power = 0.0f;
+    energy = lastValidEnergy;
+    frequency = 0.0f;
+    pf = 0.0f;
+    Serial.println("PZEM NAN/idle reading; maintaining online device heartbeat with zero load.");
+  }
 
   Serial.printf("Reading V=%.1f V I=%.3f A P=%.1f W E=%.3f kWh\n", voltage, current, power, energy);
-
-  if (isnan(voltage) || isnan(current) || isnan(power) || isnan(energy)) {
-    Serial.println("PZEM reading error. Check AC mains switch and wiring.");
-    showDisplay("PZEM not detected", "Check wiring");
-    return;
-  }
 
   // 3. Local OLED display rendering
   char line1[24];
@@ -261,16 +364,20 @@ void loop() {
 
   if (millis() < wifiIpDisplayUntil) {
     showDisplay("Wi-Fi connected", WiFi.localIP().toString().c_str());
+  } else if (pzemInvalid) {
+    showDisplay(
+      isOnline ? "WattWatch Online" : "WattWatch Offline",
+      "AC Mains / PZEM Idle",
+      "Standby Heartbeat OK"
+    );
   } else if (!isOnline) {
     const unsigned long offlineElapsed = millis() - offlineStartTime;
     if (offlineElapsed < offlineGracePeriod) {
-      // Under 1 minute without internet: display connection waiting status
       const unsigned int secRemaining = (offlineGracePeriod - offlineElapsed) / 1000;
       char waitLine[24];
       snprintf(waitLine, sizeof(waitLine), "Offline Mode in: %us", secRemaining > 0 ? secRemaining : 1);
       showDisplay("No Internet Link", "Connecting Wi-Fi...", waitLine, "Waiting for router");
     } else {
-      // Offline for at least 1 minute: fallback to autonomous local readings in offline mode
       snprintf(line1, sizeof(line1), "V: %.1fV [Offline]", voltage);
       snprintf(line2, sizeof(line2), "I: %.2f A", current);
       snprintf(line3, sizeof(line3), "P: %.1f W", power);
@@ -278,10 +385,8 @@ void loop() {
       showDisplay(line1, line2, line3, line4);
     }
   } else if (!hasPairedUser) {
-    // Online but not paired yet: show that pairing is required before showing live telemetry
     showDisplay("WattWatch Ready", "Needs Pairing", "Connect in Web App", "Device: smart-wire-01");
   } else {
-    // Online and paired: show live physical sensor telemetry
     snprintf(line1, sizeof(line1), "V: %.1fV  [Cloud]", voltage);
     snprintf(line2, sizeof(line2), "I: %.2f A", current);
     snprintf(line3, sizeof(line3), "P: %.1f W", power);
@@ -289,10 +394,32 @@ void loop() {
     showDisplay(line1, line2, line3, line4);
   }
 
-  // 4. Send telemetry to Supabase if online and sendInterval elapsed
-  if (!isOnline) return;
+  // 4. Buffer downsampled readings when offline, or send & flush when online
+  if (!isOnline) {
+    if (!pzemInvalid && (millis() - lastOfflineBufferTime >= offlineBufferInterval)) {
+      lastOfflineBufferTime = millis();
+      enqueueOfflineSample(voltage, current, power, energy, frequency, pf);
+    }
+    return;
+  }
+
   if (millis() - lastSendTime < sendInterval) return;
   lastSendTime = millis();
+
+  // Flush at most 1 queued offline sample per cycle before streaming live reading
+  OfflineSample buffered;
+  if (dequeueOfflineSample(buffered)) {
+    sendTelemetryPayload(
+      buffered.voltage,
+      buffered.current,
+      buffered.power,
+      buffered.energy,
+      buffered.frequency,
+      buffered.pf,
+      buffered.tsMs,
+      buffered.isNtp ? "ntp" : "uptime"
+    );
+  }
 
   sendTelemetryToSupabase(voltage, current, power, energy, frequency, pf);
 }
