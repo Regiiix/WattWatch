@@ -6,6 +6,8 @@ import {
   getCalibrationQuality,
   estimateDeviceMonthlyUsage,
   calculateWeightedMonthlyEnergyKwh,
+  getEffectiveDailyKwh,
+  getEffectiveMonthlyCost,
   HARDWARE_SAFE_LIMIT_WATTS,
   HARDWARE_CAUTION_LIMIT_WATTS,
   HARDWARE_CRITICAL_LIMIT_WATTS,
@@ -27,7 +29,9 @@ import {
 import {
   sanitizeEmail,
   mapAuthError,
-  evaluatePasswordStrength
+  evaluatePasswordStrength,
+  performEmailSignUp,
+  isRegistrationInProgress
 } from "../src/lib/authHelpers.ts";
 import { aggregateSessionAnalytics } from "../src/lib/sessionAnalytics.ts";
 import { evaluateUsageAlerts, DEFAULT_ALERT_PREFS } from "../src/lib/alertRules.ts";
@@ -315,6 +319,74 @@ assert.equal(fairPw.hasNumberOrSymbol, true);
 const strongPw = evaluatePasswordStrength("SuperSecure#2026");
 assert.equal(strongPw.label, "Strong");
 
+// 6b. Registration helper stays out of dashboard & handles success/failure outcomes
+assert.equal(isRegistrationInProgress(), false);
+
+const signOutScopes = [];
+let seenInProgressDuringSignUp = false;
+const autoSessionClient = {
+  auth: {
+    signUp: async () => {
+      seenInProgressDuringSignUp = isRegistrationInProgress();
+      return {
+        data: { user: { id: "u-new", identities: [{}] }, session: { access_token: "tok" } },
+        error: null
+      };
+    },
+    signOut: async (opts) => {
+      signOutScopes.push(opts?.scope ?? "default");
+      return { error: null };
+    }
+  }
+};
+const regAutoOk = await performEmailSignUp(autoSessionClient, "new@example.com", "Secret#123");
+assert.equal(seenInProgressDuringSignUp, true);
+assert.equal(isRegistrationInProgress(), false);
+assert.equal(regAutoOk.ok, true);
+assert.equal(regAutoOk.needsEmailConfirmation, false);
+assert.deepEqual(signOutScopes, ["local"]);
+
+const confirmClient = {
+  auth: {
+    signUp: async () => ({
+      data: { user: { id: "u-conf", identities: [{}] }, session: null },
+      error: null
+    }),
+    signOut: async () => {
+      throw new Error("signOut should not be called when session is null");
+    }
+  }
+};
+const regConfirmOk = await performEmailSignUp(confirmClient, "conf@example.com", "Secret#123");
+assert.equal(regConfirmOk.ok, true);
+assert.equal(regConfirmOk.needsEmailConfirmation, true);
+
+const dupClient = {
+  auth: {
+    signUp: async () => ({
+      data: { user: { id: "u-dup", identities: [] }, session: null },
+      error: null
+    }),
+    signOut: async () => ({ error: null })
+  }
+};
+const regDupFail = await performEmailSignUp(dupClient, "dup@example.com", "Secret#123");
+assert.equal(regDupFail.ok, false);
+assert.match(regDupFail.message, /already exists/i);
+
+const errClient = {
+  auth: {
+    signUp: async () => ({
+      data: { user: null, session: null },
+      error: new Error("User already registered")
+    }),
+    signOut: async () => ({ error: null })
+  }
+};
+const regErrFail = await performEmailSignUp(errClient, "err@example.com", "Secret#123");
+assert.equal(regErrFail.ok, false);
+assert.equal(isRegistrationInProgress(), false);
+
 // 7. Session Usage Analytics (7-Day / 30-Day Rollups + Daily Hours Sync)
 const fixedNowMs = Date.parse("2026-11-14T12:00:00Z");
 const oneDayMs = 86_400_000;
@@ -453,4 +525,38 @@ const briefSpikeAlerts = evaluateUsageAlerts({
 assert.equal(briefSpikeAlerts.length, 1);
 assert.equal(briefSpikeAlerts[0].key, "budget_100");
 
-console.log("Unit tests passed: 64 assertions");
+// 9. Multi-Mode Consistency, Category Fixes & Historical Cost Preservation
+assert.equal(getCalibrationQuality(20, 60, "constant"), "High");
+assert.equal(getApplianceCategory("Acer Monitor"), "tv_media");
+assert.equal(getApplianceCategory("Room Heater"), "cooking_thermal");
+
+const multiFan = {
+  id: "app-multifan",
+  name: "Multi-Speed Fan",
+  category: "fan",
+  signatureWatts: 43.9,
+  baselineWatts: 1.0,
+  minWatts: 38,
+  maxWatts: 55,
+  monthlyCap: 0,
+  dailyHours: 24,
+  tolerancePct: 0.2,
+  calibratedAt: new Date(fixedNowMs).toISOString(),
+  modes: [
+    { name: "Speed 1", watts: 38, dailyHours: 18 },
+    { name: "Speed 3", watts: 54, dailyHours: 6 }
+  ]
+};
+// Daily wh = 38*18 + 54*6 = 684 + 324 = 1008 Wh -> 1.008 kWh/day
+assert.ok(Math.abs(getEffectiveDailyKwh(multiFan) - 1.008) < 1e-6);
+const expectedFanMonthlyCost = 1.008 * 30 * 14.83;
+assert.ok(Math.abs(getEffectiveMonthlyCost(multiFan, 14.83) - expectedFanMonthlyCost) < 1e-4);
+const multiCombo = calculateCombinedAppliances([multiFan], 14.83);
+assert.ok(Math.abs(multiCombo.dailyKwh - 1.008) < 1e-6);
+assert.ok(Math.abs(multiCombo.monthlyCost - expectedFanMonthlyCost) < 1e-4);
+
+// Historical session stored cost is preserved even if current rate input differs
+const historicAnalytics = aggregateSessionAnalytics(testSessions, testAppliances, 99.0, fixedNowMs);
+assert.ok(Math.abs(historicAnalytics.totalCost7d - (1.33 + 2.67)) < 1e-6);
+
+console.log("Unit tests passed: 83 assertions");

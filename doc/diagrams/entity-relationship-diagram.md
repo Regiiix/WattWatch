@@ -9,7 +9,7 @@
 ## 2. Notation & Architecture
 This diagram uses **Crow's Foot Notation** to model the live, multi-tenant relational schema deployed on Supabase PostgreSQL (`supabase/schema.sql`).
 - **Tables (Entities)**: 9 production tables (`auth.users` + 8 `public.*` tables) partitioned across user and hardware boundaries.
-- **Multi-Tenant Security**: Enforced via PostgreSQL Row-Level Security (`auth.uid() = user_id`), verified-user gates (`public.is_verified_user()`), and `SECURITY DEFINER` RPCs for safe cross-user lease checks (`check_device_lease`, `get_device_pairing_status`, `pair_device`, `unpair_device`).
+- **Multi-Tenant Security**: Enforced via PostgreSQL Row-Level Security (`auth.uid() = user_id`), verified-user gates (`public.is_verified_user()`), and `SECURITY DEFINER` RPCs for safe cross-user lease checks and claiming (`check_device_lease`, `get_device_pairing_status`, `claim_device_lease`, `renew_device_lease`, `request_pairing_code`, `pair_device`, `unpair_device`).
 - **Hardware Lease Isolation**: Enforced via a 24-hour sliding TTL (`device_owners.active_until`), partial unique active-owner index (`idx_unique_active_device_owner WHERE (paired = true)`), brute-force lockout protection (`devices.pairing_failed_attempts`), and cumulative energy baseline snapshots (`initial_energy`, `accumulated_kwh`).
 - **Keys**: Primary Keys (`PK`), Foreign Keys (`FK`), Unique Constraints (`UQ`).
 
@@ -111,7 +111,7 @@ Raw time-series audit trail of appliance calibration runs.
 - `calibrated_at` (`timestamptz`): Calibration execution timestamp.
 
 ### 9. `user_sessions`
-Active Appliance Session Tracker persistence storing active, 90s grace-hold, and completed NILM appliance runtime sessions with full disaggregation telemetry metadata.
+Active Appliance Session Tracker persistence storing active, 120s grace-hold, and completed NILM appliance runtime sessions with full disaggregation telemetry metadata.
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Owning user ID.
 - `session_id` (`text`, PK): Unique session ID.
 - `device_id` (`text`, FK -> `devices.device_id`): Originating hardware meter ID (`ON DELETE SET NULL`).

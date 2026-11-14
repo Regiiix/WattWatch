@@ -3,10 +3,16 @@
  * Aligned with supabase/schema.sql
  */
 
+import type { ApplianceMode } from "./appliance";
+
 export interface DeviceRow {
   device_id: string;
   device_key_hash: string;
   pairing_code: number;
+  pairing_requested: boolean;
+  pairing_requested_at: string | null;
+  pairing_requested_by: string | null;
+  pairing_failed_attempts: number;
   voltage: number;
   current: number;
   power: number;
@@ -23,6 +29,8 @@ export interface DeviceOwnerRow {
   user_id: string;
   paired: boolean;
   pairing_code: number;
+  initial_energy: number;
+  accumulated_kwh: number;
   paired_at: string;
   active_until: string;
 }
@@ -39,6 +47,7 @@ export interface UserDeviceRow {
   monthly_cap: number;
   daily_hours?: number;
   tolerance_pct: number;
+  modes?: ApplianceMode[];
   calibrated_at: string;
   updated_at: string;
 }
@@ -67,13 +76,12 @@ export interface DeviceTelemetrySampleRow {
   id: number;
   device_id: string;
   recorded_at: string;
-  voltage: number;
-  current: number;
-  power: number;
-  energy: number;
-  frequency: number;
+  voltage_v: number;
+  current_a: number;
+  power_w: number;
+  energy_kwh: number;
+  frequency_hz: number;
   pf: number;
-  timestamp_source: string;
 }
 
 export interface UserSessionRow {

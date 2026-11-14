@@ -171,20 +171,20 @@ async function runE2ETests() {
     throw err;
   }
 
-  // Test 1.6: POST /api/device/pair/request without auth token (Should be 401 Unauthorized)
+  // Test 1.6: DELETE /api/device/pair without auth token (Should be 401 Unauthorized)
   try {
-    const reqPairNoAuth = await makeRequest({
+    const reqUnpairNoAuth = await makeRequest({
       hostname: "localhost",
       port: 3000,
-      path: "/api/device/pair/request",
-      method: "POST"
+      path: "/api/device/pair?deviceId=smart-wire-01",
+      method: "DELETE"
     });
-    assert.equal(reqPairNoAuth.statusCode, 401, "Pair request without token must reject with 401");
-    assert.ok(reqPairNoAuth.json?.error?.includes("sign in"), "Error must prompt user to sign in");
-    console.log("✔ 1.6 On-demand pair code request rejected unauthenticated call (HTTP 401)");
+    assert.equal(reqUnpairNoAuth.statusCode, 401, "Unpair request without token must reject with 401");
+    assert.ok(reqUnpairNoAuth.json?.error?.includes("sign in"), "Error must prompt user to sign in");
+    console.log("✔ 1.6 Hardware unpair rejected unauthenticated call (HTTP 401)");
     passedCount++;
   } catch (err) {
-    console.error("❌ 1.6 Pair request unauthenticated test failed:", err.message);
+    console.error("❌ 1.6 Pair delete unauthenticated test failed:", err.message);
     throw err;
   }
 
@@ -408,6 +408,10 @@ async function runE2ETests() {
   assert.match(ino, /Serial Monitor baud: 115200/, "Baud rate contract must match");
   assert.match(ino, /\[Offline\]/, "Firmware must include autonomous local offline display mode");
   assert.match(ino, /Blackout recovery/, "Firmware must include blackout recovery handling");
+  assert.match(ino, /#include <Preferences\.h>/, "Firmware must persist Wi-Fi credentials in Preferences NVS");
+  assert.match(ino, /enforceStaRadioStability/, "Firmware must enforce STA-only mode and disable modem sleep");
+  assert.match(ino, /WiFi\.setAutoReconnect\(true\)/, "Firmware must enable Wi-Fi auto-reconnect");
+  assert.match(ino, /clearSavedWifiCredentials/, "Firmware must reset NVS Wi-Fi credentials cleanly on 4s BOOT hold");
   console.log("✔ 5.1 ESP32 firmware source adheres to permanent-key RPC ingestion and autonomous local mode");
   passedCount++;
 

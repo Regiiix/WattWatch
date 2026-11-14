@@ -60,3 +60,107 @@ export function evaluatePasswordStrength(password: string): {
     hasNumberOrSymbol
   };
 }
+
+let registrationInProgress = false;
+
+/**
+ * Marks whether an email sign-up call is actively running so auth listeners
+ * do not redirect to the dashboard if Supabase issues an auto-session.
+ */
+export function setRegistrationInProgress(inProgress: boolean): void {
+  registrationInProgress = inProgress;
+}
+
+export function isRegistrationInProgress(): boolean {
+  return registrationInProgress;
+}
+
+export interface SignUpAuthClient {
+  auth: {
+    signUp: (credentials: { email: string; password: string }) => Promise<{
+      data: {
+        user?: { identities?: unknown[] | null } | null;
+        session?: unknown | null;
+      } | null;
+      error: unknown;
+    }>;
+    signOut: (options?: { scope?: "global" | "local" | "others" }) => Promise<unknown>;
+  };
+}
+
+export type EmailSignUpResult =
+  | {
+      ok: true;
+      email: string;
+      needsEmailConfirmation: boolean;
+      message: string;
+    }
+  | {
+      ok: false;
+      message: string;
+    };
+
+/**
+ * Registers a new user while preventing automatic dashboard sign-in.
+ * If Supabase returns an active session during sign-up, it clears the local
+ * session immediately and reports whether email confirmation is needed.
+ */
+export async function performEmailSignUp(
+  supabase: SignUpAuthClient,
+  email: string,
+  password: string
+): Promise<EmailSignUpResult> {
+  setRegistrationInProgress(true);
+  try {
+    const { data, error: upErr } = await supabase.auth.signUp({
+      email,
+      password
+    });
+
+    if (upErr) {
+      return { ok: false, message: mapAuthError(upErr) };
+    }
+
+    const createdUser = data?.user ?? null;
+    if (!createdUser) {
+      return {
+        ok: false,
+        message: "Account could not be created. Please verify your details and try again."
+      };
+    }
+
+    // Supabase returns a user object with an empty identities array when the
+    // email is already registered under anti-enumeration settings.
+    if (Array.isArray(createdUser.identities) && createdUser.identities.length === 0) {
+      return {
+        ok: false,
+        message: "An account with this email already exists. Please switch to Sign In."
+      };
+    }
+
+    const hasSession = Boolean(data?.session);
+    if (hasSession) {
+      try {
+        await supabase.auth.signOut({ scope: "local" });
+      } catch {
+        // Best-effort cleanup so the user stays on Sign In instead of jumping to dashboard.
+      }
+    }
+
+    const needsEmailConfirmation = !hasSession;
+    const message = needsEmailConfirmation
+      ? `Account created for ${email}. Please check your email to confirm your address, then sign in below.`
+      : `Account created successfully for ${email}. Please sign in below to open your dashboard.`;
+
+    return {
+      ok: true,
+      email,
+      needsEmailConfirmation,
+      message
+    };
+  } catch (err: unknown) {
+    return { ok: false, message: mapAuthError(err) };
+  } finally {
+    setRegistrationInProgress(false);
+  }
+}

@@ -10,8 +10,9 @@ import { ToastProvider, useToast } from "@/components/ui/Toast";
 import { useDeviceTelemetry } from "@/hooks/useDeviceTelemetry";
 import { useApplianceSessions } from "@/hooks/useApplianceSessions";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
+import { isRegistrationInProgress } from "@/lib/authHelpers";
 import { getApplianceCategory } from "@/lib/applianceCombos";
-import { disaggregateActiveLoad } from "@/lib/calculations";
+import { disaggregateActiveLoad, getEffectiveMonthlyCost } from "@/lib/calculations";
 import {
   DEFAULT_ALERT_PREFS,
   evaluateUsageAlerts,
@@ -102,13 +103,14 @@ function WattWatchDashboardContent() {
 
   // Calibrated appliances list starts empty until user calibrates an appliance
   const [appliances, setAppliances] = useState<ApplianceRecord[]>([]);
-  const [plugLabel, setPlugLabel] = useState<string>("Main Smart Plug");
   const [alertPrefs, setAlertPrefs] = useState<AlertPreferences>(DEFAULT_ALERT_PREFS);
+  const [alertTickMs, setAlertTickMs] = useState<number>(0);
   const highLoadSustainedSinceRef = useRef<number | null>(null);
   const alertCooldownRef = useRef<Record<string, number>>({});
 
-  // Test and developer event listener to mock pairing & telemetry
+  // Test and developer event listener to mock pairing & telemetry (dev/test only)
   useEffect(() => {
+    if (process.env.NODE_ENV === "production") return;
     const handleMock = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (!detail) return;
@@ -140,7 +142,7 @@ function WattWatchDashboardContent() {
     supabase.auth
       .getSession()
       .then(({ data }) => {
-        if (typeof window !== "undefined") {
+        if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
           const p = new URLSearchParams(window.location.search);
           if (p.get("demo") === "true" || p.get("preview") === "true") {
             setUser({ id: "demo-user-1", email: "researcher@sjc-maasin.edu.ph" } as User);
@@ -161,7 +163,7 @@ function WattWatchDashboardContent() {
                 maxWatts: 50,
                 monthlyCap: 0,
                 dailyHours: 24,
-                tolerancePct: 15,
+                tolerancePct: 0.2,
                 calibratedAt: new Date().toISOString(),
                 modes: [
                   { name: "Speed 1", watts: 38.2, dailyHours: 18 },
@@ -178,20 +180,20 @@ function WattWatchDashboardContent() {
                 maxWatts: 81,
                 monthlyCap: 0,
                 dailyHours: 14,
-                tolerancePct: 15,
+                tolerancePct: 0.2,
                 calibratedAt: new Date().toISOString()
               },
               {
                 id: "demo-app-3",
                 name: "Standard Rice Cooker",
-                category: "cooking",
+                category: "cooking_thermal",
                 signatureWatts: 550,
                 baselineWatts: 1.0,
                 minWatts: 467,
                 maxWatts: 632,
                 monthlyCap: 0,
                 dailyHours: 1.5,
-                tolerancePct: 15,
+                tolerancePct: 0.2,
                 calibratedAt: new Date().toISOString(),
                 modes: [
                   { name: "Keep Warm", watts: 35, dailyHours: 4 },
@@ -214,6 +216,9 @@ function WattWatchDashboardContent() {
 
     // 3. Auth Listener for login / logout / token refreshes & password recovery
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (isRegistrationInProgress()) {
+        return;
+      }
       const validUser = session?.user && !session.user.is_anonymous ? session.user : null;
       setUser(validUser);
       setAuthLoading(false);
@@ -282,7 +287,6 @@ function WattWatchDashboardContent() {
       setUserInitialEnergy(0);
       setUserAccumulatedKwh(0);
       setIsReturningUser(false);
-      setPlugLabel("Main Smart Plug");
       setAlertPrefs(DEFAULT_ALERT_PREFS);
       highLoadSustainedSinceRef.current = null;
       alertCooldownRef.current = {};
@@ -290,6 +294,9 @@ function WattWatchDashboardContent() {
     }
 
     const userId = user.id;
+    if (userId === "demo-user-1") {
+      return;
+    }
 
     // Step A: Fast hydration from namespaced localStorage for instant UI responsiveness
     try {
@@ -325,10 +332,6 @@ function WattWatchDashboardContent() {
       const onboardedFlag = localStorage.getItem(getUserStorageKey("user-onboarded", userId));
       if (onboardedFlag === "true") {
         setIsReturningUser(true);
-      }
-      const cachedPlugLabel = localStorage.getItem(getUserStorageKey("plug-label", userId));
-      if (cachedPlugLabel && cachedPlugLabel.trim()) {
-        setPlugLabel(cachedPlugLabel.trim());
       }
       const cachedAlertPrefs = localStorage.getItem(getUserStorageKey("alert-prefs", userId));
       if (cachedAlertPrefs) {
@@ -379,9 +382,9 @@ function WattWatchDashboardContent() {
           ? new Date(activeUntilIso).getTime() - Date.now()
           : 0;
 
-        // A confirmed paired lease has more than 1 minute remaining (24-hour lease).
+        // A confirmed paired lease has valid remaining time inside its 24-hour window.
         // If the plug is momentarily offline/unplugged, we preserve pairing so moving outlets or Wi-Fi blips don't purge ownership.
-        const isLeaseActive = Boolean(leaseCheck?.isPaired || (leaseData?.paired && remainingMs > 60000));
+        const isLeaseActive = Boolean(leaseCheck?.isPaired || (leaseData?.paired && remainingMs > 0));
 
         if (isLeaseActive) {
           setIsPaired(true);
@@ -394,28 +397,13 @@ function WattWatchDashboardContent() {
           if (Number.isFinite(leaseAccumulated) && leaseAccumulated >= 0) {
             setUserAccumulatedKwh(leaseAccumulated);
           }
-          // Touch active_until to 24 hours immediately when device is alive so returning sessions stay alive seamlessly
+          // Renew lease server-side when device is alive so returning sessions stay active seamlessly
           if (isDeviceAlive) {
-            const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-            supabase
-              .from("device_owners")
-              .update({ active_until: next24h, paired: true })
-              .eq("device_id", "smart-wire-01")
-              .eq("user_id", userId)
-              .then(() => {});
+            supabase.rpc("renew_device_lease", { p_device_id: "smart-wire-01" }).then(() => {});
           }
         } else {
-          // New or expired user (remainingMs <= 60000): requires explicit Step 2 pairing via Connect Device / PairModal
+          // New or expired user: requires explicit Step 2 pairing via Connect Device / PairModal
           setIsPaired(false);
-          if (leaseData && !leaseData.paired && remainingMs <= 60000) {
-            // Clean up already-expired probe lease so OLED displays 'Needs Pairing'
-            supabase
-              .from("device_owners")
-              .delete()
-              .eq("device_id", "smart-wire-01")
-              .eq("user_id", userId)
-              .then(() => {});
-          }
         }
 
         // 2. Parse user settings from concurrently fetched public.user_settings
@@ -452,12 +440,6 @@ function WattWatchDashboardContent() {
               setUserInitialEnergy(Number(row.setting_value) || 0);
             } else if (row.setting_key === "accumulated_kwh" && leaseCheck?.accumulatedKwh == null) {
               setUserAccumulatedKwh(Number(row.setting_value) || 0);
-            } else if (row.setting_key === "plug_label" && typeof row.setting_value === "string" && row.setting_value.trim()) {
-              const cleanPlugLabel = row.setting_value.trim();
-              setPlugLabel(cleanPlugLabel);
-              try {
-                localStorage.setItem(getUserStorageKey("plug-label", userId), cleanPlugLabel);
-              } catch (_) {}
             } else if (row.setting_key === "alert_prefs" && row.setting_value && typeof row.setting_value === "object") {
               const mergedPrefs = { ...DEFAULT_ALERT_PREFS, ...(row.setting_value as Partial<AlertPreferences>) };
               setAlertPrefs(mergedPrefs);
@@ -620,9 +602,10 @@ function WattWatchDashboardContent() {
   }, []);
 
   const handleRateChange = useCallback((newRate: number) => {
+    const isInitialStep1 = !isRateConfirmed;
     setRate(newRate);
     setIsRateConfirmed(true);
-    if (user) {
+    if (user && user.id !== "demo-user-1") {
       try {
         localStorage.setItem(getUserStorageKey("rate", user.id), String(newRate));
         localStorage.setItem(getUserStorageKey("rate-confirmed", user.id), "true");
@@ -641,11 +624,15 @@ function WattWatchDashboardContent() {
           .then(() => {});
       } catch (_) {}
     }
-    success(`Electricity rate set to ₱${newRate.toFixed(2)}/kWh. Step 1 complete!`, "Tariff Rate Confirmed");
-    // Direct focus to the next incomplete setup step (Step 2: Smart Plug)
-    setHighlightStep(2);
-    setActiveTab("dashboard");
-  }, [user, success]);
+    if (isInitialStep1) {
+      success(`Electricity rate set to ₱${newRate.toFixed(2)}/kWh. Step 1 complete!`, "Tariff Rate Confirmed");
+      // Direct focus to the next incomplete setup step only during initial onboarding
+      setHighlightStep(2);
+      setActiveTab("dashboard");
+    } else {
+      success(`Electricity rate updated to ₱${newRate.toFixed(2)}/kWh across forecasts.`, "Tariff Rate Updated");
+    }
+  }, [user, isRateConfirmed, success]);
 
   const handleBudgetChange = useCallback((newBudget: number) => {
     setMonthlyBudget(newBudget);
@@ -668,30 +655,6 @@ function WattWatchDashboardContent() {
       } catch (_) {}
     }
     success(`Monthly ceiling budget set to ₱${newBudget.toFixed(0)}. Real-time alerts enabled.`, "Budget Target Saved");
-  }, [user, success]);
-
-  const handlePlugLabelChange = useCallback((nextLabel: string) => {
-    const cleanLabel = nextLabel.trim().slice(0, 32) || "Main Smart Plug";
-    setPlugLabel(cleanLabel);
-    if (user) {
-      try {
-        localStorage.setItem(getUserStorageKey("plug-label", user.id), cleanLabel);
-        const supabase = createBrowserSupabaseClient();
-        supabase
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: user.id,
-              setting_key: "plug_label",
-              setting_value: cleanLabel,
-              updated_at: new Date().toISOString()
-            },
-            { onConflict: "user_id,setting_key" }
-          )
-          .then(() => {});
-      } catch (_) {}
-    }
-    success(`Smart plug labeled as "${cleanLabel}".`, "Location Updated");
   }, [user, success]);
 
   const handleAlertPrefsChange = useCallback((nextPrefs: AlertPreferences) => {
@@ -729,7 +692,8 @@ function WattWatchDashboardContent() {
   };
 
   // Real-time telemetry hook connecting to Supabase PostgreSQL table `devices`
-  // Privacy & hardware exclusivity: only connect and stream live telemetry when actively paired
+  // Privacy & hardware exclusivity: only connect and stream live telemetry when signed in cleanly
+  const isDemoUser = user?.id === "demo-user-1";
   const {
     reading: liveReading,
     isLive: hardwareIsLive,
@@ -737,7 +701,7 @@ function WattWatchDashboardContent() {
     lastPacketAt
   } = useDeviceTelemetry({
     deviceId: "smart-wire-01",
-    enabled: true
+    enabled: Boolean(user && !isDemoUser)
   });
 
   const [disambiguatedId, setDisambiguatedId] = useState<string | null>(null);
@@ -789,7 +753,7 @@ function WattWatchDashboardContent() {
   }, [isPaired, hardwareIsLive, liveReading, medianNetPower, appliances, disambiguatedId, sessionPowerHistory, manualLockedId]);
 
   const { activeSessions, recentSessions, clearSessionHistory } = useApplianceSessions({
-    userId: user?.id,
+    userId: user?.id && !isDemoUser ? user.id : undefined,
     deviceId: "smart-wire-01",
     isPaired,
     isLive: hardwareIsLive,
@@ -805,11 +769,20 @@ function WattWatchDashboardContent() {
       .filter((id): id is string => Boolean(id));
   }, [activeSessions]);
 
+  // Periodic 10s alert heartbeat so sustained high-load (>=30s) fires reliably even on steady readings
+  useEffect(() => {
+    if (!user || authLoading || !isPaired || !hardwareIsLive) return;
+    const timer = setInterval(() => {
+      setAlertTickMs(Date.now());
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, [user, authLoading, isPaired, hardwareIsLive]);
+
   // Proactive Energy Alerts (Sustained High-Load, Monthly Budget Warnings, & Left-On Reminders)
   useEffect(() => {
     if (!user || authLoading) return;
     const nowMs = Date.now();
-    const livePowerWatts = isPaired && hardwareIsLive && liveReading ? liveReading.power : 0;
+    const livePowerWatts = isPaired && hardwareIsLive && liveReading ? pairedNetPower : 0;
 
     if (isPaired && hardwareIsLive && alertPrefs.highLoadWatts > 0 && livePowerWatts >= alertPrefs.highLoadWatts) {
       if (highLoadSustainedSinceRef.current === null) {
@@ -819,11 +792,10 @@ function WattWatchDashboardContent() {
       highLoadSustainedSinceRef.current = null;
     }
 
-    const totalCalibratedMonthlyCost = appliances.reduce((sum, a) => {
-      const sigWatts = Number(a.signatureWatts) || 0;
-      const hours = Number(a.dailyHours) || 4;
-      return sum + ((sigWatts * hours * 30) / 1000) * rate;
-    }, 0);
+    const totalCalibratedMonthlyCost = appliances.reduce(
+      (sum, a) => sum + getEffectiveMonthlyCost(a, rate),
+      0
+    );
     const liveMonthlyProj = (livePowerWatts * rate * 8 * 30) / 1000;
     const effectiveMonthlyForecast = totalCalibratedMonthlyCost > 0 ? totalCalibratedMonthlyCost : liveMonthlyProj;
     const budgetPercent = monthlyBudget > 0 ? Math.round((effectiveMonthlyForecast / monthlyBudget) * 100) : 0;
@@ -879,6 +851,8 @@ function WattWatchDashboardContent() {
     isPaired,
     hardwareIsLive,
     liveReading,
+    pairedNetPower,
+    alertTickMs,
     alertPrefs,
     appliances,
     rate,
@@ -916,26 +890,21 @@ function WattWatchDashboardContent() {
   // Continuous 15-minute background lease heartbeat: keeps active_until 24 hours in the future
   // ONLY while the dashboard is open AND the physical hardware is actively online & streaming
   useEffect(() => {
-    if (!user || !isPaired) return;
+    if (!user || isDemoUser || !isPaired) return;
     const supabase = createBrowserSupabaseClient();
 
     const touchLease = async () => {
       // Never renew lease if the smart plug is physically unplugged or offline!
       if (!hardwareIsLive) return;
       try {
-        const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-        await supabase
-          .from("device_owners")
-          .update({ active_until: next24h, paired: true })
-          .eq("device_id", "smart-wire-01")
-          .eq("user_id", user.id);
+        await supabase.rpc("renew_device_lease", { p_device_id: "smart-wire-01" });
       } catch (_) {}
     };
 
     touchLease();
     const interval = setInterval(touchLease, 15 * 60 * 1000);
     return () => clearInterval(interval);
-  }, [user, isPaired, hardwareIsLive]);
+  }, [user, isDemoUser, isPaired, hardwareIsLive]);
 
   const handleOpenBaseline = useCallback(() => setIsBaselineOpen(true), []);
   const handleCloseBaseline = useCallback(() => setIsBaselineOpen(false), []);
@@ -1486,7 +1455,6 @@ function WattWatchDashboardContent() {
                 onNavigateTab={handleNavigateTab}
                 highlightStep={highlightStep}
                 onClearHighlightStep={handleClearHighlightStep}
-                plugLabel={plugLabel}
               />
             </div>
 
@@ -1510,6 +1478,7 @@ function WattWatchDashboardContent() {
                   isLive={activeTab === "analysis" && hardwareIsLive && isPaired}
                   activeSessions={activeSessions}
                   recentSessions={recentSessions}
+                  onOpenCalibration={handleOpenCalibration}
                 />
               </div>
             )}
@@ -1529,6 +1498,7 @@ function WattWatchDashboardContent() {
                   rate={rate}
                   onRateChange={handleRateChange}
                   onOpenCalibration={handleOpenCalibration}
+                  onOpenPairModal={handleOpenPair}
                   onMeasureBaseline={handleMeasureBaseline}
                   onDeleteAppliance={handleDeleteAppliance}
                   onDeleteMultipleAppliances={handleDeleteMultipleAppliances}
@@ -1554,8 +1524,6 @@ function WattWatchDashboardContent() {
           isPaired={isPaired}
           isLive={hardwareIsLive}
           rawPower={liveReading?.power ?? 0}
-          plugLabel={plugLabel}
-          onPlugLabelChange={handlePlugLabelChange}
           presenceState={presenceState}
           lastPacketAt={lastPacketAt}
           baselineWatts={baselineWatts}

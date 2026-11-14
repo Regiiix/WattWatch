@@ -200,7 +200,7 @@ export function useApplianceSessions({
           .select("*")
           .eq("user_id", userId)
           .order("started_at", { ascending: false })
-          .limit(20);
+          .limit(100);
 
         if (cancelled || error || !data) return;
 

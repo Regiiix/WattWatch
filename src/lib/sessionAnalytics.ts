@@ -34,17 +34,22 @@ export interface SessionAnalyticsSummary {
 
 const MS_PER_DAY = 86_400_000;
 
-function toLocalDateKey(ms: number): string {
-  const d = new Date(ms);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+function toManilaDateKey(ms: number): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date(ms));
+  } catch {
+    return new Date(ms + 8 * 3_600_000).toISOString().slice(0, 10);
+  }
 }
 
 /**
  * Aggregates real recorded appliance sessions into 7-day / 30-day measured consumption
- * totals, per-day bars, and suggested rolling daily operating hours per appliance.
+ * totals, per-day bars (bucketed in Asia/Manila time), and suggested rolling daily operating hours.
  */
 export function aggregateSessionAnalytics(
   sessions: UsageSession[],
@@ -53,20 +58,27 @@ export function aggregateSessionAnalytics(
   nowMs: number = Date.now()
 ): SessionAnalyticsSummary {
   const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 14.83;
-  const nowDate = new Date(nowMs);
-  const todayStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()).getTime();
+  const manilaTodayKey = toManilaDateKey(nowMs);
+  const parsedTodayStart = Date.parse(`${manilaTodayKey}T00:00:00+08:00`);
+  const todayStart = Number.isFinite(parsedTodayStart)
+    ? parsedTodayStart
+    : nowMs - ((nowMs + 8 * 3_600_000) % MS_PER_DAY);
   const cutoff7d = todayStart - 6 * MS_PER_DAY;
   const cutoff30d = todayStart - 29 * MS_PER_DAY;
 
-  // Build 7 ordered local calendar buckets (6 days ago -> today)
+  // Build 7 ordered Asia/Manila calendar buckets (6 days ago -> today)
   const bucketMap = new Map<string, DailyUsageBucket>();
   const dailyBuckets7d: DailyUsageBucket[] = [];
   for (let i = 6; i >= 0; i--) {
-    const dayMs = todayStart - i * MS_PER_DAY;
-    const key = toLocalDateKey(dayMs);
-    const label = i === 0
-      ? "Today"
-      : new Date(dayMs).toLocaleDateString([], { weekday: "short" });
+    const dayNoonMs = todayStart - i * MS_PER_DAY + 12 * 3_600_000;
+    const key = toManilaDateKey(dayNoonMs);
+    const label =
+      i === 0
+        ? "Today"
+        : new Intl.DateTimeFormat("en-US", {
+            timeZone: "Asia/Manila",
+            weekday: "short"
+          }).format(new Date(dayNoonMs));
     const bucket: DailyUsageBucket = {
       dateKey: key,
       dayLabel: label,
@@ -108,7 +120,12 @@ export function aggregateSessionAnalytics(
       : startMs;
     const durationSec = Math.max(0, ((Number.isFinite(endMs) ? endMs : startMs) - startMs) / 1000);
     const kwh = Math.max(0, Number(s.usageKwh) || 0);
-    const cost = kwh * safeRate;
+    const storedCost = Number(s.cost ?? (s as { estimatedCost?: number }).estimatedCost);
+    const hasStoredCost =
+      Number.isFinite(storedCost) &&
+      storedCost >= 0 &&
+      (storedCost > 0 || kwh === 0);
+    const cost = hasStoredCost ? storedCost : kwh * safeRate;
 
     if (startMs >= cutoff30d && startMs <= nowMs + MS_PER_DAY) {
       totalKwh30d += kwh;
@@ -121,7 +138,7 @@ export function aggregateSessionAnalytics(
       totalCost7d += cost;
       totalSessions7d += 1;
 
-      const dateKey = toLocalDateKey(startMs);
+      const dateKey = toManilaDateKey(startMs);
       activeDayKeys7d.add(dateKey);
 
       const bucket = bucketMap.get(dateKey);

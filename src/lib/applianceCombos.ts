@@ -1,5 +1,13 @@
 import type { ApplianceRecord } from "@/types";
-import { calculateMonthlyEnergyKwh, calculateMonthlyCost } from "./calculations.ts";
+import {
+  calculateMonthlyCost,
+  calculateMonthlyEnergyKwh,
+  getEffectiveDailyHours,
+  getEffectiveDailyKwh,
+  getEffectiveMonthlyCost,
+  getEffectiveMonthlyKwh,
+  getEffectiveWeightedWatts
+} from "./calculations.ts";
 import { formatPhp, formatWatts } from "./formatters.ts";
 
 export type ApplianceCategory =
@@ -123,9 +131,7 @@ export function getApplianceCategory(name: string): ApplianceCategory {
     lower.includes("aircon") ||
     lower.includes("air con") ||
     lower.includes("air conditioner") ||
-    lower.includes("ac ") ||
-    lower.endsWith("ac") ||
-    lower.startsWith("ac") ||
+    /\bac\b/i.test(lower) ||
     lower.includes("hvac")
   ) {
     return "ac";
@@ -157,6 +163,9 @@ export function getApplianceCategory(name: string): ApplianceCategory {
     lower.includes("rice") ||
     lower.includes("kettle") ||
     lower.includes("water heater") ||
+    lower.includes("room heater") ||
+    lower.includes("space heater") ||
+    lower.includes("heater") ||
     lower.includes("boiler") ||
     lower.includes("microwave") ||
     lower.includes("oven") ||
@@ -178,9 +187,7 @@ export function getApplianceCategory(name: string): ApplianceCategory {
     lower.includes("monitor") ||
     lower.includes("screen") ||
     lower.includes("display") ||
-    lower.includes("console") ||
-    lower.includes("sound") ||
-    lower.includes("speaker")
+    lower.includes("console")
   ) {
     return "tv_media";
   }
@@ -232,17 +239,16 @@ export function calculateCombinedAppliances(
     };
   }
 
-  const totalWatts = appliances.reduce((sum, app) => sum + (app.signatureWatts || 0), 0);
-  const totalDailyHours = appliances.reduce((sum, app) => sum + (app.dailyHours ?? 4), 0);
+  const totalWatts = appliances.reduce((sum, app) => sum + getEffectiveWeightedWatts(app), 0);
+  const totalDailyHours = appliances.reduce((sum, app) => sum + getEffectiveDailyHours(app), 0);
   const averageHours = totalDailyHours / appliances.length;
 
-  // Individual usage calculations
+  // Individual usage calculations (honoring multi-mode profiles when configured)
   const perApplianceBreakdown = appliances.map((app) => {
-    const h = app.dailyHours ?? 4;
-    const dailyKwh = ((app.signatureWatts || 0) * h) / 1000;
+    const dailyKwh = getEffectiveDailyKwh(app);
     const dailyCost = dailyKwh * rate;
-    const monthlyKwh = calculateMonthlyEnergyKwh(app.signatureWatts, h);
-    const monthlyCost = calculateMonthlyCost(monthlyKwh, rate);
+    const monthlyKwh = getEffectiveMonthlyKwh(app);
+    const monthlyCost = getEffectiveMonthlyCost(app, rate);
     return {
       app,
       dailyKwh,

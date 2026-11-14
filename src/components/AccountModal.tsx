@@ -1,9 +1,15 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
-import { sanitizeEmail, mapAuthError, evaluatePasswordStrength } from "@/lib/authHelpers";
+import {
+  sanitizeEmail,
+  mapAuthError,
+  evaluatePasswordStrength,
+  performEmailSignUp
+} from "@/lib/authHelpers";
+import { useToast } from "@/components/ui/Toast";
 import type { AlertPreferences } from "@/lib/alertRules";
 import { DEFAULT_ALERT_PREFS } from "@/lib/alertRules";
 import {
@@ -33,6 +39,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   alertPrefs = DEFAULT_ALERT_PREFS,
   onAlertPrefsChange
 }) => {
+  const { success: toastSuccess, error: toastError } = useToast();
   const [authMode, setAuthMode] = useState<"signin" | "register" | "forgot">("signin");
   const isRegister = authMode === "register";
   const isForgot = authMode === "forgot";
@@ -43,13 +50,23 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
   const backdropMouseDownRef = React.useRef(false);
   const onCloseRef = React.useRef(onClose);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
 
   const pwStrength = useMemo(() => evaluatePasswordStrength(password), [password]);
+
+  const switchAuthMode = (nextMode: "signin" | "register" | "forgot") => {
+    setAuthMode(nextMode);
+    setError("");
+    setSuccessMessage("");
+    setConfirmPassword("");
+    setResetSent(false);
+  };
 
   React.useEffect(() => {
     onCloseRef.current = onClose;
@@ -73,6 +90,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = sanitizeEmail(email);
+    setSuccessMessage("");
     if (!cleanEmail || !password) {
       setError("Please fill in both email and password.");
       return;
@@ -97,13 +115,20 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     try {
       const supabase = createBrowserSupabaseClient();
       if (isRegister) {
-        const { data, error: upErr } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password
-        });
-        if (upErr) throw upErr;
-        onAuthChange(data.user);
-        onClose();
+        const result = await performEmailSignUp(supabase, cleanEmail, password);
+        if (!result.ok) {
+          setError(result.message);
+          toastError(result.message, "Account Creation Failed");
+          return;
+        }
+        // Proceed to Sign In without auto-entering the dashboard.
+        setAuthMode("signin");
+        setEmail(result.email);
+        setPassword("");
+        setConfirmPassword("");
+        setSuccessMessage(result.message);
+        toastSuccess(result.message, "Account Created");
+        requestAnimationFrame(() => passwordInputRef.current?.focus());
       } else {
         const { data, error: inErr } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
@@ -383,11 +408,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <button
                 type="button"
                 className="auth-footer-switch text-center sm:text-left flex items-center gap-1"
-                onClick={() => {
-                  setAuthMode("signin");
-                  setError("");
-                  setResetSent(false);
-                }}
+                onClick={() => switchAuthMode("signin")}
               >
                 <ChevronLeftIcon size={14} />
                 <span>Back to Sign In</span>
@@ -437,6 +458,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               </div>
               <div className="password-input-wrap">
                 <input
+                  ref={passwordInputRef}
                   id="modal-password-input"
                   type={showPassword ? "text" : "password"}
                   required
@@ -464,11 +486,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <div className="absolute top-0 right-0">
                   <button
                     type="button"
-                    onClick={() => {
-                      setAuthMode("forgot");
-                      setError("");
-                      setResetSent(false);
-                    }}
+                    onClick={() => switchAuthMode("forgot")}
                     className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none p-0 cursor-pointer"
                   >
                     Forgot password?
@@ -558,6 +576,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               </div>
             )}
 
+            {successMessage && !error && (
+              <div role="status" className="auth-alert-success animate-fade-in" style={{ marginBottom: 0 }}>
+                <CheckIcon size={18} style={{ marginTop: 2, flexShrink: 0 }} />
+                <span>{successMessage}</span>
+              </div>
+            )}
+
             {error && (
               <div role="alert" className="auth-alert-error animate-fade-in" style={{ marginBottom: 0 }}>
                 <AlertCircleIcon size={18} style={{ marginTop: 2, flexShrink: 0 }} />
@@ -569,11 +594,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <button
                 type="button"
                 className="auth-footer-switch text-center sm:text-left"
-                onClick={() => {
-                  setAuthMode(isRegister ? "signin" : "register");
-                  setError("");
-                  setConfirmPassword("");
-                }}
+                onClick={() => switchAuthMode(isRegister ? "signin" : "register")}
               >
                 {isRegister ? "Already registered? Sign In" : "Need an account? Register free"}
               </button>

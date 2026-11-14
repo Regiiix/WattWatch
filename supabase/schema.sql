@@ -249,25 +249,11 @@ create policy "Users view own device leases"
   for select
   using (public.is_verified_user() and auth.uid() = user_id);
 
--- Users can only insert, update, delete their own lease
+-- Mutations to device_owners are strictly funneled through SECURITY DEFINER RPCs
+-- (pair_device, claim_device_lease, renew_device_lease, unpair_device)
 drop policy if exists "Users insert own device lease" on public.device_owners;
-create policy "Users insert own device lease"
-  on public.device_owners
-  for insert
-  with check (public.is_verified_user() and user_id = auth.uid());
-
 drop policy if exists "Users update own device lease" on public.device_owners;
-create policy "Users update own device lease"
-  on public.device_owners
-  for update
-  using (public.is_verified_user() and user_id = auth.uid())
-  with check (public.is_verified_user() and user_id = auth.uid());
-
 drop policy if exists "Users delete own device lease" on public.device_owners;
-create policy "Users delete own device lease"
-  on public.device_owners
-  for delete
-  using (public.is_verified_user() and user_id = auth.uid());
 
 -- User Tables: Strict per-user isolation
 drop policy if exists "Users manage own appliances" on public.user_devices;
@@ -338,7 +324,7 @@ begin
     where device_id = p_device_id
       and user_id != auth.uid()
       and paired = true
-      and active_until > now() + interval '1 minute'
+      and active_until > now()
   ) then
     raise exception 'WattWatch is currently in use by another active session. Please wait for that user to unpair before requesting a new code.';
   end if;
@@ -376,7 +362,9 @@ set search_path = public, extensions
 as $$
 declare
   v_actual_code integer;
+  v_pairing_requested boolean;
   v_requested_at timestamptz;
+  v_requested_by uuid;
   v_failed_attempts integer;
   v_raw_energy double precision;
   v_updated_at timestamptz;
@@ -400,13 +388,13 @@ begin
     where device_id = p_device_id
       and user_id != auth.uid()
       and paired = true
-      and active_until > now() + interval '1 minute'
+      and active_until > now()
   ) then
     raise exception 'This device is currently paired and in use by another account. Please unpair it from the original account before connecting.';
   end if;
 
-  select pairing_code, pairing_requested_at, pairing_failed_attempts, energy, updated_at
-  into v_actual_code, v_requested_at, v_failed_attempts, v_raw_energy, v_updated_at
+  select pairing_code, pairing_requested, pairing_requested_at, pairing_requested_by, pairing_failed_attempts, energy, updated_at
+  into v_actual_code, v_pairing_requested, v_requested_at, v_requested_by, v_failed_attempts, v_raw_energy, v_updated_at
   from public.devices
   where device_id = p_device_id;
 
@@ -423,8 +411,12 @@ begin
     raise exception 'Too many failed pairing attempts. Please request a new pairing code.';
   end if;
 
-  if v_requested_at is not null and v_requested_at < now() - interval '5 minutes' then
+  if not coalesce(v_pairing_requested, false) or v_requested_at is null or v_requested_at < now() - interval '5 minutes' then
     raise exception 'That pairing code is invalid or expired.';
+  end if;
+
+  if v_requested_by is not null and v_requested_by != auth.uid() then
+    raise exception 'That pairing code belongs to another pairing request.';
   end if;
 
   if v_actual_code is null or v_actual_code != p_pairing_code then
@@ -529,7 +521,7 @@ begin
     where device_id = p_device_id
       and user_id != auth.uid()
       and paired = true
-      and active_until > now() + interval '1 minute'
+      and active_until > now()
   ) then
     raise exception 'This device is currently paired and in use by another account. Please unpair it from the original account before connecting.';
   end if;
@@ -581,6 +573,48 @@ begin
 end;
 $$;
 
+-- 2c. Explicit Server-Side Lease Heartbeat / Renewal (Security Definer, Server Clock Only)
+create or replace function public.renew_device_lease(
+  p_device_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_active_until timestamptz := now() + interval '24 hours';
+begin
+  if not public.is_verified_user() then
+    raise exception 'Please sign in with an email and password account first.';
+  end if;
+
+  update public.device_owners
+  set paired = false
+  where device_id = p_device_id
+    and paired = true
+    and active_until <= now();
+
+  update public.device_owners
+  set active_until = v_active_until,
+      paired = true
+  where device_id = p_device_id
+    and user_id = auth.uid()
+    and paired = true
+    and active_until > now();
+
+  if not found then
+    return jsonb_build_object('renewed', false, 'deviceId', p_device_id);
+  end if;
+
+  return jsonb_build_object(
+    'renewed', true,
+    'deviceId', p_device_id,
+    'activeUntil', v_active_until
+  );
+end;
+$$;
+
 -- 3. Explicit Hardware Lease Unpairing / Sign-Out Revocation (Ownership-guarded code rotation)
 create or replace function public.unpair_device(
   p_device_id text
@@ -597,7 +631,7 @@ declare
   v_was_paired boolean := false;
   v_session_kwh double precision;
 begin
-  if auth.uid() is null then
+  if not public.is_verified_user() then
     raise exception 'Authentication required to unpair device.';
   end if;
 
@@ -658,6 +692,10 @@ declare
   v_age_ms bigint := null;
   v_server_now_ms bigint := round(extract(epoch from now()) * 1000)::bigint;
 begin
+  if not public.is_verified_user() then
+    raise exception 'Please sign in with an email and password account first.';
+  end if;
+
   -- Expire stale leases
   update public.device_owners
   set paired = false
@@ -678,7 +716,7 @@ begin
   from public.device_owners
   where device_id = p_device_id
     and paired = true
-    and active_until > now() + interval '1 minute'
+    and active_until > now()
   order by paired_at desc
   limit 1;
 
@@ -756,7 +794,7 @@ begin
   from public.device_owners
   where device_id = p_device_id
     and paired = true
-    and active_until > now() + interval '1 minute'
+    and active_until > now()
   order by paired_at desc
   limit 1;
 
@@ -796,7 +834,7 @@ create or replace function public.ingest_device_telemetry(
   p_current double precision,
   p_power double precision,
   p_energy double precision,
-  p_pairing_code integer default 100000,
+  p_pairing_code integer default null,
   p_frequency double precision default 60,
   p_pf double precision default 0,
   p_updated_at_ms bigint default 0,
@@ -833,7 +871,7 @@ begin
     and paired = true
     and active_until <= now();
 
-  select updated_at_ms, timestamp_source, energy
+  select updated_at_ms, timestamp_source, energy, updated_at
   into v_prev
   from public.devices
   where device_id = p_device_id
@@ -845,11 +883,18 @@ begin
   end if;
 
   v_is_newer_sample :=
-    coalesce(p_timestamp_source, 'ntp') <> 'ntp'
-    or coalesce(p_updated_at_ms, 0) = 0
-    or coalesce(v_prev.updated_at_ms, 0) = 0
-    or coalesce(v_prev.timestamp_source, 'ntp') <> 'ntp'
-    or p_updated_at_ms >= v_prev.updated_at_ms;
+    case
+      when coalesce(p_timestamp_source, 'ntp') = 'ntp' then
+        coalesce(v_prev.timestamp_source, 'ntp') <> 'ntp'
+        or coalesce(v_prev.updated_at_ms, 0) = 0
+        or coalesce(p_updated_at_ms, 0) = 0
+        or p_updated_at_ms >= v_prev.updated_at_ms
+      else
+        coalesce(v_prev.timestamp_source, 'ntp') <> 'ntp'
+        or coalesce(v_prev.updated_at_ms, 0) = 0
+        or v_prev.updated_at is null
+        or v_prev.updated_at < now() - interval '15 seconds'
+    end;
 
   -- Protect lifetime PZEM energy counter from accidental zeroing when ESP32 boots before AC mains energizes
   v_preserve_energy :=
@@ -887,12 +932,12 @@ begin
   returning voltage, current, power, energy, frequency, pf, pairing_requested, pairing_code
   into v_voltage, v_current, v_power, v_energy, v_frequency, v_pf, v_pairing_requested, v_active_code;
 
-  -- Check confirmed active lease (> 1 minute remaining)
+  -- Check confirmed active lease
   select exists (
     select 1 from public.device_owners o
     where o.device_id = p_device_id
       and o.paired = true
-      and o.active_until > now() + interval '1 minute'
+      and o.active_until > now()
   ) into v_has_paired_user;
 
   -- Downsampled historical telemetry log: record every >=10s or on >=3W power step
@@ -956,6 +1001,35 @@ begin
   );
 end;
 $$;
+
+-- Tighten EXECUTE permissions on SECURITY DEFINER RPCs
+revoke all on function public.request_pairing_code(text) from public, anon;
+grant execute on function public.request_pairing_code(text) to authenticated;
+
+revoke all on function public.pair_device(text, integer) from public, anon;
+grant execute on function public.pair_device(text, integer) to authenticated;
+
+revoke all on function public.pair_device_with_code(text, integer) from public, anon;
+grant execute on function public.pair_device_with_code(text, integer) to authenticated;
+
+revoke all on function public.claim_device_lease(text) from public, anon;
+grant execute on function public.claim_device_lease(text) to authenticated;
+
+revoke all on function public.renew_device_lease(text) from public, anon;
+grant execute on function public.renew_device_lease(text) to authenticated;
+
+revoke all on function public.unpair_device(text) from public, anon;
+grant execute on function public.unpair_device(text) to authenticated;
+
+revoke all on function public.check_device_lease(text) from public, anon;
+grant execute on function public.check_device_lease(text) to authenticated;
+
+revoke all on function public.get_device_pairing_status(text) from public, anon;
+grant execute on function public.get_device_pairing_status(text) to authenticated;
+
+-- ingest_device_telemetry authenticates hardware via p_device_key SHA-256 hash inside the RPC
+revoke all on function public.ingest_device_telemetry(text, text, double precision, double precision, double precision, double precision, integer, double precision, double precision, bigint, text) from public;
+grant execute on function public.ingest_device_telemetry(text, text, double precision, double precision, double precision, double precision, integer, double precision, double precision, bigint, text) to anon, authenticated;
 
 -- Enable Realtime on public.devices, public.user_devices, and public.user_sessions safely
 do $$

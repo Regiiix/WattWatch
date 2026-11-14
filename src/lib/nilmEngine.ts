@@ -148,6 +148,13 @@ export function classifyLoadPhysics(appliance: ApplianceRecord): {
 } {
   const haystack = `${appliance.category ?? ""} ${appliance.name ?? ""}`.toLowerCase();
 
+  // Inverter VFD compressors regulate speed electronically (near-constant power, higher PFC than induction motors)
+  if (
+    haystack.includes("inverter") &&
+    matchesKeyword(haystack, ["aircon", "air con", "air conditioner", "ac", "fridge", "refrigerator", "freezer", "chiller"])
+  ) {
+    return { loadClass: "motor", alpha: 0.25, expectedPf: 0.88 };
+  }
   if (matchesKeyword(haystack, RESISTIVE_KEYWORDS)) {
     return { loadClass: "resistive", alpha: 2, expectedPf: 0.98 };
   }
@@ -360,15 +367,16 @@ function computeMultiFeatureDistance(
   const current = context?.current;
 
   if (pf !== undefined && Number.isFinite(pf) && pf > 0.05 && pf <= 1.0) {
-    const clampedMeasPf = clamp(pf, 0.1, 1.0);
-    const errPf = Math.abs(clampedMeasPf - evalBase.expectedPf);
+    const clampedMeasPf = clamp(pf, 0.25, 0.999);
+    const clampedExpPf = clamp(evalBase.expectedPf, 0.25, 0.999);
+    const errPf = Math.abs(clamp(pf, 0.1, 1.0) - evalBase.expectedPf);
     const qMeas = livePower * Math.tan(Math.acos(clampedMeasPf));
-    const qExp = evalBase.expectedWatts * Math.tan(Math.acos(clamp(evalBase.expectedPf, 0.1, 1.0)));
+    const qExp = evalBase.expectedWatts * Math.tan(Math.acos(clampedExpPf));
     const errQ = Math.abs(qMeas - qExp) / Math.max(25, evalBase.expectedWatts);
 
     let errI = 0;
     if (voltage && voltage > 80 && current && current > 0) {
-      const iExp = evalBase.expectedWatts / (voltage * clamp(evalBase.expectedPf, 0.1, 1.0));
+      const iExp = evalBase.expectedWatts / (voltage * clamp(evalBase.expectedPf, 0.25, 1.0));
       errI = Math.abs(current - iExp) / Math.max(0.1, iExp);
     }
 
@@ -393,7 +401,8 @@ interface SubsetChoice {
 }
 
 /**
- * Bounded 0-1 Subset-Sum Solver (max N = 20 items, max K = 5 simultaneous active loads).
+ * Bounded 0-1 Subset-Sum Solver (max N = 24 candidate mode states, max K = 5 simultaneous appliances).
+ * Enforces at most one active operating mode per appliance ID and aggregates reactive power vectorially.
  */
 function solveBoundedSubsetSum(
   items: SubsetPoolItem[],
@@ -405,7 +414,7 @@ function solveBoundedSubsetSum(
   const pool = [...items]
     .filter((it) => it.watts >= MIN_ACTIVE_WATTS && it.watts <= targetWatts * 1.15)
     .sort((a, b) => b.watts - a.watts)
-    .slice(0, 20);
+    .slice(0, 24);
 
   if (pool.length < 2) return null;
 
@@ -416,8 +425,9 @@ function solveBoundedSubsetSum(
 
   let best: SubsetChoice | null = null;
   const chosen: SubsetPoolItem[] = [];
+  const chosenIds = new Set<string>();
 
-  function dfs(startIdx: number, runningSum: number, pfWeightedSum: number, continuityHits: number) {
+  function dfs(startIdx: number, runningSum: number, qWeightedSum: number, continuityHits: number) {
     const k = chosen.length;
     if (k >= 2) {
       const residual = Math.abs(targetWatts - runningSum);
@@ -427,8 +437,10 @@ function solveBoundedSubsetSum(
         const continuityBonus = prevSet.size > 0 ? (0.06 * continuityHits) / prevSet.size : 0;
         let pfPenalty = 0;
         if (hasPf && runningSum > 0) {
-          const aggregatePf = clamp(pfWeightedSum / runningSum, 0.1, 1.0);
-          pfPenalty = 0.08 * Math.abs(aggregatePf - clamp(measPf!, 0.1, 1.0));
+          // Aggregate parallel PF via total apparent power: PF = P_tot / sqrt(P_tot^2 + Q_tot^2)
+          const apparentVa = Math.hypot(runningSum, qWeightedSum);
+          const aggregatePf = apparentVa > 0 ? clamp(runningSum / apparentVa, 0.25, 1.0) : 0.85;
+          pfPenalty = 0.08 * Math.abs(aggregatePf - clamp(measPf!, 0.25, 1.0));
         }
         const objective = relErr + occamPenalty + pfPenalty - continuityBonus;
         if (!best || objective < best.objective) {
@@ -446,11 +458,17 @@ function solveBoundedSubsetSum(
     if (runningSum > targetWatts * 1.15) return;
 
     for (let i = startIdx; i < pool.length; i++) {
-      const nextSum = runningSum + pool[i].watts;
+      const candidate = pool[i];
+      if (chosenIds.has(candidate.appliance.id)) continue;
+      const nextSum = runningSum + candidate.watts;
       if (nextSum > targetWatts * 1.15) continue;
-      chosen.push(pool[i]);
-      const hit = prevSet.has(pool[i].appliance.id) ? 1 : 0;
-      dfs(i + 1, nextSum, pfWeightedSum + pool[i].watts * pool[i].expectedPf, continuityHits + hit);
+      const clampedPf = clamp(candidate.expectedPf, 0.25, 0.999);
+      const qVar = candidate.watts * Math.tan(Math.acos(clampedPf));
+      chosen.push(candidate);
+      chosenIds.add(candidate.appliance.id);
+      const hit = prevSet.has(candidate.appliance.id) ? 1 : 0;
+      dfs(i + 1, nextSum, qWeightedSum + qVar, continuityHits + hit);
+      chosenIds.delete(candidate.appliance.id);
       chosen.pop();
     }
   }
@@ -535,23 +553,37 @@ export function runNilmDisaggregation(
     };
   });
 
-  // Sort single-load window matches using multi-feature distance
+  // Sort single-load window matches using multi-feature distance or mode-matched expected wattage delta
   const singleMatches = evaluatedAll
     .filter((item) => item.inTolerance)
     .sort((a, b) => {
       if (context?.pf !== undefined && Number.isFinite(context.pf) && context.pf > 0.05) {
         return a.featureDistance - b.featureDistance;
       }
-      return Math.abs(a.appliance.signatureWatts - p) - Math.abs(b.appliance.signatureWatts - p);
+      return a.rawDelta - b.rawDelta;
     });
 
-  // Also check if a multi-load subset (2+ appliances) explains the measured power
-  const subsetPool = evaluatedAll.map((ev) => ({
-    appliance: ev.appliance,
-    watts: ev.expectedWatts,
-    expectedPf: ev.expectedPf,
-    modeName: ev.matchedModeName
-  }));
+  // Also check if a multi-load subset (2+ appliances) explains the measured power, expanding multi-mode states
+  const subsetPool: SubsetPoolItem[] = evaluatedAll.flatMap((ev) => {
+    if (ev.appliance.modes && ev.appliance.modes.length > 0) {
+      return ev.appliance.modes
+        .filter((m) => Number(m.watts) > 0)
+        .map((m) => ({
+          appliance: ev.appliance,
+          watts: expectedWattsAtVoltage(Number(m.watts), context?.voltage, ev.alpha),
+          expectedPf: ev.expectedPf,
+          modeName: m.name
+        }));
+    }
+    return [
+      {
+        appliance: ev.appliance,
+        watts: ev.expectedWatts,
+        expectedPf: ev.expectedPf,
+        modeName: ev.matchedModeName
+      }
+    ];
+  });
   const bestSubset = solveBoundedSubsetSum(subsetPool, p, context);
 
   // Trigger multi-load attribution when:

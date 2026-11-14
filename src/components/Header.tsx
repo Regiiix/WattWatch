@@ -253,7 +253,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                     </span>
                   </div>
                   <p className="tariff-popover-desc">
-                    Every Peso (₱) calculation across all views multiplies kWh by this rate. Check your electric bill:
+                    Set your Peso cost per kWh from your electric bill:
                   </p>
 
                   <div className="tariff-input-row">
@@ -356,7 +356,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               ) : (
                 <WifiIcon size={13} className="shrink-0" />
               )}
-              <span className="hidden min-[400px]:inline lg:hidden">
+              <span className="inline lg:hidden">
                 {isPaired ? "Plug" : "Pair"}
               </span>
               <span className="hidden lg:inline">

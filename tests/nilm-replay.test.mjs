@@ -479,3 +479,50 @@ assert.equal(lockSnap.activeSessions[0].disaggregationMethod, "manual_lock");
 assert.equal(lockSnap.activeSessions[0].peakWatts, 125.4, "Peak watts must capture full 125.4W surge instead of static 45W");
 assert.ok(lockSnap.activeSessions[0].usageKwh > 0, "Session energy must accumulate continuously across spikes");
 console.log("✔ Replay 10: Manual lock continuous variable-wattage session tracking passed");
+
+// =========================================================================
+// Test 11: Multi-Mode Single Match Sort & Multi-Mode Subset-Sum Separation
+// =========================================================================
+const modeRiceCooker = {
+  id: "app-cooker",
+  name: "Rice Cooker",
+  category: "cooking_thermal",
+  signatureWatts: 35, // Keep-Warm default saved on profile
+  baselineWatts: 1,
+  minWatts: 30,
+  maxWatts: 560,
+  monthlyCap: 0,
+  tolerancePct: 0.2,
+  calibratedAt: "2026-11-14T00:00:00.000Z",
+  modes: [
+    { name: "Keep Warm", watts: 35, dailyHours: 4 },
+    { name: "Cook Mode", watts: 550, dailyHours: 1.5 }
+  ]
+};
+const competingOven = {
+  id: "app-oven",
+  name: "Mini Toaster Oven",
+  category: "cooking_thermal",
+  signatureWatts: 480,
+  baselineWatts: 1,
+  minWatts: 380,
+  maxWatts: 580,
+  monthlyCap: 0,
+  tolerancePct: 0.2,
+  calibratedAt: "2026-11-14T00:00:00.000Z"
+};
+
+// Without PF, 550W must pick Cook Mode (550W, delta 0W) over competing 480W oven (delta 70W)
+const modeSingleMatch = runNilmDisaggregation(550, [competingOven, modeRiceCooker], null, {
+  voltage: 230
+});
+assert.equal(modeSingleMatch.primaryMatch?.id, "app-cooker", "Mode-matched expectedWatts delta must beat stale signatureWatts");
+
+// Multi-mode subset sum: Rice Cooker Keep Warm (35W) + Desk Fan (65W) = 100W total
+const multiModeCombo = runNilmDisaggregation(100, [modeRiceCooker, fan], null, {
+  voltage: 230
+});
+assert.equal(multiModeCombo.isMultiLoad, true);
+const comboIds = new Set((multiModeCombo.activeAppliances ?? []).map((a) => a.appliance.id));
+assert.equal(comboIds.has("app-cooker") && comboIds.has("app-fan"), true, "Subset-sum must test all modes, not just highest/closest-to-total mode");
+console.log("✔ Replay 11: Multi-mode expectedWatts sorting & subset-sum mode expansion passed");

@@ -22,29 +22,32 @@ Smart Electricity/
 │
 ├── src/                       # Next.js App Router (TypeScript & React)
 │   ├── app/
-│   │   ├── api/device/        # Serverless Route Handlers (ingest, pair, provision)
+│   │   ├── api/device/        # Serverless Route Handlers (ingest, pair)
 │   │   ├── globals.css        # Vercel Geist design system stylesheet
 │   │   ├── layout.tsx         # Root layout with Vercel dot canvas
 │   │   ├── not-found.tsx      # Accessible 404 page
 │   │   └── page.tsx           # Pure Next.js React Dashboard Page
 │   ├── components/            # Modular React components
-│   │   ├── ui/                # SvgArcGauge, Toast, Cards, Badges, Icons
-│   │   ├── features/          # Telemetry, Analysis, Appliances
-│   │   ├── Header.tsx         # Vercel navigation bar & status
+│   │   ├── ui/                # Toast, Cards, Badges, Icons
+│   │   ├── Header.tsx         # Navigation bar, tariff selector & status
 │   │   ├── DashboardView.tsx  # Live meter, persistent gauges, NILM & budget tracker
 │   │   ├── AnalysisView.tsx   # Rate config, projections, print summary & savings simulator
 │   │   ├── AppliancesView.tsx # Appliance inventory & baseline subtraction
 │   │   ├── AuthView.tsx       # Modern email/password sign-in & sign-up view
-│   │   ├── PairModal.tsx      # 6-digit OLED code pairing modal
+│   │   ├── PairModal.tsx      # 1-Click hardware pairing & optional PIN verification modal
 │   │   ├── BaselineModal.tsx  # Dedicated ESP32 idle baseline calibration
 │   │   └── CalibrationModal.tsx # Multi-step appliance calibration wizard
-│   ├── hooks/                 # React hooks (useDeviceTelemetry, useMediaQuery)
-│   ├── lib/                   # Pure utilities (calculations, formatters, applianceCombos, supabase)
+│   ├── hooks/                 # React hooks (useDeviceTelemetry, useApplianceSessions, useMediaQuery)
+│   ├── lib/                   # Pure utilities (calculations, nilmEngine, sessionTracker, sessionAnalytics, supabase)
 │   └── types/                 # Centralized TypeScript definitions (telemetry, appliance, database)
 │
 ├── firmware/                  # ESP32 Embedded Firmware (Arduino C++)
 │   ├── smart_meter/
-│   │   ├── smart_meter.ino    # Firmware sketch (PZEM-004T UART, OLED, WiFiManager, Supabase RPC)
+│   │   ├── smart_meter.ino    # Dual-core FreeRTOS sketch (Core 1 metrology/OLED, Core 0 cloud sync)
+│   │   ├── config.h           # Pins, thresholds (1800W/2200W), queue & timing constants
+│   │   ├── oled_ui.h          # SSD1306 128x64 I2C OLED views & Wi-Fi portal status screen
+│   │   ├── offline_queue.h    # 60-slot offline telemetry ring buffer
+│   │   ├── cloud_sync.h       # Persistent TLS client & Supabase RPC dispatcher
 │   │   ├── partitions.csv     # Custom 3MB APP partition scheme
 │   │   ├── secrets.example.h  # Template for permanent Supabase device authentication
 │   │   └── secrets.h          # Generated permanent device key & Supabase URL (git-ignored)
@@ -55,22 +58,18 @@ Smart Electricity/
 │   ├── provision-device.js    # Generates/writes permanent DEVICE_API_KEY + SHA-256 hash
 │   └── package.json           # Provisioning scripts
 │
-├── docs/                      # Project Documentation & Capstone Artifacts
-│   ├── capstone/
-│   │   ├── chapters-1-3-draft.md     # Academic thesis working draft (Chapters 1–3)
-│   │   └── acceptance-test-report.md # System acceptance criteria & evaluation log
-│   ├── defense/
-│   │   └── defense-questions.md      # Panel defense Q&A preparation
-│   ├── MIGRATION_NOTES.md            # Next.js + Supabase migration & architecture logs
-│   └── SKILLS_APPLIED.md             # Applied engineering skills and guidelines
+├── doc/                       # Capstone Documentation, Hardware Specs & System Diagrams
+│   ├── Hardware/              # HARDWARE_SPECIFICATIONS_AND_WIRING.md
+│   └── diagrams/              # Context, DFD Level 0/1 & ERD markdown + SVG/PNG artifacts
 │
 ├── tests/                     # Automated Test Suites
-│   ├── unit.test.js           # Unit tests for core calculations & baseline subtraction
+│   ├── unit.test.mjs          # Unit tests for core calculations, NILM analytics & alerts
 │   ├── responsive.test.js     # Responsive layout and accessibility contract tests
-│   ├── features.test.js       # 12-scenario interactive UI feature and button test suite
+│   ├── features.test.js       # 18-scenario interactive UI feature and contract suite
+│   ├── nilm-replay.test.mjs   # Physics-aware 4-stage NILM & Session FSM replay tests
 │   ├── integration.test.js    # Next.js + Supabase contract integration tests
 │   ├── acceptance.test.js     # End-to-end acceptance validation
-│   ├── e2e.test.mjs           # 19-assertion automated end-to-end client contract tests
+│   ├── e2e.test.mjs           # Automated end-to-end client contract tests
 │   └── serve.js               # Local HTTP preview server
 │
 ├── .env.example               # Template for Next.js + Supabase environment variables
@@ -88,14 +87,14 @@ Smart Electricity/
 - **ESP32 Baseline Subtraction**: Measures system idle draw before appliance testing and automatically subtracts it from calibration profiles (`getCorrectedCalibrationWatts(averageWatts, baselineWatts)`).
 - **Permanent Hardware Authentication (No 1-Hour Expiry)**: The ESP32 authenticates directly with Supabase PostgreSQL RPC `public.ingest_device_telemetry` using a permanent `DEVICE_API_KEY` verified against a SHA-256 hash stored in `public.devices.device_key_hash`. Power outages, router reboots, or changing Wi-Fi networks via `WattWatch-Setup` never require reflashing a token.
 - **Email/Password Authentication Only (Zero Anonymous Auth)**: Row-Level Security (`public.is_verified_user()`) strictly requires a verified non-anonymous Supabase account (`is_anonymous = false`).
-- **24-Hour Continuous Hardware Lease & Keep-Alive**: When a signed-in user pairs via the 6-digit OLED code (`public.pair_device`), Supabase grants a 24-hour lease window (`active_until = now() + interval '24 hours'`). The dashboard client runs an automatic 15-minute background keep-alive heartbeat in `useDeviceTelemetry.ts`, ensuring live telemetry is never blocked during long-duration experiment monitoring while keeping multiple users isolated.
+- **24-Hour Continuous Hardware Lease & Keep-Alive**: When a signed-in user connects via 1-Click Direct Pairing (`public.claim_device_lease`) or optional PIN pairing (`public.pair_device`), Supabase grants a 24-hour lease window (`active_until = now() + interval '24 hours'`), renewed server-side via `public.renew_device_lease`. The dashboard client monitors telemetry freshness in `useDeviceTelemetry.ts`, ensuring live readings persist seamlessly across long runs while keeping multiple users isolated.
 - **Multi-Device Cloud Synchronization**: Calibrated appliance profiles (`public.user_devices`) and preferences (`public.user_settings`) are persisted directly to PostgreSQL and synchronized in real time across mobile phones, laptops, and multiple browsers via Supabase Realtime WebSockets.
 - **Persistent Standby Arc Gauges**: Active Power, Apparent Power, and Reactive Power gauges remain visible in all monitoring states, completely eliminating the "hidden gauges paradox" and layout shifts.
-- **Telemetry Freshness & Animated Heartbeat Signal**: A 25-second watchdog continuously monitors telemetry freshness with a visual pulsing green heartbeat and an interactive diagnostic popover explaining hardware/network health when readings are delayed.
-- **NILM Active Appliance Load Recognition**: Non-Intrusive Load Monitoring algorithms compare live power draw against saved appliance profiles within a $\pm 15\%$ tolerance band, displaying real-time active status badges and category icons.
+- **Telemetry Freshness & Animated Heartbeat Signal**: A 3-state presence detector (`ONLINE <= 15s`, `DELAYED 15-30s`, `OFFLINE > 30s`) monitors telemetry freshness with a visual pulsing green heartbeat and interactive diagnostic status.
+- **4-Stage Physics-Aware NILM Load Disaggregation**: Combines ZIP voltage normalization, `(P, PF, Q, I)` scoring, transient inrush rejection, and bounded 0-1 subset-sum solver with a $\pm 20\%$ default tolerance envelope, displaying real-time active status badges and category icons.
 - **Household Monthly Electricity Budget Tracker**: An interactive budget tracker displays monthly progress against user-configured targets with semantic alert tiers (Emerald $<80\%$, Amber $80\text{--}100\%$, Red Alert $>100\%$) and estimated monthly bill projections.
 - **Tactile Toast Notification System**: Replaced intrusive browser alerts with accessible, animated toast notifications for all CRUD, tariff, budget, and baseline actions.
-- **Executive Energy Summary (Print / PDF)**: One-click formatted print summary with `@media print` stylesheets for academic reports, documentation, and client exports.
+- **Executive Energy Summary (Print / PDF)**: One-click formatted print summary with `@media print` stylesheets for audit reports, documentation, and client exports.
 - **Responsive & Accessible UI**: Mobile-first design with WCAG-compliant contrast, touch targets, and ARIA state synchronization.
 
 ---
@@ -104,7 +103,7 @@ Smart Electricity/
 
 ### 1. Database Setup (Supabase)
 1. Create a new project in [Supabase](https://supabase.com/dashboard).
-2. Open **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql) to create all 7 tables, Row-Level Security policies, Realtime publications, and RPC functions (`pair_device` and `ingest_device_telemetry`).
+2. Open **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql) to create all 8 `public.*` tables (9 total with `auth.users`), Row-Level Security policies, Realtime publications, and RPC functions (`claim_device_lease`, `pair_device`, `renew_device_lease`, `check_device_lease`, and `ingest_device_telemetry`).
 3. Under **Authentication → Providers → Email**, ensure Email/Password sign-in is enabled and **Anonymous Sign-Ins** are disabled.
 4. Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `DEVICE_API_KEY`.
 
@@ -119,15 +118,15 @@ node device-provisioning/provision-device.js --rotate
 ```
 
 ### 3. Running Automated Tests
-Run the unit, responsive, and 12-scenario interactive feature tests:
+Run the unit, responsive, and 18-scenario interactive feature tests:
 ```bash
 npm test
 ```
-Run the automated 19-assertion end-to-end client contract test suite:
+Run the automated end-to-end client contract test suite:
 ```bash
 npm run test:e2e
 ```
-Run all 6 test suites (including Next.js + Supabase integration, acceptance, and E2E contracts):
+Run all test suites (unit, responsive, features, Next.js + Supabase integration, acceptance, and E2E contracts):
 ```bash
 npm run test:all
 ```

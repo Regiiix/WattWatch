@@ -9,7 +9,24 @@ import { createServerSupabaseAnon } from "@/lib/supabase";
  */
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid JSON telemetry payload" },
+        { status: 400 }
+      );
+    }
+
+    if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+      return NextResponse.json(
+        { error: "Invalid JSON telemetry payload" },
+        { status: 400 }
+      );
+    }
+
+    const body = rawBody as Record<string, unknown>;
     const {
       deviceId = "smart-wire-01",
       deviceKey,
@@ -19,10 +36,10 @@ export async function POST(req: NextRequest) {
       energy = 0,
       frequency = 60,
       pf = 0,
-      pairingCode = 100000,
-      updatedAt = Date.now(),
+      pairingCode,
+      updatedAt,
       timestampSource = "ntp"
-    } = body || {};
+    } = body;
 
     if (!deviceKey || typeof deviceKey !== "string") {
       return NextResponse.json(
@@ -31,28 +48,51 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      return NextResponse.json(
+        { error: "Telemetry backend is not configured" },
+        { status: 503 }
+      );
+    }
+
+    const parsedFreq = Number(frequency);
+    const safeFrequency = Number.isFinite(parsedFreq) && parsedFreq >= 0 ? parsedFreq : 60;
+    const parsedUpdatedAt = Number(updatedAt);
+    const safeUpdatedAtMs =
+      Number.isFinite(parsedUpdatedAt) && parsedUpdatedAt > 0
+        ? Math.trunc(parsedUpdatedAt)
+        : Date.now();
+    const parsedCode = pairingCode !== undefined && pairingCode !== null ? Number(pairingCode) : NaN;
+    const safePairingCode =
+      Number.isInteger(parsedCode) && parsedCode >= 100000 && parsedCode <= 999999
+        ? parsedCode
+        : null;
+
     const supabase = createServerSupabaseAnon();
     const { data, error } = await supabase.rpc("ingest_device_telemetry", {
       p_device_id: String(deviceId),
       p_device_key: String(deviceKey),
-      p_voltage: Number(voltage) || 0,
-      p_current: Number(current) || 0,
-      p_power: Number(power) || 0,
-      p_energy: Number(energy) || 0,
-      p_pairing_code: Number(pairingCode) || 100000,
-      p_frequency: Number(frequency) || 60,
-      p_pf: Number(pf) || 0,
-      p_updated_at_ms: Number(updatedAt) || Date.now(),
+      p_voltage: Math.max(0, Number(voltage) || 0),
+      p_current: Math.max(0, Number(current) || 0),
+      p_power: Math.max(0, Number(power) || 0),
+      p_energy: Math.max(0, Number(energy) || 0),
+      p_pairing_code: safePairingCode,
+      p_frequency: safeFrequency,
+      p_pf: Math.max(0, Number(pf) || 0),
+      p_updated_at_ms: safeUpdatedAtMs,
       p_timestamp_source: String(timestampSource || "ntp")
     });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
+      const isUnauthorized = /unauthorized device key/i.test(error.message || "");
+      return NextResponse.json(
+        { error: isUnauthorized ? "Unauthorized device credentials" : "Telemetry ingest failed" },
+        { status: isUnauthorized ? 403 : 500 }
+      );
     }
 
     return NextResponse.json(data || { ok: true, hasPairedUser: false });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Telemetry ingest failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Telemetry ingest failed" }, { status: 500 });
   }
 }

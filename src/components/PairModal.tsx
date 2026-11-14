@@ -18,8 +18,6 @@ interface PairModalProps {
   onPairedSuccess: () => void;
   onUnpair?: () => void;
   deviceId?: string;
-  plugLabel?: string;
-  onPlugLabelChange?: (nextLabel: string) => void;
   isPaired?: boolean;
   isLive?: boolean;
   rawPower?: number;
@@ -34,8 +32,6 @@ export const PairModal: React.FC<PairModalProps> = ({
   onPairedSuccess,
   onUnpair,
   deviceId = "smart-wire-01",
-  plugLabel = "Main Smart Plug",
-  onPlugLabelChange,
   isPaired = false,
   isLive = false,
   rawPower = 0,
@@ -53,14 +49,9 @@ export const PairModal: React.FC<PairModalProps> = ({
   const [isCheckingPresence, setIsCheckingPresence] = useState<boolean>(true);
   const [pinCode, setPinCode] = useState<string>("");
   const [showPinEntry, setShowPinEntry] = useState<boolean>(false);
-  const [labelDraft, setLabelDraft] = useState<string>(plugLabel);
   const [showDiagnostics, setShowDiagnostics] = useState<boolean>(false);
   const backdropMouseDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
-
-  useEffect(() => {
-    setLabelDraft(plugLabel);
-  }, [plugLabel, isOpen]);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -317,9 +308,19 @@ export const PairModal: React.FC<PairModalProps> = ({
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               {isPaired
-                ? "Your WattWatch smart plug is unplugged. Plug it into a wall outlet to stream power, or unpair it below to release it."
-                : "Your WattWatch smart plug is unplugged or offline. Plug it into a wall outlet and ensure its screen turns on. The connect button will enable automatically as soon as an AC signal is detected."}
+                ? "Your WattWatch smart plug appears unplugged or offline. Plug it back into a wall outlet to resume live readings, or unpair it below."
+                : "Your WattWatch smart plug appears unplugged or offline. Plug it into a wall outlet and check that its screen turns on. Connect will enable automatically once a live signal arrives."}
             </p>
+            <details className="pt-1.5 border-t border-amber-500/20 text-xs">
+              <summary className="cursor-pointer font-semibold text-amber-800 dark:text-amber-300 select-none min-h-[32px] flex items-center">
+                Plugged in but still offline? Reset or update Wi-Fi
+              </summary>
+              <ol className="mt-1.5 pl-4 space-y-1 text-[11px] text-[var(--text-muted)] list-decimal leading-relaxed">
+                <li>Hold the <strong className="text-[var(--text-heading)]">BOOT</strong> button on the plug for <strong className="text-[var(--text-heading)]">4 seconds</strong> until the screen shows Wi-Fi setup mode.</li>
+                <li>On your phone or laptop, connect to the <strong className="font-mono text-[var(--text-heading)]">WattWatch-Setup</strong> Wi-Fi network.</li>
+                <li>Open <strong className="font-mono text-[var(--text-heading)]">http://192.168.4.1</strong> in your browser and select your home Wi-Fi.</li>
+              </ol>
+            </details>
           </div>
         ) : (
           <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-500/5 mb-4 space-y-2">
@@ -335,8 +336,8 @@ export const PairModal: React.FC<PairModalProps> = ({
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               {isPaired
-                ? "Wall outlet connection verified. Actively linked to your account and streaming live electricity telemetry."
-                : "Wall outlet connection verified with active Wi-Fi. Ready to link this smart plug to your account."}
+                ? "Wall outlet connection verified. Linked to your account and streaming live power readings."
+                : "Wall outlet connection verified with active Wi-Fi. Ready to connect this smart plug to your account."}
             </p>
           </div>
         )}
@@ -384,7 +385,7 @@ export const PairModal: React.FC<PairModalProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-[var(--text-muted)]">Connected Session:</span>
             <span className="font-mono text-[var(--text-heading)] font-semibold">
-              {isPaired ? "Active Lease (Auto-Releases on Disconnect)" : "24 Hours (Active While Online)"}
+              {isPaired ? "Active Connection (Auto-releases if unplugged)" : "24 Hours (Active While Online)"}
             </span>
           </div>
 
@@ -393,90 +394,35 @@ export const PairModal: React.FC<PairModalProps> = ({
             <button
               type="button"
               onClick={() => setShowDiagnostics((prev) => !prev)}
-              className="w-full flex items-center justify-between text-[11px] font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline"
+              className="w-full min-h-[36px] flex items-center justify-between text-[11px] font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline"
               aria-expanded={showDiagnostics}
             >
-              <span>Sync &amp; Sensor Health Diagnostics</span>
+              <span>Connection &amp; Sensor Details</span>
               <span>{showDiagnostics ? "Hide" : "Inspect"}</span>
             </button>
 
             {showDiagnostics && (
               <div className="mt-2 pt-2 border-t border-[var(--border)] grid grid-cols-2 gap-1.5 text-[11px] font-mono">
-                <div className="text-[var(--text-muted)]">Presence State:</div>
+                <div className="text-[var(--text-muted)]">Plug Status:</div>
                 <div className="text-right font-semibold text-[var(--text-heading)]">{presenceState}</div>
-                <div className="text-[var(--text-muted)]">Last Packet:</div>
+                <div className="text-[var(--text-muted)]">Last Reading:</div>
                 <div className="text-right font-semibold text-[var(--text-heading)]">
                   {lastPacketAt && lastPacketAt > 0
                     ? `${Math.max(0, Math.round((Date.now() - lastPacketAt) / 1000))}s ago`
                     : "None yet"}
                 </div>
-                <div className="text-[var(--text-muted)]">Raw Load / Baseline:</div>
+                <div className="text-[var(--text-muted)]">Live Power / Empty Plug:</div>
                 <div className="text-right font-semibold text-[var(--text-heading)]">
                   {rawPower.toFixed(1)} W / -{baselineWatts.toFixed(1)} W
                 </div>
-                <div className="text-[var(--text-muted)]">Transport:</div>
+                <div className="text-[var(--text-muted)]">Sync Method:</div>
                 <div className="text-right font-semibold text-emerald-600 dark:text-emerald-400">
-                  Supabase Realtime + Poll
+                  Live Cloud + Auto-Check
                 </div>
               </div>
             )}
           </div>
         </div>
-
-        {/* Custom Room / Outlet Label */}
-        {onPlugLabelChange && (
-          <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] mb-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="plug-room-label" className="text-xs font-mono font-bold text-[var(--text-heading)]">
-                Smart Plug Location Name
-              </label>
-              <span className="text-[11px] font-mono text-[var(--text-muted)]">{deviceId}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                id="plug-room-label"
-                type="text"
-                maxLength={32}
-                value={labelDraft}
-                onChange={(e) => setLabelDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    const clean = labelDraft.trim() || "Main Smart Plug";
-                    onPlugLabelChange(clean);
-                  }
-                }}
-                placeholder="e.g., Living Room Outlet"
-                className="form-input text-xs py-1.5 px-2.5 flex-1 font-mono"
-              />
-              <button
-                type="button"
-                onClick={() => onPlugLabelChange(labelDraft.trim() || "Main Smart Plug")}
-                className="btn-vercel-ghost text-xs font-mono font-bold px-3 py-1.5 min-h-[34px] border border-[var(--border)] rounded-lg"
-              >
-                Save Name
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {["Main Smart Plug", "Living Room", "Bedroom", "Kitchen", "Workstation"].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => {
-                    setLabelDraft(preset);
-                    onPlugLabelChange(preset);
-                  }}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-mono border transition-colors ${
-                    labelDraft === preset
-                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 font-bold"
-                      : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
-                  }`}
-                >
-                  {preset}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Optional 6-Digit PIN Verification Drawer (Fallback for Shared Lab Bench) */}
         {!isPaired && !isPairedByOtherUser && (

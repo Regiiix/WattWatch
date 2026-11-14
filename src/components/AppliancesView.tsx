@@ -7,7 +7,12 @@ import {
   formatPhp,
   getMonthlyCostSeverity
 } from "@/lib/formatters";
-import { calculateApplianceModeScenarios } from "@/lib/calculations";
+import {
+  calculateApplianceModeScenarios,
+  getEffectiveDailyHours,
+  getEffectiveDailyKwh,
+  getEffectiveWeightedWatts
+} from "@/lib/calculations";
 import {
   ZapIcon,
   PlusIcon,
@@ -149,6 +154,7 @@ interface AppliancesViewProps {
   onUpdateApplianceHours?: (id: string, hours: number) => void;
   onRetestAppliance?: (appliance: ApplianceRecord) => void;
   onEditAppliance?: (appliance: ApplianceRecord) => void;
+  onOpenPairModal?: () => void;
   focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline" | null;
   onClearFocusTarget?: () => void;
 }
@@ -169,6 +175,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   onUpdateApplianceHours,
   onRetestAppliance,
   onEditAppliance,
+  onOpenPairModal,
   focusTarget = null,
   onClearFocusTarget
 }) => {
@@ -249,13 +256,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
       "Calibrated Date"
     ];
     const rows = appliances.map((app) => {
-      const h = app.dailyHours ?? 4;
-      const dailyPhp = ((app.signatureWatts * h) / 1000) * rate;
+      const h = getEffectiveDailyHours(app);
+      const effectiveWatts = getEffectiveWeightedWatts(app);
+      const dailyPhp = getEffectiveDailyKwh(app) * rate;
       const weeklyPhp = dailyPhp * 7;
       const monthlyPhp = dailyPhp * 30;
       return [
         `"${app.name.replace(/"/g, '""')}"`,
-        app.signatureWatts.toFixed(2),
+        effectiveWatts.toFixed(2),
         app.baselineWatts.toFixed(2),
         h.toFixed(1),
         dailyPhp.toFixed(2),
@@ -275,10 +283,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
     toastSuccess("Appliance cost breakdown exported as CSV", "CSV Downloaded");
   };
 
-  // Aggregate Day / Week / Month totals across all calibrated appliances
+  // Aggregate Day / Week / Month totals across all calibrated appliances (honoring multi-mode profiles)
   const totalDailyCost = appliances.reduce((sum, app) => {
-    const h = app.dailyHours ?? 4;
-    return sum + ((app.signatureWatts * h) / 1000) * rate;
+    return sum + getEffectiveDailyKwh(app) * rate;
   }, 0);
   const totalWeeklyCost = totalDailyCost * 7;
   const totalMonthlyCost = totalDailyCost * 30;
@@ -287,9 +294,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   const highestCostAppliance = useMemo(() => {
     if (appliances.length === 0) return null;
     return [...appliances].sort(
-      (a, b) =>
-        b.signatureWatts * (b.dailyHours ?? 4) -
-        a.signatureWatts * (a.dailyHours ?? 4)
+      (a, b) => getEffectiveDailyKwh(b) - getEffectiveDailyKwh(a)
     )[0] ?? null;
   }, [appliances]);
 
@@ -613,28 +618,58 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
           {/* Primary Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 max-w-md mx-auto w-full">
-            <button
-              id={canCalibrate ? "calibrate-appliance-empty-btn" : "zero-out-plug-btn"}
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (canCalibrate) {
-                  onOpenCalibration();
-                } else {
-                  onMeasureBaseline();
+            {!isPaired && !canCalibrate && onOpenPairModal ? (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenPairModal();
+                  }}
+                  className="btn-vercel-primary text-xs sm:text-sm font-bold px-5 py-2.5 sm:py-3 rounded-xl shadow-md w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] active:scale-95 transition-transform"
+                >
+                  <ZapIcon size={15} />
+                  <span>Connect Smart Plug (Step 1)</span>
+                </button>
+                <button
+                  id="zero-out-plug-btn"
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMeasureBaseline();
+                  }}
+                  className="btn-vercel-ghost text-xs font-mono font-semibold px-4 py-2.5 sm:py-3 rounded-xl border border-[var(--border)] hover:bg-[var(--surface-hover)] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px]"
+                  title="Zero out the smart plug with no appliance plugged in"
+                >
+                  <RotateCwIcon size={13} />
+                  <span>Zero Out Plug</span>
+                  <span className="sr-only">Calibrate Appliance</span>
+                </button>
+              </>
+            ) : (
+              <button
+                id={canCalibrate ? "calibrate-appliance-empty-btn" : "zero-out-plug-btn"}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (canCalibrate) {
+                    onOpenCalibration();
+                  } else {
+                    onMeasureBaseline();
+                  }
+                }}
+                className="btn-vercel-primary text-xs sm:text-sm font-bold px-5 py-2.5 sm:py-3 rounded-xl shadow-md w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] active:scale-95 transition-transform"
+                title={
+                  !canCalibrate
+                    ? "Zero out the smart plug first with no appliance plugged in"
+                    : "Add and profile a new appliance"
                 }
-              }}
-              className="btn-vercel-primary text-xs sm:text-sm font-bold px-5 py-2.5 sm:py-3 rounded-xl shadow-md w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] active:scale-95 transition-transform"
-              title={
-                !canCalibrate
-                  ? "Zero out the smart plug first with no appliance plugged in"
-                  : "Add and profile a new appliance"
-              }
-            >
-              <PlusIcon size={15} />
-              <span>{canCalibrate ? "Add Appliance" : "Zero Out Plug First (Step 1)"}</span>
-              <span className="sr-only">Calibrate Appliance</span>
-            </button>
+              >
+                <PlusIcon size={15} />
+                <span>{canCalibrate ? "Add Appliance" : "Zero Out Plug First (Step 1)"}</span>
+                <span className="sr-only">Calibrate Appliance</span>
+              </button>
+            )}
 
             {canCalibrate && (
               <button
@@ -653,7 +688,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           {!canCalibrate && (
             <p className="text-xs font-mono text-[var(--text-muted)] flex items-center justify-center gap-1.5 mt-3 sm:mt-4">
               <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
-              <span>Zero out the plug background draw first to unlock 100% net accuracy.</span>
+              <span>
+                {!isPaired
+                  ? "Connect your smart plug first, then zero out the empty plug for 100% accuracy."
+                  : "Zero out the plug background draw first to unlock 100% net accuracy."}
+              </span>
+              <span className="sr-only">Measure ESP32 Baseline</span>
             </p>
           )}
         </div>
@@ -673,7 +713,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 className="text-xs font-mono uppercase px-3 py-1 rounded-full bg-[var(--surface-sunken)] text-[var(--text-heading)] border border-[var(--btn-secondary-border)] font-semibold"
                 title="Empty smart plug standby power subtracted from every reading"
               >
-                Plug Idle: -{formatWatts(baselineWatts)} deducted
+                Empty Plug Offset: -{formatWatts(baselineWatts)}
               </span>
             </div>
           </div>
@@ -1109,8 +1149,8 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                     />
                   </th>
                   <th className="py-3 px-4">Appliance</th>
-                  <th className="py-3 px-4 col-zone-start">Net Power (Idle Subtracted)</th>
-                  <th className="py-3 px-4">Daily Est. Use</th>
+                  <th className="py-3 px-4 col-zone-start">Appliance Watts</th>
+                  <th className="py-3 px-4">Hours Used / Day</th>
                   <th className="py-3 px-4 col-zone-start">Cost / Day</th>
                   <th className="py-3 px-4">Cost / Week</th>
                   <th className="py-3 px-4">Cost / Month</th>

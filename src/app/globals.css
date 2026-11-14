@@ -2493,6 +2493,27 @@ html[data-theme="dark"] .auth-alert-error {
   border-color: rgba(239, 68, 68, 0.4);
 }
 
+.auth-alert-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(5, 150, 105, 0.35);
+  background: rgba(5, 150, 105, 0.09);
+  color: #065f46;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  margin-bottom: 10px;
+}
+
+html[data-theme="dark"] .auth-alert-success {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.38);
+}
+
 .auth-card .form-group {
   margin-bottom: 9px;
 }

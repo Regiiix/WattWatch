@@ -10,7 +10,15 @@ import {
   getLoadSeverity,
   getMonthlyCostSeverity
 } from "@/lib/formatters";
-import { calculateMonthlyEnergyKwh, calculateMonthlyCost } from "@/lib/calculations";
+import {
+  calculateMonthlyEnergyKwh,
+  calculateMonthlyCost,
+  getEffectiveDailyHours,
+  getEffectiveDailyKwh,
+  getEffectiveMonthlyCost,
+  getEffectiveMonthlyKwh,
+  getEffectiveWeightedWatts
+} from "@/lib/calculations";
 import {
   calculateCombinedAppliances,
   generateComboSavingTips,
@@ -30,7 +38,8 @@ import {
   EditIcon,
   XIcon,
   ShieldCheckIcon,
-  ClockIcon
+  ClockIcon,
+  LightbulbIcon
 } from "@/components/ui/icons";
 import { EditApplianceModal } from "@/components/EditApplianceModal";
 import { useToast } from "@/components/ui/Toast";
@@ -50,6 +59,7 @@ interface AnalysisViewProps {
   isLive?: boolean;
   activeSessions?: UsageSession[];
   recentSessions?: UsageSession[];
+  onOpenCalibration?: () => void;
 }
 
 export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
@@ -66,7 +76,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   onClearFocusTarget,
   isLive = false,
   activeSessions = [],
-  recentSessions = []
+  recentSessions = [],
+  onOpenCalibration
 }) => {
   const { error: toastError, success: toastSuccess } = useToast();
   const sessionSummary = useMemo(
@@ -381,7 +392,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   const netWatts = isCombined
     ? comboSummary.totalWatts
     : selectedAppliance
-    ? selectedAppliance.signatureWatts
+    ? getEffectiveWeightedWatts(selectedAppliance)
     : averagePower > 0
     ? Math.max(0, averagePower - baselineWatts)
     : 0;
@@ -412,19 +423,21 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
   const newMonthlyCost = isCombined
     ? effectiveComboAppliances.reduce((sum, app) => {
-        const h = app.dailyHours ?? 4;
+        const h = getEffectiveDailyHours(app);
+        const w = getEffectiveWeightedWatts(app);
         const cut = Math.min(h, reductionHours);
         const newH = Math.max(0, h - cut);
-        return sum + calculateMonthlyCost(calculateMonthlyEnergyKwh(app.signatureWatts, newH), rate);
+        return sum + calculateMonthlyCost(calculateMonthlyEnergyKwh(w, newH), rate);
       }, 0)
     : calculateMonthlyCost(calculateMonthlyEnergyKwh(netWatts, newDailyHours), rate);
 
   const newMonthlyKwh = isCombined
     ? effectiveComboAppliances.reduce((sum, app) => {
-        const h = app.dailyHours ?? 4;
+        const h = getEffectiveDailyHours(app);
+        const w = getEffectiveWeightedWatts(app);
         const cut = Math.min(h, reductionHours);
         const newH = Math.max(0, h - cut);
-        return sum + calculateMonthlyEnergyKwh(app.signatureWatts, newH);
+        return sum + calculateMonthlyEnergyKwh(w, newH);
       }, 0)
     : calculateMonthlyEnergyKwh(netWatts, newDailyHours);
 
@@ -434,13 +447,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   // Daily, Weekly, and Monthly cost share breakdown across all calibrated appliances
   const applianceBreakdown = useMemo(() => {
     return appliances.map((app) => {
-      const appHours = Number(app.dailyHours) || 4;
-      const sigWatts = Number(app.signatureWatts) || 0;
-      const appDailyKwh = (sigWatts * appHours) / 1000;
+      const appHours = getEffectiveDailyHours(app);
+      const appDailyKwh = getEffectiveDailyKwh(app);
       const appDailyCost = appDailyKwh * rate;
       const appWeeklyCost = appDailyCost * 7;
-      const monthlyKwh = calculateMonthlyEnergyKwh(sigWatts, appHours);
-      const monthlyCost = calculateMonthlyCost(monthlyKwh, rate);
+      const monthlyKwh = getEffectiveMonthlyKwh(app);
+      const monthlyCost = getEffectiveMonthlyCost(app, rate);
       return {
         ...app,
         appHours,
@@ -465,6 +477,35 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   return (
     <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" className="ww-page-shell w-full px-2.5 sm:px-6 lg:px-10 xl:px-12 py-2.5 sm:py-4 flex flex-col gap-2.5 sm:gap-4">
       <div className="flex flex-col gap-2.5 sm:gap-4 print-hide">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <p className="text-xs sm:text-sm text-[var(--text-muted)]">
+          See how much your saved appliances cost per month and test ways to lower your electric bill.
+        </p>
+      </div>
+
+      {appliances.length === 0 && (
+        <div className="p-3.5 sm:p-4 rounded-xl bg-sky-500/10 border border-sky-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <LightbulbIcon size={17} className="text-amber-500 shrink-0 mt-0.5 sm:mt-0" />
+            <div className="text-xs sm:text-sm">
+              <strong className="text-[var(--text-heading)] block">No saved appliances yet</strong>
+              <span className="text-[var(--text-muted)]">
+                Showing live plug estimates. Save an appliance profile to unlock individual cost breakdowns and savings tips.
+              </span>
+            </div>
+          </div>
+          {onOpenCalibration && (
+            <button
+              type="button"
+              onClick={onOpenCalibration}
+              className="btn-vercel-primary text-xs font-semibold px-3.5 min-h-[36px] shrink-0 whitespace-nowrap w-full sm:w-auto"
+            >
+              Add First Appliance →
+            </button>
+          )}
+        </div>
+      )}
+
       {/* ====================================================================
           Slim Top Control Bar & Inline Monthly Budget Strip (No Bento Box Clutter)
           ==================================================================== */}
@@ -477,7 +518,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
             <span className="text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-[var(--text-heading)] shrink-0">
-              Analyzing Load:
+              Check Cost For:
             </span>
             <div className="relative w-full sm:w-auto" ref={applianceMenuRef}>
               <div className="horizon-switcher horizon-tabs-container w-full sm:w-auto py-0.5" role="group" aria-label="Appliance selector">
@@ -1024,7 +1065,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center justify-between w-full sm:w-auto">
                       <label htmlFor="tariff-rate-input" className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                        Tariff Rate (₱/kWh)
+                        Electric Rate (₱/kWh)
+                        <span className="sr-only">Tariff Rate</span>
                       </label>
                       {!isTariffFocused && isMobileRateEditorOpen && (
                         <button
@@ -1044,7 +1086,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                           type="text"
                           inputMode="decimal"
                           placeholder="14.83"
-                          className="form-input text-xs font-mono w-24 pl-6 pr-2 py-0.5 h-7 rounded-md"
+                          className="form-input text-xs font-mono w-24 pl-6 pr-2 py-0.5 h-9 rounded-md"
                           value={rateInput}
                           onChange={handleRateInputChange}
                           onBlur={handleRateInputBlur}
@@ -1063,7 +1105,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                           handleSaveRate();
                           setIsMobileRateEditorOpen(false);
                         }}
-                        className="btn-vercel-primary text-xs px-2.5 h-7 min-h-0 shrink-0 font-semibold"
+                        className="btn-vercel-primary text-xs px-3.5 min-h-[36px] shrink-0 font-semibold"
                       >
                         Save Rate →
                       </button>
@@ -1074,7 +1116,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
 
             <div className="mt-2.5 pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
-              <span>Plug idle offset: -{formatWatts(baselineWatts)}</span>
+              <span>Empty plug power removed: -{formatWatts(baselineWatts)}</span>
               <span>Active rate: ₱{rate.toFixed(2)}/kWh</span>
             </div>
           </div>
@@ -1501,7 +1543,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                             <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
                               Measured avg: <strong className="text-[var(--text-heading)]">{rollup.avgDailyHours.toFixed(1)}h/day</strong>
                               {matchedApp && (
-                                <span> · Assumed: {Number(matchedApp.dailyHours ?? 4).toFixed(1)}h/day</span>
+                                <span> · Your estimate: {Number(matchedApp.dailyHours ?? 4).toFixed(1)}h/day</span>
                               )}
                             </div>
                           </div>
@@ -1522,14 +1564,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                                 onClick={() => {
                                   onUpdateApplianceHours(matchedApp.id, rollup.avgDailyHours);
                                   toastSuccess(
-                                    `Updated "${matchedApp.name}" daily runtime assumption to ${rollup.avgDailyHours.toFixed(1)} hrs/day from measured usage.`,
+                                    `Updated "${matchedApp.name}" daily runtime estimate to ${rollup.avgDailyHours.toFixed(1)} hrs/day from measured usage.`,
                                     "Daily Hours Synced"
                                   );
                                 }}
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 transition-colors cursor-pointer"
-                                title={`Sync assumed daily hours from ${Number(matchedApp.dailyHours ?? 4).toFixed(1)}h to measured ${rollup.avgDailyHours.toFixed(1)}h/day`}
+                                className="px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-mono font-bold bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 transition-colors cursor-pointer"
+                                title={`Update daily hours from ${Number(matchedApp.dailyHours ?? 4).toFixed(1)}h to measured ${rollup.avgDailyHours.toFixed(1)}h/day`}
                               >
-                                Sync Hrs
+                                Use Actual Hrs
                               </button>
                             )}
                           </div>
@@ -1736,7 +1778,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-400 print-text-dark mt-1">
                     <span>Date: <strong className="font-semibold text-slate-900 dark:text-slate-100 print-text-dark">{new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</strong></span>
                     <span className="text-slate-400 dark:text-slate-600 print-hide select-none">·</span>
-                    <span>Node: <strong className="font-semibold text-slate-900 dark:text-slate-100 print-text-dark">smart-wire-01</strong></span>
+                    <span>Node: <strong className="font-semibold text-slate-900 dark:text-slate-100 print-text-dark">WattWatch Smart Plug</strong></span>
                     <span className="text-slate-400 dark:text-slate-600 print-hide select-none">·</span>
                     <span>Tariff: <strong className="font-semibold text-slate-900 dark:text-slate-100 print-text-dark">₱{rate.toFixed(2)}/kWh</strong></span>
                     <span className="text-slate-400 dark:text-slate-600 print-hide select-none">·</span>
@@ -1958,18 +2000,18 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     <span>Audit Methodology &amp; Governing Energy &amp; Cost Formulas</span>
                   </div>
                   <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20 print-text-dark shrink-0">
-                    Academic Defense Ready
+                    Verified Metrology
                   </span>
                 </div>
                 <p className="text-slate-600 dark:text-slate-300 print-text-dark leading-relaxed text-[11px]">
-                  <strong>Hardware Baseline Zero-Out: </strong>All power measurements reflect net load consumption: smart plug idle draw (<strong className="font-semibold text-slate-800 dark:text-slate-200">-{formatWatts(baselineWatts)}</strong>) is subtracted in real time (<span className="font-mono text-[10.5px]">P<sub>net</sub> = P<sub>raw</sub> - P<sub>baseline</sub></span>). Projections calculate monthly consumption via <span className="font-mono text-[10.5px]">E = (P<sub>net</sub> × Hours × 30) / 1,000</span> at ₱{rate.toFixed(2)}/kWh. Certified for reference-meter validation and academic defense.
+                  <strong>Hardware Baseline Zero-Out: </strong>All power measurements reflect net load consumption: smart plug idle draw (<strong className="font-semibold text-slate-800 dark:text-slate-200">-{formatWatts(baselineWatts)}</strong>) is subtracted in real time (<span className="font-mono text-[10.5px]">P<sub>net</sub> = P<sub>raw</sub> - P<sub>baseline</sub></span>). Projections calculate monthly consumption via <span className="font-mono text-[10.5px]">E = (P<sub>net</sub> × Hours × 30) / 1,000</span> at ₱{rate.toFixed(2)}/kWh. Certified for reference-meter validation and household energy auditing.
                 </p>
               </div>
 
               {/* Document Sheet Footer */}
               <div className="flex items-center justify-between pt-2.5 border-t border-[var(--border)] print-border-light text-[11px] font-mono text-slate-500 dark:text-slate-400 print-text-dark">
                 <span>WattWatch IoT Energy Monitoring System · Appliance Audit Sheet</span>
-                <span className="print-hide">Defense Ready</span>
+                <span className="print-hide">Audit Ready</span>
               </div>
             </div>
           </div>

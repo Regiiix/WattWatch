@@ -62,7 +62,7 @@ export const CALIBRATION_TIERS: TierConfig[] = [
     id: "quick",
     label: "Quick Test (10s)",
     durationSec: 10,
-    shortDesc: "Fast test for steady, simple appliances",
+    shortDesc: "Best for steady devices like lamps, chargers, and kettles",
     recommendedFor: "Smartphone charger, LED study lamp, electric kettle, rice cooker",
     mode: "constant"
   },
@@ -70,7 +70,7 @@ export const CALIBRATION_TIERS: TierConfig[] = [
     id: "standard",
     label: "Standard Test (1 min)",
     durationSec: 60,
-    shortDesc: "1-minute test for electronic devices",
+    shortDesc: "Best for fans, laptops, TVs, and routers",
     recommendedFor: "Electric fan (stand/desk), study laptop, Wi-Fi router, LED television",
     mode: "variable"
   },
@@ -78,7 +78,7 @@ export const CALIBRATION_TIERS: TierConfig[] = [
     id: "dynamic",
     label: "Full Dynamic Cycle (2 mins)",
     durationSec: 120,
-    shortDesc: "Tracks startup surge, running power, and idle draw",
+    shortDesc: "Best for appliances that cycle on and off like fridges or aircons",
     recommendedFor: "Refrigerator / mini-fridge, window aircon, washing machine, water dispenser",
     mode: "variable"
   }
@@ -616,9 +616,18 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
   // Calculations for review step
   const correctedWatts = getCorrectedCalibrationWatts(measuredAvgWatts, baselineWatts);
-  const sampleDuration = totalDuration - countdown || totalDuration;
+  const actualSampleCount = isMultiMode
+    ? stage1Samples.length + stage2Samples.length
+    : samples.length;
+  const elapsedSeconds = isMultiMode
+    ? totalDuration * 2
+    : totalDuration - countdown || totalDuration;
   const confidence = isLive
-    ? getCalibrationQuality(sampleDuration, totalDuration, currentTierConfig.mode)
+    ? getCalibrationQuality(
+        Math.max(1, actualSampleCount),
+        elapsedSeconds,
+        isMultiMode ? "variable" : currentTierConfig.mode
+      )
     : "Estimated";
 
   const parsedDailyHours = Math.min(24, Math.max(0.5, parseFloat(dailyHoursInput) || 4));
@@ -998,6 +1007,13 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </div>
               <span className="font-mono text-[11px] text-sky-500 font-semibold">10s Calibration</span>
             </div>
+
+            {isLive && livePower < 2 && (
+              <div role="status" className="px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
+                <AlertCircleIcon size={14} className="shrink-0 text-amber-500" />
+                <span>Smart plug currently reads ~0 W. Plug in and turn ON your appliance before starting the test.</span>
+              </div>
+            )}
 
             {/* NORMAL MODE: Single-mode view */}
             {!isMultiMode && (

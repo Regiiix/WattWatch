@@ -231,12 +231,12 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
             <span className="sm:hidden">
               {isLive
                 ? "Auto-tracking ready. Turn on a saved appliance."
-                : "Standby. Timers resume when power returns."}
+                : "Plug offline. Timers pause and resume when back."}
             </span>
             <span className="hidden sm:inline">
               {isLive
                 ? "Ready to track usage. Turn on any saved appliance to start recording runtime and electricity cost."
-                : "Smart plug is offline or on standby. Running timers resume automatically if it reconnects soon."}
+                : "Smart plug is offline. Active timers pause safely and resume automatically when plugged back in."}
             </span>
           </span>
         </div>

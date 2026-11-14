@@ -1,9 +1,15 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
-import { sanitizeEmail, mapAuthError, evaluatePasswordStrength } from "@/lib/authHelpers";
+import {
+  sanitizeEmail,
+  mapAuthError,
+  evaluatePasswordStrength,
+  performEmailSignUp
+} from "@/lib/authHelpers";
+import { useToast } from "@/components/ui/Toast";
 import {
   ShieldCheckIcon,
   AlertCircleIcon,
@@ -20,6 +26,7 @@ interface AuthViewProps {
 }
 
 export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = false }) => {
+  const { success: toastSuccess, error: toastError } = useToast();
   const [authMode, setAuthMode] = useState<"signin" | "register" | "forgot">("signin");
   const isRegister = authMode === "register";
   const isForgot = authMode === "forgot";
@@ -30,15 +37,26 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
 
   const pwStrength = useMemo(() => evaluatePasswordStrength(password), [password]);
+
+  const switchAuthMode = (nextMode: "signin" | "register" | "forgot") => {
+    setAuthMode(nextMode);
+    setError("");
+    setSuccessMessage("");
+    setConfirmPassword("");
+    setResetSent(false);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = sanitizeEmail(email);
+    setSuccessMessage("");
     if (!cleanEmail || !password) {
       setError("Please enter both your email and password.");
       return;
@@ -64,16 +82,20 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
     try {
       const supabase = createBrowserSupabaseClient();
       if (isRegister) {
-        const { data, error: upErr } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password
-        });
-        if (upErr) throw upErr;
-        if (data?.user) {
-          onAuthSuccess(data.user);
-        } else {
-          setError("Account created. Please check your email or proceed to sign in.");
+        const result = await performEmailSignUp(supabase, cleanEmail, password);
+        if (!result.ok) {
+          setError(result.message);
+          toastError(result.message, "Account Creation Failed");
+          return;
         }
+        // Stay out of the dashboard until the user explicitly signs in.
+        setAuthMode("signin");
+        setEmail(result.email);
+        setPassword("");
+        setConfirmPassword("");
+        setSuccessMessage(result.message);
+        toastSuccess(result.message, "Account Created");
+        requestAnimationFrame(() => passwordInputRef.current?.focus());
       } else {
         const { data, error: inErr } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
@@ -152,26 +174,26 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             <div className="auth-mode-switch">
               <button
                 type="button"
-                onClick={() => {
-                  setAuthMode("signin");
-                  setError("");
-                  setConfirmPassword("");
-                }}
+                onClick={() => switchAuthMode("signin")}
                 className={`auth-mode-btn ${!isRegister ? "active" : ""}`}
               >
                 Sign In
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setAuthMode("register");
-                  setError("");
-                  setConfirmPassword("");
-                }}
+                onClick={() => switchAuthMode("register")}
                 className={`auth-mode-btn ${isRegister ? "active" : ""}`}
               >
                 Create Account
               </button>
+            </div>
+          )}
+
+          {/* High-Contrast Account Creation Confirmation */}
+          {successMessage && !error && (
+            <div role="status" className="auth-alert-success animate-fade-in">
+              <CheckIcon size={16} style={{ marginTop: 2, flexShrink: 0 }} />
+              <span>{successMessage}</span>
             </div>
           )}
 
@@ -234,11 +256,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
               <div className="auth-footer" style={{ marginTop: resetSent ? 0 : 8 }}>
                 <button
                   type="button"
-                  onClick={() => {
-                    setAuthMode("signin");
-                    setError("");
-                    setResetSent(false);
-                  }}
+                  onClick={() => switchAuthMode("signin")}
                   className="auth-footer-switch"
                 >
                   Back to Sign In
@@ -278,6 +296,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                 </div>
                 <div className="password-input-wrap">
                   <input
+                    ref={passwordInputRef}
                     id="auth-password-input"
                     type={showPassword ? "text" : "password"}
                     required
@@ -304,11 +323,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                   <div className="absolute top-0 right-0">
                     <button
                       type="button"
-                      onClick={() => {
-                        setAuthMode("forgot");
-                        setError("");
-                        setResetSent(false);
-                      }}
+                      onClick={() => switchAuthMode("forgot")}
                       className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none p-0 cursor-pointer"
                     >
                       Forgot password?
@@ -421,11 +436,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             <div className="auth-footer">
               <button
                 type="button"
-                onClick={() => {
-                  setAuthMode(isRegister ? "signin" : "register");
-                  setError("");
-                  setConfirmPassword("");
-                }}
+                onClick={() => switchAuthMode(isRegister ? "signin" : "register")}
                 className="auth-footer-switch"
               >
                 {isRegister ? "Have an account? Sign in" : "Need an account? Register free"}

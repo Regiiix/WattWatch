@@ -88,10 +88,10 @@ export const getCorrectedCalibrationWatts = (
 export const getCalibrationQuality = (
   sampleCount: number,
   durationSeconds: number,
-  mode: string
+  _mode: string
 ): "No data" | "High" | "Medium" | "Limited" => {
   if (!sampleCount || sampleCount <= 0) return "No data";
-  if (mode === "variable" && durationSeconds >= 60 && sampleCount >= 20) return "High";
+  if (durationSeconds >= 60 && sampleCount >= 20) return "High";
   if (durationSeconds >= 30 && sampleCount >= 10) return "Medium";
   return "Limited";
 };
@@ -112,6 +112,78 @@ export const calculateWeightedMonthlyEnergyKwh = (
 
 export const calculateMonthlyCost = (kwh: number, rate = 14.83): number =>
   Math.max(0, Number(kwh) || 0) * Math.max(0, Number(rate) || 0);
+
+/**
+ * Computes effective daily kWh for an appliance, honoring multi-mode profiles (`modes[]`)
+ * when present so Dashboard, Energy Analysis, Alerts, and Appliances Table agree.
+ */
+export const getEffectiveDailyKwh = (
+  app: Pick<ApplianceRecord, "signatureWatts" | "dailyHours" | "modes">
+): number => {
+  if (app.modes && app.modes.length > 0) {
+    const sumModeHours = app.modes.reduce(
+      (acc, m) => acc + Math.max(0, Number(m.dailyHours) || 0),
+      0
+    );
+    if (sumModeHours > 0) {
+      return app.modes.reduce(
+        (sum, m) =>
+          sum + (Math.max(0, Number(m.watts) || 0) * Math.max(0, Number(m.dailyHours) || 0)) / 1000,
+        0
+      );
+    }
+    const fallbackH = Math.max(0, Number(app.dailyHours ?? 4) || 0);
+    const avgWatts =
+      app.modes.reduce((sum, m) => sum + Math.max(0, Number(m.watts) || 0), 0) / app.modes.length;
+    return (avgWatts * fallbackH) / 1000;
+  }
+  const w = Math.max(0, Number(app.signatureWatts) || 0);
+  const h = Math.max(0, Number(app.dailyHours ?? 4) || 0);
+  return (w * h) / 1000;
+};
+
+export const getEffectiveMonthlyKwh = (
+  app: Pick<ApplianceRecord, "signatureWatts" | "dailyHours" | "modes">
+): number => getEffectiveDailyKwh(app) * 30;
+
+export const getEffectiveMonthlyCost = (
+  app: Pick<ApplianceRecord, "signatureWatts" | "dailyHours" | "modes">,
+  rate = 14.83
+): number => calculateMonthlyCost(getEffectiveMonthlyKwh(app), rate);
+
+export const getEffectiveWeightedWatts = (
+  app: Pick<ApplianceRecord, "signatureWatts" | "dailyHours" | "modes">
+): number => {
+  if (app.modes && app.modes.length > 0) {
+    const sumModeHours = app.modes.reduce(
+      (acc, m) => acc + Math.max(0, Number(m.dailyHours) || 0),
+      0
+    );
+    if (sumModeHours > 0) {
+      const wh = app.modes.reduce(
+        (sum, m) =>
+          sum + Math.max(0, Number(m.watts) || 0) * Math.max(0, Number(m.dailyHours) || 0),
+        0
+      );
+      return wh / sumModeHours;
+    }
+    return app.modes.reduce((sum, m) => sum + Math.max(0, Number(m.watts) || 0), 0) / app.modes.length;
+  }
+  return Math.max(0, Number(app.signatureWatts) || 0);
+};
+
+export const getEffectiveDailyHours = (
+  app: Pick<ApplianceRecord, "dailyHours" | "modes">
+): number => {
+  if (app.modes && app.modes.length > 0) {
+    const sumModeHours = app.modes.reduce(
+      (acc, m) => acc + Math.max(0, Number(m.dailyHours) || 0),
+      0
+    );
+    if (sumModeHours > 0) return sumModeHours;
+  }
+  return Math.max(0, Number(app.dailyHours ?? 4) || 0);
+};
 
 export interface ModeScenarioDetail {
   name: string;

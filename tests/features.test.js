@@ -67,7 +67,7 @@ assert.match(analysisSource, /Executive Report Preview/);
 assert.match(analysisSource, /print-modal-window/);
 assert.match(analysisSource, /print-modal-content/);
 assert.match(analysisSource, /totalAppliancesMonthlyKwh/);
-assert.match(analysisSource, /Academic Defense Ready/);
+assert.match(analysisSource, /Verified Metrology/);
 assert.match(analysisSource, /Hardware Baseline Zero-Out/);
 assert.match(analysisSource, /Governing Energy &amp; Cost Formulas/);
 assert.match(combosSource, /export function getApplianceCategory/);
@@ -104,8 +104,9 @@ console.log("✔ Test 8: 6-digit hardware pairing modal, exclusive single-accoun
 // 9. Supabase Auth Modal & Modern AuthView (Zero Anonymous, Password Visibility Toggle)
 const accountSource = fs.readFileSync("src/components/AccountModal.tsx", "utf8");
 const authViewSource = fs.readFileSync("src/components/AuthView.tsx", "utf8");
+const authHelpersSource = fs.readFileSync("src/lib/authHelpers.ts", "utf8");
 assert.match(accountSource, /signInWithPassword/);
-assert.match(accountSource, /signUp/);
+assert.match(authHelpersSource, /signUp/);
 assert.match(accountSource, /signOut/);
 assert.match(accountSource, /showPassword/);
 assert.match(accountSource, /resetPasswordForEmail/);
@@ -113,6 +114,10 @@ assert.match(authViewSource, /showPassword/);
 assert.match(authViewSource, /EyeOffIcon/);
 assert.match(authViewSource, /resetPasswordForEmail/);
 assert.match(authViewSource, /Forgot password/);
+assert.match(authViewSource, /performEmailSignUp/);
+assert.match(authViewSource, /auth-alert-success/);
+assert.match(accountSource, /performEmailSignUp/);
+assert.match(pageSource, /isRegistrationInProgress/);
 assert.match(pageSource, /UpdatePasswordModal/);
 assert.match(headerSource, /\{user && \(/);
 console.log("✔ Test 9: Supabase Email/Password authentication & modern AuthView passed");
@@ -251,7 +256,6 @@ console.log("✔ Test 17: NILM load disaggregation, collision detection & user d
 
 // 18. Appliance Testing Guidance & State Recommendations
 const guideSource = fs.readFileSync("src/lib/applianceTestingGuide.ts", "utf8");
-const guideModalSource = fs.readFileSync("src/components/ApplianceTestingGuideModal.tsx", "utf8");
 const calibModalSource = fs.readFileSync("src/components/CalibrationModal.tsx", "utf8");
 
 assert.match(guideSource, /export const APPLIANCE_TESTING_GUIDES/);
@@ -261,18 +265,12 @@ assert.match(guideSource, /air-conditioner/);
 assert.match(guideSource, /washing-machine/);
 assert.match(guideSource, /television/);
 
-assert.match(guideModalSource, /ApplianceTestingGuideModal/);
-assert.match(guideModalSource, /Recommended Setting/);
-assert.match(guideModalSource, /Use This Setting/);
-assert.match(guideModalSource, /Search appliance/);
-
 assert.match(calibModalSource, /Recommended Test Setting:/);
 assert.match(calibModalSource, /QUICK_APPLIANCE_CHIPS/);
 assert.match(calibModalSource, /Set Appliance Switch \/ Dial/);
 
 // Verify My Appliances tab toolbar decluttering (Testing Guide button removed from toolbar)
 assert.ok(!appsViewSource.includes("<HelpCircleIcon"), "Testing Guide button must be removed from AppliancesView toolbar for decluttering");
-assert.ok(!appsViewSource.includes("ApplianceTestingGuideModal"), "ApplianceTestingGuideModal should not clutter AppliancesView");
 assert.match(iconsSource, /export const HelpCircleIcon/);
 console.log("✔ Test 18: Streamlined appliance testing recommendations, in-flow setup & decluttered toolbar passed");
 

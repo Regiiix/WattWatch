@@ -12,7 +12,8 @@ import {
 import {
   HARDWARE_CAUTION_LIMIT_WATTS,
   HARDWARE_CRITICAL_LIMIT_WATTS,
-  disaggregateActiveLoad
+  disaggregateActiveLoad,
+  getEffectiveMonthlyCost
 } from "@/lib/calculations";
 import { LiveSparkline } from "@/components/LiveSparkline";
 import { ActiveSessionsCard } from "@/components/ActiveSessionsCard";
@@ -70,7 +71,6 @@ interface DashboardViewProps {
   ) => void;
   highlightStep?: number | null;
   onClearHighlightStep?: () => void;
-  plugLabel?: string;
 }
 
 interface LiveFreshnessBadgeProps {
@@ -150,8 +150,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   onOpenCalibration,
   onNavigateTab,
   highlightStep = null,
-  onClearHighlightStep,
-  plugLabel = "Main Smart Plug"
+  onClearHighlightStep
 }) => {
   const { success: toastSuccess } = useToast();
   const canCalibrate = isBaselineMeasured || appliancesCount > 0;
@@ -382,15 +381,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     ? `${nilmResult.confidenceScore.toFixed(1)}%`
     : null;
 
-  // Total household monthly cost based on calibrated appliances
+  // Total household monthly cost based on calibrated appliances (honoring multi-mode profiles)
   const totalCalibratedMonthlyCost = useMemo(() => {
     if (!appliances || appliances.length === 0) return 0;
-    return appliances.reduce((sum, a) => {
-      const sigWatts = Number(a.signatureWatts) || 0;
-      const hours = Number(a.dailyHours) || 4;
-      const kwh = (sigWatts * hours * 30) / 1000;
-      return sum + kwh * rate;
-    }, 0);
+    return appliances.reduce((sum, a) => sum + getEffectiveMonthlyCost(a, rate), 0);
   }, [appliances, rate]);
 
   const effectiveMonthlyForecast = totalCalibratedMonthlyCost > 0 ? totalCalibratedMonthlyCost : costPerMonth;
@@ -890,14 +884,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           >
             <div>
               <div className="flex items-center justify-between gap-1 min-w-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <h2 className="luminora-card-title truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Smart Plug</h2>
-                  {plugLabel && plugLabel !== "Main Smart Plug" && (
-                    <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25 truncate max-w-[92px] shrink-0" title={plugLabel}>
-                      {plugLabel}
-                    </span>
-                  )}
-                </div>
+                <h2 className="luminora-card-title truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Smart Plug</h2>
                 <span className={`luminora-card-badge text-[11px] font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1 shrink-0 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"}`}>
                   {isLive ? (
                     <>
@@ -1175,7 +1162,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         : power >= HARDWARE_CAUTION_LIMIT_WATTS
                           ? `${formatWatts(power)} · High Power Alert (≥1800W)`
                           : `${formatWatts(power)} · Safe Power Level`
-                      : "STANDBY (0 W)"}
+                      : "Plug Offline"}
                   </span>
 
                   {appliances.length > 0 && (
@@ -1185,7 +1172,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         onClick={() => setIsTrackModeMenuOpen((prev) => !prev)}
                         aria-expanded={isTrackModeMenuOpen}
                         aria-haspopup="listbox"
-                        className={`inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full border font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1.5 min-h-[36px] rounded-full border font-semibold transition-colors ${
                           lockedAppliance
                             ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/45"
                             : "bg-[var(--surface-card)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/40"
@@ -1217,9 +1204,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               className={`analysis-popover-item ${!effectiveManualLockedId ? "is-selected" : ""}`}
                             >
                               <div className="min-w-0">
-                                <span className="block font-semibold text-xs font-sans">Auto Detect (Smart NILM)</span>
+                                <span className="block font-semibold text-xs font-sans">Auto Detect (All Saved Appliances)</span>
                                 <span className="block text-[11px] font-sans text-[var(--text-muted)]">
-                                  Automatically matches saved appliances
+                                  Automatically matches any saved appliance
                                 </span>
                               </div>
                               {!effectiveManualLockedId && <CheckIcon size={14} className="shrink-0" />}
@@ -1229,12 +1216,12 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           <div className="analysis-popover-header flex-col items-start gap-0.5 py-2">
                             <div className="w-full flex items-center justify-between gap-2">
                               <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-[var(--text-heading)]">
-                                Manual Single-Plug Lock ({appliances.length})
+                                Track One Appliance Only ({appliances.length})
                               </span>
-                              <span className="text-[10px] font-mono text-[var(--text-muted)]">Typical Draw</span>
+                              <span className="text-[10px] font-mono text-[var(--text-muted)]">Saved Power</span>
                             </div>
                             <p className="text-[11px] text-[var(--text-muted)] leading-snug">
-                              Bypass ±15% limits. Keep ONLY the selected appliance plugged in.
+                              Ignores ±15% power swings. Use this when ONLY the selected appliance is plugged in.
                             </p>
                           </div>
 
@@ -1365,7 +1352,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         </div>
                       </div>
 
-                      <div className="text-right shrink-0">
+                      <div className="text-right shrink-0 flex flex-col items-end gap-1">
                         <span className={`text-xs font-mono font-bold block ${
                           nilmResult?.method === "manual_lock"
                             ? "text-sky-600 dark:text-sky-400"
@@ -1380,6 +1367,18 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                             ? "Direct Power Tracking"
                             : isAmbiguous ? "Similar Power Draw" : "Current Power Draw"}
                         </span>
+                        {onNavigateTab && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onNavigateTab("analysis");
+                            }}
+                            className="mt-0.5 text-[11px] font-mono font-semibold text-sky-600 dark:text-sky-400 hover:underline px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/20"
+                          >
+                            Analyze Cost →
+                          </button>
+                        )}
                       </div>
                     </div>
 

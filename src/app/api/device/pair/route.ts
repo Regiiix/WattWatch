@@ -3,10 +3,15 @@ import { createClient } from "@supabase/supabase-js";
 
 const PAIRING_PRESENCE_GATE_WINDOW_MS = 20000; // 20 seconds presence window (tolerates Wi-Fi/TLS jitter while detecting true unplugs)
 
-function createAuthedClient(token: string) {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-  return createClient(supabaseUrl, supabaseAnonKey, {
+function getSupabaseConfig(): { url: string; anonKey: string } | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+  if (!url || !anonKey) return null;
+  return { url, anonKey };
+}
+
+function createAuthedClient(token: string, config: { url: string; anonKey: string }) {
+  return createClient(config.url, config.anonKey, {
     global: { headers: { Authorization: `Bearer ${token}` } }
   });
 }
@@ -36,16 +41,24 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    const supabaseConfig = getSupabaseConfig();
+    if (!supabaseConfig) {
+      return NextResponse.json(
+        { error: "Server authentication is not configured." },
+        { status: 503 }
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const deviceId = searchParams.get("deviceId") || "smart-wire-01";
-    const supabase = createAuthedClient(token);
+    const supabase = createAuthedClient(token, supabaseConfig);
 
     const {
       data: { user },
       error: userErr
     } = await supabase.auth.getUser(token);
 
-    if (userErr || !user) {
+    if (userErr || !user || user.is_anonymous) {
       return NextResponse.json(
         { error: "Please sign in with your email and password account first." },
         { status: 401 }
@@ -77,7 +90,7 @@ export async function GET(req: NextRequest) {
         .eq("device_id", deviceId)
         .eq("user_id", user.id)
         .eq("paired", true)
-        .gt("active_until", new Date(Date.now() + 60000).toISOString())
+        .gt("active_until", new Date().toISOString())
         .maybeSingle(),
       supabase
         .from("devices")
@@ -129,10 +142,13 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
+    if (req.method === "POST" && body && typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
+    }
     const { deviceId = "smart-wire-01", pairingCode } = body;
 
     // Validate pairingCode format first if provided
-    if (pairingCode !== undefined) {
+    if (pairingCode !== undefined && pairingCode !== null && pairingCode !== "") {
       const numericCode = Number(pairingCode);
       if (!Number.isInteger(numericCode) || numericCode < 100000 || numericCode > 999999) {
         return NextResponse.json(
@@ -152,13 +168,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const supabase = createAuthedClient(token);
+    const supabaseConfig = getSupabaseConfig();
+    if (!supabaseConfig) {
+      return NextResponse.json(
+        { error: "Server authentication is not configured." },
+        { status: 503 }
+      );
+    }
+
+    const supabase = createAuthedClient(token, supabaseConfig);
     const {
       data: { user },
       error: userErr
     } = await supabase.auth.getUser(token);
 
-    if (userErr || !user) {
+    if (userErr || !user || user.is_anonymous) {
       return NextResponse.json(
         { error: "Please sign in with your email and password account first." },
         { status: 401 }
@@ -166,7 +190,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 1. PIN-verified pairing via hardened pair_device RPC when pairingCode is provided
-    if (pairingCode && /^\d{6}$/.test(String(pairingCode))) {
+    if (pairingCode !== undefined && pairingCode !== null && pairingCode !== "") {
       const numericCode = Number(pairingCode);
       const { data: rpcData, error: rpcErr } = await supabase.rpc("pair_device", {
         p_device_id: String(deviceId),
@@ -184,6 +208,10 @@ export async function POST(req: NextRequest) {
       if (rpcData?.paired) {
         return NextResponse.json(rpcData);
       }
+      return NextResponse.json(
+        { error: "That pairing code is invalid or expired." },
+        { status: 400 }
+      );
     }
 
     // 2. Direct 1-click pairing via hardened SECURITY DEFINER RPC (strict mutual exclusion, no forceClaim)
@@ -242,7 +270,7 @@ export async function POST(req: NextRequest) {
 
     if (upsertErr) {
       return NextResponse.json(
-        { error: `Lease activation failed: ${upsertErr.message}` },
+        { error: "Lease activation failed. Please try again." },
         { status: 500 }
       );
     }
@@ -319,17 +347,25 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    const supabaseConfig = getSupabaseConfig();
+    if (!supabaseConfig) {
+      return NextResponse.json(
+        { error: "Server authentication is not configured." },
+        { status: 503 }
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const body = await req.json().catch(() => ({}));
     const deviceId = searchParams.get("deviceId") || body.deviceId || "smart-wire-01";
-    const supabase = createAuthedClient(token);
+    const supabase = createAuthedClient(token, supabaseConfig);
 
     const {
       data: { user },
       error: userErr
     } = await supabase.auth.getUser(token);
 
-    if (userErr || !user) {
+    if (userErr || !user || user.is_anonymous) {
       return NextResponse.json(
         { error: "Please sign in with your email and password account first." },
         { status: 401 }
@@ -356,7 +392,7 @@ export async function DELETE(req: NextRequest) {
 
       if (delOwnerRes.error) {
         return NextResponse.json(
-          { error: `Failed to unpair device: ${delOwnerRes.error.message}` },
+          { error: "Failed to unpair device. Please try again." },
           { status: 500 }
         );
       }

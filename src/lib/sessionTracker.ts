@@ -323,7 +323,7 @@ export class ApplianceSessionTracker {
     this.completedHistory = [
       finalized,
       ...this.completedHistory.filter((s) => s.sessionId !== finalized.sessionId)
-    ].slice(0, 25);
+    ].slice(0, 60);
     return { ...finalized };
   }
 }
