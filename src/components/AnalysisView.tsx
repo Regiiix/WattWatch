@@ -552,8 +552,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
               {/* Appliance Popover Dropdown Menu (rendered outside scrollable tab track so never clipped) */}
               {isApplianceMenuOpen && appliances.length > 0 && (
-                <div className="absolute left-0 top-full mt-1.5 z-50 w-72 sm:w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl p-2 backdrop-blur-xl animate-fade-in font-sans">
-                  <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-[var(--border)] px-1.5">
+                <div className="analysis-popover left-0">
+                  <div className="analysis-popover-header">
                     <span className="text-xs font-semibold text-[var(--text-heading)]">
                       Select Appliance ({appliances.length})
                     </span>
@@ -562,7 +562,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     </span>
                   </div>
 
-                  <div className="max-h-60 overflow-y-auto space-y-1 pr-0.5 custom-scrollbar" role="listbox">
+                  <div className="analysis-popover-list" role="listbox">
                     {sortedAppliances.map((app) => {
                       const isSelected = selectedId === app.id;
                       return (
@@ -575,21 +575,19 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                             handleSelectAppliance(app.id);
                             setIsApplianceMenuOpen(false);
                           }}
-                          className={`w-full flex items-center justify-between p-2 rounded-lg text-xs font-mono transition-colors text-left ${
-                            isSelected
-                              ? "bg-sky-500/15 text-sky-400 border border-sky-500/30 font-semibold"
-                              : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-heading)] border border-transparent"
-                          }`}
+                          className={`analysis-popover-item ${isSelected ? "is-selected" : ""}`}
                         >
-                          <div className="flex items-center gap-2 min-w-0 flex-1 mr-3">
-                            <span className="shrink-0 text-sky-400">{getApplianceIcon(app.name, 14, "", app.category)}</span>
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <span className="shrink-0 text-sky-500 dark:text-sky-400">
+                              {getApplianceIcon(app.name, 14, "", app.category)}
+                            </span>
                             <span className="truncate block font-medium">{app.name}</span>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0 text-right">
+                          <div className="flex items-center gap-1.5 shrink-0 text-right tabular-nums">
                             <span className="text-xs font-bold text-[var(--text-heading)]">
                               {formatWatts(app.signatureWatts)}
                             </span>
-                            {isSelected && <CheckIcon size={12} className="text-sky-400 ml-1 shrink-0" />}
+                            {isSelected && <CheckIcon size={12} className="text-sky-500 dark:text-sky-400 shrink-0" />}
                           </div>
                         </button>
                       );
@@ -656,17 +654,17 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
               {/* Combo Filter Popover Checklist */}
               {isComboFilterOpen && (
-                <div className="absolute right-0 top-full mt-1.5 z-50 w-[calc(100vw-36px)] max-w-xs sm:max-w-none sm:w-80 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl p-2 backdrop-blur-xl animate-fade-in font-sans">
-                  <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-[var(--border)] px-1.5">
+                <div className="analysis-popover right-0">
+                  <div className="analysis-popover-header">
                     <span className="text-xs font-semibold text-[var(--text-heading)]">
                       Active Contributing Devices
                     </span>
-                    <div className="flex items-center gap-2 text-xs font-mono">
+                    <div className="flex items-center gap-2 text-xs font-mono shrink-0">
                       {selectedComboIds.length < appliances.length ? (
                         <button
                           type="button"
                           onClick={() => setSelectedComboIds(appliances.map((a) => a.id))}
-                          className="text-sky-400 hover:underline"
+                          className="text-sky-500 dark:text-sky-400 hover:underline font-semibold"
                         >
                           Select All
                         </button>
@@ -674,7 +672,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         <button
                           type="button"
                           onClick={() => setSelectedComboIds(appliances.length > 0 ? [appliances[0].id] : [])}
-                          className="text-sky-400 hover:underline"
+                          className="text-sky-500 dark:text-sky-400 hover:underline font-semibold"
                         >
                           Clear (Keep 1)
                         </button>
@@ -682,7 +680,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     </div>
                   </div>
 
-                  <div className="max-h-56 overflow-y-auto space-y-1 pr-0.5">
+                  <div className="analysis-popover-list">
                     {appliances.map((app) => {
                       const isChecked = selectedComboIds.includes(app.id);
                       return (
@@ -695,19 +693,19 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                               isChecked ? prev.filter((id) => id !== app.id) : [...prev, app.id]
                             );
                           }}
-                          className={`w-full flex items-center justify-between p-2 rounded-lg text-xs font-mono transition-colors text-left ${
-                            isChecked
-                              ? "bg-sky-500/10 text-sky-400 border border-sky-500/25 font-semibold"
-                              : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-heading)] border border-transparent"
-                          }`}
+                          className={`analysis-popover-item ${isChecked ? "is-selected" : ""}`}
                         >
-                          <div className="flex items-center gap-2 truncate pr-2">
-                            {getApplianceIcon(app.name, 14, "", app.category)}
-                            <span className="truncate">{app.name}</span>
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <span className="shrink-0 text-sky-500 dark:text-sky-400">
+                              {getApplianceIcon(app.name, 14, "", app.category)}
+                            </span>
+                            <span className="truncate block font-medium">{app.name}</span>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-xs font-mono font-bold">{formatWatts(app.signatureWatts)}</span>
-                            {isChecked && <CheckIcon size={12} className="text-sky-400 ml-1" />}
+                          <div className="flex items-center gap-1.5 shrink-0 text-right tabular-nums">
+                            <span className="text-xs font-mono font-bold text-[var(--text-heading)]">
+                              {formatWatts(app.signatureWatts)}
+                            </span>
+                            {isChecked && <CheckIcon size={12} className="text-sky-500 dark:text-sky-400 shrink-0" />}
                           </div>
                         </button>
                       );
