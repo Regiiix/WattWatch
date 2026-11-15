@@ -163,13 +163,13 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
           <PlusIcon size={12} className="stroke-[2.5]" />
         </button>
       </div>
-      <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 shrink-0">
+      <div className="inline-flex gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 shrink-0">
         {(["min", "hr"] as const).map((u) => (
           <button
             key={u}
             type="button"
             onClick={() => toggleUnit(u)}
-            className={`px-2 py-1 min-h-[30px] lg:min-h-[26px] rounded-md text-xs font-mono font-bold transition-colors ${
+            className={`unit-toggle-btn px-2.5 py-1 min-h-[44px] lg:min-h-[30px] rounded-md text-xs font-mono font-bold transition-colors ${
               unit === u
                 ? "bg-sky-600 text-white"
                 : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
@@ -297,13 +297,13 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
     }
     const headers = [
       "Appliance Name",
-      "Calibrated Net Watts (W)",
-      "Plug Idle Power Deducted (W)",
+      "Power Draw (W)",
+      "Empty Plug Power (W)",
       "Daily Hours (hrs/day)",
       "Cost Per Day (PHP)",
       "Cost Per Week (PHP)",
       "Cost Per Month (PHP)",
-      "Calibrated Date"
+      "Date Added"
     ];
     const rows = appliances.map((app) => {
       const h = getEffectiveDailyHours(app);
@@ -455,7 +455,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             >
               <span
                 className={`w-2 h-2 rounded-full ${
-                  appliances.length > 0 ? "bg-emerald-500 animate-pulse shadow-sm shadow-emerald-500/50" : "bg-slate-400"
+                  appliances.length > 0 ? "bg-emerald-500 animate-pulse shadow-sm shadow-emerald-500/50" : "bg-slate-500"
                 }`}
               />
               <span>
@@ -484,13 +484,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             }}
             title={
               !canCalibrate
-                ? "Zero out the plug first before adding appliances"
+                ? "Run Empty Plug Check first before adding appliances"
                 : "Add Appliance: Measure an appliance's power draw"
             }
           >
             <PlusIcon size={15} className="shrink-0" />
             <span className="truncate">Add Appliance</span>
-            <span className="sr-only">Calibrate Appliance</span>
           </button>
 
           <button
@@ -501,10 +500,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               e.stopPropagation();
               handleBaselineClick();
             }}
-            title="Zero Out Plug: Measure how much electricity the empty smart plug draws"
+            title="Empty Plug Check: Measure how much electricity the empty smart plug uses on its own"
           >
-            <span className="truncate">Zero Out Plug</span>
-            <span className="sr-only">Measure ESP32 Baseline</span>
+            <span className="truncate">Empty Plug Check</span>
             <span className="text-sky-500 dark:text-sky-400 font-mono ml-1 sm:ml-1.5 font-bold shrink-0">
               ({isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "Pending"})
             </span>
@@ -670,25 +668,13 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </div>
           </div>
 
-          {/* Dynamic Real-Time Smart Plug Live Detection Notification Banner */}
+          {/* Dynamic Real-Time Smart Plug Live Detection Banner (Informational, No Redundant Button) */}
           {effectiveIsLive && rawPower > 5 && (
-            <div className="max-w-md mx-auto mb-3.5 sm:mb-5 p-2.5 sm:p-3 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex items-center justify-between gap-2.5 animate-fade-in shadow-sm">
-              <div className="flex items-center gap-2 text-left">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
-                <span>
-                  <strong>Active Load ({formatWatts(rawPower)}):</strong> Streaming live power.
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenCalibration();
-                }}
-                className="btn-vercel-primary text-xs !h-7 !py-0.5 !px-2.5 font-semibold shrink-0 whitespace-nowrap"
-              >
-                Add Appliance →
-              </button>
+            <div className="max-w-md mx-auto mb-3.5 sm:mb-5 p-3 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex items-center justify-center gap-2 animate-fade-in shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
+              <span className="text-left">
+                <strong>Active Load ({formatWatts(rawPower)}):</strong> Live power detected — use <strong>+ Add Appliance</strong> above to save it.
+              </span>
             </div>
           )}
 
@@ -698,88 +684,35 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               No appliances tracked yet
             </h2>
             <p className="empty-state-description text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
-              Plug in an appliance and measure its draw to track live wattage and see exact daily, weekly, and monthly electricity costs.
+              Plug in an appliance and use <strong>+ Add Appliance</strong> above to measure its wattage and see daily, weekly, and monthly costs.
             </p>
           </div>
 
-          {/* Primary Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 max-w-md mx-auto w-full">
-            {!isPaired && !canCalibrate && onOpenPairModal ? (
-              <>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenPairModal();
-                  }}
-                  className="btn-vercel-primary text-xs sm:text-sm font-bold px-5 py-2.5 sm:py-3 rounded-xl shadow-md w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] active:scale-95 transition-transform"
-                >
-                  <ZapIcon size={15} />
-                  <span>Connect Smart Plug (Step 1)</span>
-                </button>
-                <button
-                  id="zero-out-plug-btn"
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMeasureBaseline();
-                  }}
-                  className="btn-vercel-ghost text-xs font-mono font-semibold px-4 py-2.5 sm:py-3 rounded-xl border border-[var(--border)] hover:bg-[var(--surface-hover)] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px]"
-                  title="Zero out the smart plug with no appliance plugged in"
-                >
-                  <RotateCwIcon size={13} />
-                  <span>Zero Out Plug</span>
-                  <span className="sr-only">Calibrate Appliance</span>
-                </button>
-              </>
-            ) : (
+          {/* Primary Onboarding Action (Only shown when plug is not paired yet) */}
+          {!isPaired && !canCalibrate && onOpenPairModal && (
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 max-w-md mx-auto w-full">
               <button
-                id={canCalibrate ? "calibrate-appliance-empty-btn" : "zero-out-plug-btn"}
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (canCalibrate) {
-                    onOpenCalibration();
-                  } else {
-                    onMeasureBaseline();
-                  }
+                  onOpenPairModal();
                 }}
                 className="btn-vercel-primary text-xs sm:text-sm font-bold px-5 py-2.5 sm:py-3 rounded-xl shadow-md w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] active:scale-95 transition-transform"
-                title={
-                  !canCalibrate
-                    ? "Zero out the smart plug first with no appliance plugged in"
-                    : "Add and profile a new appliance"
-                }
               >
-                <PlusIcon size={15} />
-                <span>{canCalibrate ? "Add Appliance" : "Zero Out Plug First (Step 1)"}</span>
-                <span className="sr-only">Calibrate Appliance</span>
+                <ZapIcon size={15} />
+                <span>Connect Smart Plug (Step 1)</span>
               </button>
-            )}
-
-            {canCalibrate && (
-              <button
-                type="button"
-                onClick={handleBaselineClick}
-                className="btn-vercel-ghost text-xs font-mono font-semibold px-4 py-2.5 sm:py-3 rounded-xl border border-[var(--border)] hover:bg-[var(--surface-hover)] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px]"
-                title="Re-measure empty plug standby draw so wattage stays 100% net"
-              >
-                <RotateCwIcon size={13} />
-                <span>Zero Out Plug ({isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "Pending"})</span>
-                <span className="sr-only">Measure ESP32 Baseline</span>
-              </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {!canCalibrate && (
             <p className="text-xs font-mono text-[var(--text-muted)] flex items-center justify-center gap-1.5 mt-3 sm:mt-4">
               <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
               <span>
                 {!isPaired
-                  ? "Connect your smart plug first, then zero out the empty plug for 100% accuracy."
-                  : "Zero out the plug background draw first to unlock 100% net accuracy."}
+                  ? "Connect your smart plug first, then run Empty Plug Check above for accurate readings."
+                  : "Run Empty Plug Check above first so idle plug power is subtracted automatically."}
               </span>
-              <span className="sr-only">Measure ESP32 Baseline</span>
             </p>
           )}
         </div>
@@ -1130,7 +1063,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                     <strong className="block text-xs font-bold break-words">
                                       {m.name} ({formatWatts(m.watts)})
                                     </strong>
-                                    <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                                    <span className="text-xs text-[var(--text-muted)]">
                                       {formatPhp(m.hourlyCost)}/hr · {formatDailyRuntime(m.dailyHours)}/day
                                     </span>
                                   </div>
@@ -1138,7 +1071,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                     <span className="text-xs font-bold text-slate-900 dark:text-white block">
                                       {formatPhp(m.monthlyCost)}
                                     </span>
-                                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    <span className="text-xs text-[var(--text-muted)]">
                                       / month
                                     </span>
                                   </div>
@@ -1502,7 +1435,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                     <span className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
                                       Speed Modes Comparison ({app.name})
                                     </span>
-                                    <span className="text-slate-500 dark:text-slate-400 font-medium">
+                                    <span className="text-[var(--text-muted)] font-medium">
                                       Total runtime: {scenarios.totalDailyHours} hrs/day
                                     </span>
                                   </div>
@@ -1528,10 +1461,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                             {idx === 0 ? "Min / Eco" : "Max / Peak"}
                                           </span>
                                         </div>
-                                        <div className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                                        <div className="text-xs text-[var(--text-muted)] mt-1">
                                           Power: <strong>{formatWatts(m.watts)}</strong> · Rate: <strong>{formatPhp(m.hourlyCost)}/hr</strong>
                                         </div>
-                                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                        <div className="text-xs text-[var(--text-muted)] mt-0.5">
                                           Habit split: {m.dailyHours} hrs/day
                                         </div>
                                       </div>
@@ -1539,7 +1472,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                         <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
                                           {formatPhp(m.monthlyCost)}/mo
                                         </span>
-                                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                                        <span className="text-xs text-[var(--text-muted)] font-medium">
                                           (if 100% {idx === 0 ? "Eco" : "Peak"})
                                         </span>
                                       </div>
@@ -1547,7 +1480,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                   ))}
                                 </div>
 
-                                <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between pt-1 flex-wrap gap-2">
+                                <div className="text-xs text-[var(--text-muted)] flex items-center justify-between pt-1 flex-wrap gap-2">
                                   <span>
                                     Current habit forecast ({scenarios.modes.map((m) => `${m.dailyHours}h ${m.name}`).join(" + ")}): <strong className="text-slate-900 dark:text-white font-bold">{formatPhp(scenarios.weightedMonthlyCost)}/month</strong> (Weighted Avg: ~{scenarios.effectiveWeightedWatts.toFixed(1)} W)
                                   </span>

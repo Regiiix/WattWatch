@@ -767,102 +767,107 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       }}
     >
       <div
-        className="dialog-box modal-content max-w-2xl w-full max-h-[92vh] overflow-y-auto"
+        className="dialog-box modal-content max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden"
+        style={{ padding: 0 }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="calibration-modal-title"
       >
-        {/* Modal Header */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-[var(--border)] mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
-              {getApplianceIcon(applianceName || (isMultiMode ? "variable" : "appliance"), 16)}
+        {/* Pinned Modal Header & Step Progress Bar */}
+        <div className="shrink-0 px-4 sm:px-6 pt-4 sm:pt-5 pb-3 border-b border-[var(--border)] bg-[var(--surface-card)]">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)] mb-3 min-w-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
+                {getApplianceIcon(applianceName || (isMultiMode ? "variable" : "appliance"), 16)}
+              </div>
+              <div className="min-w-0">
+                <h2 id="calibration-modal-title" className="text-base font-semibold tracking-tight text-[var(--text-heading)] truncate">
+                  {step === 3 ? `Review: ${applianceName || "Appliance"}` : "Test Appliance Power"}
+                </h2>
+                {/* Accessible title match for automated test suite */}
+                <span className="sr-only">Calibrate Appliance Profile</span>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">
+                  {isLive
+                    ? `Smart plug reading ${formatWatts(livePower)} · Plug background deducted (-${formatWatts(baselineWatts)})`
+                    : "Smart plug offline · Estimate from nameplate label"}
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 id="calibration-modal-title" className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
-                {step === 3 ? `Review: ${applianceName || "Appliance"}` : "Test Appliance Power"}
-              </h2>
-              {/* Accessible title match for automated test suite */}
-              <span className="sr-only">Calibrate Appliance Profile</span>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                {isLive
-                  ? `Smart plug reading ${formatWatts(livePower)} · Plug background deducted (-${formatWatts(baselineWatts)})`
-                  : "Smart plug offline · Estimate from nameplate label"}
-              </p>
+            {!(step === 2 && isMeasuring) && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="touch-target inline-flex items-center justify-center p-2 rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors shrink-0"
+                aria-label="Close dialog"
+              >
+                <XIcon size={16} />
+              </button>
+            )}
+          </div>
+
+          {/* Step Progress Bar (Clean, High Contrast, Single Layer) */}
+          <div className="space-y-2">
+            {/* Progress Track */}
+            <div className="grid grid-cols-3 gap-2">
+              <div
+                className={`h-1.5 rounded-full transition-all ${
+                  step >= 1 ? "bg-sky-600 dark:bg-sky-400" : "bg-slate-200 dark:bg-slate-800"
+                }`}
+              />
+              <div
+                className={`h-1.5 rounded-full transition-all ${
+                  step >= 2 ? "bg-sky-600 dark:bg-sky-400" : "bg-slate-200 dark:bg-slate-800"
+                }`}
+              />
+              <div
+                className={`h-1.5 rounded-full transition-all ${
+                  step >= 3 ? "bg-sky-600 dark:bg-sky-400" : "bg-slate-200 dark:bg-slate-800"
+                }`}
+              />
+            </div>
+
+            {/* Labels - High Contrast, Single Numbering, Perfectly Readable */}
+            <div className="grid grid-cols-3 text-xs font-sans">
+              <div
+                className={
+                  step === 1
+                    ? "text-sky-700 dark:text-sky-300 font-bold"
+                    : step > 1
+                    ? "text-emerald-700 dark:text-emerald-400 font-semibold"
+                    : "text-[var(--text-muted)] font-medium"
+                }
+              >
+                1. Appliance &amp; Settings
+              </div>
+
+              <div
+                className={`text-center ${
+                  step === 2
+                    ? "text-sky-700 dark:text-sky-300 font-bold"
+                    : step > 2
+                    ? "text-emerald-700 dark:text-emerald-400 font-semibold"
+                    : "text-[var(--text-muted)] font-medium"
+                }`}
+              >
+                {isLive ? "2. Testing Power" : "2. Check"}
+              </div>
+
+              <div
+                className={`text-right ${
+                  step === 3
+                    ? "text-sky-700 dark:text-sky-300 font-bold"
+                    : "text-[var(--text-muted)] font-medium"
+                }`}
+              >
+                3. Cost &amp; Save
+              </div>
             </div>
           </div>
-          {!(step === 2 && isMeasuring) && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="touch-target inline-flex items-center justify-center p-2 rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
-              aria-label="Close dialog"
-            >
-              <XIcon size={16} />
-            </button>
-          )}
         </div>
 
-        {/* Step Progress Bar (Clean, High Contrast, Single Layer) */}
-        <div className="mb-4 space-y-2">
-          {/* Progress Track */}
-          <div className="grid grid-cols-3 gap-2">
-            <div
-              className={`h-1.5 rounded-full transition-all ${
-                step >= 1 ? "bg-sky-600 dark:bg-sky-400" : "bg-slate-200 dark:bg-slate-800"
-              }`}
-            />
-            <div
-              className={`h-1.5 rounded-full transition-all ${
-                step >= 2 ? "bg-sky-600 dark:bg-sky-400" : "bg-slate-200 dark:bg-slate-800"
-              }`}
-            />
-            <div
-              className={`h-1.5 rounded-full transition-all ${
-                step >= 3 ? "bg-sky-600 dark:bg-sky-400" : "bg-slate-200 dark:bg-slate-800"
-              }`}
-            />
-          </div>
-
-          {/* Labels - High Contrast, Single Numbering, Perfectly Readable */}
-          <div className="grid grid-cols-3 text-xs font-sans">
-            <div
-              className={
-                step === 1
-                  ? "text-sky-700 dark:text-sky-300 font-bold"
-                  : step > 1
-                  ? "text-emerald-700 dark:text-emerald-400 font-semibold"
-                  : "text-slate-600 dark:text-slate-400 font-medium"
-              }
-            >
-              1. Appliance &amp; Settings
-            </div>
-
-            <div
-              className={`text-center ${
-                step === 2
-                  ? "text-sky-700 dark:text-sky-300 font-bold"
-                  : step > 2
-                  ? "text-emerald-700 dark:text-emerald-400 font-semibold"
-                  : "text-slate-600 dark:text-slate-400 font-medium"
-              }`}
-            >
-              {isLive ? "2. Testing Power" : "2. Check"}
-            </div>
-
-            <div
-              className={`text-right ${
-                step === 3
-                  ? "text-sky-700 dark:text-sky-300 font-bold"
-                  : "text-slate-600 dark:text-slate-400 font-medium"
-              }`}
-            >
-              3. Cost &amp; Save
-            </div>
-          </div>
-        </div>
-
+        {/* Scrollable Step Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4">
         {/* STEP 1: Details & Test Duration Selection */}
         {step === 1 && (
           <div className="space-y-3.5">
@@ -1028,7 +1033,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     : "Sensor offline · Using rated nameplate values"}
                 </span>
               </div>
-              <span className="font-mono text-xs text-sky-500 font-semibold shrink-0">10s Calibration</span>
+              <span className="font-mono text-xs text-sky-500 font-semibold shrink-0">10s Quick Check</span>
             </div>
 
             {isLive && livePower < 2 && (
@@ -1072,7 +1077,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
                     <label htmlFor="daily-hours-modal-input" className="text-xs font-semibold text-[var(--text-heading)] block mb-1.5 flex items-center justify-between gap-2">
                       <span>Estimated Daily Use</span>
-                      <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5">
+                      <div className="inline-flex gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5">
                         {(["min", "hr"] as const).map((unit) => (
                           <button
                             key={unit}
@@ -1091,7 +1096,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                               }
                               setDailyDurationUnit(unit);
                             }}
-                            className={`px-2 py-0.5 rounded text-xs font-mono font-bold transition-colors ${
+                            className={`unit-toggle-btn px-2.5 py-1 min-h-[44px] lg:min-h-[30px] rounded text-xs font-mono font-bold transition-colors ${
                               dailyDurationUnit === unit
                                 ? "bg-sky-600 text-white"
                                 : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
@@ -1536,29 +1541,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </div>
             )}
 
-            {/* Actions */}
-            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
-              <button
-                type="button"
-                className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[38px] flex items-center justify-center"
-                onClick={onClose}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] flex items-center justify-center"
-                disabled={!applianceName.trim() || (safetyRisk.tier === "prohibited" && !hasSafetyAcknowledged)}
-                onClick={() => handleStartCalibration(parsedTargetWatts)}
-              >
-                <ClockIcon size={14} />
-                <span>
-                  {!isLive
-                    ? "Save & Review Cost Breakdown →"
-                    : "Next: Test Appliance Power →"}
-                </span>
-              </button>
-            </div>
+            {/* Step 1 actions are pinned in sticky dialog footer below */}
           </div>
         )}
 
@@ -1736,7 +1719,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                           <span className="text-xs text-[var(--text-muted)] block mt-0.5">Peak Spike</span>
                         </div>
                         <div className="calibration-card-unified">
-                          <span className="text-xs uppercase font-mono font-bold tracking-wider text-slate-500 dark:text-slate-400 block">Lowest Draw</span>
+                          <span className="text-xs uppercase font-mono font-bold tracking-wider text-[var(--text-muted)] block">Lowest Draw</span>
                           <span className="text-base sm:text-lg font-bold text-[var(--text-heading)] mt-0.5 block">
                             {formatWatts(lowWatts)}
                           </span>
@@ -1877,7 +1860,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         <span className="text-xs text-[var(--text-muted)] block mt-0.5">Peak Spike</span>
                       </div>
                       <div className="calibration-card-unified">
-                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-slate-500 dark:text-slate-400 block">Lowest Draw</span>
+                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-[var(--text-muted)] block">Lowest Draw</span>
                         <span className="text-base sm:text-lg font-bold text-[var(--text-heading)] mt-0.5 block">
                           {formatWatts(lowWatts)}
                         </span>
@@ -2084,7 +2067,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         <span className="text-xs text-[var(--text-muted)] block mt-0.5">Peak Spike</span>
                       </div>
                       <div className="calibration-card-unified">
-                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-slate-500 dark:text-slate-400 block">Lowest Draw</span>
+                        <span className="text-xs uppercase font-mono font-bold tracking-wider text-[var(--text-muted)] block">Lowest Draw</span>
                         <span className="text-base sm:text-lg font-bold text-[var(--text-heading)] mt-0.5 block">
                           {formatWatts(lowWatts)}
                         </span>
@@ -2214,7 +2197,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   <div className="p-3 rounded-xl bg-gradient-to-r from-sky-500/10 via-emerald-500/5 to-transparent border border-sky-500/25 flex items-center justify-between">
                     <div>
                       <span className="text-xs font-semibold text-[var(--text-heading)] block">
-                        Calibrated Appliance Power
+                        Measured Appliance Power
                       </span>
                       {/* Test contract preservation */}
                       <span className="sr-only">Corrected Signature Watts:</span>
@@ -2404,7 +2387,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         <span className="text-sm font-bold text-slate-900 dark:text-white">
                           {formatPhp(modeScenarios.lowMode?.monthlyCost || 0)}/mo
                         </span>
-                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        <span className="text-xs text-[var(--text-muted)] font-medium">
                           {formatPhp(modeScenarios.lowMode?.hourlyCost || 0)}/hr
                         </span>
                       </div>
@@ -2424,14 +2407,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         <span className="text-sm font-bold text-slate-900 dark:text-white">
                           {formatPhp(modeScenarios.highMode?.monthlyCost || 0)}/mo
                         </span>
-                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        <span className="text-xs text-[var(--text-muted)] font-medium">
                           {formatPhp(modeScenarios.highMode?.hourlyCost || 0)}/hr
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed pt-0.5">
+                  <div className="text-xs text-[var(--text-muted)] leading-relaxed pt-0.5">
                     Operating continuously on <strong className="text-slate-800 dark:text-slate-200">{modeScenarios.lowMode?.name}</strong> instead of <strong className="text-slate-800 dark:text-slate-200">{modeScenarios.highMode?.name}</strong> saves <strong className="text-emerald-600 dark:text-emerald-400">{formatPhp(modeScenarios.monthlySavingsDelta)}/month</strong>.
                   </div>
                 </div>
@@ -2470,84 +2453,110 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   : "Optional ceiling to help catch unexpected electricity waste early."}
               </p>
             </div>
+          </div>
+        )}
+        </div>
 
-            {/* 4. Action Buttons */}
-            <div className="pt-3 border-t border-[var(--border)]">
-              {isRetestMode && initialAppliance ? (
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-                  {/* Left: Navigation & Utility Actions */}
-                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
-                    <button
-                      type="button"
-                      className="btn-vercel-ghost flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors whitespace-nowrap"
-                      onClick={() => setStep(1)}
-                    >
-                      ← Back
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-vercel-secondary flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
-                      onClick={() => handleStartCalibration(parsedTargetWatts)}
-                      title="Retest Appliance: Run the 10-second test countdown again"
-                    >
-                      <RotateCwIcon size={14} className="text-sky-500 shrink-0" />
-                      <span>Retest Appliance</span>
-                    </button>
-                  </div>
-
-                  {/* Right: Saving Decisions */}
-                  <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                    <button
-                      type="button"
-                      className="btn-vercel-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-medium whitespace-nowrap"
-                      onClick={() => handleSave(true)}
-                      title="Save as New Appliance: Create duplicate without overwriting original"
-                    >
-                      <PlusIcon size={14} className="shrink-0" />
-                      <span>Save as New Appliance</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-4 py-2 flex items-center justify-center gap-1.5 shadow-sm font-semibold whitespace-nowrap"
-                      onClick={() => handleSave(false)}
-                      title={`Update "${initialAppliance.name}" profile with newly measured values`}
-                    >
-                      <CheckIcon size={15} className="shrink-0" />
-                      <span>Update Appliance</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-2.5">
+        {/* Pinned Sticky Action Footer */}
+        {(step === 1 || step === 3) && (
+          <div className="shrink-0 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-[var(--border)] bg-[var(--surface-card)]">
+            {step === 1 ? (
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5">
+                <button
+                  type="button"
+                  className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[38px] flex items-center justify-center"
+                  onClick={onClose}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] flex items-center justify-center"
+                  disabled={!applianceName.trim() || (safetyRisk.tier === "prohibited" && !hasSafetyAcknowledged)}
+                  onClick={() => handleStartCalibration(parsedTargetWatts)}
+                >
+                  <ClockIcon size={14} />
+                  <span>
+                    {!isLive
+                      ? "Save & Review Cost Breakdown →"
+                      : "Next: Test Appliance Power →"}
+                  </span>
+                </button>
+              </div>
+            ) : isRetestMode && initialAppliance ? (
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                {/* Left: Navigation & Utility Actions */}
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
                   <button
                     type="button"
-                    className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center"
+                    className="btn-vercel-ghost flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors whitespace-nowrap"
                     onClick={() => setStep(1)}
                   >
                     ← Back
                   </button>
-                  <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
-                    <button
-                      type="button"
-                      className="btn-vercel-secondary text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
-                      onClick={() => handleStartCalibration(parsedTargetWatts)}
-                      title="Retest Appliance: Run the test countdown again for this appliance"
-                    >
-                      <RotateCwIcon size={14} className="text-sky-500 shrink-0" />
-                      <span>Retest Appliance</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-4 py-2 flex items-center justify-center gap-1.5 shadow-sm font-semibold whitespace-nowrap"
-                      onClick={() => handleSave(false)}
-                    >
-                      <CheckIcon size={15} className="shrink-0" />
-                      <span>Save Appliance</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="btn-vercel-secondary flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
+                    onClick={() => handleStartCalibration(parsedTargetWatts)}
+                    title="Retest Appliance: Run the 10-second test countdown again"
+                  >
+                    <RotateCwIcon size={14} className="text-sky-500 shrink-0" />
+                    <span>Retest Appliance</span>
+                  </button>
                 </div>
-              )}
-            </div>
+
+                {/* Right: Saving Decisions */}
+                <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    className="btn-vercel-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-medium whitespace-nowrap"
+                    onClick={() => handleSave(true)}
+                    title="Save as New Appliance: Create duplicate without overwriting original"
+                  >
+                    <PlusIcon size={14} className="shrink-0" />
+                    <span>Save as New Appliance</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-4 py-2 flex items-center justify-center gap-1.5 shadow-sm font-semibold whitespace-nowrap"
+                    onClick={() => handleSave(false)}
+                    title={`Update "${initialAppliance.name}" profile with newly measured values`}
+                  >
+                    <CheckIcon size={15} className="shrink-0" />
+                    <span>Update Appliance</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-2.5">
+                <button
+                  type="button"
+                  className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center"
+                  onClick={() => setStep(1)}
+                >
+                  ← Back
+                </button>
+                <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
+                  <button
+                    type="button"
+                    className="btn-vercel-secondary text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
+                    onClick={() => handleStartCalibration(parsedTargetWatts)}
+                    title="Retest Appliance: Run the test countdown again for this appliance"
+                  >
+                    <RotateCwIcon size={14} className="text-sky-500 shrink-0" />
+                    <span>Retest Appliance</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-4 py-2 flex items-center justify-center gap-1.5 shadow-sm font-semibold whitespace-nowrap"
+                    onClick={() => handleSave(false)}
+                  >
+                    <CheckIcon size={15} className="shrink-0" />
+                    <span>Save Appliance</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

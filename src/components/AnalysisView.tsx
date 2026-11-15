@@ -497,25 +497,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
       </div>
 
       {appliances.length === 0 && (
-        <div className="p-3.5 sm:p-4 rounded-xl bg-sky-500/10 border border-sky-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
-          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-            <LightbulbIcon size={17} className="text-amber-500 shrink-0 mt-0.5 sm:mt-0" />
-            <div className="text-xs sm:text-sm">
-              <strong className="text-[var(--text-heading)] block">No saved appliances yet</strong>
-              <span className="text-[var(--text-muted)]">
-                Showing live plug estimates. Save an appliance profile to unlock individual cost breakdowns and savings tips.
-              </span>
-            </div>
+        <div className="p-3.5 sm:p-4 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-start sm:items-center gap-2.5 animate-fade-in">
+          <LightbulbIcon size={17} className="text-amber-500 shrink-0 mt-0.5 sm:mt-0" />
+          <div className="text-xs sm:text-sm">
+            <strong className="text-[var(--text-heading)] block">No saved appliances yet</strong>
+            <span className="text-[var(--text-muted)]">
+              Showing live plug estimates. Visit the <strong>My Appliances</strong> tab to add an appliance and unlock individual cost breakdowns.
+            </span>
           </div>
-          {onOpenCalibration && (
-            <button
-              type="button"
-              onClick={onOpenCalibration}
-              className="btn-vercel-primary text-xs font-semibold px-3.5 min-h-[36px] shrink-0 whitespace-nowrap w-full sm:w-auto"
-            >
-              Add First Appliance →
-            </button>
-          )}
         </div>
       )}
 
@@ -630,7 +619,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 mode="single"
                 align="left"
                 triggerRef={applianceTriggerRef}
-                ariaLabel="Select calibrated appliance"
+                ariaLabel="Select saved appliance"
               />
             </div>
           </div>
@@ -743,7 +732,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           <strong className={`text-xs font-bold block mt-0.5 truncate ${isBudgetExceeded ? "text-red-500" : budgetPct > 80 ? "text-amber-500" : "text-emerald-500"}`}>
             {budgetPct}%
           </strong>
-          <span className="text-[9.5px] text-[var(--text-muted)] block truncate">{isBudgetExceeded ? "Over Budget" : "On Track"}</span>
+          <span className="text-xs text-[var(--text-muted)] block truncate">{isBudgetExceeded ? "Over Budget" : "On Track"}</span>
         </div>
       </div>
 
@@ -947,7 +936,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       <label htmlFor="daily-hours-slider" className="text-xs font-mono uppercase text-[var(--text-muted)] font-semibold">
                         Daily Usage
                       </label>
-                      <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5">
+                      <div className="inline-flex gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5">
                         {(["min", "hr"] as const).map((unit) => (
                           <button
                             key={unit}
@@ -961,7 +950,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                                 handleHoursSliderChange(1);
                               }
                             }}
-                            className={`px-2 py-0.5 rounded text-xs font-mono font-bold transition-colors ${
+                            className={`unit-toggle-btn px-2.5 py-1 min-h-[44px] lg:min-h-[32px] rounded text-xs font-mono font-bold transition-colors ${
                               usageUnit === unit
                                 ? "bg-sky-600 text-white"
                                 : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
@@ -1270,7 +1259,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)] mb-1">
                   <div>
                     <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-heading)]">
-                      Cost Breakdown by Calibrated Appliance
+                      Cost Breakdown by Appliance
                     </h2>
                     <p className="text-xs text-[var(--text-muted)] mt-0.5">
                       Click any appliance to focus its forecast and simulator
@@ -1796,66 +1785,66 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               {/* Document Header */}
               <div className="min-w-0 w-full max-w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)] print-border-light">
                 <div>
-                  <h1 id="executive-report-title" className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-heading)] print-text-dark">
+                  <h2 id="executive-report-title" className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-heading)] print-text-dark">
                     WattWatch Executive Energy Report
-                  </h1>
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-400 print-text-dark mt-1">
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-muted)] print-text-dark mt-1">
                     <span>Date: <strong className="font-semibold text-slate-900 dark:text-slate-100 print-text-dark">{new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</strong></span>
-                    <span className="text-slate-400 dark:text-slate-600 print-hide select-none">·</span>
-                    <span>Node: <strong className="font-semibold text-slate-900 dark:text-slate-100 print-text-dark">WattWatch Smart Plug</strong></span>
-                    <span className="text-slate-400 dark:text-slate-600 print-hide select-none">·</span>
+                    <span className="text-[var(--text-muted)] print-hide select-none">·</span>
+                    <span>Smart Plug: <strong className="font-semibold text-slate-900 dark:text-slate-100 print-text-dark">WattWatch Smart Plug</strong></span>
+                    <span className="text-[var(--text-muted)] print-hide select-none">·</span>
                     <span>Tariff: <strong className="font-semibold text-slate-900 dark:text-slate-100 print-text-dark">₱{rate.toFixed(2)}/kWh</strong></span>
-                    <span className="text-slate-400 dark:text-slate-600 print-hide select-none">·</span>
-                    <span>Zero-Out: <strong className="font-semibold text-emerald-600 dark:text-emerald-400 print-text-dark">-{formatWatts(baselineWatts)}</strong></span>
+                    <span className="text-[var(--text-muted)] print-hide select-none">·</span>
+                    <span>Empty Plug: <strong className="font-semibold text-emerald-700 dark:text-emerald-400 print-text-dark">-{formatWatts(baselineWatts)}</strong></span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 print-bg-light border border-emerald-500/20 px-2.5 py-1 rounded-md shrink-0 self-start sm:self-center">
                   <ShieldCheckIcon size={13} className="text-emerald-500 print-hide" />
-                  <span>Verified Metrology</span>
+                  <span>Verified Plug Accuracy</span>
                 </div>
               </div>
 
               {/* Executive KPI Summary Grid */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 font-mono">
                 <div className="p-3 rounded-xl bg-[var(--surface-sunken)] print-bg-light border border-[var(--border)] print-border-light">
-                  <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 print-text-dark block font-semibold">
+                  <span className="text-xs uppercase tracking-wider text-[var(--text-muted)] print-text-dark block font-semibold">
                     Tracked Devices
                   </span>
                   <div className="text-xl sm:text-2xl font-bold text-[var(--text-heading)] print-text-dark mt-1">
                     {appliances.length}
                   </div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 print-text-dark block mt-0.5 truncate">
-                    Calibrated Profiles
+                  <span className="text-xs text-[var(--text-muted)] print-text-dark block mt-0.5 truncate">
+                    Saved Appliances
                   </span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-[var(--surface-sunken)] print-bg-light border border-[var(--border)] print-border-light">
-                  <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 print-text-dark block font-semibold">
+                  <span className="text-xs uppercase tracking-wider text-[var(--text-muted)] print-text-dark block font-semibold">
                     Monthly Energy
                   </span>
                   <div className="text-xl sm:text-2xl font-bold text-[var(--text-heading)] print-text-dark mt-1">
                     {formatKwh(totalAppliancesMonthlyCost > 0 ? (totalAppliancesMonthlyCost / rate) : projectedMonthlyKwh, 1)}
                   </div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 print-text-dark block mt-0.5 truncate">
+                  <span className="text-xs text-[var(--text-muted)] print-text-dark block mt-0.5 truncate">
                     Projected Consumption
                   </span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-[var(--surface-sunken)] print-bg-light border border-[var(--border)] print-border-light">
-                  <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 print-text-dark block font-semibold">
+                  <span className="text-xs uppercase tracking-wider text-[var(--text-muted)] print-text-dark block font-semibold">
                     Projected Bill
                   </span>
                   <div className="text-xl sm:text-2xl font-bold text-sky-600 dark:text-sky-400 print-text-dark mt-1">
                     {formatPhp(totalAppliancesMonthlyCost > 0 ? totalAppliancesMonthlyCost : projectedMonthlyCost)}
                   </div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 print-text-dark block mt-0.5 truncate">
+                  <span className="text-xs text-[var(--text-muted)] print-text-dark block mt-0.5 truncate">
                     @ ₱{rate.toFixed(2)}/kWh
                   </span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-[var(--surface-sunken)] print-bg-light border border-[var(--border)] print-border-light">
-                  <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 print-text-dark block font-semibold">
+                  <span className="text-xs uppercase tracking-wider text-[var(--text-muted)] print-text-dark block font-semibold">
                     Monthly Budget
                   </span>
                   <div className={`text-xl sm:text-2xl font-bold mt-1 ${isBudgetExceeded ? "text-red-500 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"} print-text-dark`}>
@@ -1873,16 +1862,16 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)] print-text-dark">
                     Appliance Inventory &amp; Cost Contribution
                   </h3>
-                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400 print-text-dark">
+                  <span className="text-xs font-mono text-[var(--text-muted)] print-text-dark">
                     {applianceBreakdown.length} {applianceBreakdown.length === 1 ? "Appliance" : "Appliances"} Tracked
                   </span>
                 </div>
 
                 <div className="w-full max-w-full min-w-0 overflow-x-auto border border-[var(--border)] print-border-light rounded-xl">
                   <table className="w-full min-w-[540px] sm:min-w-0 text-xs">
-                    <thead className="bg-[var(--surface-sunken)] print-bg-light border-b border-[var(--border)] print-border-light font-mono text-slate-600 dark:text-slate-300 print-text-dark uppercase font-semibold text-xs tracking-wider">
+                    <thead className="bg-[var(--surface-sunken)] print-bg-light border-b border-[var(--border)] print-border-light font-mono text-[var(--text-muted)] print-text-dark uppercase font-semibold text-xs tracking-wider">
                       <tr>
-                        <th className="py-2.5 px-3 text-left">Appliance &amp; Load Profile</th>
+                        <th className="py-2.5 px-3 text-left">Appliance Name &amp; Type</th>
                         <th className="py-2.5 px-3 text-right">Net Power</th>
                         <th className="py-2.5 px-3 text-right">Daily Runtime</th>
                         <th className="py-2.5 px-3 text-right">Monthly kWh</th>
@@ -1903,13 +1892,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                                   </span>
                                   <span className="text-xs sm:text-sm font-semibold">{item.name}</span>
                                   {item.category && (
-                                    <span className="text-xs uppercase font-mono px-1.5 py-0.5 rounded bg-[var(--surface-sunken)] border border-[var(--border)] text-slate-500 dark:text-slate-400 print-text-dark">
+                                    <span className="text-xs uppercase font-mono px-1.5 py-0.5 rounded bg-[var(--surface-sunken)] border border-[var(--border)] text-[var(--text-muted)] print-text-dark">
                                       {item.category}
                                     </span>
                                   )}
                                 </div>
                                 {item.modes && item.modes.length > 0 && (
-                                  <div className="text-xs font-mono text-slate-500 dark:text-slate-400 print-text-dark mt-0.5">
+                                  <div className="text-xs font-mono text-[var(--text-muted)] print-text-dark mt-0.5">
                                     {item.modes.length} Modes: {item.modes.map((mode) => `${mode.name} (${formatWatts(mode.watts)})`).join(" · ")}
                                   </div>
                                 )}
@@ -1934,8 +1923,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         })
                       ) : (
                         <tr>
-                          <td colSpan={6} className="p-5 text-center text-slate-500 dark:text-slate-400 print-text-dark font-sans text-xs">
-                            No calibrated appliances yet. Connect and calibrate household appliances in the Calibrate tab.
+                          <td colSpan={6} className="p-5 text-center text-[var(--text-muted)] print-text-dark font-sans text-xs">
+                            No saved appliances yet. Connect and add household appliances in the My Appliances tab.
                           </td>
                         </tr>
                       )}
@@ -1946,10 +1935,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                           <td className="py-2.5 px-3 text-left">
                             Total ({applianceBreakdown.length} {applianceBreakdown.length === 1 ? "Appliance" : "Appliances"})
                           </td>
-                          <td className="py-2.5 px-3 text-right text-slate-400 print-text-dark font-normal">
+                          <td className="py-2.5 px-3 text-right text-[var(--text-muted)] print-text-dark font-normal">
                             —
                           </td>
-                          <td className="py-2.5 px-3 text-right text-slate-400 print-text-dark font-normal">
+                          <td className="py-2.5 px-3 text-right text-[var(--text-muted)] print-text-dark font-normal">
                             —
                           </td>
                           <td className="py-2.5 px-3 text-right text-slate-900 dark:text-slate-100 print-text-dark">
@@ -2009,31 +1998,31 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       </div>
                     ))
                   ) : (
-                    <div className="col-span-2 p-3.5 rounded-xl bg-[var(--surface)] print-bg-light border border-[var(--border)] print-border-light text-slate-500 dark:text-slate-400 print-text-dark text-xs">
-                      Calibrate household appliances to view automated synergy tips.
+                    <div className="col-span-2 p-3.5 rounded-xl bg-[var(--surface)] print-bg-light border border-[var(--border)] print-border-light text-[var(--text-muted)] print-text-dark text-xs">
+                      Add household appliances in My Appliances to view automated energy-saving tips.
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Methodology & Metrology Verification Note */}
+              {/* Methodology & Verification Note */}
               <div className="p-3 rounded-xl bg-[var(--surface-sunken)] print-bg-light border border-[var(--border)] print-border-light text-xs space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 font-bold text-[var(--text-heading)] print-text-dark text-xs">
                     <ShieldCheckIcon size={13} className="text-sky-500 print-hide shrink-0" />
-                    <span>Audit Methodology &amp; Governing Energy &amp; Cost Formulas</span>
+                    <span>How Calculations Work &amp; Governing Energy &amp; Cost Formulas</span>
                   </div>
                   <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20 print-text-dark shrink-0">
-                    Verified Metrology
+                    Verified Plug Accuracy
                   </span>
                 </div>
-                <p className="text-slate-600 dark:text-slate-300 print-text-dark leading-relaxed text-xs">
-                  <strong>Hardware Baseline Zero-Out: </strong>All power measurements reflect net load consumption: smart plug idle draw (<strong className="font-semibold text-slate-800 dark:text-slate-200">-{formatWatts(baselineWatts)}</strong>) is subtracted in real time (<span className="font-mono text-[10.5px]">P<sub>net</sub> = P<sub>raw</sub> - P<sub>baseline</sub></span>). Projections calculate monthly consumption via <span className="font-mono text-[10.5px]">E = (P<sub>net</sub> × Hours × 30) / 1,000</span> at ₱{rate.toFixed(2)}/kWh. Certified for reference-meter validation and household energy auditing.
+                <p className="text-slate-700 dark:text-slate-300 print-text-dark leading-relaxed text-xs">
+                  <strong>Empty Plug Background Subtracted: </strong>All power measurements show actual appliance draw only: empty smart plug background power (<strong className="font-semibold text-slate-900 dark:text-slate-100">-{formatWatts(baselineWatts)}</strong>) is subtracted automatically in real time (<span className="font-mono text-xs">P<sub>net</sub> = P<sub>raw</sub> - P<sub>baseline</sub></span>). Monthly estimates calculate energy via <span className="font-mono text-xs">E = (P<sub>net</sub> × Hours × 30) / 1,000</span> at ₱{rate.toFixed(2)}/kWh.
                 </p>
               </div>
 
               {/* Document Sheet Footer */}
-              <div className="flex items-center justify-between pt-2.5 border-t border-[var(--border)] print-border-light text-xs font-mono text-slate-500 dark:text-slate-400 print-text-dark">
+              <div className="flex items-center justify-between pt-2.5 border-t border-[var(--border)] print-border-light text-xs font-mono text-[var(--text-muted)] print-text-dark">
                 <span>WattWatch IoT Energy Monitoring System · Appliance Audit Sheet</span>
                 <span className="print-hide">Audit Ready</span>
               </div>

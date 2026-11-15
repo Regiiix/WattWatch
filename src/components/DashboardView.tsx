@@ -518,7 +518,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     : "Step 3 · Plug In Appliance";
 
   const step3Desc = isNewUser
-    ? `Zero out plug idle (-${formatWatts(baselineWatts)}) & save first appliance.`
+    ? `Empty plug checked (-${formatWatts(baselineWatts)}) — save your first appliance.`
     : matchedAppliance
     ? `Currently tracking ~${formatWatts(power)}.`
     : isLive && power > 5
@@ -928,11 +928,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     BILL →
                   </span>
                 </button>
-                <div className="hidden sm:flex items-center gap-1 shrink-0">
+                <div className="hidden sm:flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => onNavigateTab && onNavigateTab("analysis")}
-                    className="luminora-card-badge text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 z-10 px-1.5 py-0.5 rounded-md hover:bg-emerald-500/10 transition-colors"
+                    className="overview-action-btn luminora-card-badge text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 hover:underline inline-flex items-center justify-center gap-0.5 z-10 px-2.5 py-1 min-h-[44px] lg:min-h-[30px] rounded-md hover:bg-emerald-500/10 transition-colors"
                     title="View In-Depth Energy Analysis"
                   >
                     <span>Bill →</span>
@@ -941,7 +941,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => setIsEditingBudget(false)}
-                      className="text-xs font-mono text-[var(--text-muted)] hover:underline px-1.5 py-0.5"
+                      className="overview-action-btn text-xs font-mono text-[var(--text-muted)] hover:underline px-2.5 py-1 min-h-[44px] lg:min-h-[30px] rounded-md"
                     >
                       Cancel
                     </button>
@@ -949,7 +949,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => setIsEditingBudget(true)}
-                      className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 z-10 px-1.5 py-0.5 rounded-md hover:bg-sky-500/10 transition-colors"
+                      className="overview-action-btn text-xs font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline inline-flex items-center justify-center gap-1 z-10 px-2.5 py-1 min-h-[44px] lg:min-h-[30px] rounded-md hover:bg-sky-500/10 transition-colors"
                       title="Set Monthly Electricity Budget"
                     >
                       <SlidersIcon size={11} />
@@ -972,7 +972,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <button
                     type="button"
                     onClick={() => setIsTariffModalOpen(true)}
-                    className="text-left w-full cursor-pointer group/rate rounded-lg hover:bg-emerald-500/10 transition-colors p-0.5 -m-0.5 sm:p-1 sm:-m-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="text-left w-full cursor-pointer group/rate rounded-lg hover:bg-emerald-500/10 transition-colors px-1.5 py-1 min-h-[44px] lg:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                     title="Click to view or edit electricity tariff rate"
                     aria-label={`Electricity Rate ₱${rate.toFixed(2)} per kWh. Tap to edit.`}
                   >
@@ -1027,7 +1027,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => setIsEditingBudget(true)}
-                      className="text-left w-full cursor-pointer group/budget rounded-lg hover:bg-sky-500/10 transition-colors p-0.5 -m-0.5 sm:p-1 sm:-m-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                      className="text-left w-full cursor-pointer group/budget rounded-lg hover:bg-sky-500/10 transition-colors px-1.5 py-1 min-h-[44px] lg:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                       title="Tap to change your monthly electricity budget goal"
                       aria-label={`Monthly budget used ${budgetPercent} percent of ₱${monthlyBudget.toFixed(0)}. Tap to edit goal.`}
                     >
@@ -1250,17 +1250,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   Appliances
                 </h2>
                 <span className="luminora-card-badge text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide group-hover:bg-emerald-500 group-hover:text-white transition-colors shrink-0">
-                  {appliancesCount > 0 ? (
-                    <>
-                      <span className="xl:hidden">NILM</span>
-                      <span className="hidden xl:inline">APP DETECTOR</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="xl:hidden">+ ADD</span>
-                      <span className="hidden xl:inline">+ ADD APPLIANCE</span>
-                    </>
-                  )}
+                  {appliancesCount > 0 ? "AUTO DETECT" : "0 SAVED"}
                 </span>
               </div>
               <div className="luminora-card-metrics">
@@ -1268,7 +1258,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <span className="luminora-metric-val text-emerald-600 dark:text-emerald-400 block">
                     {appliancesCount} Saved
                   </span>
-                  <span className="luminora-metric-sub block" title="Number of household appliances saved with calibrated power ratings">
+                  <span className="luminora-metric-sub block" title="Number of household appliances saved with measured wattage">
                     Saved Appliances
                   </span>
                 </div>
@@ -1456,7 +1446,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                   aria-label={popoverCustomUnit === "min" ? "Custom test minutes" : "Custom test hours"}
                                   className="w-20 px-2 py-1 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-heading)]"
                                 />
-                                <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5">
+                                <div className="inline-flex gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5">
                                   {(["min", "hr"] as const).map((unit) => (
                                     <button
                                       key={unit}
@@ -1476,7 +1466,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                         }
                                         setPopoverCustomUnit(unit);
                                       }}
-                                      className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold ${
+                                      className={`unit-toggle-btn px-2.5 py-1 min-h-[44px] lg:min-h-[28px] rounded text-xs font-mono font-bold ${
                                         popoverCustomUnit === unit
                                           ? "bg-sky-600 text-white"
                                           : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
@@ -1900,7 +1890,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             {/* Appliance Detection Diagnostic Status Strip */}
             <div className="hidden sm:flex pt-3 border-t border-[var(--border)] flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 font-semibold">
               <span>Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? (nilmResult?.method === "manual_lock" ? "Manual Lock" : isAmbiguous ? (userDisambiguatedId ? "Confirmed" : "Similar Matches") : "Matched") : isLive && power > 5 ? "Unsaved Device" : lockedAppliance ? "Lock Armed" : "Standby"}</strong></span>
-              <span>Idle Offset: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
+              <span>Empty Plug: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
               <span>Updates: <strong className="text-[var(--text-heading)] font-bold">Live</strong></span>
               <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? (isLive ? "Connected" : "Offline") : isLive ? "Online (Unpaired)" : "Pending"}</strong></span>
             </div>

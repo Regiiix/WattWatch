@@ -14,8 +14,8 @@ assert.match(header, /Dashboard/);
 assert.match(header, /Energy Analysis/);
 assert.match(header, /My Appliances/);
 assert.match(header, /Connect Device/);
-assert.match(appliances, /Measure ESP32 Baseline/);
-assert.match(appliances, /Calibrate Appliance/);
+assert.match(appliances, /Empty Plug Check/);
+assert.match(appliances, /Add Appliance/);
 
 // Responsive styling contracts
 assert.match(css, /@media\s*\(max-width:\s*768px\)/);

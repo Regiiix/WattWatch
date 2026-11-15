@@ -298,13 +298,13 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                   onChange={(e) => setCustomValueInput(e.target.value)}
                   className="w-24 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-sky-500/50"
                 />
-                <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface)] p-0.5 shrink-0">
+                <div className="inline-flex gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-0.5 shrink-0">
                   {(["min", "hr"] as const).map((unit) => (
                     <button
                       key={unit}
                       type="button"
                       onClick={() => handleCustomUnitSwitch(unit)}
-                      className={`px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-mono font-bold transition-colors ${
+                      className={`unit-toggle-btn px-3 py-1.5 min-h-[44px] lg:min-h-[34px] rounded-lg text-xs font-mono font-bold transition-colors ${
                         customUnit === unit
                           ? "bg-sky-600 text-white"
                           : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"

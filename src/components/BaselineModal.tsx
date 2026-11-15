@@ -160,10 +160,8 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             </div>
             <div>
               <h2 id="baseline-modal-title" className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
-                Smart Plug Self-Check (Zero Out)
+                Empty Plug Check
               </h2>
-              {/* Accessible technical indicator for test verification */}
-              <span className="sr-only">ESP32 Idle Baseline Calibration</span>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 {isLive ? "Smart plug connected · Ready for quick 10-second check" : "Smart plug offline · Preview mode"}
               </p>
@@ -189,8 +187,6 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
               <div className="flex items-center gap-2 text-sky-700 dark:text-sky-300 font-semibold text-xs">
                 <ClockIcon size={15} />
                 <span>Why check the smart plug first?</span>
-                {/* System verification match */}
-                <span className="sr-only">Why is ESP32 baseline calibration needed?</span>
               </div>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                 The smart plug uses a tiny bit of electricity (~1W) just to stay turned on. We check and subtract this so you only pay for what your appliance actually uses!

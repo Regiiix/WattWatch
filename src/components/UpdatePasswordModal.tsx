@@ -118,7 +118,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
               <h2 id="update-password-title" className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
                 Choose a New Password
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-[var(--text-muted)] font-medium">
                 Create a secure password for your WattWatch account
               </p>
             </div>
@@ -126,7 +126,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
+            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
             aria-label="Close dialog"
           >
             <XIcon size={18} />

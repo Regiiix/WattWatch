@@ -407,7 +407,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                 </span>
               </div>
               <span className="text-xs text-[var(--text-muted)] block mt-1">
-                Calibrated net wattage draw
+                Measured appliance wattage
               </span>
             </div>
 
@@ -466,13 +466,13 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                     <PlusIcon size={12} className="stroke-[2.5]" />
                   </button>
                 </div>
-                <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 shrink-0">
+                <div className="inline-flex gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 shrink-0">
                   {(["min", "hr"] as const).map((u) => (
                     <button
                       key={u}
                       type="button"
                       onClick={() => handleToggleDurationUnit(u)}
-                      className={`px-2 py-1 rounded-md text-xs font-mono font-bold transition-colors ${
+                      className={`unit-toggle-btn px-2.5 py-1 min-h-[44px] lg:min-h-[32px] rounded-md text-xs font-mono font-bold transition-colors ${
                         durationUnit === u
                           ? "bg-sky-600 text-white"
                           : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"

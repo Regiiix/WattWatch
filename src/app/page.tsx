@@ -2084,7 +2084,7 @@ function WattWatchDashboardContent() {
             if (!newUser) {
               setIsPaired(false);
               if (wasAuthed) {
-                info("Signed out of your WattWatch account. Hardware lease unlinked.", "Signed Out");
+                info("Signed out of your WattWatch account. Smart plug disconnected from this session.", "Signed Out");
               }
             } else {
               success(`Signed in as ${newUser.email}. Private cloud profile synced.`, "Welcome Back");

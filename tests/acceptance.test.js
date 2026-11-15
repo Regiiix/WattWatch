@@ -15,8 +15,8 @@ assert.match(layout, /Wattwatch/i);
 assert.match(layout, /IoT-based appliance energy monitoring and awareness/);
 assert.match(page, /WattWatchDashboardPage/);
 assert.match(header, /Energy Analysis/);
-assert.match(appliances, /Measure ESP32 Baseline/);
-assert.match(appliances, /Calibrate Appliance/);
+assert.match(appliances, /Empty Plug Check/);
+assert.match(appliances, /Add Appliance/);
 
 // Firmware contract
 assert.match(firmware, /#define DEVICE_ID "smart-wire-01"/);
