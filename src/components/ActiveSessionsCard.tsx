@@ -5,6 +5,11 @@ import type { UsageSession } from "@/types";
 import { formatPhp, formatWatts, formatKwh } from "@/lib/formatters";
 import { isMicroBlipSession } from "@/lib/sessionTracker";
 import {
+  formatLockDurationLabel,
+  formatRemainingCountdown,
+  formatLockEndClock
+} from "@/lib/manualLockTimer";
+import {
   ActivityIcon,
   ClockIcon,
   CheckIcon,
@@ -19,6 +24,9 @@ interface ActiveSessionsCardProps {
   onClearHistory?: () => void;
   isPaired: boolean;
   isLive: boolean;
+  manualLockedId?: string | null;
+  manualLockDurationSec?: number | null;
+  manualLockExpiresAtMs?: number | null;
 }
 
 function formatDurationClock(startIso: string, endMs: number): string {
@@ -61,7 +69,10 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   recentSessions,
   onClearHistory,
   isPaired,
-  isLive
+  isLive,
+  manualLockedId = null,
+  manualLockDurationSec = null,
+  manualLockExpiresAtMs = null
 }) => {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [showHistory, setShowHistory] = useState<boolean>(false);
@@ -74,6 +85,17 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   );
   const hiddenBlipCount = recentSessions.length - meaningfulHistory.length;
   const visibleHistory = showMicroBlips ? recentSessions : meaningfulHistory;
+
+  const latestCompletedManualTest = useMemo(() => {
+    const cutoffMs = Date.now() - 24 * 3600 * 1000;
+    return (
+      recentSessions.find((s) => {
+        if (s.disaggregationMethod !== "manual_lock" || !s.endedAt) return false;
+        const endMs = Date.parse(s.endedAt);
+        return Number.isFinite(endMs) && endMs >= cutoffMs;
+      }) ?? null
+    );
+  }, [recentSessions]);
 
   useEffect(() => {
     if (!confirmClear) return;
@@ -94,6 +116,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
 
   return (
     <section
+      id="appliance-usage-tracker"
       className="bento-card perf-contain-section p-3 sm:p-5 lg:p-6 flex flex-col gap-2.5 sm:gap-4"
       aria-label="Real-time appliance runtimes and usage tracker"
     >
@@ -219,9 +242,75 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   <span>Avg: <strong className="text-[var(--text-heading)]">{formatWatts(session.avgWatts ?? 0)}</strong></span>
                   <span>Peak: <strong className="text-[var(--text-heading)]">{formatWatts(session.peakWatts ?? 0)}</strong></span>
                 </div>
+
+                {session.disaggregationMethod === "manual_lock" &&
+                  manualLockedId &&
+                  session.applianceId === manualLockedId &&
+                  manualLockExpiresAtMs && (
+                    <div className="pt-1.5 border-t border-[var(--border)] flex items-center justify-between gap-2 text-xs font-mono text-sky-700 dark:text-sky-300">
+                      <span className="font-bold">
+                        {manualLockDurationSec ? `${formatLockDurationLabel(manualLockDurationSec)} Lock` : "Timed Lock"}
+                      </span>
+                      <span>
+                        {formatRemainingCountdown(manualLockExpiresAtMs, nowMs)} · {formatLockEndClock(manualLockExpiresAtMs, nowMs)}
+                      </span>
+                    </div>
+                  )}
               </div>
             );
           })}
+        </div>
+      ) : latestCompletedManualTest ? (
+        <div className="p-3 sm:p-4 rounded-xl bg-gradient-to-r from-emerald-500/[0.09] via-sky-500/[0.06] to-emerald-500/[0.05] border border-emerald-500/35 space-y-2.5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                {getApplianceIcon(latestCompletedManualTest.applianceName || "Appliance", 18, "", latestCompletedManualTest.category)}
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block">
+                  Latest Completed Test
+                </span>
+                <span className="font-bold text-sm text-[var(--text-heading)] truncate block">
+                  {latestCompletedManualTest.applianceName || "Locked Appliance"}
+                </span>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/35 shrink-0">
+              <CheckIcon size={12} />
+              <span>
+                {latestCompletedManualTest.completionReason === "timer_completed" && latestCompletedManualTest.targetDurationSec
+                  ? `${formatLockDurationLabel(latestCompletedManualTest.targetDurationSec)} Complete`
+                  : latestCompletedManualTest.completionReason === "unplugged"
+                    ? "Device Turned Off"
+                    : "Test Completed"}
+              </span>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-emerald-500/20 text-xs font-mono tabular-nums">
+            <div>
+              <span className="text-xs uppercase text-[var(--text-muted)] block">Runtime</span>
+              <strong className="text-[var(--text-heading)] font-bold">
+                {formatDurationClock(
+                  latestCompletedManualTest.startedAt,
+                  Date.parse(latestCompletedManualTest.endedAt || latestCompletedManualTest.lastSeenAt || latestCompletedManualTest.startedAt) || Date.now()
+                )}
+              </strong>
+            </div>
+            <div>
+              <span className="text-xs uppercase text-[var(--text-muted)] block">Total Energy</span>
+              <strong className="text-[var(--text-heading)] font-bold">
+                {formatKwh(latestCompletedManualTest.usageKwh, 3)}
+              </strong>
+            </div>
+            <div className="text-right">
+              <span className="text-xs uppercase text-[var(--text-muted)] block">Total Cost</span>
+              <strong className="text-emerald-600 dark:text-emerald-400 font-bold">
+                {formatPhp(latestCompletedManualTest.cost)}
+              </strong>
+            </div>
+          </div>
         </div>
       ) : (
         <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center gap-2.5 sm:gap-3 text-xs text-[var(--text-muted)]">
@@ -330,6 +419,9 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                         <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
                           {startedLabel ? `${startedLabel} · ` : ""}
                           {formatDurationClock(s.startedAt, Number.isFinite(endMs) ? endMs : Date.now())}
+                          {s.completionReason === "timer_completed" && s.targetDurationSec
+                            ? ` · ${formatLockDurationLabel(s.targetDurationSec)} done`
+                            : ""}
                         </p>
                       </div>
                     </div>

@@ -32,6 +32,8 @@ interface AppliancePickerPopoverProps {
   align?: "left" | "right";
   topOption?: TopOptionConfig;
   headerAction?: HeaderActionConfig;
+  footerSlot?: React.ReactNode;
+  footerReservePx?: number;
   triggerRef?: React.RefObject<HTMLElement | null>;
   minMultiSelected?: number;
   ariaLabel?: string;
@@ -77,6 +79,8 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
   align = "left",
   topOption,
   headerAction,
+  footerSlot,
+  footerReservePx = 0,
   triggerRef,
   minMultiSelected = 1,
   ariaLabel
@@ -139,8 +143,8 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
             })
       });
 
-      const headerReserve = topOption ? 195 : 135;
-      setListMaxHeight(Math.max(110, Math.min(300, Math.floor(availableSpace - headerReserve))));
+      const headerReserve = (topOption ? 195 : 135) + Math.max(0, footerReservePx);
+      setListMaxHeight(Math.max(100, Math.min(300, Math.floor(availableSpace - headerReserve))));
     };
 
     updatePlacement();
@@ -150,7 +154,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       window.removeEventListener("resize", updatePlacement);
       window.removeEventListener("scroll", updatePlacement, { capture: true });
     };
-  }, [isOpen, triggerRef, align, topOption]);
+  }, [isOpen, triggerRef, align, topOption, footerReservePx]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -392,6 +396,11 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
           })
         )}
       </div>
+      {footerSlot && (
+        <div className="border-t border-[var(--border)] bg-[var(--surface-sunken)]/70">
+          {footerSlot}
+        </div>
+      )}
     </div>
   );
 

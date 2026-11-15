@@ -32,6 +32,8 @@ export interface ManualLockState {
   tariffRate?: number;
   startedAt?: string | null;
   sessionId?: string | null;
+  durationSec?: number | null;
+  expiresAt?: string | null;
 }
 
 export interface DeviceOwnerRow {
@@ -50,6 +52,8 @@ export interface DeviceOwnerRow {
   manual_lock_tariff_rate?: number | null;
   manual_lock_started_at?: string | null;
   manual_lock_session_id?: string | null;
+  manual_lock_duration_sec?: number | null;
+  manual_lock_expires_at?: string | null;
 }
 
 export interface UserDeviceRow {
@@ -116,9 +120,23 @@ export interface UserSessionRow {
   confidence?: number;
   tariff_rate?: number;
   disaggregation_method?: string;
+  target_duration_sec?: number | null;
+  completion_reason?: string | null;
+  completion_notified_at?: string | null;
   started_at: string;
   last_seen_at?: string;
   ended_at?: string;
+  updated_at: string;
+}
+
+export interface PushSubscriptionRow {
+  id: string;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  device_label?: string | null;
+  created_at: string;
   updated_at: string;
 }
 

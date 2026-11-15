@@ -53,6 +53,8 @@ export interface UsageSession {
   confidence?: number;
   tariffRate?: number;
   disaggregationMethod?: string;
+  targetDurationSec?: number | null;
+  completionReason?: string | null;
   startedAt: string;
   lastSeenAt?: string;
   endedAt?: string;

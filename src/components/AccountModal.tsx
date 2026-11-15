@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import type { User } from "@supabase/supabase-js";
-import { createBrowserSupabaseClient } from "@/lib/supabase";
+import { createBrowserSupabaseClient, disablePairedAuthPersistence } from "@/lib/supabase";
 import {
   sanitizeEmail,
   mapAuthError,
@@ -165,7 +165,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   };
 
   const handleSignOut = async () => {
-    // 1. Optimistic UI: Dismiss modal and reset authentication immediately (0ms user wait)
+    // 1. Optimistic UI: Clear persisted paired auth immediately and dismiss modal (0ms user wait)
+    disablePairedAuthPersistence();
     onClose();
     onAuthChange(null);
 

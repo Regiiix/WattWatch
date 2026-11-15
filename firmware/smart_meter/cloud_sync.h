@@ -1,8 +1,10 @@
 #pragma once
 
 #include <HTTPClient.h>
+#include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <esp_task_wdt.h>
 #include "config.h"
 #include "offline_queue.h"
 
@@ -24,33 +26,158 @@ class CloudSyncClient {
     snprintf(endpointUrl_, sizeof(endpointUrl_), "%s%s", supabaseUrl, rpcPath);
     snprintf(authHeader_, sizeof(authHeader_), "Bearer %s", anonKey);
 
+    Preferences statePrefs;
+    if (statePrefs.begin("ww_state", true)) {
+      cachedPaired_ = statePrefs.getBool("paired", false);
+      statePrefs.end();
+    }
+    portENTER_CRITICAL(&stateMux);
+    sharedState.isPaired = cachedPaired_;
+    portEXIT_CRITICAL(&stateMux);
+
 #ifdef WATTWATCH_ROOT_CA_PEM
     tlsClient_.setCACert(WATTWATCH_ROOT_CA_PEM);
 #else
     tlsClient_.setInsecure();
 #endif
-    tlsClient_.setTimeout(3500);
+    tlsClient_.setHandshakeTimeout(8);      // Seconds: override 120s default so WDT never trips
+    tlsClient_.setConnectionTimeout(4000);  // Milliseconds
+    tlsClient_.setTimeout(4000);            // Milliseconds stream read timeout
+
+    https_.setReuse(true);
+    https_.setConnectTimeout(4000);
+    https_.setTimeout(4000);
   }
 
-  void resetSocket() { tlsClient_.stop(); }
+  void resetSocket() {
+    https_.end();
+    tlsClient_.stop();
+  }
 
   bool sendFrame(const TelemetryFrame &frame) {
     if (WiFi.status() != WL_CONNECTED) return false;
 
-    HTTPClient https;
-    https.setReuse(true);
-    https.setTimeout(3500);
+    int httpCode = 0;
+    if (sendFrameOnce(frame, useKeepAlive_, httpCode)) {
+      consecutiveConnErrors_ = 0;
+      if (!useKeepAlive_ && ++nonKeepAliveSuccess_ >= 5) {
+        nonKeepAliveSuccess_ = 0;
+        useKeepAlive_ = true;
+      }
+      return true;
+    }
 
-    if (!https.begin(tlsClient_, endpointUrl_)) {
+    // Reused TLS keep-alive sockets silently drop behind Cloudflare/NAT; reset & retry once cleanly
+    tlsClient_.stop();
+    if (httpCode <= 0 && WiFi.status() == WL_CONNECTED) {
+      esp_task_wdt_reset();
+      vTaskDelay(pdMS_TO_TICKS(60));
+      int retryCode = 0;
+      if (sendFrameOnce(frame, false, retryCode)) {
+        consecutiveConnErrors_ = 0;
+        nonKeepAliveSuccess_ = 0;
+        useKeepAlive_ = true;
+        return true;
+      }
+      httpCode = retryCode;
+    }
+
+    if (httpCode <= 0) {
+      consecutiveConnErrors_++;
+      if (consecutiveConnErrors_ >= 2) {
+        useKeepAlive_ = false;
+        nonKeepAliveSuccess_ = 0;
+      }
+    }
+    return false;
+  }
+
+  void processFrame(const TelemetryFrame &frame, bool isOnline, OfflineQueue &queue) {
+    if (!isOnline) {
+      queue.maybeEnqueue(frame);
+      return;
+    }
+
+    // Send live telemetry FIRST so cloud presence and pairing state update immediately
+    esp_task_wdt_reset();
+    if (!sendFrame(frame)) {
+      queue.maybeEnqueue(frame);
+      return;
+    }
+
+    // Only after live sync succeeds, flush at most 1 queued historical sample per cycle
+    TelemetryFrame buffered;
+    if (queue.peek(buffered)) {
+      esp_task_wdt_reset();
+      if (sendFrame(buffered)) {
+        queue.commitDequeue();
+      }
+      esp_task_wdt_reset();
+    }
+  }
+
+ private:
+  void persistPairedStateIfChanged(bool paired) {
+    if (paired == cachedPaired_) return;
+    cachedPaired_ = paired;
+    Preferences statePrefs;
+    if (statePrefs.begin("ww_state", false)) {
+      statePrefs.putBool("paired", paired);
+      statePrefs.end();
+    }
+  }
+
+  void updatePairingFromResponse(const char *body) {
+    if (body == nullptr || body[0] == '\0') return;
+    const bool hasTrue =
+      strstr(body, "\"hasPairedUser\":true") != nullptr ||
+      strstr(body, "\"hasPairedUser\": true") != nullptr;
+    const bool hasFalse =
+      strstr(body, "\"hasPairedUser\":false") != nullptr ||
+      strstr(body, "\"hasPairedUser\": false") != nullptr;
+
+    if (!hasTrue && !hasFalse) {
+      // Incomplete or unrecognized HTTP payload: preserve existing pairing state
+      return;
+    }
+
+    bool nextPaired = cachedPaired_;
+    if (hasTrue) {
+      unpairStreak_ = 0;
+      nextPaired = true;
+    } else {
+      unpairStreak_++;
+      if (!cachedPaired_ || unpairStreak_ >= 2) {
+        nextPaired = false;
+      }
+    }
+
+    portENTER_CRITICAL(&stateMux);
+    sharedState.isPaired = nextPaired;
+    portEXIT_CRITICAL(&stateMux);
+    persistPairedStateIfChanged(nextPaired);
+  }
+
+  bool sendFrameOnce(const TelemetryFrame &frame, bool reuseSocket, int &outHttpCode) {
+    https_.setReuse(reuseSocket);
+    https_.setConnectTimeout(4000);
+    https_.setTimeout(4000);
+
+    if (!https_.begin(tlsClient_, endpointUrl_)) {
+      outHttpCode = -1;
+      https_.end();
       serialLock();
       Serial.println("Supabase HTTPS begin failed");
       serialUnlock();
       return false;
     }
 
-    https.addHeader("Content-Type", "application/json");
-    https.addHeader("apikey", anonKey_);
-    https.addHeader("Authorization", authHeader_);
+    https_.addHeader("Content-Type", "application/json");
+    https_.addHeader("apikey", anonKey_);
+    https_.addHeader("Authorization", authHeader_);
+    if (!reuseSocket) {
+      https_.addHeader("Connection", "close");
+    }
 
     char payload[512];
     snprintf(
@@ -69,73 +196,41 @@ class CloudSyncClient {
       frame.isNtp ? "ntp" : "uptime"
     );
 
-    const int httpCode = https.POST(reinterpret_cast<uint8_t *>(payload), strlen(payload));
+    const int httpCode = https_.POST(reinterpret_cast<uint8_t *>(payload), strlen(payload));
+    outHttpCode = httpCode;
     if (httpCode >= 200 && httpCode < 300) {
-      char respBuf[256];
-      size_t readLen = 0;
-      WiFiClient *stream = https.getStreamPtr();
-      if (stream != nullptr) {
-        const unsigned long waitStart = millis();
-        while (stream->connected() && !stream->available() && millis() - waitStart < 250) {
-          delay(5);
-        }
-        if (stream->available()) {
-          readLen = stream->readBytes(respBuf, sizeof(respBuf) - 1);
-        }
-      }
-      respBuf[readLen] = '\0';
+      // getString() cleanly drains chunked / Content-Length responses so reused TLS sockets stay synced
+      const String resp = https_.getString();
+      updatePairingFromResponse(resp.c_str());
 
-      const bool pairedNow =
-        strstr(respBuf, "\"hasPairedUser\":true") != nullptr ||
-        strstr(respBuf, "\"hasPairedUser\": true") != nullptr;
-
-      portENTER_CRITICAL(&stateMux);
-      sharedState.isPaired = pairedNow;
-      portEXIT_CRITICAL(&stateMux);
-
+      const SharedRuntimeState snap = readSharedState();
       serialLock();
-      Serial.printf("Supabase telemetry sync OK (%d) | Cloud status: %s\n", httpCode, pairedNow ? "active" : "synced");
+      Serial.printf("Supabase telemetry sync OK (%d) | Cloud status: %s\n", httpCode, snap.isPaired ? "active" : "synced");
       serialUnlock();
-      https.end();
+      https_.end();
       return true;
     }
 
     serialLock();
     Serial.printf("Supabase telemetry sync failed (%d)\n", httpCode);
     serialUnlock();
-    https.end();
+    https_.end();
     if (httpCode <= 0) {
       tlsClient_.stop();
     }
     return false;
   }
 
-  void processFrame(const TelemetryFrame &frame, bool isOnline, OfflineQueue &queue) {
-    if (!isOnline) {
-      queue.maybeEnqueue(frame);
-      return;
-    }
-
-    // Flush at most 1 queued sample per cycle before sending live telemetry
-    TelemetryFrame buffered;
-    if (queue.peek(buffered)) {
-      if (!sendFrame(buffered)) {
-        queue.maybeEnqueue(frame);
-        return;
-      }
-      queue.commitDequeue();
-    }
-
-    if (!sendFrame(frame)) {
-      queue.maybeEnqueue(frame);
-    }
-  }
-
- private:
   WiFiClientSecure tlsClient_;
+  HTTPClient https_;
   char endpointUrl_[256] = {0};
   char authHeader_[256] = {0};
   const char *anonKey_ = nullptr;
   const char *deviceId_ = nullptr;
   const char *deviceApiKey_ = nullptr;
+  bool cachedPaired_ = false;
+  bool useKeepAlive_ = true;
+  uint8_t unpairStreak_ = 0;
+  uint8_t consecutiveConnErrors_ = 0;
+  uint8_t nonKeepAliveSuccess_ = 0;
 };

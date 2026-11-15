@@ -31,11 +31,28 @@ import {
   XIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  ClockIcon,
+  BellIcon,
+  LockIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
 import { TariffModal } from "@/components/TariffModal";
 import { AppliancePickerPopover } from "@/components/ui/AppliancePickerPopover";
+import { ManualLockConfirmModal } from "@/components/ManualLockConfirmModal";
+import {
+  MANUAL_LOCK_DURATION_PRESETS,
+  MIN_MANUAL_LOCK_HOURS,
+  MAX_MANUAL_LOCK_HOURS,
+  clampManualLockHours,
+  hoursToLockSeconds,
+  sanitizeDurationSeconds,
+  formatLockDurationLabel,
+  formatRemainingCountdown,
+  formatLockEndClock,
+  computeTimerProgressPct,
+  type CompletedLockAlert
+} from "@/lib/manualLockTimer";
 
 interface DashboardViewProps {
   reading: TelemetryReading | null;
@@ -59,7 +76,14 @@ interface DashboardViewProps {
   disambiguatedId?: string | null;
   onDisambiguate?: (id: string | null) => void;
   manualLockedId?: string | null;
-  onManualLockChange?: (id: string | null) => void;
+  manualLockStartedAtMs?: number | null;
+  manualLockDurationSec?: number | null;
+  manualLockExpiresAtMs?: number | null;
+  onManualLockChange?: (id: string | null, durationSec?: number | null) => Promise<void> | void;
+  completedLockAlert?: CompletedLockAlert | null;
+  onDismissCompletedLockAlert?: (sessionId: string) => void;
+  completionNotificationsArmed?: boolean;
+  onEnableCompletionNotifications?: () => Promise<void> | void;
   onExpandApplianceRange?: (applianceId: string, observedMinW: number, observedMaxW: number) => void;
   isReturningUser?: boolean;
   userInitialEnergy?: number;
@@ -142,7 +166,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   disambiguatedId,
   onDisambiguate,
   manualLockedId,
+  manualLockStartedAtMs = null,
+  manualLockDurationSec = null,
+  manualLockExpiresAtMs = null,
   onManualLockChange,
+  completedLockAlert = null,
+  onDismissCompletedLockAlert,
+  completionNotificationsArmed = false,
+  onEnableCompletionNotifications,
   onExpandApplianceRange,
   isReturningUser = false,
   userInitialEnergy = 0,
@@ -283,12 +314,40 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
   // Manual Single-Appliance Tracking Lock (bypasses ±15% envelope for wide-swing loads)
   const [localManualLockedId, setLocalManualLockedId] = useState<string | null>(null);
+  const [localLockDurationSec, setLocalLockDurationSec] = useState<number | null>(null);
+  const [localLockStartedAtMs, setLocalLockStartedAtMs] = useState<number | null>(null);
+  const [localLockExpiresAtMs, setLocalLockExpiresAtMs] = useState<number | null>(null);
+
   const effectiveManualLockedId = manualLockedId !== undefined ? manualLockedId : localManualLockedId;
-  const setEffectiveManualLockedId = (id: string | null) => {
+  const effectiveLockStartedAtMs =
+    manualLockedId !== undefined ? manualLockStartedAtMs : localLockStartedAtMs;
+  const effectiveLockDurationSec =
+    manualLockedId !== undefined ? manualLockDurationSec : localLockDurationSec;
+  const effectiveLockExpiresAtMs =
+    manualLockedId !== undefined ? manualLockExpiresAtMs : localLockExpiresAtMs;
+
+  const setEffectiveManualLockedId = async (id: string | null, durationSec: number | null = null) => {
+    const safeDur = id ? sanitizeDurationSeconds(durationSec) : null;
+    const now = Date.now();
     setLocalManualLockedId(id);
-    if (onManualLockChange) onManualLockChange(id);
+    setLocalLockDurationSec(safeDur);
+    setLocalLockStartedAtMs(id ? now : null);
+    setLocalLockExpiresAtMs(id && safeDur ? now + safeDur * 1000 : null);
+    if (onManualLockChange) {
+      await onManualLockChange(id, safeDur);
+    }
   };
+
   const [isTrackModeMenuOpen, setIsTrackModeMenuOpen] = useState<boolean>(false);
+  const [popoverDurationSec, setPopoverDurationSec] = useState<number | null>(null);
+  const [isPopoverCustomDuration, setIsPopoverCustomDuration] = useState<boolean>(false);
+  const [popoverCustomHours, setPopoverCustomHours] = useState<string>("8");
+  const [pendingConfirmLock, setPendingConfirmLock] = useState<{
+    appliance: ApplianceRecord;
+    initialDurationSec: number | null;
+    isUpdatingExistingLock: boolean;
+  } | null>(null);
+  const [lockTickMs, setLockTickMs] = useState<number>(() => Date.now());
   const trackMenuRef = useRef<HTMLDivElement | null>(null);
   const trackMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [observedLockRange, setObservedLockRange] = useState<{ id: string; min: number; max: number } | null>(null);
@@ -297,6 +356,36 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     () => (effectiveManualLockedId ? appliances.find((a) => a.id === effectiveManualLockedId) ?? null : null),
     [effectiveManualLockedId, appliances]
   );
+
+  const effectivePopoverDurationSec = useMemo(() => {
+    if (isPopoverCustomDuration) {
+      const parsed = Number.parseFloat(popoverCustomHours);
+      if (Number.isNaN(parsed) || parsed <= 0) {
+        return hoursToLockSeconds(MIN_MANUAL_LOCK_HOURS);
+      }
+      return hoursToLockSeconds(clampManualLockHours(parsed));
+    }
+    return sanitizeDurationSeconds(popoverDurationSec);
+  }, [isPopoverCustomDuration, popoverCustomHours, popoverDurationSec]);
+
+  useEffect(() => {
+    if (!effectiveManualLockedId || !effectiveLockExpiresAtMs) return;
+    setLockTickMs(Date.now());
+    const timer = window.setInterval(() => setLockTickMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [effectiveManualLockedId, effectiveLockExpiresAtMs]);
+
+  const handleRequestLockConfirm = (appliance: ApplianceRecord, isUpdatingExistingLock = false) => {
+    const initialDur = isUpdatingExistingLock
+      ? sanitizeDurationSeconds(effectiveLockDurationSec)
+      : effectivePopoverDurationSec;
+    setIsTrackModeMenuOpen(false);
+    setPendingConfirmLock({
+      appliance,
+      initialDurationSec: initialDur,
+      isUpdatingExistingLock
+    });
+  };
 
   // Close Manual Tracking popover on outside click or Escape key
   useEffect(() => {
@@ -761,6 +850,55 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           </div>
         )}
 
+        {/* Prominent Manual Lock Completion Banner (Live & Overnight Wake-Up Summary) */}
+        {completedLockAlert && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="p-3.5 sm:p-4 rounded-2xl border border-emerald-500/45 bg-gradient-to-r from-emerald-500/15 via-sky-500/10 to-emerald-500/10 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in"
+          >
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <BellIcon size={18} />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-sm text-[var(--text-heading)]">
+                    {completedLockAlert.title}
+                  </span>
+                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-500/35">
+                    {completedLockAlert.usageKwh.toFixed(3)} kWh · {formatPhp(completedLockAlert.cost)}
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                  {completedLockAlert.body}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  const trackerEl = document.getElementById("appliance-usage-tracker");
+                  trackerEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }}
+                className="btn-vercel-primary text-xs font-mono font-bold px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl flex-1 sm:flex-none"
+              >
+                View Result
+              </button>
+              {onDismissCompletedLockAlert && (
+                <button
+                  type="button"
+                  onClick={() => onDismissCompletedLockAlert(completedLockAlert.sessionId)}
+                  className="btn-vercel-ghost text-xs font-mono font-bold px-3 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--border)] flex-1 sm:flex-none"
+                >
+                  Dismiss
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* 4 Signature Luminora Floating Bento Cards */}
         <section className="luminora-bento-grid" aria-label="Executive energy portfolio cards">
           {/* Card 1: Overview (Financial & Bill Management) */}
@@ -1216,9 +1354,13 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         }`}
                         title="Choose Auto Detect or lock tracking to one specific saved appliance"
                       >
-                        <SlidersIcon size={13} className="shrink-0" />
-                        <span className="max-w-[175px] truncate">
-                          {lockedAppliance ? `Locked: ${lockedAppliance.name}` : "Mode: Auto"}
+                        {lockedAppliance ? <LockIcon size={13} className="shrink-0" /> : <SlidersIcon size={13} className="shrink-0" />}
+                        <span className="max-w-[205px] truncate">
+                          {lockedAppliance
+                            ? effectiveLockExpiresAtMs
+                              ? `Locked: ${lockedAppliance.name} · ${formatRemainingCountdown(effectiveLockExpiresAtMs, lockTickMs)}`
+                              : `Locked: ${lockedAppliance.name}`
+                            : "Mode: Auto"}
                         </span>
                         <ChevronDownIcon size={13} className={`shrink-0 transition-transform ${isTrackModeMenuOpen ? "rotate-180" : ""}`} />
                       </button>
@@ -1228,19 +1370,95 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         onClose={() => setIsTrackModeMenuOpen(false)}
                         appliances={appliances}
                         selectedIds={effectiveManualLockedId ? [effectiveManualLockedId] : []}
-                        onToggleOrSelect={(id) => setEffectiveManualLockedId(id)}
+                        onToggleOrSelect={(id) => {
+                          const target = appliances.find((a) => a.id === id);
+                          if (target) {
+                            handleRequestLockConfirm(target, effectiveManualLockedId === target.id);
+                          }
+                        }}
                         title="Track One Appliance Only"
                         trailingLabel="Saved Power"
-                        subtitle="Ignores ±15% power swings. Use when ONLY the selected appliance is plugged in."
+                        subtitle="Pick duration below, then choose an appliance to review & confirm."
                         mode="single"
                         align="right"
                         triggerRef={trackMenuTriggerRef}
                         ariaLabel="Appliance tracking mode"
+                        footerReservePx={isPopoverCustomDuration ? 128 : 88}
+                        footerSlot={
+                          <div className="p-2.5 space-y-2">
+                            <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                              <span className="font-bold text-[var(--text-heading)] flex items-center gap-1">
+                                <ClockIcon size={12} className="text-sky-500" />
+                                <span>Test Duration</span>
+                              </span>
+                              <span className="text-sky-700 dark:text-sky-300 font-semibold">
+                                {formatLockDurationLabel(effectivePopoverDurationSec)}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1">
+                              {MANUAL_LOCK_DURATION_PRESETS.map((preset) => {
+                                const isSel = !isPopoverCustomDuration && popoverDurationSec === preset.durationSec;
+                                return (
+                                  <button
+                                    key={preset.label}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setIsPopoverCustomDuration(false);
+                                      setPopoverDurationSec(preset.durationSec);
+                                    }}
+                                    className={`px-2 py-1 min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
+                                      isSel
+                                        ? "bg-sky-600 text-white border-sky-600"
+                                        : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50"
+                                    }`}
+                                  >
+                                    {preset.shortLabel}
+                                  </button>
+                                );
+                              })}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setIsPopoverCustomDuration(true);
+                                }}
+                                className={`px-2 py-1 min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
+                                  isPopoverCustomDuration
+                                    ? "bg-sky-600 text-white border-sky-600"
+                                    : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50"
+                                }`}
+                              >
+                                Custom
+                              </button>
+                            </div>
+                            {isPopoverCustomDuration && (
+                              <div className="flex items-center gap-2 pt-0.5">
+                                <input
+                                  type="number"
+                                  min={MIN_MANUAL_LOCK_HOURS}
+                                  max={MAX_MANUAL_LOCK_HOURS}
+                                  step="0.25"
+                                  value={popoverCustomHours}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => setPopoverCustomHours(e.target.value)}
+                                  aria-label="Custom test hours"
+                                  className="w-20 px-2 py-1 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-heading)]"
+                                />
+                                <span className="text-xs font-mono text-[var(--text-muted)]">
+                                  hrs ({formatLockDurationLabel(effectivePopoverDurationSec)})
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        }
                         topOption={{
                           label: "Auto Detect (All Saved Appliances)",
                           description: "Automatically matches any saved appliance",
                           isSelected: !effectiveManualLockedId,
-                          onSelect: () => setEffectiveManualLockedId(null)
+                          onSelect: () => {
+                            void setEffectiveManualLockedId(null, null);
+                          }
                         }}
                       />
                     </div>
@@ -1371,23 +1589,78 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       </div>
                     </div>
 
-                    {/* Manual Single-Appliance Tracking Banner, Contamination Caution & Range Learning */}
+                    {/* Manual Single-Appliance Tracking Banner, Countdown Timer, Contamination Caution & Range Learning */}
                     {nilmResult?.method === "manual_lock" && (
                       <div className="mt-3 pt-2.5 border-t border-[var(--border)] space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs">
-                          <span className="flex items-center gap-2 text-sky-800 dark:text-sky-200 font-medium">
-                            <ShieldCheckIcon size={14} className="shrink-0 text-sky-500" />
-                            <span>
-                              Single-Appliance Mode: Keep <strong>only {matchedAppliance.name}</strong> plugged in for accurate kWh &amp; cost.
+                        <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 space-y-2 text-xs">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <span className="flex items-start sm:items-center gap-2 text-sky-800 dark:text-sky-200 font-medium">
+                              <ShieldCheckIcon size={15} className="shrink-0 text-sky-500 mt-0.5 sm:mt-0" />
+                              <span>
+                                Single-Appliance Mode: Keep <strong>only {matchedAppliance.name}</strong> plugged in · Cloud tracks 24/7 even if you close browser tabs or shut down.
+                              </span>
                             </span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setEffectiveManualLockedId(null)}
-                            className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline px-2 py-0.5 rounded-md bg-sky-500/15 shrink-0"
-                          >
-                            Switch to Auto
-                          </button>
+                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleRequestLockConfirm(matchedAppliance, true)}
+                                className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg bg-[var(--surface)] border border-sky-500/35 hover:border-sky-500 transition-colors"
+                              >
+                                {effectiveLockDurationSec ? "Change Timer" : "Set Timer"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void setEffectiveManualLockedId(null, null)}
+                                className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg bg-sky-500/15"
+                              >
+                                Switch to Auto
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-sky-500/20 font-mono">
+                            <div className="flex flex-wrap items-center gap-2 text-sky-800 dark:text-sky-200">
+                              <span className="inline-flex items-center gap-1 font-bold">
+                                <ClockIcon size={12} className="text-sky-500" />
+                                {effectiveLockExpiresAtMs
+                                  ? `${formatRemainingCountdown(effectiveLockExpiresAtMs, lockTickMs)} · ${formatLockEndClock(effectiveLockExpiresAtMs, lockTickMs)}`
+                                  : "No Timer Limit · Tracks until unlocked or unplugged"}
+                              </span>
+                            </div>
+                            {onEnableCompletionNotifications && (
+                              completionNotificationsArmed ? (
+                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-bold">
+                                  <BellIcon size={12} />
+                                  <span>Alert Ready</span>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => void onEnableCompletionNotifications()}
+                                  className="inline-flex items-center gap-1 font-bold text-sky-700 dark:text-sky-300 hover:underline"
+                                >
+                                  <BellIcon size={12} />
+                                  <span>Notify When Done</span>
+                                </button>
+                              )
+                            )}
+                          </div>
+
+                          {effectiveLockExpiresAtMs && (
+                            <div className="w-full h-1.5 rounded-full bg-sky-500/20 overflow-hidden">
+                              <div
+                                className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-700"
+                                style={{
+                                  width: `${computeTimerProgressPct(
+                                    effectiveLockStartedAtMs,
+                                    effectiveLockExpiresAtMs,
+                                    lockTickMs,
+                                    effectiveLockDurationSec
+                                  )}%`
+                                }}
+                              />
+                            </div>
+                          )}
                         </div>
 
                         {power > Math.max(matchedAppliance.maxWatts || matchedAppliance.signatureWatts, matchedAppliance.signatureWatts) * 1.6 + 20 && (
@@ -1506,27 +1779,63 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     </div>
                   </div>
                 ) : lockedAppliance ? (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-1">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-500 flex items-center justify-center shrink-0">
-                        {getApplianceIcon(lockedAppliance.name, 20, "", lockedAppliance.category)}
+                  <div className="space-y-2.5 py-1">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-500 flex items-center justify-center shrink-0">
+                          {getApplianceIcon(lockedAppliance.name, 20, "", lockedAppliance.category)}
+                        </div>
+                        <div className="min-w-0">
+                          <span className="font-bold text-sm text-[var(--text-heading)] block truncate">
+                            Manual Lock Ready: {lockedAppliance.name}
+                          </span>
+                          <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
+                            Keep <strong>only this appliance</strong> plugged in. Tracking starts automatically above 2 W — safe to close tab/laptop anytime.
+                          </span>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <span className="font-bold text-sm text-[var(--text-heading)] block truncate">
-                          Manual Lock Ready: {lockedAppliance.name}
-                        </span>
-                        <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                          Keep <strong>only this appliance</strong> plugged in. Tracking starts automatically above 2 W.
-                        </span>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleRequestLockConfirm(lockedAppliance, true)}
+                          className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 px-3 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-lg bg-[var(--surface)] border border-sky-500/35 hover:border-sky-500 shrink-0"
+                        >
+                          {effectiveLockDurationSec ? "Change Timer" : "Set Timer"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void setEffectiveManualLockedId(null, null)}
+                          className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 px-3 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-lg bg-sky-500/15 border border-sky-500/30 hover:bg-sky-500/20 shrink-0"
+                        >
+                          Switch to Auto
+                        </button>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setEffectiveManualLockedId(null)}
-                      className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 hover:bg-sky-500/20 shrink-0"
-                    >
-                      Switch to Auto
-                    </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs font-mono text-sky-800 dark:text-sky-200">
+                      <span className="inline-flex items-center gap-1.5 font-bold">
+                        <ClockIcon size={13} className="text-sky-500" />
+                        {effectiveLockExpiresAtMs
+                          ? `${formatRemainingCountdown(effectiveLockExpiresAtMs, lockTickMs)} · ${formatLockEndClock(effectiveLockExpiresAtMs, lockTickMs)}`
+                          : "No Timer Limit · Armed until turned on & completed"}
+                      </span>
+                      {onEnableCompletionNotifications && (
+                        completionNotificationsArmed ? (
+                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-bold">
+                            <BellIcon size={12} />
+                            <span>Alert Ready</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void onEnableCompletionNotifications()}
+                            className="inline-flex items-center gap-1 font-bold text-sky-700 dark:text-sky-300 hover:underline"
+                          >
+                            <BellIcon size={12} />
+                            <span>Notify When Done</span>
+                          </button>
+                        )
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <div className="flex items-center gap-3 py-1">
@@ -1629,6 +1938,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
         onClearHistory={onClearSessionHistory}
         isPaired={isPaired}
         isLive={isLive}
+        manualLockedId={effectiveManualLockedId}
+        manualLockDurationSec={effectiveLockDurationSec}
+        manualLockExpiresAtMs={effectiveLockExpiresAtMs}
       />
 
       {/* Step 1: In-Place Tariff Rate Dialog */}
@@ -1644,6 +1956,31 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           }}
         />
       )}
+
+      {/* Manual Lock Confirmation & Timer Dialog */}
+      <ManualLockConfirmModal
+        isOpen={Boolean(pendingConfirmLock)}
+        appliance={pendingConfirmLock?.appliance ?? null}
+        initialDurationSec={pendingConfirmLock?.initialDurationSec ?? null}
+        isUpdatingExistingLock={Boolean(pendingConfirmLock?.isUpdatingExistingLock)}
+        notificationsArmed={completionNotificationsArmed}
+        isPaired={isPaired}
+        onEnableNotifications={onEnableCompletionNotifications ?? (() => {})}
+        onConfirm={async (chosenDurationSec) => {
+          const targetApp = pendingConfirmLock?.appliance;
+          if (!targetApp) return;
+          await setEffectiveManualLockedId(targetApp.id, chosenDurationSec);
+          setPopoverDurationSec(chosenDurationSec);
+          setPendingConfirmLock(null);
+          toastSuccess(
+            chosenDurationSec
+              ? `${targetApp.name} locked for ${formatLockDurationLabel(chosenDurationSec)}. Cloud tracking stays active 24/7 even if you close this tab or shut down.`
+              : `${targetApp.name} locked in Single-Appliance Mode with no timer limit. Cloud tracking stays active 24/7.`,
+            "Manual Lock Confirmed"
+          );
+        }}
+        onCancel={() => setPendingConfirmLock(null)}
+      />
     </div>
   );
 });

@@ -709,4 +709,109 @@ assert.equal(manualExcludedRes.activeSessions.length, 1);
 assert.equal(manualExcludedRes.activeSessions[0].sessionId, "mlock_1731664800000");
 assert.equal(manualExcludedRes.completedSessions.length, 0);
 
+// Manual Lock Timer & Paired-Only Auth Persistence tests
+const {
+  clampManualLockHours,
+  hoursToLockSeconds,
+  sanitizeDurationSeconds,
+  formatLockDurationLabel,
+  formatRemainingCountdown,
+  computeTimerProgressPct,
+  buildCompletionNotificationCopy
+} = await import("../src/lib/manualLockTimer.ts");
+const {
+  PAIRED_AUTH_UID_STORAGE_KEY,
+  extractUserIdFromAuthPayload,
+  createPairedAwareStorage,
+  enablePairedAuthPersistence,
+  disablePairedAuthPersistence
+} = await import("../src/lib/supabase.ts");
+
+assert.equal(clampManualLockHours(0.05), 0.25);
+assert.equal(clampManualLockHours(8), 8);
+assert.equal(clampManualLockHours(120), 72);
+assert.equal(hoursToLockSeconds(8), 28800);
+assert.equal(hoursToLockSeconds(0.5), 1800);
+assert.equal(hoursToLockSeconds(0), null);
+assert.equal(sanitizeDurationSeconds(30), 60);
+assert.equal(sanitizeDurationSeconds(28800), 28800);
+assert.equal(sanitizeDurationSeconds(999999), 72 * 3600);
+assert.equal(sanitizeDurationSeconds(null), null);
+assert.equal(formatLockDurationLabel(null), "No Limit");
+assert.equal(formatLockDurationLabel(28800), "8 hrs");
+assert.equal(formatLockDurationLabel(3600), "1 hr");
+assert.equal(formatLockDurationLabel(1800), "30 min");
+assert.equal(formatRemainingCountdown(1_000_000 + 28800_000, 1_000_000), "8h left");
+assert.equal(formatRemainingCountdown(1_000_000, 1_005_000), "Finalizing...");
+assert.equal(computeTimerProgressPct(1_000_000, 1_000_000 + 100_000, 1_000_000 + 50_000), 50);
+
+const fanDoneCopy = buildCompletionNotificationCopy({
+  applianceName: "Electric Fan",
+  usageKwh: 0.3512,
+  cost: 5.21,
+  targetDurationSec: 28800,
+  completionReason: "timer_completed"
+});
+assert.ok(fanDoneCopy.title.includes("8 hrs Test Complete"));
+assert.ok(fanDoneCopy.title.includes("Electric Fan"));
+assert.ok(fanDoneCopy.body.includes("0.351 kWh"));
+assert.ok(fanDoneCopy.body.includes("\u20B15.21"));
+
+const makeMemStore = () => {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => {
+      map.set(k, String(v));
+    },
+    removeItem: (k) => {
+      map.delete(k);
+    },
+    get length() {
+      return map.size;
+    },
+    key: (idx) => Array.from(map.keys())[idx] ?? null,
+    _clearSessionOnClose: () => map.clear()
+  };
+};
+
+const fakeLocal = makeMemStore();
+const fakeSession = makeMemStore();
+const pairedStorage = createPairedAwareStorage(fakeSession, fakeLocal);
+const authKey = "sb-owpthganawwyywasxddv-auth-token";
+const unpairedPayload = JSON.stringify({ access_token: "tok1", user: { id: "user-unpaired" } });
+const pairedPayload = JSON.stringify({ access_token: "tok2", user: { id: "user-paired" } });
+
+assert.equal(extractUserIdFromAuthPayload(pairedPayload), "user-paired");
+
+// Unpaired sign-in stays ephemeral in sessionStorage only
+pairedStorage.setItem(authKey, unpairedPayload);
+assert.equal(fakeSession.getItem(authKey), unpairedPayload);
+assert.equal(fakeLocal.getItem(authKey), null);
+fakeSession._clearSessionOnClose();
+assert.equal(pairedStorage.getItem(authKey), null);
+
+// Paired sign-in persists in localStorage and survives tab/browser restart (empty sessionStorage)
+pairedStorage.setItem(authKey, pairedPayload);
+enablePairedAuthPersistence("user-paired", fakeSession, fakeLocal);
+assert.equal(fakeLocal.getItem(PAIRED_AUTH_UID_STORAGE_KEY), "user-paired");
+assert.equal(fakeLocal.getItem(authKey), pairedPayload);
+fakeSession._clearSessionOnClose();
+assert.equal(pairedStorage.getItem(authKey), pairedPayload);
+
+// Switching to a different unpaired user NEVER leaks into persistent localStorage
+pairedStorage.setItem(authKey, unpairedPayload);
+assert.equal(fakeSession.getItem(authKey), unpairedPayload);
+assert.equal(fakeLocal.getItem(authKey), null);
+
+// Re-pairing & then unpairing / signing out wipes persistent localStorage immediately while keeping current tab alive until closed
+pairedStorage.setItem(authKey, pairedPayload);
+enablePairedAuthPersistence("user-paired", fakeSession, fakeLocal);
+disablePairedAuthPersistence(fakeLocal);
+assert.equal(fakeLocal.getItem(PAIRED_AUTH_UID_STORAGE_KEY), null);
+assert.equal(fakeLocal.getItem(authKey), null);
+assert.equal(fakeSession.getItem(authKey), pairedPayload);
+fakeSession._clearSessionOnClose();
+assert.equal(pairedStorage.getItem(authKey), null);
+
 console.log("Unit tests passed: 100+ assertions");

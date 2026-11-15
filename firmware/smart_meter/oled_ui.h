@@ -2,7 +2,7 @@
 
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include <WiFi.h>
+#include <IPAddress.h>
 #include <Wire.h>
 #include "config.h"
 
@@ -55,8 +55,8 @@ class OledUi {
     }
   }
 
-  static const char *describeSignal(int rssiDbm) {
-    if (WiFi.status() != WL_CONNECTED) return "Offline";
+  static const char *describeSignal(int rssiDbm, bool isOnline) {
+    if (!isOnline) return "Offline";
     if (rssiDbm >= -60) return "Strong";
     if (rssiDbm >= -74) return "Good";
     return "Weak";
@@ -147,9 +147,7 @@ class OledUi {
     const char *deviceId
   ) {
     if (millis() < state.ipDisplayUntilMs) {
-      char ipBuf[24];
-      formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
-      showStatus("Wi-Fi Connected!", ipBuf, "Live sync active", "Tap BOOT for details");
+      showStatus("Wi-Fi Connected!", state.ipStr, "Live sync active", "Tap BOOT for details");
       return;
     }
 
@@ -216,8 +214,7 @@ class OledUi {
       snprintf(hero, sizeof(hero), "Volt: %.1fV  %.0fHz", frame.voltage, frame.frequency);
       snprintf(detail1, sizeof(detail1), "Load: %.2fA  PF:%.2f", frame.current, frame.pf);
       if (state.isOnline) {
-        const int rssi = WiFi.RSSI();
-        snprintf(detail2, sizeof(detail2), "WiFi: %s (%ddBm)", describeSignal(rssi), rssi);
+        snprintf(detail2, sizeof(detail2), "WiFi: %s (%ddBm)", describeSignal(state.rssiDbm, true), state.rssiDbm);
       } else {
         snprintf(detail2, sizeof(detail2), "WiFi: Offline / Retry");
       }
@@ -225,9 +222,7 @@ class OledUi {
     } else {
       snprintf(hero, sizeof(hero), "ID : %s", deviceId);
       if (state.isOnline) {
-        char ipBuf[24];
-        formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
-        snprintf(detail1, sizeof(detail1), "IP : %s", ipBuf);
+        snprintf(detail1, sizeof(detail1), "IP : %s", state.ipStr);
       } else {
         snprintf(detail1, sizeof(detail1), "Buf: %u/%u offline", static_cast<unsigned>(state.offlineCount), static_cast<unsigned>(OFFLINE_QUEUE_CAP));
       }

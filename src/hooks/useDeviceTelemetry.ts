@@ -260,7 +260,7 @@ export function useDeviceTelemetry({
           }
           // Calibrate clock offset on first fetch via /api/device/pair once, then track row advances directly
           applyFreshReading(data as DeviceRow, Date.now(), false);
-          if (!hasCalibratedOffsetRef.current) {
+          if (!hasCalibratedOffsetRef.current || Date.now() - lastHeartbeatRef.current > ONLINE_WINDOW_MS) {
             probeApiForPresence(false);
           }
         });

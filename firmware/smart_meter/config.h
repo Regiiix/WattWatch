@@ -23,12 +23,12 @@
 
 #define OLED_DIM_IDLE_MS 600000UL       // Auto-dim OLED after 10 min idle
 #define BOOT_WIFI_RESET_HOLD_MS 4000UL  // Hold BOOT 4s to reset Wi-Fi credentials
-#define WDT_TIMEOUT_SEC 20
+#define WDT_TIMEOUT_SEC 35
 
 #define SAMPLE_INTERVAL_MS 1000UL
-#define WIFI_RETRY_INTERVAL_MS 15000UL
-#define WIFI_BOOT_TIMEOUT_MS 20000UL
-#define OFFLINE_GRACE_PERIOD_MS 8000UL
+#define WIFI_RETRY_INTERVAL_MS 10000UL
+#define WIFI_BOOT_TIMEOUT_MS 12000UL
+#define OFFLINE_GRACE_PERIOD_MS 15000UL
 #define OFFLINE_BUFFER_INTERVAL_MS 10000UL
 #define OFFLINE_QUEUE_CAP 60
 
@@ -50,6 +50,8 @@ struct SharedRuntimeState {
   unsigned long offlineStartMs;
   unsigned long ipDisplayUntilMs;
   size_t offlineCount;
+  int rssiDbm;
+  char ipStr[20];
 };
 
 // Defined in smart_meter.ino (single owner of shared cross-core runtime state)

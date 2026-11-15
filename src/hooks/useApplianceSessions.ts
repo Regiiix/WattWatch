@@ -60,6 +60,8 @@ function mapRowToUsageSession(row: UserSessionRow): UsageSession {
     confidence: row.confidence !== undefined ? Number(row.confidence) : undefined,
     tariffRate: row.tariff_rate !== undefined ? Number(row.tariff_rate) : undefined,
     disaggregationMethod: row.disaggregation_method,
+    targetDurationSec: row.target_duration_sec ?? null,
+    completionReason: row.completion_reason ?? null,
     startedAt: row.started_at,
     lastSeenAt: row.last_seen_at,
     endedAt: row.ended_at

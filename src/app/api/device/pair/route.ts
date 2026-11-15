@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-const PAIRING_PRESENCE_GATE_WINDOW_MS = 20000; // 20 seconds presence window (tolerates Wi-Fi/TLS jitter while detecting true unplugs)
+const PAIRING_PRESENCE_GATE_WINDOW_MS = 30000; // 30s presence window aligned with dashboard OFFLINE_TIMEOUT_MS
 
 function getSupabaseConfig(): { url: string; anonKey: string } | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
