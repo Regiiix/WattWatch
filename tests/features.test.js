@@ -55,6 +55,7 @@ console.log("✔ Test 5: Live telemetry gauges, onboarding guide & de-cluttered 
 // 6. Analysis View, Bill Forecast, Combined Appliances & Combo Tips
 const analysisSource = fs.readFileSync("src/components/AnalysisView.tsx", "utf8");
 const combosSource = fs.readFileSync("src/lib/applianceCombos.ts", "utf8");
+const categorySource = fs.readFileSync("src/lib/applianceCategory.ts", "utf8");
 assert.match(analysisSource, /Electric Bill Forecast/);
 assert.match(analysisSource, /Lower Your Bill/);
 assert.match(analysisSource, /Savings Simulator/);
@@ -70,7 +71,8 @@ assert.match(analysisSource, /totalAppliancesMonthlyKwh/);
 assert.match(analysisSource, /Verified Plug Accuracy/);
 assert.match(analysisSource, /Empty Plug Background Subtracted/);
 assert.match(analysisSource, /Governing Energy &amp; Cost Formulas/);
-assert.match(combosSource, /export function getApplianceCategory/);
+assert.match(categorySource, /export function getApplianceCategory/);
+assert.match(combosSource, /export \{ getApplianceCategory/);
 assert.match(combosSource, /export function calculateCombinedAppliances/);
 assert.match(combosSource, /export function generateComboSavingTips/);
 assert.match(combosSource, /export function getSingleApplianceSavingTips/);
@@ -238,11 +240,11 @@ assert.match(iconsSource, /export const EditIcon/);
 assert.match(analysisSource, /EditApplianceModal/);
 assert.match(appsViewSource, /EditApplianceModal/);
 
-// Verify laptop category classification logic in applianceCombos.ts
-assert.match(combosSource, /"vivobook"/);
-assert.match(combosSource, /"zenbook"/);
-assert.match(combosSource, /"predator"/);
-assert.match(combosSource, /"legion"/);
+// Verify laptop category classification logic in applianceCategory.ts
+assert.match(categorySource, /"vivobook"/);
+assert.match(categorySource, /"zenbook"/);
+assert.match(categorySource, /"predator"/);
+assert.match(categorySource, /"legion"/);
 console.log("✔ Test 16: Appliance editing modal & brand-aware category re-classification passed");
 
 // 17. NILM Multi-Candidate Disaggregation & Same-Wattage Collision Resolution

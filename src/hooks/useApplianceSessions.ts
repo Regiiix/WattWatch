@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { createBrowserSupabaseClient } from "@/lib/supabase";
+import { getBrowserSupabaseClientAsync } from "@/lib/supabaseLoader";
 import { ApplianceSessionTracker, isMicroBlipSession } from "@/lib/sessionTracker";
 import {
   reconcileTelemetrySamplesIntoSessions,
@@ -192,7 +192,7 @@ export function useApplianceSessions({
       }
 
       try {
-        const supabase = createBrowserSupabaseClient();
+        const supabase = await getBrowserSupabaseClientAsync();
         const nowIso = new Date(now).toISOString();
 
         if (allDeleteIds.length > 0) {
@@ -265,7 +265,7 @@ export function useApplianceSessions({
       lastReconcileAtRef.current = Date.now();
 
       try {
-        const supabase = createBrowserSupabaseClient();
+        const supabase = await getBrowserSupabaseClientAsync();
         const { data, error } = await supabase
           .from("user_sessions")
           .select("*")
@@ -420,40 +420,51 @@ export function useApplianceSessions({
   // Realtime subscription to `public.user_sessions` so server-tracked Manual Lock sessions update live
   useEffect(() => {
     if (!userId) return;
-    const supabase = createBrowserSupabaseClient();
-    const channel = supabase
-      .channel(`user-sessions-${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "user_sessions",
-          filter: `user_id=eq.${userId}`
-        },
-        (payload) => {
-          lastRealtimeSessionPushRef.current = Date.now();
-          if (payload.eventType === "DELETE") {
-            const oldRow = payload.old as Partial<UserSessionRow>;
-            if (oldRow?.session_id && serverManualMapRef.current.has(oldRow.session_id)) {
-              serverManualMapRef.current.delete(oldRow.session_id);
+    type BrowserSupabaseClient = Awaited<ReturnType<typeof getBrowserSupabaseClientAsync>>;
+    let isCancelled = false;
+    let supabaseClient: BrowserSupabaseClient | null = null;
+    let channel: ReturnType<BrowserSupabaseClient["channel"]> | null = null;
+
+    void getBrowserSupabaseClientAsync().then((supabase) => {
+      if (isCancelled) return;
+      supabaseClient = supabase;
+      channel = supabase
+        .channel(`user-sessions-${userId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "user_sessions",
+            filter: `user_id=eq.${userId}`
+          },
+          (payload) => {
+            lastRealtimeSessionPushRef.current = Date.now();
+            if (payload.eventType === "DELETE") {
+              const oldRow = payload.old as Partial<UserSessionRow>;
+              if (oldRow?.session_id && serverManualMapRef.current.has(oldRow.session_id)) {
+                serverManualMapRef.current.delete(oldRow.session_id);
+                publishCombinedState(userId);
+              }
+              return;
+            }
+            const nextRow = payload.new as UserSessionRow | undefined;
+            if (!nextRow?.session_id) return;
+            const mapped = mapRowToUsageSession(nextRow);
+            if (isServerManagedLockSession(mapped)) {
+              serverManualMapRef.current.set(mapped.sessionId, mapped);
               publishCombinedState(userId);
             }
-            return;
           }
-          const nextRow = payload.new as UserSessionRow | undefined;
-          if (!nextRow?.session_id) return;
-          const mapped = mapRowToUsageSession(nextRow);
-          if (isServerManagedLockSession(mapped)) {
-            serverManualMapRef.current.set(mapped.sessionId, mapped);
-            publishCombinedState(userId);
-          }
-        }
-      )
-      .subscribe();
+        )
+        .subscribe();
+    });
 
     return () => {
-      supabase.removeChannel(channel);
+      isCancelled = true;
+      if (channel && supabaseClient) {
+        supabaseClient.removeChannel(channel);
+      }
     };
   }, [userId, publishCombinedState]);
 
@@ -581,7 +592,7 @@ export function useApplianceSessions({
       localStorage.setItem(getClearedAtStorageKey(userId), String(Date.now()));
     } catch (_) {}
     try {
-      const supabase = createBrowserSupabaseClient();
+      const supabase = await getBrowserSupabaseClientAsync();
       await supabase
         .from("user_sessions")
         .delete()

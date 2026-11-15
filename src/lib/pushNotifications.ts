@@ -1,4 +1,4 @@
-import { createBrowserSupabaseClient } from "@/lib/supabase";
+import { getBrowserSupabaseClientAsync } from "@/lib/supabaseLoader";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 
@@ -162,7 +162,7 @@ export async function enableManualLockNotifications(
       };
     }
 
-    const supabase = createBrowserSupabaseClient();
+    const supabase = await getBrowserSupabaseClientAsync();
     const { error } = await supabase.from("push_subscriptions").upsert(
       {
         user_id: userId,

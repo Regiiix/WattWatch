@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import type { ApplianceRecord } from "@/types";
-import type { ApplianceCategory } from "@/lib/applianceCombos";
-import { getApplianceCategory } from "@/lib/applianceCombos";
+import type { ApplianceCategory } from "@/lib/applianceCategory";
+import { getApplianceCategory } from "@/lib/applianceCategory";
 import {
   XIcon,
   CheckIcon,

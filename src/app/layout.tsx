@@ -23,6 +23,16 @@ export const viewport: Viewport = {
   viewportFit: "cover"
 };
 
+const supabaseOrigin = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
+      : null;
+  } catch {
+    return null;
+  }
+})();
+
 export default function RootLayout({
   children
 }: {
@@ -31,10 +41,16 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Instant 0ms Theme Application without flash of unstyled content */}
+        {supabaseOrigin && (
+          <>
+            <link rel="preconnect" href={supabaseOrigin} crossOrigin="anonymous" />
+            <link rel="dns-prefetch" href={supabaseOrigin} />
+          </>
+        )}
+        {/* Instant 0ms Theme + Low-End Network/Device Hint without flash of unstyled content */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=new URLSearchParams(location.search);var t=p.get('theme')||localStorage.getItem('wattwatch-theme')||'dark';document.documentElement.setAttribute('data-theme',t);if(t==='dark'){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`
+            __html: `(function(){try{var p=new URLSearchParams(location.search);var t=p.get('theme')||localStorage.getItem('wattwatch-theme')||'dark';var r=document.documentElement;r.setAttribute('data-theme',t);if(t==='dark'){r.classList.add('dark');}else{r.classList.remove('dark');}var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;var lowNet=!!(c&&(c.saveData||/^(slow-2g|2g|3g)$/i.test(String(c.effectiveType||''))));var lowMem=typeof navigator.deviceMemory==='number'&&navigator.deviceMemory<=2;var lowCpu=typeof navigator.hardwareConcurrency==='number'&&navigator.hardwareConcurrency<=4&&window.innerWidth<1024;if(lowNet||lowMem||lowCpu){r.setAttribute('data-perf','low');}}catch(e){}})();`
           }}
         />
       </head>

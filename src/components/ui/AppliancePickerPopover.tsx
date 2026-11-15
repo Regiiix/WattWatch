@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import type { ApplianceRecord } from "@/types";
-import { getApplianceCategory } from "@/lib/applianceCombos";
+import { getApplianceCategory } from "@/lib/applianceCategory";
 import { formatWatts } from "@/lib/formatters";
 import { getApplianceIcon, SearchIcon, XIcon, CheckIcon } from "@/components/ui/icons";
 

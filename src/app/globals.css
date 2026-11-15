@@ -1954,7 +1954,11 @@ html[data-theme="dark"] .setup-step-card.step-card-highlighted {
   .sticky-header,
   .app-header,
   .mobile-bottom-nav,
-  .toast-item {
+  .toast-item,
+  .glass-card,
+  .modal-backdrop,
+  .luminora-metric-pill,
+  .auth-card {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -1966,6 +1970,50 @@ html[data-theme="dark"] .setup-step-card.step-card-highlighted {
   html[data-theme="dark"] .app-header {
     background-color: rgba(11, 17, 30, 0.97);
   }
+  .dot-canvas {
+    background-image: radial-gradient(circle at 50% -10%, rgba(14, 165, 233, 0.12), transparent 55%);
+  }
+  html[data-theme="dark"] .dot-canvas {
+    background-image: radial-gradient(circle at 50% -10%, rgba(14, 165, 233, 0.16), transparent 55%);
+  }
+  .auth-card-halo {
+    display: none;
+  }
+}
+
+/* Constrained Device & Slow Network Mode (Save-Data / 2G / 3G / <=2GB RAM) */
+html[data-perf="low"] .sticky-header,
+html[data-perf="low"] .app-header,
+html[data-perf="low"] .mobile-bottom-nav,
+html[data-perf="low"] .toast-item,
+html[data-perf="low"] .glass-card,
+html[data-perf="low"] .modal-backdrop,
+html[data-perf="low"] .luminora-metric-pill,
+html[data-perf="low"] .auth-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-perf="low"] .luminora-scenic-container,
+html[data-perf="low"] .auth-scenic-stage {
+  background-image: linear-gradient(135deg, rgba(240, 253, 244, 0.96) 0%, rgba(239, 246, 255, 0.92) 100%) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-perf="low"][data-theme="dark"] .luminora-scenic-container,
+html[data-perf="low"][data-theme="dark"] .auth-scenic-stage {
+  background-image: linear-gradient(135deg, #060b14 0%, #0b1322 100%) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45) !important;
+}
+
+html[data-perf="low"] .dot-canvas {
+  background-image: none !important;
+}
+
+html[data-perf="low"] .animate-pulse,
+html[data-perf="low"] .animate-ping,
+html[data-perf="low"] .setup-step-card.step-card-highlighted {
+  animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

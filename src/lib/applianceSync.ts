@@ -1,5 +1,5 @@
 import type { ApplianceRecord } from "@/types";
-import { getApplianceCategory } from "./applianceCombos.ts";
+import { getApplianceCategory } from "./applianceCategory.ts";
 
 export interface CloudDeviceRow {
   user_id?: string;

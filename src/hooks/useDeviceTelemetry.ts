@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { createBrowserSupabaseClient } from "@/lib/supabase";
+import { getBrowserSupabaseClientAsync } from "@/lib/supabaseLoader";
 import type { TelemetryReading, DeviceRow } from "@/types";
 
 export type PresenceState = "ONLINE" | "DELAYED" | "OFFLINE" | "UNKNOWN";
@@ -64,7 +64,8 @@ export function useDeviceTelemetry({
       return;
     }
 
-    const supabase = createBrowserSupabaseClient();
+    type BrowserSupabaseClient = Awaited<ReturnType<typeof getBrowserSupabaseClientAsync>>;
+    let supabaseClient: BrowserSupabaseClient | null = null;
     let isMounted = true;
     let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
     let reconnectAttempt = 0;
@@ -181,9 +182,12 @@ export function useDeviceTelemetry({
       isProbing = true;
       lastProbeTime = now;
       try {
+        const client = supabaseClient ?? (await getBrowserSupabaseClientAsync());
+        if (!isMounted) return;
+        supabaseClient = client;
         const {
           data: { session }
-        } = await supabase.auth.getSession();
+        } = await client.auth.getSession();
         if (!session?.access_token || !isMounted) return;
 
         const res = await fetch(
@@ -246,8 +250,8 @@ export function useDeviceTelemetry({
     };
 
     const fetchLatestSnapshot = (forceProbe = false) => {
-      if (!isMounted) return;
-      supabase
+      if (!isMounted || !supabaseClient) return;
+      supabaseClient
         .from("devices")
         .select("voltage, current, power, energy, frequency, pf, updated_at")
         .eq("device_id", deviceId)
@@ -266,20 +270,19 @@ export function useDeviceTelemetry({
         });
     };
 
-    // Initial snapshot + server clock calibration
-    fetchLatestSnapshot(true);
+    // Single calibrated initial snapshot via /api/device/pair (eliminates duplicate mount fetch)
     probeApiForPresence(true);
 
     // Realtime subscription with automatic exponential-backoff recovery on drop
-    let activeChannel: ReturnType<typeof supabase.channel> | null = null;
+    let activeChannel: ReturnType<BrowserSupabaseClient["channel"]> | null = null;
     let isRealtimeSubscribed = false;
     const subscribeRealtime = () => {
-      if (!isMounted) return;
+      if (!isMounted || !supabaseClient) return;
       if (activeChannel) {
-        supabase.removeChannel(activeChannel);
+        supabaseClient.removeChannel(activeChannel);
       }
 
-      activeChannel = supabase
+      activeChannel = supabaseClient
         .channel(`device-live-${deviceId}-${Date.now()}`)
         .on(
           "postgres_changes",
@@ -315,7 +318,11 @@ export function useDeviceTelemetry({
         });
     };
 
-    subscribeRealtime();
+    void getBrowserSupabaseClientAsync().then((client) => {
+      if (!isMounted) return;
+      supabaseClient = client;
+      subscribeRealtime();
+    });
 
     // Adaptive fallback poll: paused when tab is hidden; backed off to 12s while Realtime streams cleanly
     const pollInterval = setInterval(() => {
@@ -361,7 +368,7 @@ export function useDeviceTelemetry({
       clearInterval(watchdog);
       document.removeEventListener("visibilitychange", handleResumeSync);
       window.removeEventListener("online", handleResumeSync);
-      if (activeChannel) supabase.removeChannel(activeChannel);
+      if (activeChannel && supabaseClient) supabaseClient.removeChannel(activeChannel);
     };
   }, [deviceId, enabled]);
 

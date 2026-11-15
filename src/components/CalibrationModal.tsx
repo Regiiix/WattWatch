@@ -40,7 +40,7 @@ import {
   getApplianceIcon
 } from "@/components/ui/icons";
 import { findTestingGuide, type ApplianceTestingGuide } from "@/lib/applianceTestingGuide";
-import { getApplianceCategory } from "@/lib/applianceCombos";
+import { getApplianceCategory } from "@/lib/applianceCategory";
 
 interface CalibrationModalProps {
   isOpen: boolean;

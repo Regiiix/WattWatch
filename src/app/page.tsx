@@ -4,18 +4,18 @@ import React, { useState, useEffect, useCallback, useTransition, useMemo, useRef
 import dynamic from "next/dynamic";
 import type { User } from "@supabase/supabase-js";
 import { Header } from "@/components/Header";
-import { DashboardView } from "@/components/DashboardView";
 import { AuthView } from "@/components/AuthView";
 import { ToastProvider, useToast } from "@/components/ui/Toast";
 import { useDeviceTelemetry } from "@/hooks/useDeviceTelemetry";
 import { useApplianceSessions } from "@/hooks/useApplianceSessions";
 import {
-  createBrowserSupabaseClient,
   enablePairedAuthPersistence,
-  disablePairedAuthPersistence
-} from "@/lib/supabase";
+  disablePairedAuthPersistence,
+  hasStoredSupabaseSession
+} from "@/lib/pairedAuthStorage";
+import { getBrowserSupabaseClientAsync } from "@/lib/supabaseLoader";
 import { isRegistrationInProgress } from "@/lib/authHelpers";
-import { getApplianceCategory } from "@/lib/applianceCombos";
+import { getApplianceCategory } from "@/lib/applianceCategory";
 import {
   mapCloudDeviceRow,
   toCloudDeviceRow,
@@ -34,12 +34,19 @@ import {
   buildCompletionNotificationCopy,
   type CompletedLockAlert
 } from "@/lib/manualLockTimer";
-import {
-  enableManualLockNotifications,
-  getActivePushSubscriptionState,
-  showCompletionSystemNotification
-} from "@/lib/pushNotifications";
 import type { ApplianceRecord, DeviceOwnerRow, ManualLockState } from "@/types";
+
+const DashboardView = dynamic(
+  () => import("@/components/DashboardView").then((m) => m.DashboardView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="ww-page-shell w-full px-4 py-12 text-center text-xs font-mono text-[var(--text-muted)]">
+        Loading Live Dashboard...
+      </div>
+    )
+  }
+);
 
 const AnalysisView = dynamic(
   () => import("@/components/AnalysisView").then((m) => m.AnalysisView),
@@ -118,6 +125,7 @@ function WattWatchDashboardContent() {
   const [isPairedByOtherUser, setIsPairedByOtherUser] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [cloudStateReady, setCloudStateReady] = useState(false);
   const [userInitialEnergy, setUserInitialEnergy] = useState<number>(0);
   const [userAccumulatedKwh, setUserAccumulatedKwh] = useState<number>(0);
   const [isReturningUser, setIsReturningUser] = useState<boolean>(false);
@@ -208,96 +216,12 @@ function WattWatchDashboardContent() {
   }, []);
 
   // Purge legacy un-namespaced keys on mount & listen to Supabase Auth state transitions
-  useEffect(() => {
-    // 1. Purge legacy global keys that previously caused cross-account data leakage
-    try {
-      localStorage.removeItem("wattwatch-rate");
-      localStorage.removeItem("wattwatch-rate-confirmed");
-      localStorage.removeItem("wattwatch-baseline");
-      localStorage.removeItem("wattwatch-baseline-measured");
-      localStorage.removeItem("wattwatch-monthly-budget");
-      localStorage.removeItem("wattwatch-appliances");
-    } catch (_) {}
+  const authSubscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
 
-    const supabase = createBrowserSupabaseClient();
-
-    // 2. Initial Session Check
-    supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
-          const p = new URLSearchParams(window.location.search);
-          if (p.get("demo") === "true" || p.get("preview") === "true") {
-            setUser({ id: "demo-user-1", email: "researcher@sjc-maasin.edu.ph" } as User);
-            setIsBaselineMeasured(true);
-            setBaselineWatts(1.0);
-            setIsPaired(true);
-            setIsRateConfirmed(true);
-            setRate(14.83);
-            setMonthlyBudget(1500);
-            setAppliances([
-              {
-                id: "demo-app-1",
-                name: "Tough Mama Electric Fan",
-                category: "fan",
-                signatureWatts: 43.9,
-                baselineWatts: 1.0,
-                minWatts: 37,
-                maxWatts: 50,
-                monthlyCap: 0,
-                dailyHours: 24,
-                tolerancePct: 0.2,
-                calibratedAt: new Date().toISOString(),
-                modes: [
-                  { name: "Speed 1", watts: 38.2, dailyHours: 18 },
-                  { name: "Speed 3", watts: 54.1, dailyHours: 6 }
-                ]
-              },
-              {
-                id: "demo-app-2",
-                name: "Predator Laptop Charger",
-                category: "computing",
-                signatureWatts: 70.6,
-                baselineWatts: 1.0,
-                minWatts: 60,
-                maxWatts: 81,
-                monthlyCap: 0,
-                dailyHours: 14,
-                tolerancePct: 0.2,
-                calibratedAt: new Date().toISOString()
-              },
-              {
-                id: "demo-app-3",
-                name: "Standard Rice Cooker",
-                category: "cooking_thermal",
-                signatureWatts: 550,
-                baselineWatts: 1.0,
-                minWatts: 467,
-                maxWatts: 632,
-                monthlyCap: 0,
-                dailyHours: 1.5,
-                tolerancePct: 0.2,
-                calibratedAt: new Date().toISOString(),
-                modes: [
-                  { name: "Keep Warm", watts: 35, dailyHours: 4 },
-                  { name: "Cooking Rice", watts: 550, dailyHours: 1.5 }
-                ]
-              }
-            ]);
-            setAuthLoading(false);
-            return;
-          }
-        }
-        const initialUser =
-          data?.session?.user && !data.session.user.is_anonymous ? data.session.user : null;
-        setUser(initialUser);
-      })
-      .catch(() => {})
-      .finally(() => {
-        setAuthLoading(false);
-      });
-
-    // 3. Auth Listener for login / logout / token refreshes & password recovery
+  const attachAuthListener = useCallback(async () => {
+    if (authSubscriptionRef.current) return;
+    const supabase = await getBrowserSupabaseClientAsync();
+    if (authSubscriptionRef.current) return;
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (isRegistrationInProgress()) {
         return;
@@ -310,11 +234,125 @@ function WattWatchDashboardContent() {
         setIsUpdatePasswordOpen(true);
       }
     });
+    authSubscriptionRef.current = authListener.subscription;
+  }, []);
+
+  useEffect(() => {
+    // 1. Purge legacy global keys that previously caused cross-account data leakage
+    try {
+      localStorage.removeItem("wattwatch-rate");
+      localStorage.removeItem("wattwatch-rate-confirmed");
+      localStorage.removeItem("wattwatch-baseline");
+      localStorage.removeItem("wattwatch-baseline-measured");
+      localStorage.removeItem("wattwatch-monthly-budget");
+      localStorage.removeItem("wattwatch-appliances");
+    } catch (_) {}
+
+    // Cold signed-out visitors skip loading @supabase/supabase-js until login interaction
+    if (!hasStoredSupabaseSession()) {
+      setAuthLoading(false);
+      return;
+    }
+
+    let isCancelled = false;
+
+    void getBrowserSupabaseClientAsync().then((supabase) => {
+      if (isCancelled) return;
+
+      // 2. Initial Session Check
+      supabase.auth
+        .getSession()
+        .then(({ data }) => {
+          if (isCancelled) return;
+          if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
+            const p = new URLSearchParams(window.location.search);
+            if (p.get("demo") === "true" || p.get("preview") === "true") {
+              setUser({ id: "demo-user-1", email: "researcher@sjc-maasin.edu.ph" } as User);
+              setIsBaselineMeasured(true);
+              setBaselineWatts(1.0);
+              setIsPaired(true);
+              setIsRateConfirmed(true);
+              setRate(14.83);
+              setMonthlyBudget(1500);
+              setAppliances([
+                {
+                  id: "demo-app-1",
+                  name: "Tough Mama Electric Fan",
+                  category: "fan",
+                  signatureWatts: 43.9,
+                  baselineWatts: 1.0,
+                  minWatts: 37,
+                  maxWatts: 50,
+                  monthlyCap: 0,
+                  dailyHours: 24,
+                  tolerancePct: 0.2,
+                  calibratedAt: new Date().toISOString(),
+                  modes: [
+                    { name: "Speed 1", watts: 38.2, dailyHours: 18 },
+                    { name: "Speed 3", watts: 54.1, dailyHours: 6 }
+                  ]
+                },
+                {
+                  id: "demo-app-2",
+                  name: "Predator Laptop Charger",
+                  category: "computing",
+                  signatureWatts: 70.6,
+                  baselineWatts: 1.0,
+                  minWatts: 60,
+                  maxWatts: 81,
+                  monthlyCap: 0,
+                  dailyHours: 14,
+                  tolerancePct: 0.2,
+                  calibratedAt: new Date().toISOString()
+                },
+                {
+                  id: "demo-app-3",
+                  name: "Standard Rice Cooker",
+                  category: "cooking_thermal",
+                  signatureWatts: 550,
+                  baselineWatts: 1.0,
+                  minWatts: 467,
+                  maxWatts: 632,
+                  monthlyCap: 0,
+                  dailyHours: 1.5,
+                  tolerancePct: 0.2,
+                  calibratedAt: new Date().toISOString(),
+                  modes: [
+                    { name: "Keep Warm", watts: 35, dailyHours: 4 },
+                    { name: "Cooking Rice", watts: 550, dailyHours: 1.5 }
+                  ]
+                }
+              ]);
+              setCloudStateReady(true);
+              setAuthLoading(false);
+              return;
+            }
+          }
+          const initialUser =
+            data?.session?.user && !data.session.user.is_anonymous ? data.session.user : null;
+          setUser(initialUser);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!isCancelled) setAuthLoading(false);
+        });
+
+      // 3. Auth Listener for login / logout / token refreshes & password recovery
+      void attachAuthListener();
+    });
 
     return () => {
-      authListener.subscription.unsubscribe();
+      isCancelled = true;
+      authSubscriptionRef.current?.unsubscribe();
+      authSubscriptionRef.current = null;
     };
-  }, []);
+  }, [attachAuthListener]);
+
+  useEffect(() => {
+    if (user && user.id !== "demo-user-1") {
+      void attachAuthListener();
+    }
+  }, [user, attachAuthListener]);
 
   // Safety unlock: Guarantee body overflow is never stuck or frozen from HMR or lingering modal state
   useEffect(() => {
@@ -359,16 +397,19 @@ function WattWatchDashboardContent() {
       disablePairedAuthPersistence();
       return;
     }
-    void getActivePushSubscriptionState().then((state) => {
-      setCompletionNotificationsArmed(state.permission === "granted");
-    });
+    void import("@/lib/pushNotifications")
+      .then((m) => m.getActivePushSubscriptionState())
+      .then((state) => {
+        setCompletionNotificationsArmed(state.permission === "granted");
+      });
   }, [authLoading, user]);
 
   // Reactive per-user cloud synchronization & multi-device realtime channel
   useEffect(() => {
-    const supabase = createBrowserSupabaseClient();
-    let userDevicesChannel: ReturnType<typeof supabase.channel> | null = null;
-    let ownerLockChannel: ReturnType<typeof supabase.channel> | null = null;
+    type BrowserSupabaseClient = Awaited<ReturnType<typeof getBrowserSupabaseClientAsync>>;
+    let supabaseClient: BrowserSupabaseClient | null = null;
+    let userDevicesChannel: ReturnType<BrowserSupabaseClient["channel"]> | null = null;
+    let ownerLockChannel: ReturnType<BrowserSupabaseClient["channel"]> | null = null;
     let isCancelled = false;
 
     if (!user) {
@@ -389,6 +430,7 @@ function WattWatchDashboardContent() {
       setManualLockExpiresAtMs(null);
       setAcknowledgedLockAlertIds([]);
       setAlertPrefs(DEFAULT_ALERT_PREFS);
+      setCloudStateReady(false);
       highLoadSustainedSinceRef.current = null;
       alertCooldownRef.current = {};
       return;
@@ -396,8 +438,11 @@ function WattWatchDashboardContent() {
 
     const userId = user.id;
     if (userId === "demo-user-1") {
+      setCloudStateReady(true);
       return;
     }
+
+    let hasCachedUserSnapshot = false;
 
     // Step A: Fast hydration from namespaced localStorage for instant UI responsiveness
     try {
@@ -407,7 +452,14 @@ function WattWatchDashboardContent() {
         if (Array.isArray(parsed) && parsed.length > 0) {
           setAppliances(parsed);
           setIsBaselineMeasured(true);
+          hasCachedUserSnapshot = true;
         }
+      }
+      const cachedPaired = localStorage.getItem(getUserStorageKey("is-paired", userId));
+      if (cachedPaired === "true") {
+        setIsPaired(true);
+        setIsReturningUser(true);
+        hasCachedUserSnapshot = true;
       }
       const cachedRate = localStorage.getItem(getUserStorageKey("rate", userId));
       if (cachedRate) {
@@ -433,6 +485,7 @@ function WattWatchDashboardContent() {
       const onboardedFlag = localStorage.getItem(getUserStorageKey("user-onboarded", userId));
       if (onboardedFlag === "true") {
         setIsReturningUser(true);
+        hasCachedUserSnapshot = true;
       }
       const cachedAlertPrefs = localStorage.getItem(getUserStorageKey("alert-prefs", userId));
       if (cachedAlertPrefs) {
@@ -481,8 +534,12 @@ function WattWatchDashboardContent() {
       }
     } catch (_) {}
 
+    if (hasCachedUserSnapshot) {
+      setCloudStateReady(true);
+    }
+
     // Step B: Fetch authoritative cloud state from Supabase for this user
-    async function syncUserData() {
+    async function syncUserData(supabase: BrowserSupabaseClient) {
       try {
         // 1. Fetch hardware pairing lease, server-evaluated device presence/conflict RPC, settings & devices concurrently
         const [leaseRes, leaseCheckRes, settingsRes, devicesRes] = await Promise.all([
@@ -535,6 +592,9 @@ function WattWatchDashboardContent() {
           enablePairedAuthPersistence(userId);
           setIsPaired(true);
           setIsReturningUser(true);
+          try {
+            localStorage.setItem(getUserStorageKey("is-paired", userId), "true");
+          } catch (_) {}
           const leaseInitial = Number(leaseCheck?.initialEnergy ?? leaseData?.initial_energy);
           if (Number.isFinite(leaseInitial) && leaseInitial >= 0) {
             setUserInitialEnergy(leaseInitial);
@@ -555,6 +615,9 @@ function WattWatchDashboardContent() {
           disablePairedAuthPersistence();
           // New or expired user: requires explicit Step 2 pairing via Connect Device / PairModal
           setIsPaired(false);
+          try {
+            localStorage.setItem(getUserStorageKey("is-paired", userId), "false");
+          } catch (_) {}
           applyManualLockSnapshot(null, userId);
         }
 
@@ -666,13 +729,20 @@ function WattWatchDashboardContent() {
         }
       } catch (_) {
         // Handled gracefully
+      } finally {
+        if (!isCancelled) {
+          setCloudStateReady(true);
+        }
       }
     }
 
-    syncUserData();
+    void getBrowserSupabaseClientAsync().then((supabase) => {
+      if (isCancelled) return;
+      supabaseClient = supabase;
+      void syncUserData(supabase);
 
-    // Step C: Realtime multi-device subscription (incremental merge so partial user_devices never wipes saved items)
-    userDevicesChannel = supabase
+      // Step C: Realtime multi-device subscription (incremental merge so partial user_devices never wipes saved items)
+      userDevicesChannel = supabase
       .channel(`user-devices-${userId}`)
       .on(
         "postgres_changes",
@@ -747,14 +817,15 @@ function WattWatchDashboardContent() {
         }
       )
       .subscribe();
+    });
 
     return () => {
       isCancelled = true;
-      if (userDevicesChannel) {
-        supabase.removeChannel(userDevicesChannel);
+      if (userDevicesChannel && supabaseClient) {
+        supabaseClient.removeChannel(userDevicesChannel);
       }
-      if (ownerLockChannel) {
-        supabase.removeChannel(ownerLockChannel);
+      if (ownerLockChannel && supabaseClient) {
+        supabaseClient.removeChannel(ownerLockChannel);
       }
     };
   }, [user?.id, applyManualLockSnapshot]);
@@ -763,9 +834,16 @@ function WattWatchDashboardContent() {
     setVisitedTabs((prev) => (prev[activeTab] ? prev : { ...prev, [activeTab]: true }));
   }, [activeTab]);
 
-  // Idle chunk pre-warming after auth so switching tabs on slow devices has zero bundle wait
+  // Idle chunk pre-warming only on fast networks & non-constrained devices
   useEffect(() => {
     if (!user || authLoading) return;
+    if (typeof document !== "undefined" && document.documentElement.getAttribute("data-perf") === "low") {
+      return;
+    }
+    const nav = typeof navigator !== "undefined" ? (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }) : null;
+    if (nav?.connection?.saveData || /^(slow-2g|2g|3g)$/i.test(String(nav?.connection?.effectiveType || ""))) {
+      return;
+    }
     let cancelled = false;
     const warmChunks = () => {
       if (cancelled) return;
@@ -774,13 +852,13 @@ function WattWatchDashboardContent() {
     };
     const w = typeof window !== "undefined" ? (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }) : null;
     if (w?.requestIdleCallback) {
-      const id = w.requestIdleCallback(warmChunks, { timeout: 2000 });
+      const id = w.requestIdleCallback(warmChunks, { timeout: 2500 });
       return () => {
         cancelled = true;
         w.cancelIdleCallback?.(id);
       };
     }
-    const timer = setTimeout(warmChunks, 1200);
+    const timer = setTimeout(warmChunks, 1600);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -822,34 +900,35 @@ function WattWatchDashboardContent() {
       try {
         localStorage.setItem(getUserStorageKey("rate", user.id), String(newRate));
         localStorage.setItem(getUserStorageKey("rate-confirmed", user.id), "true");
-        const supabase = createBrowserSupabaseClient();
-        supabase
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: user.id,
-              setting_key: "tariff_rate",
-              setting_value: newRate,
-              updated_at: new Date().toISOString()
-            },
-            { onConflict: "user_id,setting_key" }
-          )
-          .then(() => {});
-        const activeLockId = manualLockedIdRef.current;
-        if (activeLockId && isPaired) {
-          const lockedApp = latestAppliancesRef.current.find((a) => a.id === activeLockId);
+        void getBrowserSupabaseClientAsync().then((supabase) => {
           supabase
-            .rpc("configure_manual_tracking_lock", {
-              p_device_id: "smart-wire-01",
-              p_appliance_id: activeLockId,
-              p_appliance_name: lockedApp?.name ?? null,
-              p_category: lockedApp?.category ?? "Other",
-              p_baseline_w: isBaselineMeasured ? baselineWatts : 0,
-              p_tariff_rate: newRate,
-              p_duration_seconds: -1
-            })
+            .from("user_settings")
+            .upsert(
+              {
+                user_id: user.id,
+                setting_key: "tariff_rate",
+                setting_value: newRate,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "user_id,setting_key" }
+            )
             .then(() => {});
-        }
+          const activeLockId = manualLockedIdRef.current;
+          if (activeLockId && isPaired) {
+            const lockedApp = latestAppliancesRef.current.find((a) => a.id === activeLockId);
+            supabase
+              .rpc("configure_manual_tracking_lock", {
+                p_device_id: "smart-wire-01",
+                p_appliance_id: activeLockId,
+                p_appliance_name: lockedApp?.name ?? null,
+                p_category: lockedApp?.category ?? "Other",
+                p_baseline_w: isBaselineMeasured ? baselineWatts : 0,
+                p_tariff_rate: newRate,
+                p_duration_seconds: -1
+              })
+              .then(() => {});
+          }
+        });
       } catch (_) {}
     }
     if (isInitialStep1) {
@@ -867,19 +946,20 @@ function WattWatchDashboardContent() {
     if (user) {
       try {
         localStorage.setItem(getUserStorageKey("monthly-budget", user.id), String(newBudget));
-        const supabase = createBrowserSupabaseClient();
-        supabase
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: user.id,
-              setting_key: "monthly_budget",
-              setting_value: newBudget,
-              updated_at: new Date().toISOString()
-            },
-            { onConflict: "user_id,setting_key" }
-          )
-          .then(() => {});
+        void getBrowserSupabaseClientAsync().then((supabase) => {
+          supabase
+            .from("user_settings")
+            .upsert(
+              {
+                user_id: user.id,
+                setting_key: "monthly_budget",
+                setting_value: newBudget,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "user_id,setting_key" }
+            )
+            .then(() => {});
+        });
       } catch (_) {}
     }
     success(`Monthly ceiling budget set to ₱${newBudget.toFixed(0)}. Real-time alerts enabled.`, "Budget Target Saved");
@@ -890,19 +970,20 @@ function WattWatchDashboardContent() {
     if (user) {
       try {
         localStorage.setItem(getUserStorageKey("alert-prefs", user.id), JSON.stringify(nextPrefs));
-        const supabase = createBrowserSupabaseClient();
-        supabase
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: user.id,
-              setting_key: "alert_prefs",
-              setting_value: nextPrefs,
-              updated_at: new Date().toISOString()
-            },
-            { onConflict: "user_id,setting_key" }
-          )
-          .then(() => {});
+        void getBrowserSupabaseClientAsync().then((supabase) => {
+          supabase
+            .from("user_settings")
+            .upsert(
+              {
+                user_id: user.id,
+                setting_key: "alert_prefs",
+                setting_value: nextPrefs,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "user_id,setting_key" }
+            )
+            .then(() => {});
+        });
       } catch (_) {}
     }
   }, [user]);
@@ -1042,7 +1123,7 @@ function WattWatchDashboardContent() {
       if (!isPaired) return;
 
       try {
-        const supabase = createBrowserSupabaseClient();
+        const supabase = await getBrowserSupabaseClientAsync();
         const { data, error } = await supabase.rpc("configure_manual_tracking_lock", {
           p_device_id: "smart-wire-01",
           p_appliance_id: normalizedNext,
@@ -1242,7 +1323,7 @@ function WattWatchDashboardContent() {
       }
       if (!user || !isPaired) return;
       try {
-        const supabase = createBrowserSupabaseClient();
+        const supabase = await getBrowserSupabaseClientAsync();
         const { data } = await supabase.rpc("check_device_lease", { p_device_id: "smart-wire-01" });
         if (data && typeof data === "object") {
           const res = data as { isPaired?: boolean; manualLock?: ManualLockState | null };
@@ -1274,19 +1355,20 @@ function WattWatchDashboardContent() {
           try {
             localStorage.setItem(getUserStorageKey("ack-lock-alerts", user.id), JSON.stringify(next));
           } catch (_) {}
-          const supabase = createBrowserSupabaseClient();
-          supabase
-            .from("user_settings")
-            .upsert(
-              {
-                user_id: user.id,
-                setting_key: "acknowledged_lock_alerts",
-                setting_value: next,
-                updated_at: new Date().toISOString()
-              },
-              { onConflict: "user_id,setting_key" }
-            )
-            .then(() => {});
+          void getBrowserSupabaseClientAsync().then((supabase) => {
+            supabase
+              .from("user_settings")
+              .upsert(
+                {
+                  user_id: user.id,
+                  setting_key: "acknowledged_lock_alerts",
+                  setting_value: next,
+                  updated_at: new Date().toISOString()
+                },
+                { onConflict: "user_id,setting_key" }
+              )
+              .then(() => {});
+          });
         }
         return next;
       });
@@ -1295,6 +1377,7 @@ function WattWatchDashboardContent() {
   );
 
   const handleEnableCompletionNotifications = useCallback(async () => {
+    const { enableManualLockNotifications } = await import("@/lib/pushNotifications");
     const res = await enableManualLockNotifications(user?.id && !isDemoUser ? user.id : null);
     setCompletionNotificationsArmed(res.permission === "granted");
     if (res.permission === "granted") {
@@ -1356,21 +1439,23 @@ function WattWatchDashboardContent() {
       }
     });
 
-    void showCompletionSystemNotification({
-      title: completedLockAlert.title,
-      body: completedLockAlert.body,
-      sessionId: completedLockAlert.sessionId
-    });
+    void import("@/lib/pushNotifications").then(({ showCompletionSystemNotification }) =>
+      showCompletionSystemNotification({
+        title: completedLockAlert.title,
+        body: completedLockAlert.body,
+        sessionId: completedLockAlert.sessionId
+      })
+    );
   }, [completedLockAlert, success]);
 
   // Re-check cloud lease & Manual Lock state when returning to the app after backgrounding/minimizing
   useEffect(() => {
     if (!user || isDemoUser || !isPaired) return;
-    const supabase = createBrowserSupabaseClient();
     let hiddenAt = 0;
 
     const syncLockOnResume = async () => {
       try {
+        const supabase = await getBrowserSupabaseClientAsync();
         const { data } = await supabase.rpc("check_device_lease", { p_device_id: "smart-wire-01" });
         if (!data || typeof data !== "object") return;
         const res = data as { isPaired?: boolean; manualLock?: ManualLockState | null };
@@ -1417,17 +1502,17 @@ function WattWatchDashboardContent() {
   // ONLY while the dashboard is open AND the physical hardware is actively online & streaming
   useEffect(() => {
     if (!user || isDemoUser || !isPaired) return;
-    const supabase = createBrowserSupabaseClient();
 
     const touchLease = async () => {
       // Never renew lease if the smart plug is physically unplugged or offline!
       if (!hardwareIsLive) return;
       try {
+        const supabase = await getBrowserSupabaseClientAsync();
         await supabase.rpc("renew_device_lease", { p_device_id: "smart-wire-01" });
       } catch (_) {}
     };
 
-    touchLease();
+    void touchLease();
     const interval = setInterval(touchLease, 15 * 60 * 1000);
     return () => clearInterval(interval);
   }, [user, isDemoUser, isPaired, hardwareIsLive]);
@@ -1465,34 +1550,35 @@ function WattWatchDashboardContent() {
       try {
         localStorage.setItem(getUserStorageKey("baseline", user.id), String(newBaseline));
         localStorage.setItem(getUserStorageKey("baseline-measured", user.id), "true");
-        const supabase = createBrowserSupabaseClient();
-        supabase
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: user.id,
-              setting_key: "baseline_watts",
-              setting_value: newBaseline,
-              updated_at: new Date().toISOString()
-            },
-            { onConflict: "user_id,setting_key" }
-          )
-          .then(() => {});
-        const activeLockId = manualLockedIdRef.current;
-        if (activeLockId && isPaired) {
-          const lockedApp = latestAppliancesRef.current.find((a) => a.id === activeLockId);
+        void getBrowserSupabaseClientAsync().then((supabase) => {
           supabase
-            .rpc("configure_manual_tracking_lock", {
-              p_device_id: "smart-wire-01",
-              p_appliance_id: activeLockId,
-              p_appliance_name: lockedApp?.name ?? null,
-              p_category: lockedApp?.category ?? "Other",
-              p_baseline_w: newBaseline,
-              p_tariff_rate: rate,
-              p_duration_seconds: -1
-            })
+            .from("user_settings")
+            .upsert(
+              {
+                user_id: user.id,
+                setting_key: "baseline_watts",
+                setting_value: newBaseline,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "user_id,setting_key" }
+            )
             .then(() => {});
-        }
+          const activeLockId = manualLockedIdRef.current;
+          if (activeLockId && isPaired) {
+            const lockedApp = latestAppliancesRef.current.find((a) => a.id === activeLockId);
+            supabase
+              .rpc("configure_manual_tracking_lock", {
+                p_device_id: "smart-wire-01",
+                p_appliance_id: activeLockId,
+                p_appliance_name: lockedApp?.name ?? null,
+                p_category: lockedApp?.category ?? "Other",
+                p_baseline_w: newBaseline,
+                p_tariff_rate: rate,
+                p_duration_seconds: -1
+              })
+              .then(() => {});
+          }
+        });
       } catch (_) {}
     }
     success(`ESP32 baseline recorded at ${newBaseline.toFixed(1)}W. Background power will be automatically subtracted.`, "Baseline Recorded");
@@ -1542,30 +1628,30 @@ function WattWatchDashboardContent() {
       try {
         localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
         setIsReturningUser(true);
-        const supabase = createBrowserSupabaseClient();
-        
-        // 1. Batch-upsert updated appliance profiles into public.user_devices so older records stay in sync
-        supabase
-          .from("user_devices")
-          .upsert(
-            updated.map((app) => toCloudDeviceRow(user.id, app)),
-            { onConflict: "user_id,appliance_id" }
-          )
-          .then(() => {});
+        void getBrowserSupabaseClientAsync().then((supabase) => {
+          // 1. Batch-upsert updated appliance profiles into public.user_devices so older records stay in sync
+          supabase
+            .from("user_devices")
+            .upsert(
+              updated.map((app) => toCloudDeviceRow(user.id, app)),
+              { onConflict: "user_id,appliance_id" }
+            )
+            .then(() => {});
 
-        // 2. Mirror full rich appliance record (including category, dailyHours, and modes) into public.user_settings
-        supabase
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: user.id,
-              setting_key: "appliances",
-              setting_value: updated,
-              updated_at: new Date().toISOString()
-            },
-            { onConflict: "user_id,setting_key" }
-          )
-          .then(() => {});
+          // 2. Mirror full rich appliance record (including category, dailyHours, and modes) into public.user_settings
+          supabase
+            .from("user_settings")
+            .upsert(
+              {
+                user_id: user.id,
+                setting_key: "appliances",
+                setting_value: updated,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "user_id,setting_key" }
+            )
+            .then(() => {});
+        });
       } catch (_) {}
     }
   };
@@ -1581,7 +1667,8 @@ function WattWatchDashboardContent() {
       enablePairedAuthPersistence(user.id);
       try {
         localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
-        const supabase = createBrowserSupabaseClient();
+        localStorage.setItem(getUserStorageKey("is-paired", user.id), "true");
+        const supabase = await getBrowserSupabaseClientAsync();
         const { data: leaseInfo } = await supabase.rpc("check_device_lease", { p_device_id: "smart-wire-01" });
         if (leaseInfo && typeof leaseInfo === "object") {
           const infoObj = leaseInfo as {
@@ -1613,7 +1700,10 @@ function WattWatchDashboardContent() {
 
     // 2. Fire single asynchronous backend unpair call and refresh accumulated kWh baseline
     try {
-      const supabase = createBrowserSupabaseClient();
+      if (user && !isDemoUser) {
+        localStorage.setItem(getUserStorageKey("is-paired", user.id), "false");
+      }
+      const supabase = await getBrowserSupabaseClientAsync();
       const {
         data: { session }
       } = await supabase.auth.getSession();
@@ -1656,7 +1746,6 @@ function WattWatchDashboardContent() {
       persistAppliances(restoredList);
       if (user) {
         try {
-          const supabase = createBrowserSupabaseClient();
           const upsertRows = missingToRestore.map((app) => ({
             user_id: user.id,
             appliance_id: app.id,
@@ -1673,22 +1762,24 @@ function WattWatchDashboardContent() {
             calibrated_at: app.calibratedAt || new Date().toISOString(),
             updated_at: new Date().toISOString()
           }));
-          supabase
-            .from("user_devices")
-            .upsert(upsertRows, { onConflict: "user_id,appliance_id" })
-            .then(() => {});
-          supabase
-            .from("user_settings")
-            .upsert(
-              {
-                user_id: user.id,
-                setting_key: "appliances",
-                setting_value: restoredList,
-                updated_at: new Date().toISOString()
-              },
-              { onConflict: "user_id,setting_key" }
-            )
-            .then(() => {});
+          void getBrowserSupabaseClientAsync().then((supabase) => {
+            supabase
+              .from("user_devices")
+              .upsert(upsertRows, { onConflict: "user_id,appliance_id" })
+              .then(() => {});
+            supabase
+              .from("user_settings")
+              .upsert(
+                {
+                  user_id: user.id,
+                  setting_key: "appliances",
+                  setting_value: restoredList,
+                  updated_at: new Date().toISOString()
+                },
+                { onConflict: "user_id,setting_key" }
+              )
+              .then(() => {});
+          });
         } catch (_) {}
       }
       success(
@@ -1713,26 +1804,27 @@ function WattWatchDashboardContent() {
 
     if (user) {
       try {
-        const supabase = createBrowserSupabaseClient();
-        supabase
-          .from("user_devices")
-          .delete()
-          .eq("user_id", user.id)
-          .in("appliance_id", ids)
-          .then(() => {});
+        void getBrowserSupabaseClientAsync().then((supabase) => {
+          supabase
+            .from("user_devices")
+            .delete()
+            .eq("user_id", user.id)
+            .in("appliance_id", ids)
+            .then(() => {});
 
-        supabase
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: user.id,
-              setting_key: "appliances",
-              setting_value: updated,
-              updated_at: new Date().toISOString()
-            },
-            { onConflict: "user_id,setting_key" }
-          )
-          .then(() => {});
+          supabase
+            .from("user_settings")
+            .upsert(
+              {
+                user_id: user.id,
+                setting_key: "appliances",
+                setting_value: updated,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "user_id,setting_key" }
+            )
+            .then(() => {});
+        });
       } catch (_) {}
     }
   }, [appliances, user, info, success]);
@@ -1764,7 +1856,6 @@ function WattWatchDashboardContent() {
 
     if (user) {
       try {
-        const supabase = createBrowserSupabaseClient();
         const updatePayload: Record<string, any> = {
           daily_hours: safeHours,
           updated_at: new Date().toISOString()
@@ -1773,25 +1864,27 @@ function WattWatchDashboardContent() {
           updatePayload.modes = updatedModesToPersist;
         }
 
-        supabase
-          .from("user_devices")
-          .update(updatePayload)
-          .eq("user_id", user.id)
-          .eq("appliance_id", id)
-          .then(() => {});
+        void getBrowserSupabaseClientAsync().then((supabase) => {
+          supabase
+            .from("user_devices")
+            .update(updatePayload)
+            .eq("user_id", user.id)
+            .eq("appliance_id", id)
+            .then(() => {});
 
-        supabase
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: user.id,
-              setting_key: "appliances",
-              setting_value: updated,
-              updated_at: new Date().toISOString()
-            },
-            { onConflict: "user_id,setting_key" }
-          )
-          .then(() => {});
+          supabase
+            .from("user_settings")
+            .upsert(
+              {
+                user_id: user.id,
+                setting_key: "appliances",
+                setting_value: updated,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "user_id,setting_key" }
+            )
+            .then(() => {});
+        });
       } catch (_) {}
     }
   }, [appliances, user, persistAppliances]);
@@ -1814,32 +1907,33 @@ function WattWatchDashboardContent() {
 
     if (user) {
       try {
-        const supabase = createBrowserSupabaseClient();
-        supabase
-          .from("user_devices")
-          .update({
-            name: updatedAppliance.name,
-            category: cleanCategory,
-            daily_hours: cleanHours,
-            signature_watts: updatedAppliance.signatureWatts,
-            updated_at: new Date().toISOString()
-          })
-          .eq("user_id", user.id)
-          .eq("appliance_id", updatedAppliance.id)
-          .then(() => {});
-
-        supabase
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: user.id,
-              setting_key: "appliances",
-              setting_value: updated,
+        void getBrowserSupabaseClientAsync().then((supabase) => {
+          supabase
+            .from("user_devices")
+            .update({
+              name: updatedAppliance.name,
+              category: cleanCategory,
+              daily_hours: cleanHours,
+              signature_watts: updatedAppliance.signatureWatts,
               updated_at: new Date().toISOString()
-            },
-            { onConflict: "user_id,setting_key" }
-          )
-          .then(() => {});
+            })
+            .eq("user_id", user.id)
+            .eq("appliance_id", updatedAppliance.id)
+            .then(() => {});
+
+          supabase
+            .from("user_settings")
+            .upsert(
+              {
+                user_id: user.id,
+                setting_key: "appliances",
+                setting_value: updated,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "user_id,setting_key" }
+            )
+            .then(() => {});
+        });
       } catch (_) {}
     }
     success(`Updated "${updatedAppliance.name}" profile (${cleanHours} hrs/day · ${updatedAppliance.signatureWatts.toFixed(1)}W).`, "Appliance Saved");
@@ -1861,30 +1955,31 @@ function WattWatchDashboardContent() {
 
     if (user) {
       try {
-        const supabase = createBrowserSupabaseClient();
-        supabase
-          .from("user_devices")
-          .update({
-            min_watts: nextMin,
-            max_watts: nextMax,
-            updated_at: new Date().toISOString()
-          })
-          .eq("user_id", user.id)
-          .eq("appliance_id", applianceId)
-          .then(() => {});
-
-        supabase
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: user.id,
-              setting_key: "appliances",
-              setting_value: updated,
+        void getBrowserSupabaseClientAsync().then((supabase) => {
+          supabase
+            .from("user_devices")
+            .update({
+              min_watts: nextMin,
+              max_watts: nextMax,
               updated_at: new Date().toISOString()
-            },
-            { onConflict: "user_id,setting_key" }
-          )
-          .then(() => {});
+            })
+            .eq("user_id", user.id)
+            .eq("appliance_id", applianceId)
+            .then(() => {});
+
+          supabase
+            .from("user_settings")
+            .upsert(
+              {
+                user_id: user.id,
+                setting_key: "appliances",
+                setting_value: updated,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "user_id,setting_key" }
+            )
+            .then(() => {});
+        });
       } catch (_) {}
     }
 
@@ -1929,11 +2024,15 @@ function WattWatchDashboardContent() {
 
       <main id="main-content" className={`flex-1 min-w-0 w-full max-w-full overflow-x-clip ${!user ? "auth-main-container" : "pb-28 md:pb-8"}`}>
         {authLoading ? (
-          <div className="flex-1 flex flex-col items-center justify-center py-28 text-center">
-            <div className="w-8 h-8 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mb-4" />
-            <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
-              Connecting to WattWatch...
-            </span>
+          <div className="auth-page-wrapper">
+            <div className="auth-scenic-stage">
+              <div className="flex flex-col items-center justify-center py-20 text-center">
+                <div className="w-8 h-8 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mb-4" />
+                <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                  Connecting to WattWatch...
+                </span>
+              </div>
+            </div>
           </div>
         ) : !user ? (
           <div className="auth-page-wrapper">
@@ -1951,6 +2050,15 @@ function WattWatchDashboardContent() {
                 }}
                 isLive={hardwareIsLive}
               />
+            </div>
+          </div>
+        ) : !cloudStateReady ? (
+          <div className="ww-page-shell w-full px-4 py-16">
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <div className="w-8 h-8 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mb-4" />
+              <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                Syncing household profile...
+              </span>
             </div>
           </div>
         ) : (

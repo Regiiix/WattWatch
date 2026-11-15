@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useRef } from "react";
 import type { User } from "@supabase/supabase-js";
-import { createBrowserSupabaseClient } from "@/lib/supabase";
+import { getBrowserSupabaseClientAsync, loadSupabaseModule } from "@/lib/supabaseLoader";
 import {
   sanitizeEmail,
   mapAuthError,
@@ -80,7 +80,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
     setError("");
 
     try {
-      const supabase = createBrowserSupabaseClient();
+      const supabase = await getBrowserSupabaseClientAsync();
       if (isRegister) {
         const result = await performEmailSignUp(supabase, cleanEmail, password);
         if (!result.ok) {
@@ -124,7 +124,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
     setError("");
 
     try {
-      const supabase = createBrowserSupabaseClient();
+      const supabase = await getBrowserSupabaseClientAsync();
       const redirectTo = typeof window !== "undefined" ? `${window.location.origin}` : undefined;
       const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
         redirectTo
@@ -207,7 +207,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
 
           {/* Forgot Password Flow */}
           {isForgot ? (
-            <form onSubmit={handleResetPassword}>
+            <form onSubmit={handleResetPassword} onFocus={() => void loadSupabaseModule()}>
               <div className="form-group">
                 <label htmlFor="auth-email-input" className="form-label">
                   Email Address
@@ -265,7 +265,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             </form>
           ) : (
             /* Sign In & Register Form */
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} onFocus={() => void loadSupabaseModule()}>
               <div className="form-group">
                 <label htmlFor="auth-email-input" className="form-label">
                   Email Address

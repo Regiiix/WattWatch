@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import dynamic from "next/dynamic";
 import type { TelemetryReading, ApplianceRecord, UsageSession } from "@/types";
 import type { PresenceState } from "@/hooks/useDeviceTelemetry";
 import {
@@ -37,9 +38,19 @@ import {
   getApplianceIcon
 } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
-import { TariffModal } from "@/components/TariffModal";
-import { AppliancePickerPopover } from "@/components/ui/AppliancePickerPopover";
-import { ManualLockConfirmModal } from "@/components/ManualLockConfirmModal";
+
+const TariffModal = dynamic(
+  () => import("@/components/TariffModal").then((m) => m.TariffModal),
+  { ssr: false }
+);
+const AppliancePickerPopover = dynamic(
+  () => import("@/components/ui/AppliancePickerPopover").then((m) => m.AppliancePickerPopover),
+  { ssr: false }
+);
+const ManualLockConfirmModal = dynamic(
+  () => import("@/components/ManualLockConfirmModal").then((m) => m.ManualLockConfirmModal),
+  { ssr: false }
+);
 import {
   MANUAL_LOCK_DURATION_PRESETS,
   MIN_MANUAL_LOCK_HOURS,
@@ -148,6 +159,75 @@ const LiveFreshnessBadge: React.FC<LiveFreshnessBadgeProps> = React.memo(({
 });
 LiveFreshnessBadge.displayName = "LiveFreshnessBadge";
 
+function useLockSecondTick(active: boolean): number {
+  const [tickMs, setTickMs] = useState<number>(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setTickMs(Date.now());
+    const timer = window.setInterval(() => setTickMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [active]);
+  return tickMs;
+}
+
+const ManualLockButtonLabel = React.memo(function ManualLockButtonLabel({
+  lockedName,
+  expiresAtMs
+}: {
+  lockedName: string | null;
+  expiresAtMs: number | null | undefined;
+}) {
+  const tickMs = useLockSecondTick(Boolean(lockedName && expiresAtMs));
+  return (
+    <span className="max-w-[205px] truncate">
+      {lockedName
+        ? expiresAtMs
+          ? `Locked: ${lockedName} · ${formatRemainingCountdown(expiresAtMs, tickMs)}`
+          : `Locked: ${lockedName}`
+        : "Mode: Auto"}
+    </span>
+  );
+});
+
+const ManualLockCountdownText = React.memo(function ManualLockCountdownText({
+  expiresAtMs,
+  fallbackText
+}: {
+  expiresAtMs: number | null | undefined;
+  fallbackText: string;
+}) {
+  const tickMs = useLockSecondTick(Boolean(expiresAtMs));
+  return (
+    <>
+      {expiresAtMs
+        ? `${formatRemainingCountdown(expiresAtMs, tickMs)} · ${formatLockEndClock(expiresAtMs, tickMs)}`
+        : fallbackText}
+    </>
+  );
+});
+
+const ManualLockProgressBar = React.memo(function ManualLockProgressBar({
+  startedAtMs,
+  expiresAtMs,
+  durationSec
+}: {
+  startedAtMs: number | null | undefined;
+  expiresAtMs: number;
+  durationSec: number | null | undefined;
+}) {
+  const tickMs = useLockSecondTick(true);
+  return (
+    <div className="w-full h-1.5 rounded-full bg-sky-500/20 overflow-hidden">
+      <div
+        className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-700"
+        style={{
+          width: `${computeTimerProgressPct(startedAtMs, expiresAtMs, tickMs, durationSec)}%`
+        }}
+      />
+    </div>
+  );
+});
+
 export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   reading,
   isLive,
@@ -195,7 +275,16 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   // First-time users vs Configured households for onboarding hero collapse
   const isFirstTime = !isReturningUser && appliancesCount === 0 && !isPaired;
   const isConfiguredHousehold = isPaired && appliancesCount > 0;
-  const [showGuide, setShowGuide] = useState<boolean>(!isConfiguredHousehold && isFirstTime);
+  const [showGuide, setShowGuide] = useState<boolean>(() => {
+    if (isConfiguredHousehold) return false;
+    try {
+      const savedGuide = localStorage.getItem("wattwatch-show-guide");
+      if (savedGuide !== null) return savedGuide === "true";
+    } catch (_) {
+      // Ignore storage access errors
+    }
+    return isFirstTime;
+  });
   const hasUserToggledGuideRef = useRef<boolean>(false);
 
   // Telemetry freshness & heartbeat signal
@@ -352,7 +441,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     initialDurationSec: number | null;
     isUpdatingExistingLock: boolean;
   } | null>(null);
-  const [lockTickMs, setLockTickMs] = useState<number>(() => Date.now());
   const trackMenuRef = useRef<HTMLDivElement | null>(null);
   const trackMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [observedLockRange, setObservedLockRange] = useState<{ id: string; min: number; max: number } | null>(null);
@@ -378,13 +466,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     }
     return sanitizeDurationSeconds(popoverDurationSec);
   }, [isPopoverCustomDuration, popoverCustomUnit, popoverCustomValue, popoverDurationSec]);
-
-  useEffect(() => {
-    if (!effectiveManualLockedId || !effectiveLockExpiresAtMs) return;
-    setLockTickMs(Date.now());
-    const timer = window.setInterval(() => setLockTickMs(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [effectiveManualLockedId, effectiveLockExpiresAtMs]);
 
   const handleRequestLockConfirm = (appliance: ApplianceRecord, isUpdatingExistingLock = false) => {
     const initialDur = isUpdatingExistingLock
@@ -1129,6 +1210,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <img
                 src="/images/3d-smart-plug.svg"
                 alt="3D Smart Plug"
+                width={96}
+                height={96}
+                decoding="async"
+                fetchPriority="low"
                 className="w-full h-full max-w-full max-h-full object-contain sm:drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform duration-300"
               />
             </div>
@@ -1221,6 +1306,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <img
                 src="/images/3d-energy-meter.svg"
                 alt="3D Energy Meter"
+                width={96}
+                height={96}
+                decoding="async"
+                fetchPriority="low"
                 className="w-full h-full max-w-full max-h-full object-contain sm:drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
               />
             </div>
@@ -1294,6 +1383,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <img
                 src="/images/3d-appliance-fan.svg"
                 alt="3D Electric Fan Appliance"
+                width={96}
+                height={96}
+                decoding="async"
+                fetchPriority="low"
                 className="w-full h-full max-w-full max-h-full object-contain sm:drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
               />
             </div>
@@ -1356,18 +1449,16 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         title="Choose Auto Detect or lock tracking to one specific saved appliance"
                       >
                         {lockedAppliance ? <LockIcon size={13} className="shrink-0" /> : <SlidersIcon size={13} className="shrink-0" />}
-                        <span className="max-w-[205px] truncate">
-                          {lockedAppliance
-                            ? effectiveLockExpiresAtMs
-                              ? `Locked: ${lockedAppliance.name} · ${formatRemainingCountdown(effectiveLockExpiresAtMs, lockTickMs)}`
-                              : `Locked: ${lockedAppliance.name}`
-                            : "Mode: Auto"}
-                        </span>
+                        <ManualLockButtonLabel
+                          lockedName={lockedAppliance?.name ?? null}
+                          expiresAtMs={effectiveLockExpiresAtMs}
+                        />
                         <ChevronDownIcon size={13} className={`shrink-0 transition-transform ${isTrackModeMenuOpen ? "rotate-180" : ""}`} />
                       </button>
 
-                      <AppliancePickerPopover
-                        isOpen={isTrackModeMenuOpen}
+                      {isTrackModeMenuOpen && (
+                        <AppliancePickerPopover
+                          isOpen={isTrackModeMenuOpen}
                         onClose={() => setIsTrackModeMenuOpen(false)}
                         appliances={appliances}
                         selectedIds={effectiveManualLockedId ? [effectiveManualLockedId] : []}
@@ -1492,6 +1583,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           }
                         }}
                       />
+                      )}
                     </div>
                   )}
                 </div>
@@ -1653,9 +1745,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                             <div className="flex flex-wrap items-center gap-2 text-sky-800 dark:text-sky-200">
                               <span className="inline-flex items-center gap-1 font-bold">
                                 <ClockIcon size={12} className="text-sky-500" />
-                                {effectiveLockExpiresAtMs
-                                  ? `${formatRemainingCountdown(effectiveLockExpiresAtMs, lockTickMs)} · ${formatLockEndClock(effectiveLockExpiresAtMs, lockTickMs)}`
-                                  : "No Timer Limit · Tracks until unlocked or unplugged"}
+                                <ManualLockCountdownText
+                                  expiresAtMs={effectiveLockExpiresAtMs}
+                                  fallbackText="No Timer Limit · Tracks until unlocked or unplugged"
+                                />
                               </span>
                             </div>
                             {onEnableCompletionNotifications && (
@@ -1678,19 +1771,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           </div>
 
                           {effectiveLockExpiresAtMs && (
-                            <div className="w-full h-1.5 rounded-full bg-sky-500/20 overflow-hidden">
-                              <div
-                                className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-700"
-                                style={{
-                                  width: `${computeTimerProgressPct(
-                                    effectiveLockStartedAtMs,
-                                    effectiveLockExpiresAtMs,
-                                    lockTickMs,
-                                    effectiveLockDurationSec
-                                  )}%`
-                                }}
-                              />
-                            </div>
+                            <ManualLockProgressBar
+                              startedAtMs={effectiveLockStartedAtMs}
+                              expiresAtMs={effectiveLockExpiresAtMs}
+                              durationSec={effectiveLockDurationSec}
+                            />
                           )}
                         </div>
 
@@ -1845,9 +1930,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs font-mono text-sky-800 dark:text-sky-200">
                       <span className="inline-flex items-center gap-1.5 font-bold">
                         <ClockIcon size={13} className="text-sky-500" />
-                        {effectiveLockExpiresAtMs
-                          ? `${formatRemainingCountdown(effectiveLockExpiresAtMs, lockTickMs)} · ${formatLockEndClock(effectiveLockExpiresAtMs, lockTickMs)}`
-                          : "No Timer Limit · Armed until turned on & completed"}
+                        <ManualLockCountdownText
+                          expiresAtMs={effectiveLockExpiresAtMs}
+                          fallbackText="No Timer Limit · Armed until turned on & completed"
+                        />
                       </span>
                       {onEnableCompletionNotifications && (
                         completionNotificationsArmed ? (
@@ -1989,8 +2075,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
       )}
 
       {/* Manual Lock Confirmation & Timer Dialog */}
-      <ManualLockConfirmModal
-        isOpen={Boolean(pendingConfirmLock)}
+      {pendingConfirmLock && (
+        <ManualLockConfirmModal
+          isOpen={Boolean(pendingConfirmLock)}
         appliance={pendingConfirmLock?.appliance ?? null}
         initialDurationSec={pendingConfirmLock?.initialDurationSec ?? null}
         isUpdatingExistingLock={Boolean(pendingConfirmLock?.isUpdatingExistingLock)}
@@ -2011,7 +2098,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           );
         }}
         onCancel={() => setPendingConfirmLock(null)}
-      />
+        />
+      )}
     </div>
   );
 });
