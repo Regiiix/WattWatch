@@ -767,23 +767,26 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           <div className="luminora-card" tabIndex={0} role="region" aria-label="Overview card">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-1 min-w-0">
-                <h2 className="luminora-card-title shrink-0 sm:shrink sm:truncate">Overview</h2>
+                <h2 className="luminora-card-title shrink-0">Overview</h2>
                 <button
                   type="button"
                   onClick={() => onNavigateTab && onNavigateTab("analysis")}
-                  className="sm:hidden luminora-card-badge inline-flex items-center min-h-[44px] -my-2 text-xs font-mono px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide shrink-0"
+                  className="sm:hidden relative -my-2.5 inline-flex items-center justify-center min-h-[44px] bg-transparent border-0 p-0 shrink-0 whitespace-nowrap"
                   title="View In-Depth Energy Analysis"
+                  aria-label="Go to Bill Analysis"
                 >
-                  BILL →
+                  <span className="luminora-card-badge bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide whitespace-nowrap">
+                    BILL →
+                  </span>
                 </button>
-                <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                <div className="hidden sm:flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => onNavigateTab && onNavigateTab("analysis")}
                     className="luminora-card-badge text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 z-10 px-1.5 py-0.5 rounded-md hover:bg-emerald-500/10 transition-colors"
                     title="View In-Depth Energy Analysis"
                   >
-                    <span>Analysis →</span>
+                    <span>Bill →</span>
                   </button>
                   {isEditingBudget ? (
                     <button
@@ -801,7 +804,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       title="Set Monthly Electricity Budget"
                     >
                       <SlidersIcon size={11} />
-                      <span>Set Budget</span>
+                      <span>Budget</span>
                     </button>
                   )}
                 </div>
@@ -884,7 +887,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         <EditIcon size={11} className="opacity-50 group-hover/budget:opacity-100 text-sky-500 shrink-0" />
                       </span>
                       <span className="luminora-metric-sub block" title="Percentage of your monthly electricity budget used">
-                        <span className="sm:hidden">{isOverBudget ? `Over ₱${monthlyBudget.toFixed(0)}` : `₱${monthlyBudget.toFixed(0)} Goal`}</span>
+                        <span className="sm:hidden">{isOverBudget ? `>₱${monthlyBudget.toFixed(0)}` : `/ ₱${monthlyBudget.toFixed(0)}`}</span>
                         <span className="hidden sm:inline">{isOverBudget ? `Exceeded ₱${monthlyBudget.toFixed(0)} Budget` : `₱${monthlyBudget.toFixed(0)} Monthly Budget`}</span>
                       </span>
                     </button>
@@ -1012,18 +1015,21 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   {isLive && voltage > 0 ? (
                     voltage >= 198 && voltage <= 248 ? (
                       <>
-                        <span className="xl:hidden">GRID OK</span>
+                        <span className="sm:hidden">OK</span>
+                        <span className="hidden sm:inline xl:hidden">GRID OK</span>
                         <span className="hidden xl:inline">Grid OK · {Math.round(frequency || 60)}Hz</span>
                       </>
                     ) : (
                       <>
-                        <span className="xl:hidden">{voltage < 198 ? "LOW V" : "HIGH V"}</span>
+                        <span className="sm:hidden">{voltage < 198 ? "LOW" : "HIGH"}</span>
+                        <span className="hidden sm:inline xl:hidden">{voltage < 198 ? "LOW V" : "HIGH V"}</span>
                         <span className="hidden xl:inline">{voltage < 198 ? "Low Voltage" : "High Voltage"}</span>
                       </>
                     )
                   ) : (
                     <>
-                      <span className="xl:hidden">GRID</span>
+                      <span className="sm:hidden">OFF</span>
+                      <span className="hidden sm:inline xl:hidden">GRID</span>
                       <span className="hidden xl:inline">DETAILS →</span>
                     </>
                   )}

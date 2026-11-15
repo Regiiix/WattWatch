@@ -108,9 +108,9 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       const rect = anchorEl.getBoundingClientRect();
       const vh = window.innerHeight || 720;
       const vw = Math.min(window.innerWidth || 390, document.documentElement?.clientWidth || window.innerWidth || 390);
-      const popoverW = Math.min(392, vw - 24);
+      const popoverW = Math.min(392, vw - 16);
       const desiredLeft = align === "right" ? rect.right - popoverW : rect.left;
-      const clampedLeft = Math.max(12, Math.min(desiredLeft, vw - popoverW - 12));
+      const clampedLeft = Math.max(8, Math.min(desiredLeft, vw - popoverW - 8));
 
       const topClearance = 70;
       const bottomClearance = vw < 768 ? 88 : 16;
@@ -124,7 +124,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
         left: `${Math.round(clampedLeft)}px`,
         right: "auto",
         width: `${Math.round(popoverW)}px`,
-        maxWidth: "calc(100vw - 24px)",
+        maxWidth: "calc(100% - 16px)",
         marginTop: 0,
         marginBottom: 0,
         maxHeight: `${Math.round(availableSpace)}px`,
@@ -241,7 +241,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
             <button
               type="button"
               onClick={headerAction.onClick}
-              className="text-xs font-mono text-sky-600 dark:text-sky-400 hover:underline font-bold shrink-0 min-h-[36px] px-2 -my-1 inline-flex items-center"
+              className="text-xs font-mono text-sky-600 dark:text-sky-400 hover:underline font-bold shrink-0 min-h-[44px] sm:min-h-[36px] px-2 -my-1 inline-flex items-center"
             >
               {headerAction.label}
             </button>

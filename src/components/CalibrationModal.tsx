@@ -898,7 +898,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       key={chip}
                       type="button"
                       onClick={() => handleSelectQuickChip(chip)}
-                      className={`px-2.5 py-1 rounded-full text-xs font-mono transition-all inline-flex items-center gap-1.5 border ${
+                      className={`px-3 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-full text-xs font-mono transition-all inline-flex items-center gap-1.5 border ${
                         isSelected
                           ? "bg-sky-500/20 text-sky-400 border-sky-400/50 font-semibold shadow-sm"
                           : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--border-hover)] hover:text-[var(--text-heading)]"
@@ -1274,7 +1274,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                           handleApplySplit(0.75);
                           setIsCustomSplitOpen(false);
                         }}
-                        className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
+                        className={`min-h-[44px] sm:min-h-[34px] py-1.5 px-2 rounded-lg text-xs font-medium border text-center flex items-center justify-center transition-all ${
                           !isCustomSplitOpen && Math.abs(multiSplitRatio - 0.75) < 0.05
                             ? "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/50 font-bold shadow-sm"
                             : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
@@ -1288,7 +1288,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                           handleApplySplit(0.5);
                           setIsCustomSplitOpen(false);
                         }}
-                        className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
+                        className={`min-h-[44px] sm:min-h-[34px] py-1.5 px-2 rounded-lg text-xs font-medium border text-center flex items-center justify-center transition-all ${
                           !isCustomSplitOpen && Math.abs(multiSplitRatio - 0.5) < 0.05
                             ? "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/50 font-bold shadow-sm"
                             : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
@@ -1302,7 +1302,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                           handleApplySplit(0.25);
                           setIsCustomSplitOpen(false);
                         }}
-                        className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
+                        className={`min-h-[44px] sm:min-h-[34px] py-1.5 px-2 rounded-lg text-xs font-medium border text-center flex items-center justify-center transition-all ${
                           !isCustomSplitOpen && Math.abs(multiSplitRatio - 0.25) < 0.05
                             ? "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/50 font-bold shadow-sm"
                             : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
@@ -1461,14 +1461,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
             <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
               <button
                 type="button"
-                className="btn-vercel-ghost w-full sm:w-auto"
+                className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[38px] flex items-center justify-center"
                 onClick={onClose}
               >
                 Cancel
               </button>
               <button
                 type="button"
-                className="btn-vercel-primary w-full sm:w-auto"
+                className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] flex items-center justify-center"
                 disabled={!applianceName.trim() || (safetyRisk.tier === "prohibited" && !hasSafetyAcknowledged)}
                 onClick={() => handleStartCalibration(parsedTargetWatts)}
               >
@@ -1587,17 +1587,17 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       </div>
 
                       {/* Action Buttons */}
-                      <div className="flex flex-col sm:flex-row justify-center gap-2 pt-2">
+                      <div className="flex flex-col-reverse sm:flex-row justify-center gap-2.5 pt-2">
                         <button
                           type="button"
-                          className="btn-vercel-ghost text-xs px-4 py-2"
+                          className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs px-4 py-2 flex items-center justify-center"
                           onClick={() => setStep(1)}
                         >
                           ← Back to Details
                         </button>
                         <button
                           type="button"
-                          className="btn-vercel-primary text-xs px-6 py-2.5 font-semibold flex items-center justify-center gap-2 shadow-md"
+                          className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs px-6 py-2.5 font-semibold flex items-center justify-center gap-2 shadow-md"
                           onClick={handleStartActiveStage1Measurement}
                         >
                           <ClockIcon size={14} />
@@ -1940,17 +1940,17 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex flex-col sm:flex-row justify-center gap-2 pt-2">
+                    <div className="flex flex-col-reverse sm:flex-row justify-center gap-2.5 pt-2">
                       <button
                         type="button"
-                        className="btn-vercel-ghost text-xs px-4 py-2"
+                        className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs px-4 py-2 flex items-center justify-center"
                         onClick={() => setStep(1)}
                       >
                         ← Back to Details
                       </button>
                       <button
                         type="button"
-                        className="btn-vercel-primary text-xs px-6 py-2.5 font-semibold flex items-center justify-center gap-2 shadow-md"
+                        className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs px-6 py-2.5 font-semibold flex items-center justify-center gap-2 shadow-md"
                         onClick={handleStartActiveSingleMeasurement}
                       >
                         <ClockIcon size={14} />
@@ -2224,7 +2224,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         disabled={parsedDailyHours <= 0.5}
                         title="Decrease daily hours by 0.5h"
                         aria-label="Decrease daily hours"
-                        className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                        className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                       >
                         <MinusIcon size={12} className="stroke-[2.5]" />
                       </button>
@@ -2253,7 +2253,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         disabled={parsedDailyHours >= 24}
                         title="Increase daily hours by 0.5h"
                         aria-label="Increase daily hours"
-                        className="w-7 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                        className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                       >
                         <PlusIcon size={12} className="stroke-[2.5]" />
                       </button>
@@ -2397,17 +2397,17 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               {isRetestMode && initialAppliance ? (
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
                   {/* Left: Navigation & Utility Actions */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
                     <button
                       type="button"
-                      className="btn-vercel-ghost text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors whitespace-nowrap"
+                      className="btn-vercel-ghost flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors whitespace-nowrap"
                       onClick={() => setStep(1)}
                     >
                       ← Back
                     </button>
                     <button
                       type="button"
-                      className="btn-vercel-secondary text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
+                      className="btn-vercel-secondary flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
                       onClick={() => handleStartCalibration(parsedTargetWatts)}
                       title="Retest Appliance: Run the 10-second test countdown again"
                     >
@@ -2417,10 +2417,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   </div>
 
                   {/* Right: Saving Decisions */}
-                  <div className="flex flex-col-reverse xs:flex-row items-stretch xs:items-center gap-2">
+                  <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                     <button
                       type="button"
-                      className="btn-vercel-secondary text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-medium whitespace-nowrap"
+                      className="btn-vercel-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-medium whitespace-nowrap"
                       onClick={() => handleSave(true)}
                       title="Save as New Appliance: Create duplicate without overwriting original"
                     >
@@ -2429,7 +2429,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     </button>
                     <button
                       type="button"
-                      className="btn-vercel-primary text-xs sm:text-sm px-4 py-2 flex items-center justify-center gap-1.5 shadow-sm font-semibold whitespace-nowrap"
+                      className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-4 py-2 flex items-center justify-center gap-1.5 shadow-sm font-semibold whitespace-nowrap"
                       onClick={() => handleSave(false)}
                       title={`Update "${initialAppliance.name}" profile with newly measured values`}
                     >
@@ -2442,15 +2442,15 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-2.5">
                   <button
                     type="button"
-                    className="btn-vercel-ghost w-full sm:w-auto text-xs sm:text-sm px-3.5 py-2"
+                    className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center"
                     onClick={() => setStep(1)}
                   >
                     ← Back
                   </button>
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
                     <button
                       type="button"
-                      className="btn-vercel-secondary text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
+                      className="btn-vercel-secondary text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
                       onClick={() => handleStartCalibration(parsedTargetWatts)}
                       title="Retest Appliance: Run the test countdown again for this appliance"
                     >
@@ -2459,7 +2459,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     </button>
                     <button
                       type="button"
-                      className="btn-vercel-primary w-full sm:w-auto text-xs sm:text-sm px-4 py-2 flex items-center justify-center gap-1.5 shadow-sm font-semibold whitespace-nowrap"
+                      className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-4 py-2 flex items-center justify-center gap-1.5 shadow-sm font-semibold whitespace-nowrap"
                       onClick={() => handleSave(false)}
                     >
                       <CheckIcon size={15} className="shrink-0" />

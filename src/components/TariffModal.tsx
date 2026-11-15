@@ -255,17 +255,17 @@ export const TariffModal: React.FC<TariffModalProps> = ({
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-2.5 pt-3.5 border-t border-slate-200 dark:border-slate-800 mt-5">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2.5 pt-3.5 border-t border-slate-200 dark:border-slate-800 mt-5">
             <button
               type="button"
               onClick={onClose}
-              className="btn-vercel-secondary text-xs sm:text-sm py-2.5 px-4 rounded-xl font-semibold text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="btn-vercel-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm py-2.5 px-4 rounded-xl font-semibold text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-center"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-vercel-primary text-xs sm:text-sm py-2.5 px-5 rounded-xl font-bold inline-flex items-center gap-1.5 shadow-md shadow-emerald-600/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm py-2.5 px-5 rounded-xl font-bold inline-flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
               <CheckIcon size={14} />
               <span>Confirm &amp; Save Rate</span>

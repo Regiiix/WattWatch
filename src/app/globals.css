@@ -1257,7 +1257,7 @@ html[data-theme="dark"] .tariff-rate-btn {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: min(330px, calc(100vw - 24px));
+  width: min(330px, calc(100dvw - 24px));
   box-sizing: border-box;
   z-index: 80;
   background: #ffffff;
@@ -1541,7 +1541,7 @@ html[data-theme="dark"] .mobile-bottom-nav-item.active {
   flex-direction: column;
   gap: 10px;
   max-width: 380px;
-  width: calc(100vw - 32px);
+  width: calc(100% - 32px);
   pointer-events: none;
 }
 
@@ -2204,8 +2204,9 @@ body.modal-open {
   left: 0;
   right: 0;
   bottom: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
   background: rgba(0, 0, 0, 0.75);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -2226,7 +2227,7 @@ body.modal-open {
 
 .dialog-box, .modal-content {
   width: 100%;
-  max-width: min(580px, calc(100vw - 24px));
+  max-width: min(580px, calc(100% - 24px));
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -2278,7 +2279,8 @@ body.modal-open {
 
 @media (max-width: 640px) {
   .print-modal-window {
-    max-width: calc(100vw - 16px) !important;
+    max-width: 100% !important;
+    width: 100% !important;
     max-height: calc(100dvh - 16px);
     height: calc(100dvh - 16px);
     border-radius: 16px;
@@ -4242,8 +4244,8 @@ html[data-theme="dark"] .header-brand-wordmark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
-  padding: 6px 10px;
+  min-height: 44px;
+  padding: 8px 12px;
   border-radius: 8px;
   font-size: 12px;
   font-family: var(--font-mono);
@@ -4269,8 +4271,20 @@ html[data-theme="dark"] .tariff-preset-btn:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+}
+
+@media (min-width: 640px) {
+  .tariff-preset-btn {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+
+  .analysis-popover-cat-btn {
+    min-height: 34px;
+    padding: 4px 10px;
+  }
 }
 
 @media (min-width: 480px) {
@@ -4381,7 +4395,7 @@ html[data-theme="dark"] .tariff-preset-btn:hover {
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
-    overflow: visible !important;
+    overflow: hidden !important;
     padding: 3px;
   }
 
@@ -4391,7 +4405,7 @@ html[data-theme="dark"] .tariff-preset-btn:hover {
     min-width: 0 !important;
     flex-wrap: wrap !important;
     white-space: normal !important;
-    overflow: visible !important;
+    overflow: hidden !important;
     gap: 4px;
     padding: 4px;
     border-radius: 14px;
@@ -4401,10 +4415,11 @@ html[data-theme="dark"] .tariff-preset-btn:hover {
     flex: 1 1 auto;
     min-width: 0;
     max-width: 100%;
-    white-space: nowrap;
-    padding: 6px 10px;
+    white-space: normal;
+    line-height: 1.2;
+    padding: 6px 8px;
     font-size: 11.5px;
-    min-height: 40px;
+    min-height: 44px;
     text-align: center;
   }
 
@@ -4470,7 +4485,7 @@ html[data-theme="dark"] .tariff-preset-btn:hover {
 
   .modal-content, .dialog-box {
     padding: 20px 16px;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100% - 16px);
     min-width: 0;
     border-radius: 14px;
     margin: auto;
@@ -4539,8 +4554,8 @@ html[data-theme="dark"] .tariff-preset-btn:hover {
   .tariff-popover {
     position: fixed;
     top: 62px;
-    left: 12px;
-    right: 12px;
+    left: 8px;
+    right: 8px;
     width: auto;
     max-width: 380px;
     margin: 0 auto;
@@ -4562,12 +4577,12 @@ html[data-theme="dark"] .tariff-preset-btn:hover {
 
   .dialog-backdrop, .modal-backdrop {
     align-items: flex-end;
-    padding: 0;
+    padding: 8px 8px 0;
   }
 
   .dialog-box, .modal-content, .modal-card {
-    max-width: calc(100vw - 16px) !important;
-    width: calc(100vw - 16px) !important;
+    max-width: 100% !important;
+    width: 100% !important;
     min-width: 0 !important;
     overflow-x: hidden !important;
     max-height: 92dvh;
@@ -5041,8 +5056,8 @@ html[data-theme="dark"] .ww-danger-btn:hover {
   top: 100%;
   margin-top: 8px;
   z-index: 60;
-  width: min(400px, calc(100vw - 24px));
-  max-width: calc(100vw - 24px);
+  width: min(400px, calc(100% - 16px));
+  max-width: calc(100% - 16px);
   display: flex;
   flex-direction: column;
   border-radius: 14px;
@@ -5358,5 +5373,123 @@ html[data-theme="dark"] .calibrated-mobile-card {
 
 html[data-theme="dark"] .calibrated-mobile-card-band {
   background: rgba(15, 23, 42, 0.65);
+}
+
+/* ==========================================================================
+   Vivo Y20s [G] (360px) & Compact Mobile Symmetry, Touch Targets & Containment
+   ========================================================================== */
+@media (max-width: 640px) {
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .mobile-bottom-nav-item {
+    min-width: 0;
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .bento-card,
+  .luminora-section,
+  .luminora-card,
+  .luminora-grid,
+  .analysis-toolbar,
+  .analysis-budget-bar,
+  .analysis-split-grid,
+  .analysis-split-left,
+  .analysis-split-right,
+  .analysis-metric-strip {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .analysis-split-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .analysis-popover {
+    max-width: calc(100% - 16px) !important;
+    box-sizing: border-box;
+  }
+
+  .mobile-analysis-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .mobile-analysis-tab {
+    min-height: 44px;
+    justify-content: center;
+    text-align: center;
+    min-width: 0;
+  }
+
+  .dialog-box input,
+  .dialog-box select,
+  .dialog-box textarea,
+  .modal-card input,
+  .modal-card select,
+  .modal-card textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .dialog-box .daily-hours-stepper,
+  .calibrated-mobile-card .daily-hours-stepper {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .dialog-box .daily-hours-stepper > button,
+  .calibrated-mobile-card .daily-hours-stepper > button {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 390px) {
+  .sticky-header,
+  .app-header {
+    padding: 0 8px;
+  }
+
+  .header-brand-btn {
+    padding: 4px !important;
+    gap: 5px !important;
+  }
+
+  .header-brand-wordmark {
+    font-size: 14px;
+  }
+
+  .tariff-rate-btn {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+
+  .header-plug-pill {
+    padding: 5px 8px !important;
+    font-size: 11px;
+    gap: 4px !important;
+  }
+
+  .luminora-card {
+    padding: 13px 12px 12px 12px;
+    gap: 6px;
+  }
+
+  .luminora-card-badge {
+    font-size: 10.5px;
+    padding: 2px 6px;
+  }
 }
 

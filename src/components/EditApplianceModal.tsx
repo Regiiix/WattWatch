@@ -385,7 +385,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                     disabled={parseFloat(hours) <= 0.5}
                     title="Decrease daily hours by 0.5h"
                     aria-label="Decrease daily operating hours"
-                    className="w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                    className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                   >
                     <MinusIcon size={12} className="stroke-[2.5]" />
                   </button>
@@ -418,7 +418,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                     disabled={parseFloat(hours) >= 24}
                     title="Increase daily hours by 0.5h"
                     aria-label="Increase daily operating hours"
-                    className="w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                    className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                   >
                     <PlusIcon size={12} className="stroke-[2.5]" />
                   </button>
@@ -434,17 +434,17 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
           </div>
 
           {/* Modal Footer Actions */}
-          <div className="pt-3 border-t border-[var(--border)] flex items-center justify-end gap-2">
+          <div className="pt-3 border-t border-[var(--border)] flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="btn-vercel-secondary min-h-[44px] sm:min-h-[36px] text-xs font-mono px-3.5 py-2 rounded-lg font-medium"
+              className="btn-vercel-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[36px] text-xs font-mono px-4 py-2 rounded-lg font-medium flex items-center justify-center"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-vercel-primary min-h-[44px] sm:min-h-[36px] text-xs font-mono px-4 py-2 rounded-lg font-bold inline-flex items-center gap-1.5 shadow-sm"
+              className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[36px] text-xs font-mono px-4 py-2 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm"
             >
               <CheckIcon size={14} />
               <span>Save Changes</span>

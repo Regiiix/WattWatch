@@ -224,7 +224,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         </div>
 
         {/* Right: Luminora Minimalist Action Bar */}
-        <div className="flex items-center gap-1 sm:gap-2 md:gap-2.5 shrink-0">
+        <div className="flex items-center gap-0.5 sm:gap-2 md:gap-2.5 shrink-0">
           {/* Subtle Tariff Rate Pill */}
           {user && (
             <div className="relative shrink-0" ref={tariffPopoverRef}>

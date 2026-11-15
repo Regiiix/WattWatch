@@ -448,7 +448,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           <button
             id="measure-baseline-btn"
             type="button"
-            className={`btn-vercel-ghost ${appliances.length === 0 ? "w-full" : "flex-1"} sm:flex-none text-xs sm:text-sm py-2 px-2.5 sm:px-4 rounded-xl border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center justify-center font-semibold shadow-xs sm:w-auto whitespace-nowrap min-w-0 min-h-[44px] sm:min-h-[38px]`}
+            className="btn-vercel-ghost w-full sm:w-auto sm:flex-none text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center justify-center font-semibold shadow-xs whitespace-nowrap min-w-0 min-h-[44px] sm:min-h-[38px]"
             onClick={(e) => {
               e.stopPropagation();
               handleBaselineClick();
@@ -465,7 +465,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           {appliances.length > 0 && (
             <button
               type="button"
-              className="btn-vercel-ghost flex-1 sm:flex-none sm:w-auto text-xs sm:text-sm py-2 px-2.5 sm:px-4 rounded-xl border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors shadow-xs whitespace-nowrap min-w-0 min-h-[44px] sm:min-h-[38px]"
+              className="btn-vercel-ghost w-full sm:w-auto sm:flex-none text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors shadow-xs whitespace-nowrap min-w-0 min-h-[44px] sm:min-h-[38px]"
               onClick={handleExportCsv}
               title="Download CSV table of daily, weekly, and monthly appliance costs"
             >
@@ -1538,9 +1538,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </table>
           </div>
 
-          {/* Stable Locked-Height Pagination Bar (Zero Movement / Zero CLS) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)] text-xs font-mono">
-            <div className="ww-gradient-badge flex items-center gap-2 flex-wrap px-3 py-1.5 rounded-lg font-medium">
+          {/* Stable Locked-Height Pagination Bar (Symmetrical Mobile & Desktop) */}
+          <div className="flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-3 pt-3 border-t border-[var(--border)] text-xs font-mono">
+            <div className="ww-gradient-badge flex items-center justify-center gap-2 flex-wrap px-3 py-1.5 rounded-lg font-medium text-center">
               <span>
                 Showing {filteredAppliances.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–
                 {Math.min(safePage * pageSize, filteredAppliances.length)} of {filteredAppliances.length} {filteredAppliances.length === 1 ? "appliance" : "appliances"}
@@ -1557,25 +1557,25 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               )}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={safePage <= 1}
-                className="min-h-[44px] sm:min-h-[36px] px-3 sm:px-2.5 py-2 sm:py-1.5 rounded-lg border border-[var(--btn-secondary-border)] bg-[var(--surface-sunken)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors flex items-center gap-1 font-semibold"
+                className="min-h-[44px] sm:min-h-[36px] flex-1 sm:flex-none px-4 sm:px-3 py-2 sm:py-1.5 rounded-lg border border-[var(--btn-secondary-border)] bg-[var(--surface-sunken)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors flex items-center justify-center gap-1 font-semibold"
                 aria-label="Previous page"
               >
                 <ChevronLeftIcon size={13} />
                 <span>Previous</span>
               </button>
-              <span className="px-2.5 py-1 text-[var(--text-muted)] font-medium">
+              <span className="px-2 py-1 text-[var(--text-muted)] font-medium text-center shrink-0">
                 Page {safePage} of {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={safePage >= totalPages}
-                className="min-h-[44px] sm:min-h-[36px] px-3 sm:px-2.5 py-2 sm:py-1.5 rounded-lg border border-[var(--btn-secondary-border)] bg-[var(--surface-sunken)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors flex items-center gap-1 font-semibold"
+                className="min-h-[44px] sm:min-h-[36px] flex-1 sm:flex-none px-4 sm:px-3 py-2 sm:py-1.5 rounded-lg border border-[var(--btn-secondary-border)] bg-[var(--surface-sunken)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors flex items-center justify-center gap-1 font-semibold"
                 aria-label="Next page"
               >
                 <span>Next</span>
@@ -1677,11 +1677,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </div>
 
             {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
               <button
                 type="button"
                 onClick={() => setShowBulkDeleteModal(false)}
-                className="btn-vercel-ghost min-h-[44px] sm:min-h-[36px] text-xs font-mono px-4 py-2 rounded-xl"
+                className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[36px] text-xs font-mono px-4 py-2 rounded-xl justify-center"
               >
                 Cancel
               </button>
@@ -1697,7 +1697,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   setSelectedIds(new Set());
                   setShowBulkDeleteModal(false);
                 }}
-                className="btn-danger text-xs font-mono px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm font-semibold"
+                className="btn-danger w-full sm:w-auto min-h-[44px] sm:min-h-[36px] text-xs font-mono px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 shadow-sm font-semibold"
               >
                 <TrashIcon size={14} />
                 <span>Yes, Delete {selectedIds.size} {selectedIds.size === 1 ? "Appliance" : "Appliances"}</span>
