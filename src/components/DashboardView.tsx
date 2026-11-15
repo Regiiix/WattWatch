@@ -44,8 +44,12 @@ import {
   MANUAL_LOCK_DURATION_PRESETS,
   MIN_MANUAL_LOCK_HOURS,
   MAX_MANUAL_LOCK_HOURS,
+  MIN_MANUAL_LOCK_MINUTES,
+  MAX_MANUAL_LOCK_MINUTES,
   clampManualLockHours,
+  clampManualLockMinutes,
   hoursToLockSeconds,
+  minutesToLockSeconds,
   sanitizeDurationSeconds,
   formatLockDurationLabel,
   formatRemainingCountdown,
@@ -341,7 +345,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const [isTrackModeMenuOpen, setIsTrackModeMenuOpen] = useState<boolean>(false);
   const [popoverDurationSec, setPopoverDurationSec] = useState<number | null>(null);
   const [isPopoverCustomDuration, setIsPopoverCustomDuration] = useState<boolean>(false);
-  const [popoverCustomHours, setPopoverCustomHours] = useState<string>("8");
+  const [popoverCustomUnit, setPopoverCustomUnit] = useState<"min" | "hr">("min");
+  const [popoverCustomValue, setPopoverCustomValue] = useState<string>("15");
   const [pendingConfirmLock, setPendingConfirmLock] = useState<{
     appliance: ApplianceRecord;
     initialDurationSec: number | null;
@@ -359,14 +364,20 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
   const effectivePopoverDurationSec = useMemo(() => {
     if (isPopoverCustomDuration) {
-      const parsed = Number.parseFloat(popoverCustomHours);
+      const parsed = Number.parseFloat(popoverCustomValue);
+      if (popoverCustomUnit === "min") {
+        if (Number.isNaN(parsed) || parsed <= 0) {
+          return minutesToLockSeconds(MIN_MANUAL_LOCK_MINUTES);
+        }
+        return minutesToLockSeconds(clampManualLockMinutes(parsed));
+      }
       if (Number.isNaN(parsed) || parsed <= 0) {
         return hoursToLockSeconds(MIN_MANUAL_LOCK_HOURS);
       }
       return hoursToLockSeconds(clampManualLockHours(parsed));
     }
     return sanitizeDurationSeconds(popoverDurationSec);
-  }, [isPopoverCustomDuration, popoverCustomHours, popoverDurationSec]);
+  }, [isPopoverCustomDuration, popoverCustomUnit, popoverCustomValue, popoverDurationSec]);
 
   useEffect(() => {
     if (!effectiveManualLockedId || !effectiveLockExpiresAtMs) return;
@@ -1433,20 +1444,50 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               </button>
                             </div>
                             {isPopoverCustomDuration && (
-                              <div className="flex items-center gap-2 pt-0.5">
+                              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                                 <input
                                   type="number"
-                                  min={MIN_MANUAL_LOCK_HOURS}
-                                  max={MAX_MANUAL_LOCK_HOURS}
-                                  step="0.25"
-                                  value={popoverCustomHours}
+                                  min={popoverCustomUnit === "min" ? MIN_MANUAL_LOCK_MINUTES : 0.02}
+                                  max={popoverCustomUnit === "min" ? MAX_MANUAL_LOCK_MINUTES : MAX_MANUAL_LOCK_HOURS}
+                                  step={popoverCustomUnit === "min" ? "1" : "0.25"}
+                                  value={popoverCustomValue}
                                   onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => setPopoverCustomHours(e.target.value)}
-                                  aria-label="Custom test hours"
+                                  onChange={(e) => setPopoverCustomValue(e.target.value)}
+                                  aria-label={popoverCustomUnit === "min" ? "Custom test minutes" : "Custom test hours"}
                                   className="w-20 px-2 py-1 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-heading)]"
                                 />
+                                <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5">
+                                  {(["min", "hr"] as const).map((unit) => (
+                                    <button
+                                      key={unit}
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (unit === popoverCustomUnit) return;
+                                        const parsed = Number.parseFloat(popoverCustomValue);
+                                        if (Number.isFinite(parsed) && parsed > 0) {
+                                          setPopoverCustomValue(
+                                            unit === "min"
+                                              ? String(clampManualLockMinutes(Math.round(parsed * 60)))
+                                              : String(Number(clampManualLockHours(parsed / 60).toFixed(2)))
+                                          );
+                                        } else {
+                                          setPopoverCustomValue(unit === "min" ? "15" : "1");
+                                        }
+                                        setPopoverCustomUnit(unit);
+                                      }}
+                                      className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold ${
+                                        popoverCustomUnit === unit
+                                          ? "bg-sky-600 text-white"
+                                          : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                                      }`}
+                                    >
+                                      {unit}
+                                    </button>
+                                  ))}
+                                </div>
                                 <span className="text-xs font-mono text-[var(--text-muted)]">
-                                  hrs ({formatLockDurationLabel(effectivePopoverDurationSec)})
+                                  ({formatLockDurationLabel(effectivePopoverDurationSec)})
                                 </span>
                               </div>
                             )}

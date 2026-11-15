@@ -21,6 +21,7 @@ import {
   ZapIcon
 } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
+import { roundDailyHours, MIN_DAILY_RUNTIME_HOURS } from "@/lib/formatters";
 
 export interface EditApplianceModalProps {
   isOpen: boolean;
@@ -117,13 +118,22 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const backdropMouseDownRef = useRef(false);
 
+  const [durationUnit, setDurationUnit] = useState<"min" | "hr">("hr");
+
   useEffect(() => {
     if (appliance) {
       setName(appliance.name || "");
       const detectedCat = (appliance.category as ApplianceCategory) || getApplianceCategory(appliance.name);
       setCategory(detectedCat);
       setWatts(String(appliance.signatureWatts || 0));
-      setHours(String(appliance.dailyHours ?? 4));
+      const h = appliance.dailyHours ?? 4;
+      if (h < 1) {
+        setDurationUnit("min");
+        setHours(String(Math.max(1, Math.round(h * 60))));
+      } else {
+        setDurationUnit("hr");
+        setHours(String(Number(h.toFixed(2))));
+      }
       setError(null);
     }
   }, [appliance, isOpen]);
@@ -150,9 +160,30 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
   if (!isOpen || !appliance) return null;
 
   const handleStepHours = (delta: number) => {
-    const cur = parseFloat(hours) || 4;
-    const next = Math.min(24, Math.max(0.1, parseFloat((cur + delta).toFixed(1))));
-    setHours(String(next));
+    const cur = parseFloat(hours) || (durationUnit === "min" ? 15 : 4);
+    if (durationUnit === "min") {
+      const nextMin = Math.min(1440, Math.max(1, Math.round(cur + delta)));
+      setHours(String(nextMin));
+    } else {
+      const next = Math.min(24, Math.max(0.5, parseFloat((cur + delta).toFixed(2))));
+      setHours(String(next));
+    }
+    setError(null);
+  };
+
+  const handleToggleDurationUnit = (nextUnit: "min" | "hr") => {
+    if (nextUnit === durationUnit) return;
+    const parsed = parseFloat(hours);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      if (nextUnit === "min") {
+        setHours(String(Math.min(1440, Math.max(1, Math.round(parsed * 60)))));
+      } else {
+        setHours(String(Number(roundDailyHours(parsed / 60, MIN_DAILY_RUNTIME_HOURS).toFixed(2))));
+      }
+    } else {
+      setHours(nextUnit === "min" ? "15" : "1");
+    }
+    setDurationUnit(nextUnit);
     setError(null);
   };
 
@@ -174,15 +205,23 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
       return;
     }
 
-    const parsedHours = parseFloat(hours);
-    if (Number.isNaN(parsedHours) || parsedHours < 0.1 || parsedHours > 24) {
-      const msg = "Daily operating hours must be between 0.1 and 24 hours per day.";
+    const parsedRaw = parseFloat(hours);
+    const maxVal = durationUnit === "min" ? 1440 : 24;
+    const minVal = durationUnit === "min" ? 1 : MIN_DAILY_RUNTIME_HOURS;
+    if (Number.isNaN(parsedRaw) || parsedRaw < minVal || parsedRaw > maxVal) {
+      const msg =
+        durationUnit === "min"
+          ? "Daily operating time must be between 1 and 1440 minutes per day."
+          : "Daily operating time must be between 1 min (0.02 hrs) and 24 hours per day.";
       setError(msg);
-      toastError(msg, "Invalid Daily Hours");
+      toastError(msg, "Invalid Daily Duration");
       return;
     }
 
-    const safeHours = Math.min(24, Math.max(0.1, parseFloat(parsedHours.toFixed(1))));
+    const safeHours = roundDailyHours(
+      durationUnit === "min" ? parsedRaw / 60 : parsedRaw,
+      MIN_DAILY_RUNTIME_HOURS
+    );
 
     const updatedRecord: ApplianceRecord = {
       ...appliance,
@@ -372,19 +411,19 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
               </span>
             </div>
 
-            {/* Daily Usage Hours Stepper */}
+            {/* Daily Usage Duration Stepper (Minutes or Hours) */}
             <div className="p-3.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] shadow-sm">
               <label htmlFor="edit-app-hours" className="block text-xs font-mono uppercase font-bold text-[var(--text-muted)] mb-1">
-                Daily Operating Hours
+                Daily Operating Hours &amp; Minutes
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="daily-hours-stepper h-9 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-sky-500 transition-all shadow-sm overflow-hidden">
                   <button
                     type="button"
-                    onClick={() => handleStepHours(-0.5)}
-                    disabled={parseFloat(hours) <= 0.5}
-                    title="Decrease daily hours by 0.5h"
-                    aria-label="Decrease daily operating hours"
+                    onClick={() => handleStepHours(durationUnit === "min" ? -5 : -0.5)}
+                    disabled={durationUnit === "min" ? parseFloat(hours) <= 1 : parseFloat(hours) <= 0.5}
+                    title={durationUnit === "min" ? "Decrease daily runtime by 5 min" : "Decrease daily hours by 0.5h"}
+                    aria-label="Decrease daily operating time"
                     className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                   >
                     <MinusIcon size={12} className="stroke-[2.5]" />
@@ -393,9 +432,9 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                   <input
                     id="edit-app-hours"
                     type="number"
-                    min="0.1"
-                    max="24"
-                    step="any"
+                    min={durationUnit === "min" ? "1" : "0.02"}
+                    max={durationUnit === "min" ? "1440" : "24"}
+                    step={durationUnit === "min" ? "1" : "any"}
                     inputMode="decimal"
                     value={hours}
                     onChange={(e) => {
@@ -405,7 +444,11 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                     onBlur={() => {
                       const parsed = parseFloat(hours);
                       if (!Number.isNaN(parsed)) {
-                        setHours(String(Math.min(24, Math.max(0.1, parseFloat(parsed.toFixed(1))))));
+                        if (durationUnit === "min") {
+                          setHours(String(Math.min(1440, Math.max(1, Math.round(parsed)))));
+                        } else {
+                          setHours(String(Number(roundDailyHours(parsed, MIN_DAILY_RUNTIME_HOURS).toFixed(2))));
+                        }
                       }
                     }}
                     className="daily-hours-input w-12 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none p-0 m-0"
@@ -414,17 +457,33 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                   <div className="h-4 w-px bg-[var(--border)] shrink-0" />
                   <button
                     type="button"
-                    onClick={() => handleStepHours(0.5)}
-                    disabled={parseFloat(hours) >= 24}
-                    title="Increase daily hours by 0.5h"
-                    aria-label="Increase daily operating hours"
+                    onClick={() => handleStepHours(durationUnit === "min" ? 5 : 0.5)}
+                    disabled={durationUnit === "min" ? parseFloat(hours) >= 1440 : parseFloat(hours) >= 24}
+                    title={durationUnit === "min" ? "Increase daily runtime by 5 min" : "Increase daily hours by 0.5h"}
+                    aria-label="Increase daily operating time"
                     className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                   >
                     <PlusIcon size={12} className="stroke-[2.5]" />
                   </button>
                 </div>
+                <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 shrink-0">
+                  {(["min", "hr"] as const).map((u) => (
+                    <button
+                      key={u}
+                      type="button"
+                      onClick={() => handleToggleDurationUnit(u)}
+                      className={`px-2 py-1 rounded-md text-xs font-mono font-bold transition-colors ${
+                        durationUnit === u
+                          ? "bg-sky-600 text-white"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                      }`}
+                    >
+                      {u}
+                    </button>
+                  ))}
+                </div>
                 <span className="text-xs font-mono text-[var(--text-muted)] whitespace-nowrap">
-                  hrs / day
+                  / day
                 </span>
               </div>
               <span className="text-xs text-[var(--text-muted)] block mt-1">

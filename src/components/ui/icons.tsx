@@ -4,6 +4,64 @@ interface IconProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
 }
 
+/**
+ * Custom WattWatch "PlugPulse" brand mark: smart plug housing with a live
+ * emerald-to-cyan W power waveform. Distinct from third-party lightning-bolt icons.
+ */
+export const WattWatchLogo: React.FC<IconProps> = ({ size = 20, className = "", ...props }) => {
+  const gradId = React.useId();
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+      {...props}
+    >
+      <defs>
+        <linearGradient id={gradId} x1="6" y1="10" x2="18" y2="15" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#10b981" />
+          <stop offset="100%" stopColor="#06b6d4" />
+        </linearGradient>
+      </defs>
+      {/* Top plug prongs */}
+      <path
+        d="M8.75 2.75v3.5M15.25 2.75v3.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      {/* Smart plug body */}
+      <rect
+        x="4"
+        y="6.25"
+        width="16"
+        height="12"
+        rx="4"
+        stroke="currentColor"
+        strokeWidth="1.85"
+      />
+      {/* Cord stem */}
+      <path
+        d="M12 18.25v3"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      {/* Live W power waveform */}
+      <path
+        d="M6.8 12.1h1.5l1.35 3.1 2.35-5.6 2.35 5.6 1.35-3.1h1.5"
+        stroke={`url(#${gradId})`}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+};
+
 export const ZapIcon: React.FC<IconProps> = ({ size = 16, className = "", ...props }) => (
   <svg
     width={size}

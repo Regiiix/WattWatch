@@ -49,6 +49,32 @@ export function formatAmperes(amperes: number, decimals = 3): string {
   return `${amperes.toFixed(decimals)} A`;
 }
 
+export const MIN_DAILY_RUNTIME_HOURS = 1 / 60;
+export const MAX_DAILY_RUNTIME_HOURS = 24;
+
+/**
+ * Clamps and preserves minute-level precision (4 decimal places) for fractional hours.
+ */
+export function roundDailyHours(hours: number, minHours = MIN_DAILY_RUNTIME_HOURS): number {
+  if (!Number.isFinite(hours) || Number.isNaN(hours)) return 4;
+  const clamped = Math.min(MAX_DAILY_RUNTIME_HOURS, Math.max(minHours, hours));
+  return Math.round(clamped * 10000) / 10000;
+}
+
+/**
+ * Formats a fractional daily-hours value into clean human-readable minutes/hours:
+ * e.g. 5/60 -> "5m", 0.25 -> "15m", 1.5 -> "1h 30m", 8 -> "8h".
+ */
+export function formatDailyRuntime(hours: number): string {
+  if (!Number.isFinite(hours) || hours <= 0) return "0m";
+  const totalMinutes = Math.round(hours * 60);
+  if (totalMinutes <= 0) return "0m";
+  if (totalMinutes < 60) return `${totalMinutes}m`;
+  const wholeHours = Math.floor(totalMinutes / 60);
+  const remMins = totalMinutes % 60;
+  return remMins === 0 ? `${wholeHours}h` : `${wholeHours}h ${remMins}m`;
+}
+
 export interface SeverityTier {
   color: string;
   textClass: string;

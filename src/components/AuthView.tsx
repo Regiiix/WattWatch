@@ -16,7 +16,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   CheckIcon,
-  ZapIcon,
+  WattWatchLogo,
   ChevronLeftIcon
 } from "@/components/ui/icons";
 
@@ -155,7 +155,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
           {/* Brand & Header */}
           <div style={{ textAlign: "center" }}>
             <div className="auth-brand-icon">
-              <ZapIcon size={20} />
+              <WattWatchLogo size={22} />
             </div>
             <h1 className="auth-title">
               {isForgot ? "Reset Your Password" : isRegister ? "Create Your Account" : "Sign In to WattWatch"}

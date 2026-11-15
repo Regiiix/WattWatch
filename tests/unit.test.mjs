@@ -712,13 +712,19 @@ assert.equal(manualExcludedRes.completedSessions.length, 0);
 // Manual Lock Timer & Paired-Only Auth Persistence tests
 const {
   clampManualLockHours,
+  clampManualLockMinutes,
   hoursToLockSeconds,
+  minutesToLockSeconds,
   sanitizeDurationSeconds,
   formatLockDurationLabel,
   formatRemainingCountdown,
   computeTimerProgressPct,
   buildCompletionNotificationCopy
 } = await import("../src/lib/manualLockTimer.ts");
+const {
+  formatDailyRuntime,
+  roundDailyHours
+} = await import("../src/lib/formatters.ts");
 const {
   PAIRED_AUTH_UID_STORAGE_KEY,
   extractUserIdFromAuthPayload,
@@ -727,12 +733,25 @@ const {
   disablePairedAuthPersistence
 } = await import("../src/lib/supabase.ts");
 
-assert.equal(clampManualLockHours(0.05), 0.25);
+assert.ok(Math.abs(clampManualLockHours(0.001) - 1 / 60) < 1e-6);
+assert.equal(clampManualLockHours(0.05), 0.05);
 assert.equal(clampManualLockHours(8), 8);
 assert.equal(clampManualLockHours(120), 72);
+assert.equal(clampManualLockMinutes(0), 1);
+assert.equal(clampManualLockMinutes(5), 5);
+assert.equal(clampManualLockMinutes(9999), 72 * 60);
+assert.equal(minutesToLockSeconds(5), 300);
+assert.equal(minutesToLockSeconds(15), 900);
+assert.equal(minutesToLockSeconds(0), null);
 assert.equal(hoursToLockSeconds(8), 28800);
 assert.equal(hoursToLockSeconds(0.5), 1800);
 assert.equal(hoursToLockSeconds(0), null);
+assert.equal(formatDailyRuntime(5 / 60), "5m");
+assert.equal(formatDailyRuntime(0.25), "15m");
+assert.equal(formatDailyRuntime(1.5), "1h 30m");
+assert.equal(formatDailyRuntime(8), "8h");
+assert.equal(roundDailyHours(5 / 60), 0.0833);
+assert.equal(roundDailyHours(0.001), 0.0167);
 assert.equal(sanitizeDurationSeconds(30), 60);
 assert.equal(sanitizeDurationSeconds(28800), 28800);
 assert.equal(sanitizeDurationSeconds(999999), 72 * 3600);

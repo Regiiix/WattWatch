@@ -11,8 +11,10 @@ export interface ManualLockDurationPreset {
   hint: string;
 }
 
-export const MIN_MANUAL_LOCK_HOURS = 0.25;
+export const MIN_MANUAL_LOCK_HOURS = 1 / 60;
 export const MAX_MANUAL_LOCK_HOURS = 72;
+export const MIN_MANUAL_LOCK_MINUTES = 1;
+export const MAX_MANUAL_LOCK_MINUTES = MAX_MANUAL_LOCK_HOURS * 60;
 export const MIN_MANUAL_LOCK_SECONDS = 60;
 export const MAX_MANUAL_LOCK_SECONDS = MAX_MANUAL_LOCK_HOURS * 3600;
 
@@ -23,6 +25,27 @@ export const MANUAL_LOCK_DURATION_PRESETS: ManualLockDurationPreset[] = [
     shortLabel: "No limit",
     durationSec: null,
     hint: "Tracks until unlocked or unplugged"
+  },
+  {
+    id: "5m",
+    label: "5 min",
+    shortLabel: "5m",
+    durationSec: 5 * 60,
+    hint: "Quick spot test"
+  },
+  {
+    id: "15m",
+    label: "15 min",
+    shortLabel: "15m",
+    durationSec: 15 * 60,
+    hint: "Short appliance test"
+  },
+  {
+    id: "30m",
+    label: "30 min",
+    shortLabel: "30m",
+    durationSec: 30 * 60,
+    hint: "Half-hour check"
   },
   {
     id: "1h",
@@ -73,6 +96,21 @@ export function clampManualLockHours(hours: number): number {
     return 1;
   }
   return Math.min(MAX_MANUAL_LOCK_HOURS, Math.max(MIN_MANUAL_LOCK_HOURS, hours));
+}
+
+export function clampManualLockMinutes(minutes: number): number {
+  if (!Number.isFinite(minutes) || Number.isNaN(minutes)) {
+    return 15;
+  }
+  return Math.min(MAX_MANUAL_LOCK_MINUTES, Math.max(MIN_MANUAL_LOCK_MINUTES, Math.round(minutes)));
+}
+
+export function minutesToLockSeconds(minutes: number | null | undefined): number | null {
+  if (minutes == null || !Number.isFinite(minutes) || minutes <= 0) {
+    return null;
+  }
+  const clampedMins = clampManualLockMinutes(minutes);
+  return Math.min(MAX_MANUAL_LOCK_SECONDS, Math.max(MIN_MANUAL_LOCK_SECONDS, clampedMins * 60));
 }
 
 export function hoursToLockSeconds(hours: number | null | undefined): number | null {

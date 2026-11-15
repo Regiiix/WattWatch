@@ -6,8 +6,12 @@ import {
   MANUAL_LOCK_DURATION_PRESETS,
   MIN_MANUAL_LOCK_HOURS,
   MAX_MANUAL_LOCK_HOURS,
+  MIN_MANUAL_LOCK_MINUTES,
+  MAX_MANUAL_LOCK_MINUTES,
   clampManualLockHours,
+  clampManualLockMinutes,
   hoursToLockSeconds,
+  minutesToLockSeconds,
   sanitizeDurationSeconds,
   formatLockDurationLabel,
   formatLockEndClock
@@ -50,7 +54,8 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
     sanitizeDurationSeconds(initialDurationSec)
   );
   const [isCustomMode, setIsCustomMode] = useState<boolean>(false);
-  const [customHoursInput, setCustomHoursInput] = useState<string>("8");
+  const [customUnit, setCustomUnit] = useState<"min" | "hr">("hr");
+  const [customValueInput, setCustomValueInput] = useState<string>("8");
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isEnablingNotifs, setIsEnablingNotifs] = useState<boolean>(false);
@@ -62,10 +67,22 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
     const matchesPreset = MANUAL_LOCK_DURATION_PRESETS.some((p) => p.durationSec === safe);
     if (safe !== null && !matchesPreset) {
       setIsCustomMode(true);
-      setCustomHoursInput(String(Number((safe / 3600).toFixed(2))));
+      if (safe < 3600) {
+        setCustomUnit("min");
+        setCustomValueInput(String(Math.max(1, Math.round(safe / 60))));
+      } else {
+        setCustomUnit("hr");
+        setCustomValueInput(String(Number((safe / 3600).toFixed(2))));
+      }
     } else {
       setIsCustomMode(false);
-      setCustomHoursInput(safe ? String(Number((safe / 3600).toFixed(2))) : "8");
+      if (safe && safe < 3600) {
+        setCustomUnit("min");
+        setCustomValueInput(String(Math.max(1, Math.round(safe / 60))));
+      } else {
+        setCustomUnit("hr");
+        setCustomValueInput(safe ? String(Number((safe / 3600).toFixed(2))) : "8");
+      }
     }
     setNowMs(Date.now());
     setIsSubmitting(false);
@@ -91,14 +108,35 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
 
   const effectiveDurationSec = useMemo(() => {
     if (isCustomMode) {
-      const parsed = Number.parseFloat(customHoursInput);
+      const parsed = Number.parseFloat(customValueInput);
+      if (customUnit === "min") {
+        if (Number.isNaN(parsed) || parsed <= 0) {
+          return minutesToLockSeconds(MIN_MANUAL_LOCK_MINUTES);
+        }
+        return minutesToLockSeconds(clampManualLockMinutes(parsed));
+      }
       if (Number.isNaN(parsed) || parsed <= 0) {
         return hoursToLockSeconds(MIN_MANUAL_LOCK_HOURS);
       }
       return hoursToLockSeconds(clampManualLockHours(parsed));
     }
     return sanitizeDurationSeconds(selectedDurationSec);
-  }, [isCustomMode, customHoursInput, selectedDurationSec]);
+  }, [isCustomMode, customUnit, customValueInput, selectedDurationSec]);
+
+  const handleCustomUnitSwitch = (nextUnit: "min" | "hr") => {
+    if (nextUnit === customUnit) return;
+    const parsed = Number.parseFloat(customValueInput);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      if (nextUnit === "min") {
+        setCustomValueInput(String(clampManualLockMinutes(Math.round(parsed * 60))));
+      } else {
+        setCustomValueInput(String(Number(clampManualLockHours(parsed / 60).toFixed(2))));
+      }
+    } else {
+      setCustomValueInput(nextUnit === "min" ? "15" : "1");
+    }
+    setCustomUnit(nextUnit);
+  };
 
   const estimatedEndClock = useMemo(() => {
     if (!effectiveDurationSec) return "Runs until stopped or unplugged";
@@ -243,23 +281,41 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
             {isCustomMode && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <label
-                  htmlFor="manual-lock-custom-hours"
+                  htmlFor="manual-lock-custom-duration"
                   className="text-xs font-mono text-[var(--text-muted)] shrink-0"
                 >
-                  Hours ({MIN_MANUAL_LOCK_HOURS}–{MAX_MANUAL_LOCK_HOURS}):
+                  {customUnit === "min"
+                    ? `Minutes (${MIN_MANUAL_LOCK_MINUTES}–${MAX_MANUAL_LOCK_MINUTES}):`
+                    : `Hours (0.02–${MAX_MANUAL_LOCK_HOURS}):`}
                 </label>
                 <input
-                  id="manual-lock-custom-hours"
+                  id="manual-lock-custom-duration"
                   type="number"
-                  min={MIN_MANUAL_LOCK_HOURS}
-                  max={MAX_MANUAL_LOCK_HOURS}
-                  step="0.25"
-                  value={customHoursInput}
-                  onChange={(e) => setCustomHoursInput(e.target.value)}
-                  className="w-28 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-sky-500/50"
+                  min={customUnit === "min" ? MIN_MANUAL_LOCK_MINUTES : 0.02}
+                  max={customUnit === "min" ? MAX_MANUAL_LOCK_MINUTES : MAX_MANUAL_LOCK_HOURS}
+                  step={customUnit === "min" ? "1" : "0.25"}
+                  value={customValueInput}
+                  onChange={(e) => setCustomValueInput(e.target.value)}
+                  className="w-24 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-sky-500/50"
                 />
+                <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface)] p-0.5 shrink-0">
+                  {(["min", "hr"] as const).map((unit) => (
+                    <button
+                      key={unit}
+                      type="button"
+                      onClick={() => handleCustomUnitSwitch(unit)}
+                      className={`px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-mono font-bold transition-colors ${
+                        customUnit === unit
+                          ? "bg-sky-600 text-white"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                      }`}
+                    >
+                      {unit}
+                    </button>
+                  ))}
+                </div>
                 <span className="text-xs font-mono text-[var(--text-muted)]">
-                  hrs ({formatLockDurationLabel(effectiveDurationSec)})
+                  ({formatLockDurationLabel(effectiveDurationSec)})
                 </span>
               </div>
             )}

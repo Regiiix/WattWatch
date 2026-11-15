@@ -7,6 +7,9 @@ import {
   formatPhp,
   formatKwh,
   formatWatts,
+  formatDailyRuntime,
+  roundDailyHours,
+  MIN_DAILY_RUNTIME_HOURS,
   getLoadSeverity,
   getMonthlyCostSeverity
 } from "@/lib/formatters";
@@ -309,13 +312,17 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
     return [];
   }, [selectedAppliance, isCombined, comboSummary.tips, appliances, rate]);
 
-  // Single unified daily operating hours state
+  // Single unified daily operating hours state (supports minute-level precision)
   const [hours, setHours] = useState<number>(selectedAppliance?.dailyHours ?? 8);
+  const [usageUnit, setUsageUnit] = useState<"min" | "hr">(() =>
+    (selectedAppliance?.dailyHours ?? 8) < 1 ? "min" : "hr"
+  );
 
   // Synchronize hours whenever the selected appliance changes or its calibrated hours update
   useEffect(() => {
     if (selectedAppliance && selectedAppliance.dailyHours != null) {
       setHours(selectedAppliance.dailyHours);
+      setUsageUnit(selectedAppliance.dailyHours < 1 ? "min" : "hr");
     }
   }, [selectedAppliance?.id, selectedAppliance?.dailyHours]);
 
@@ -331,12 +338,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
       const found = appliances.find((a) => a.id === id);
       if (found && found.dailyHours != null) {
         setHours(found.dailyHours);
+        setUsageUnit(found.dailyHours < 1 ? "min" : "hr");
       }
     }
   };
 
   const handleHoursSliderChange = (newHours: number) => {
-    const clamped = Math.min(24, Math.max(0.5, parseFloat(newHours.toFixed(1))));
+    const clamped = roundDailyHours(newHours, MIN_DAILY_RUNTIME_HOURS);
     setHours(clamped);
     if (selectedAppliance && onUpdateApplianceHours) {
       onUpdateApplianceHours(selectedAppliance.id, clamped);
@@ -422,9 +430,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   // Single unified savings slider: hours cut per day
   const [reductionHours, setReductionHours] = useState<number>(2);
   const effectiveCut = isCombined
-    ? Math.min(Math.max(1, Math.round(comboSummary.averageHours)), reductionHours)
+    ? Math.min(Math.max(0.25, Number(comboSummary.averageHours.toFixed(2))), reductionHours)
     : Math.min(hours, reductionHours);
-  const newDailyHours = Math.max(0, parseFloat((hours - effectiveCut).toFixed(1)));
+  const newDailyHours = Math.max(0, parseFloat((hours - effectiveCut).toFixed(4)));
 
   const newMonthlyCost = isCombined
     ? effectiveComboAppliances.reduce((sum, app) => {
@@ -931,36 +939,88 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 </div>
               </div>
 
-              {/* Daily Hours Slider (Flat Control) */}
+              {/* Daily Usage Slider (Minutes or Hours) */}
               {!isCombined && (
                 <div className="py-2 border-t border-[var(--border)]">
-                  <div className="flex justify-between items-center mb-1">
-                    <label htmlFor="daily-hours-slider" className="text-xs font-mono uppercase text-[var(--text-muted)] font-semibold">
-                      Daily Usage
-                    </label>
+                  <div className="flex justify-between items-center gap-2 mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <label htmlFor="daily-hours-slider" className="text-xs font-mono uppercase text-[var(--text-muted)] font-semibold">
+                        Daily Usage
+                      </label>
+                      <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5">
+                        {(["min", "hr"] as const).map((unit) => (
+                          <button
+                            key={unit}
+                            type="button"
+                            onClick={() => {
+                              if (unit === usageUnit) return;
+                              setUsageUnit(unit);
+                              if (unit === "min" && hours >= 1) {
+                                handleHoursSliderChange(0.5);
+                              } else if (unit === "hr" && hours < 0.5) {
+                                handleHoursSliderChange(1);
+                              }
+                            }}
+                            className={`px-2 py-0.5 rounded text-xs font-mono font-bold transition-colors ${
+                              usageUnit === unit
+                                ? "bg-sky-600 text-white"
+                                : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                            }`}
+                          >
+                            {unit}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                     <span className="text-xs sm:text-sm font-mono font-bold text-[var(--text-heading)]">
-                      {hours} hrs / day
+                      {formatDailyRuntime(hours)} / day
                     </span>
                   </div>
-                  <input
-                    id="daily-hours-slider"
-                    type="range"
-                    min="0.5"
-                    max="24"
-                    step="0.5"
-                    value={hours}
-                    onChange={(e) => handleHoursSliderChange(parseFloat(e.target.value) || 1)}
-                    className="analysis-slider w-full cursor-pointer h-1.5"
-                    style={{
-                      "--slider-pct": `${Math.min(100, Math.max(0, ((hours - 0.5) / (24 - 0.5)) * 100))}%`
-                    } as React.CSSProperties}
-                    aria-label="Assumed Daily Operating Hours"
-                  />
-                  <div className="flex justify-between items-center text-xs font-mono text-[var(--text-muted)] mt-0.5">
-                    <span>0.5h</span>
-                    <span>12h</span>
-                    <span>24h</span>
-                  </div>
+                  {usageUnit === "min" ? (
+                    <>
+                      <input
+                        id="daily-hours-slider"
+                        type="range"
+                        min="1"
+                        max="60"
+                        step="1"
+                        value={Math.min(60, Math.max(1, Math.round(hours * 60)))}
+                        onChange={(e) => handleHoursSliderChange((parseFloat(e.target.value) || 5) / 60)}
+                        className="analysis-slider w-full cursor-pointer h-1.5"
+                        style={{
+                          "--slider-pct": `${Math.min(100, Math.max(0, ((Math.min(60, Math.max(1, Math.round(hours * 60))) - 1) / 59) * 100))}%`
+                        } as React.CSSProperties}
+                        aria-label="Assumed Daily Operating Minutes"
+                      />
+                      <div className="flex justify-between items-center text-xs font-mono text-[var(--text-muted)] mt-0.5">
+                        <span>1m</span>
+                        <span>30m</span>
+                        <span>60m</span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <input
+                        id="daily-hours-slider"
+                        type="range"
+                        min="0.5"
+                        max="24"
+                        step="0.5"
+                        value={Math.min(24, Math.max(0.5, hours))}
+                        onChange={(e) => handleHoursSliderChange(parseFloat(e.target.value) || 1)}
+                        className="analysis-slider w-full cursor-pointer h-1.5"
+                        style={{
+                          "--slider-pct": `${Math.min(100, Math.max(0, ((Math.min(24, Math.max(0.5, hours)) - 0.5) / (24 - 0.5)) * 100))}%`
+                        } as React.CSSProperties}
+                        aria-label="Assumed Daily Operating Hours"
+                      />
+                      <div className="flex justify-between items-center text-xs font-mono text-[var(--text-muted)] mt-0.5">
+                        <span>0.5h</span>
+                        <span>12h</span>
+                        <span>24h</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -1114,42 +1174,46 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   </label>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className="text-[var(--text-heading)] font-bold text-xs sm:text-sm">
-                      {effectiveCut} hrs / day
+                      {formatDailyRuntime(effectiveCut)} / day
                     </span>
                     {!isCombined && (
                       <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full font-mono">
-                        New: {newDailyHours.toFixed(1)}h
+                        New: {formatDailyRuntime(newDailyHours)}
                       </span>
                     )}
                   </div>
                 </div>
-                <input
-                  id="savings-cut-slider"
-                  type="range"
-                  min="0.5"
-                  max={isCombined ? 12 : Math.max(0.5, hours)}
-                  step="0.5"
-                  value={effectiveCut}
-                  onChange={(e) => setReductionHours(parseFloat(e.target.value) || 0.5)}
-                  className="analysis-slider w-full cursor-pointer h-1.5"
-                  style={{
-                    "--slider-pct": `${Math.min(
-                      100,
-                      Math.max(
-                        0,
-                        ((effectiveCut - 0.5) /
-                          (Math.max(1, isCombined ? 12 : Math.max(0.5, hours)) - 0.5)) *
-                          100
-                      )
-                    )}%`
-                  } as React.CSSProperties}
-                  aria-label="Hours to reduce daily usage"
-                />
-                <div className="flex justify-between items-center text-xs font-mono text-[var(--text-muted)] mt-0.5">
-                  <span>0.5h</span>
-                  <span>{(((isCombined ? 12 : Math.max(0.5, hours)) + 0.5) / 2).toFixed(1)}h</span>
-                  <span>{isCombined ? 12 : Math.max(0.5, hours)}h</span>
-                </div>
+                {(() => {
+                  const useMinuteCut = !isCombined && hours < 1;
+                  const maxCut = isCombined ? 12 : Math.max(MIN_DAILY_RUNTIME_HOURS, hours);
+                  const minCut = useMinuteCut ? MIN_DAILY_RUNTIME_HOURS : Math.min(0.5, maxCut);
+                  const stepCut = useMinuteCut ? MIN_DAILY_RUNTIME_HOURS : 0.5;
+                  const pct =
+                    maxCut <= minCut
+                      ? 100
+                      : Math.min(100, Math.max(0, ((effectiveCut - minCut) / (maxCut - minCut)) * 100));
+                  return (
+                    <>
+                      <input
+                        id="savings-cut-slider"
+                        type="range"
+                        min={minCut}
+                        max={maxCut}
+                        step={stepCut}
+                        value={effectiveCut}
+                        onChange={(e) => setReductionHours(parseFloat(e.target.value) || minCut)}
+                        className="analysis-slider w-full cursor-pointer h-1.5"
+                        style={{ "--slider-pct": `${pct}%` } as React.CSSProperties}
+                        aria-label="Duration to reduce daily usage"
+                      />
+                      <div className="flex justify-between items-center text-xs font-mono text-[var(--text-muted)] mt-0.5">
+                        <span>{formatDailyRuntime(minCut)}</span>
+                        <span>{formatDailyRuntime((maxCut + minCut) / 2)}</span>
+                        <span>{formatDailyRuntime(maxCut)}</span>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
 
               {/* Clean Combined Savings Callout (Replaces 2 Stacked Financial Sub-Cards) */}

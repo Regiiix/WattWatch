@@ -13,7 +13,14 @@ import {
   calculateApplianceModeScenarios,
   type ApplianceSafetyAssessment
 } from "@/lib/calculations";
-import { formatWatts, formatPhp, getMonthlyCostSeverity } from "@/lib/formatters";
+import {
+  formatWatts,
+  formatPhp,
+  formatDailyRuntime,
+  roundDailyHours,
+  MIN_DAILY_RUNTIME_HOURS,
+  getMonthlyCostSeverity
+} from "@/lib/formatters";
 import type { ApplianceRecord, ApplianceMode } from "@/types";
 import {
   XIcon,
@@ -209,6 +216,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   const [applianceName, setApplianceName] = useState("");
   const [customWattsInput, setCustomWattsInput] = useState<string>("65");
   const [dailyHoursInput, setDailyHoursInput] = useState<string>("6");
+  const [dailyDurationUnit, setDailyDurationUnit] = useState<"min" | "hr">("hr");
   const [selectedTier, setSelectedTier] = useState<CalibrationTier>("quick");
   const [monthlyCap, setMonthlyCap] = useState<number>(0);
   const [retestedNotice, setRetestedNotice] = useState(false);
@@ -222,7 +230,13 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     const guide = findTestingGuide(chipName);
     if (guide) {
       setCustomWattsInput(String(guide.defaultWatts));
-      setDailyHoursInput(String(guide.defaultHours));
+      if (guide.defaultHours < 1) {
+        setDailyDurationUnit("min");
+        setDailyHoursInput(String(Math.max(1, Math.round(guide.defaultHours * 60))));
+      } else {
+        setDailyDurationUnit("hr");
+        setDailyHoursInput(String(guide.defaultHours));
+      }
       setSelectedTier(guide.recommendedTier);
 
       if (guide.isMultiModeRecommended && guide.multiModeDetails) {
@@ -633,7 +647,13 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       )
     : "Estimated";
 
-  const parsedDailyHours = Math.min(24, Math.max(0.5, parseFloat(dailyHoursInput) || 4));
+  const rawDailyVal = parseFloat(dailyHoursInput);
+  const parsedDailyHours = Number.isFinite(rawDailyVal) && rawDailyVal > 0
+    ? roundDailyHours(
+        dailyDurationUnit === "min" ? rawDailyVal / 60 : rawDailyVal,
+        MIN_DAILY_RUNTIME_HOURS
+      )
+    : 4;
   const parsedH1 = Math.min(24, Math.max(0, parseFloat(mode1Hours) || 0));
   const parsedH2 = Math.min(24, Math.max(0, parseFloat(mode2Hours) || 0));
 
@@ -1050,21 +1070,80 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   </div>
 
                   <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                    <label htmlFor="daily-hours-modal-input" className="text-xs font-semibold text-[var(--text-heading)] block mb-1.5 flex items-center justify-between">
+                    <label htmlFor="daily-hours-modal-input" className="text-xs font-semibold text-[var(--text-heading)] block mb-1.5 flex items-center justify-between gap-2">
                       <span>Estimated Daily Use</span>
-                      <span className="text-xs font-mono text-sky-500 dark:text-sky-400 font-bold">Hours/Day</span>
+                      <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5">
+                        {(["min", "hr"] as const).map((unit) => (
+                          <button
+                            key={unit}
+                            type="button"
+                            onClick={() => {
+                              if (unit === dailyDurationUnit) return;
+                              const cur = parseFloat(dailyHoursInput);
+                              if (Number.isFinite(cur) && cur > 0) {
+                                setDailyHoursInput(
+                                  unit === "min"
+                                    ? String(Math.min(1440, Math.max(1, Math.round(cur * 60))))
+                                    : String(Number(roundDailyHours(cur / 60, MIN_DAILY_RUNTIME_HOURS).toFixed(2)))
+                                );
+                              } else {
+                                setDailyHoursInput(unit === "min" ? "15" : "4");
+                              }
+                              setDailyDurationUnit(unit);
+                            }}
+                            className={`px-2 py-0.5 rounded text-xs font-mono font-bold transition-colors ${
+                              dailyDurationUnit === unit
+                                ? "bg-sky-600 text-white"
+                                : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                            }`}
+                          >
+                            {unit}
+                          </button>
+                        ))}
+                      </div>
                     </label>
                     <div className="flex items-center gap-2">
                       <input
                         id="daily-hours-modal-input"
-                        type="text"
+                        type="number"
+                        min={dailyDurationUnit === "min" ? "1" : "0.02"}
+                        max={dailyDurationUnit === "min" ? "1440" : "24"}
+                        step={dailyDurationUnit === "min" ? "1" : "any"}
                         inputMode="decimal"
-                        placeholder="6"
+                        placeholder={dailyDurationUnit === "min" ? "15" : "6"}
                         className="form-input text-sm font-mono w-full"
                         value={dailyHoursInput}
                         onChange={(e) => setDailyHoursInput(e.target.value)}
                       />
-                      <span className="text-xs font-mono font-bold text-[var(--text-muted)]">h/d</span>
+                      <span className="text-xs font-mono font-bold text-[var(--text-muted)] shrink-0">
+                        {dailyDurationUnit === "min" ? "min/d" : "h/d"}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {[
+                        { label: "5m", unit: "min" as const, val: "5" },
+                        { label: "15m", unit: "min" as const, val: "15" },
+                        { label: "30m", unit: "min" as const, val: "30" },
+                        { label: "1h", unit: "hr" as const, val: "1" },
+                        { label: "4h", unit: "hr" as const, val: "4" },
+                        { label: "8h", unit: "hr" as const, val: "8" }
+                      ].map((chip) => (
+                        <button
+                          key={chip.label}
+                          type="button"
+                          onClick={() => {
+                            setDailyDurationUnit(chip.unit);
+                            setDailyHoursInput(chip.val);
+                          }}
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors ${
+                            dailyDurationUnit === chip.unit && dailyHoursInput === chip.val
+                              ? "bg-sky-600 text-white border-sky-600"
+                              : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                          }`}
+                        >
+                          {chip.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -1234,7 +1313,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       <span>Estimated Daily Operating Time</span>
                     </span>
                     <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 shrink-0">
-                      {multiTotalHours} hours / day
+                      {formatDailyRuntime(multiTotalHours)} / day
                     </span>
                   </div>
 
@@ -1242,17 +1321,17 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   <div className="space-y-1">
                     <input
                       type="range"
-                      min="0.5"
+                      min="0.05"
                       max="24"
-                      step="0.5"
+                      step="0.05"
                       value={multiTotalHours}
                       onChange={(e) => handleTotalHoursChange(parseFloat(e.target.value))}
                       className="analysis-slider w-full"
-                      style={{ "--slider-pct": `${((multiTotalHours - 0.5) / 23.5) * 100}%` } as React.CSSProperties}
-                      aria-label="Total daily operating hours"
+                      style={{ "--slider-pct": `${((multiTotalHours - 0.05) / 23.95) * 100}%` } as React.CSSProperties}
+                      aria-label="Total daily operating duration"
                     />
                     <div className="flex justify-between text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 px-0.5">
-                      <span>0.5h</span>
+                      <span>3m</span>
                       <span>12h</span>
                       <span>24h</span>
                     </div>

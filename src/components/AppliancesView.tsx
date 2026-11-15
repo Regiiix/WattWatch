@@ -5,6 +5,9 @@ import type { ApplianceRecord } from "@/types";
 import {
   formatWatts,
   formatPhp,
+  formatDailyRuntime,
+  roundDailyHours,
+  MIN_DAILY_RUNTIME_HOURS,
   getMonthlyCostSeverity
 } from "@/lib/formatters";
 import {
@@ -41,52 +44,82 @@ interface DailyHoursInputProps {
   onUpdate?: (id: string, hours: number) => void;
 }
 
+const toDisplayStr = (hours: number, unit: "min" | "hr") =>
+  unit === "min"
+    ? String(Math.max(1, Math.min(1440, Math.round(hours * 60))))
+    : String(Number(hours.toFixed(2)));
+
 const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
   applianceId,
   applianceName,
   currentHours,
   onUpdate
 }) => {
-  const [val, setVal] = useState<string>(String(currentHours));
+  const [unit, setUnit] = useState<"min" | "hr">(() => (currentHours < 1 ? "min" : "hr"));
+  const [val, setVal] = useState<string>(() => toDisplayStr(currentHours, currentHours < 1 ? "min" : "hr"));
   const [isFocused, setIsFocused] = useState<boolean>(false);
 
   useEffect(() => {
     if (!isFocused) {
-      setVal(String(currentHours));
+      const preferredUnit: "min" | "hr" = currentHours < 1 ? "min" : unit;
+      if (currentHours < 1 && unit !== "min") {
+        setUnit("min");
+      }
+      setVal(toDisplayStr(currentHours, preferredUnit));
     }
-  }, [currentHours, isFocused]);
+  }, [currentHours, isFocused, unit]);
 
   const commitValue = (targetStr: string) => {
     const parsed = parseFloat(targetStr);
     if (Number.isNaN(parsed) || parsed <= 0) {
-      setVal(String(currentHours));
+      setVal(toDisplayStr(currentHours, unit));
       return;
     }
-    const clamped = Math.min(24, Math.max(0.1, parseFloat(parsed.toFixed(1))));
-    setVal(String(clamped));
-    if (clamped !== currentHours && onUpdate) {
+    const rawHours = unit === "min" ? parsed / 60 : parsed;
+    const clamped = roundDailyHours(rawHours, MIN_DAILY_RUNTIME_HOURS);
+    setVal(toDisplayStr(clamped, unit));
+    if (Math.abs(clamped - currentHours) > 0.0001 && onUpdate) {
       onUpdate(applianceId, clamped);
     }
   };
 
-  const handleStep = (delta: number) => {
-    const cur = parseFloat(val) || currentHours;
-    const next = Math.min(24, Math.max(0.5, parseFloat((cur + delta).toFixed(1))));
-    setVal(String(next));
-    if (next !== currentHours && onUpdate) {
-      onUpdate(applianceId, next);
+  const handleStep = (deltaUnits: number) => {
+    const curVal = parseFloat(val);
+    const base = Number.isFinite(curVal) ? curVal : Number(toDisplayStr(currentHours, unit));
+    const nextRaw = base + deltaUnits;
+    const nextHours =
+      unit === "min"
+        ? roundDailyHours(Math.min(1440, Math.max(1, Math.round(nextRaw))) / 60, MIN_DAILY_RUNTIME_HOURS)
+        : roundDailyHours(Math.min(24, Math.max(0.5, Number(nextRaw.toFixed(2)))), MIN_DAILY_RUNTIME_HOURS);
+    setVal(toDisplayStr(nextHours, unit));
+    if (Math.abs(nextHours - currentHours) > 0.0001 && onUpdate) {
+      onUpdate(applianceId, nextHours);
     }
   };
 
+  const toggleUnit = (nextUnit: "min" | "hr") => {
+    if (nextUnit === unit) return;
+    const parsed = parseFloat(val);
+    const hoursNow = Number.isFinite(parsed) && parsed > 0
+      ? roundDailyHours(unit === "min" ? parsed / 60 : parsed, MIN_DAILY_RUNTIME_HOURS)
+      : currentHours;
+    setUnit(nextUnit);
+    setVal(toDisplayStr(hoursNow, nextUnit));
+  };
+
+  const numericVal = parseFloat(val) || 0;
+  const isAtMin = unit === "min" ? numericVal <= 1 : numericVal <= 0.5;
+  const isAtMax = unit === "min" ? numericVal >= 1440 : numericVal >= 24;
+
   return (
-    <div className="inline-flex items-center gap-2">
+    <div className="inline-flex flex-wrap items-center gap-1.5">
       <div className="daily-hours-stepper h-11 lg:h-9 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all shadow-sm overflow-hidden">
         <button
           type="button"
-          onClick={() => handleStep(-0.5)}
-          disabled={parseFloat(val) <= 0.5}
-          title="Decrease daily hours by 0.5h"
-          aria-label={`Decrease hours for ${applianceName}`}
+          onClick={() => handleStep(unit === "min" ? -5 : -0.5)}
+          disabled={isAtMin}
+          title={unit === "min" ? "Decrease daily runtime by 5 min" : "Decrease daily hours by 0.5h"}
+          aria-label={`Decrease daily runtime for ${applianceName}`}
           className="w-11 lg:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
         >
           <MinusIcon size={12} className="stroke-[2.5]" />
@@ -94,11 +127,11 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
         <div className="h-3.5 w-px bg-[var(--border)] shrink-0" />
         <input
           type="number"
-          min="0.1"
-          max="24"
-          step="any"
+          min={unit === "min" ? "1" : "0.02"}
+          max={unit === "min" ? "1440" : "24"}
+          step={unit === "min" ? "1" : "any"}
           inputMode="decimal"
-          aria-label={`Daily hours for ${applianceName}`}
+          aria-label={`Daily ${unit === "min" ? "minutes" : "hours"} for ${applianceName}`}
           className="daily-hours-input w-12 h-full bg-transparent text-xs font-mono font-bold text-center text-[var(--text-heading)] border-0 outline-none ring-0 shadow-none focus:outline-none focus:ring-0 focus:border-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           style={{ border: "none", outline: "none", boxShadow: "none", background: "transparent", backgroundColor: "transparent" }}
           value={val}
@@ -113,7 +146,7 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
               commitValue(val);
               (e.target as HTMLInputElement).blur();
             } else if (e.key === "Escape") {
-              setVal(String(currentHours));
+              setVal(toDisplayStr(currentHours, unit));
               (e.target as HTMLInputElement).blur();
             }
           }}
@@ -121,18 +154,33 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
         <div className="h-3.5 w-px bg-[var(--border)] shrink-0" />
         <button
           type="button"
-          onClick={() => handleStep(0.5)}
-          disabled={parseFloat(val) >= 24}
-          title="Increase daily hours by 0.5h"
-          aria-label={`Increase hours for ${applianceName}`}
+          onClick={() => handleStep(unit === "min" ? 5 : 0.5)}
+          disabled={isAtMax}
+          title={unit === "min" ? "Increase daily runtime by 5 min" : "Increase daily hours by 0.5h"}
+          aria-label={`Increase daily runtime for ${applianceName}`}
           className="w-11 lg:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
         >
           <PlusIcon size={12} className="stroke-[2.5]" />
         </button>
       </div>
+      <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 shrink-0">
+        {(["min", "hr"] as const).map((u) => (
+          <button
+            key={u}
+            type="button"
+            onClick={() => toggleUnit(u)}
+            className={`px-2 py-1 min-h-[30px] lg:min-h-[26px] rounded-md text-xs font-mono font-bold transition-colors ${
+              unit === u
+                ? "bg-sky-600 text-white"
+                : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+            }`}
+          >
+            {u}
+          </button>
+        ))}
+      </div>
       <span className="text-xs text-[var(--text-muted)] font-mono whitespace-nowrap select-none">
-        <span className="hidden xs:inline">hrs / day</span>
-        <span className="xs:hidden text-xs">h/d</span>
+        / day
       </span>
     </div>
   );
@@ -990,7 +1038,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-mono text-[var(--text-muted)] mt-0.5">
                               <span>{formatWatts(app.signatureWatts)}</span>
                               <span>·</span>
-                              <span>{dailyHours}h/day</span>
+                              <span>{formatDailyRuntime(dailyHours)}/day</span>
                               {scenarios.hasModes && (
                                 <span className="px-1.5 py-0 rounded bg-sky-500/12 text-sky-700 dark:text-sky-300 text-[11px] font-semibold">
                                   {app.modes?.length || 2} speeds
@@ -1062,7 +1110,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                           <div className="space-y-2 pb-2 border-b border-[var(--border)] text-xs font-mono">
                             <div className="flex items-center justify-between gap-1 flex-wrap text-slate-700 dark:text-slate-300">
                               <span className="font-bold">
-                                Speeds ({scenarios.totalDailyHours}h total)
+                                Speeds ({formatDailyRuntime(scenarios.totalDailyHours)} total)
                               </span>
                               <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full">
                                 Save {formatPhp(scenarios.monthlySavingsDelta)}/mo on Eco
@@ -1083,7 +1131,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                       {m.name} ({formatWatts(m.watts)})
                                     </strong>
                                     <span className="text-[11px] text-slate-600 dark:text-slate-400">
-                                      {formatPhp(m.hourlyCost)}/hr · {m.dailyHours}h/day
+                                      {formatPhp(m.hourlyCost)}/hr · {formatDailyRuntime(m.dailyHours)}/day
                                     </span>
                                   </div>
                                   <div className="text-right shrink-0">

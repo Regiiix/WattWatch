@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
+  WattWatchLogo,
   ZapIcon,
   SunIcon,
   MoonIcon,
@@ -146,8 +147,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             title="WattWatch Home"
             aria-label="WattWatch Home"
           >
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shadow-sm shrink-0">
-              <ZapIcon size={14} />
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-emerald-500/15 to-cyan-500/15 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold shadow-sm shrink-0">
+              <WattWatchLogo size={18} />
             </div>
             <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
               <span className="header-brand-wordmark">
