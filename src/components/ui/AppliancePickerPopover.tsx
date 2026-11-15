@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
 import type { ApplianceRecord } from "@/types";
 import { getApplianceCategory } from "@/lib/applianceCombos";
 import { formatWatts } from "@/lib/formatters";
@@ -82,9 +83,8 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
 }) => {
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("All");
-  const [openUpward, setOpenUpward] = useState(false);
-  const [resolvedAlign, setResolvedAlign] = useState<"left" | "right">(align);
   const [listMaxHeight, setListMaxHeight] = useState<number>(280);
+  const [floatingStyle, setFloatingStyle] = useState<React.CSSProperties>({});
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -107,28 +107,50 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       if (!anchorEl) return;
       const rect = anchorEl.getBoundingClientRect();
       const vh = window.innerHeight || 720;
-      const vw = window.innerWidth || 390;
-      const popoverW = Math.min(372, vw - 24);
-      if (align === "right" && rect.right < popoverW && vw - rect.left >= popoverW) {
-        setResolvedAlign("left");
-      } else if (align === "left" && vw - rect.left < popoverW && rect.right >= popoverW) {
-        setResolvedAlign("right");
-      } else {
-        setResolvedAlign(align);
-      }
-      const spaceBelow = vh - rect.bottom - 16;
-      const spaceAbove = rect.top - 16;
+      const vw = Math.min(window.innerWidth || 390, document.documentElement?.clientWidth || window.innerWidth || 390);
+      const popoverW = Math.min(392, vw - 24);
+      const desiredLeft = align === "right" ? rect.right - popoverW : rect.left;
+      const clampedLeft = Math.max(12, Math.min(desiredLeft, vw - popoverW - 12));
+
+      const topClearance = 70;
+      const bottomClearance = vw < 768 ? 88 : 16;
+      const spaceBelow = vh - rect.bottom - bottomClearance;
+      const spaceAbove = rect.top - topClearance;
       const shouldFlip = spaceBelow < 240 && spaceAbove > spaceBelow;
-      setOpenUpward(shouldFlip);
-      const availableSpace = shouldFlip ? spaceAbove : spaceBelow;
-      // Reserve ~130px for gradient header + search bar + category pills
-      setListMaxHeight(Math.max(150, Math.min(300, Math.floor(availableSpace - 135))));
+      const availableSpace = Math.max(180, (shouldFlip ? spaceAbove : spaceBelow) - 8);
+
+      setFloatingStyle({
+        position: "fixed",
+        left: `${Math.round(clampedLeft)}px`,
+        right: "auto",
+        width: `${Math.round(popoverW)}px`,
+        maxWidth: "calc(100vw - 24px)",
+        marginTop: 0,
+        marginBottom: 0,
+        maxHeight: `${Math.round(availableSpace)}px`,
+        ...(shouldFlip
+          ? {
+              bottom: `${Math.round(Math.max(bottomClearance, vh - rect.top + 8))}px`,
+              top: "auto"
+            }
+          : {
+              top: `${Math.round(Math.max(topClearance, rect.bottom + 8))}px`,
+              bottom: "auto"
+            })
+      });
+
+      const headerReserve = topOption ? 195 : 135;
+      setListMaxHeight(Math.max(110, Math.min(300, Math.floor(availableSpace - headerReserve))));
     };
 
     updatePlacement();
     window.addEventListener("resize", updatePlacement);
-    return () => window.removeEventListener("resize", updatePlacement);
-  }, [isOpen, triggerRef, align]);
+    window.addEventListener("scroll", updatePlacement, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener("resize", updatePlacement);
+      window.removeEventListener("scroll", updatePlacement, { capture: true });
+    };
+  }, [isOpen, triggerRef, align, topOption]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -172,15 +194,15 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
   const selectedSet = new Set(selectedIds);
   const showSearch = appliances.length >= 3 || Boolean(query.trim());
 
-  return (
+  const popoverNode = (
     <div
       ref={popoverRef}
       role="listbox"
+      data-appliance-picker-portal="true"
       aria-multiselectable={mode === "multi" ? "true" : undefined}
       aria-label={ariaLabel || title}
-      className={`analysis-popover ${
-        resolvedAlign === "right" ? "right-0 left-auto" : "left-0 right-auto"
-      } ${openUpward ? "bottom-full top-auto mb-2 mt-0" : "top-full bottom-auto mt-2 mb-0"}`}
+      className="analysis-popover"
+      style={floatingStyle}
     >
       {topOption && (
         <div className="p-2.5 border-b-2 border-sky-500/25 bg-gradient-to-r from-sky-500/10 via-slate-50 to-emerald-500/10 dark:from-sky-500/14 dark:via-slate-800/90 dark:to-emerald-500/12">
@@ -219,7 +241,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
             <button
               type="button"
               onClick={headerAction.onClick}
-              className="text-xs font-mono text-sky-600 dark:text-sky-400 hover:underline font-bold shrink-0"
+              className="text-xs font-mono text-sky-600 dark:text-sky-400 hover:underline font-bold shrink-0 min-h-[36px] px-2 -my-1 inline-flex items-center"
             >
               {headerAction.label}
             </button>
@@ -265,9 +287,9 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                   searchInputRef.current?.focus();
                 }}
                 aria-label="Clear search"
-                className="absolute right-2 p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)]"
+                className="absolute right-0.5 touch-target rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)]"
               >
-                <XIcon size={13} />
+                <XIcon size={14} />
               </button>
             )}
           </search>
@@ -282,7 +304,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                   key={cat}
                   type="button"
                   onClick={() => setActiveCategory(cat)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-mono font-semibold whitespace-nowrap border transition-colors ${
+                  className={`analysis-popover-cat-btn rounded-full text-xs font-mono font-semibold whitespace-nowrap border transition-colors ${
                     active
                       ? "bg-sky-600 text-white border-sky-700 dark:bg-sky-500/25 dark:text-sky-200 dark:border-sky-400/60 shadow-xs"
                       : "bg-white dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:border-sky-500 hover:text-sky-700 dark:hover:text-sky-300"
@@ -372,4 +394,9 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       </div>
     </div>
   );
+
+  if (typeof document !== "undefined") {
+    return createPortal(popoverNode, document.body);
+  }
+  return popoverNode;
 };

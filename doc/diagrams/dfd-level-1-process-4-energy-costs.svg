@@ -22,7 +22,7 @@
   </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
   <text x="60" y="46" class="title">DFD Level 1: Process 4.0 - Calculate Electric Bill &amp; Daily Usage</text>
-  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: Lease Energy Isolation, Trapezoidal kWh (&lt;=30s Cap, Paused on Grace Hold) &amp; Daily Rollup Logging</text>
+  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: Lease Isolation, Trapezoidal kWh, PZEM ΔkWh Outage Bridge &amp; Blackout Grace Hold (&lt;10V)</text>
 
   <!-- Data Store D1: devices (Meter & Pair State) -->
   <g transform="translate(60, 150)">
@@ -46,8 +46,8 @@
     <path d="M 0,28 L 275,28" stroke="#111827" stroke-width="1.6" />
     <text x="137" y="20" class="proc-num">4.1</text>
     <text x="137" y="53" class="proc-title">Compute Isolated User kWh</text>
-    <text x="137" y="78" class="proc-sub">max(0, E - initial_energy) + banked</text>
-    <text x="137" y="98" class="proc-sub">Trapezoidal kWh (30s Cap, No Grace Charge)</text>
+    <text x="137" y="78" class="proc-sub">Lease Delta + Trapezoidal / PZEM ΔkWh Bridge</text>
+    <text x="137" y="98" class="proc-sub">Blackout Hold (&lt;10V) Zeroes Phantom Burn</text>
   </g>
 
   <!-- Process 4.2: Compute Electric Bill Cost -->

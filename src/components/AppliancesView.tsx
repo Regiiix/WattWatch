@@ -390,10 +390,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
     <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="ww-page-shell w-full px-3 sm:px-6 lg:px-10 xl:px-12 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
       {/* Sleek Minimalist Page Header Bento Card */}
       <section
-        className="bento-card p-3 sm:p-5 lg:p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4 border border-emerald-500/25 dark:border-emerald-500/20 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-emerald-500/[0.04] shadow-md shadow-emerald-500/5 dark:shadow-emerald-500/5 relative z-10"
+        className="bento-card p-3 sm:p-5 lg:p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4 border border-emerald-500/25 dark:border-emerald-500/20 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-emerald-500/[0.04] shadow-md shadow-emerald-500/5 dark:shadow-emerald-500/5 relative z-10 min-w-0 max-w-full"
         aria-label="Tracked appliances header"
       >
-        <div className="max-w-2xl">
+        <div className="max-w-2xl min-w-0">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold tracking-tight text-[var(--text-heading)]">
               My Tracked Appliances
@@ -420,12 +420,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5 w-full md:w-auto shrink-0 pt-0.5 md:pt-0">
+        <div className="flex flex-wrap sm:flex-row sm:flex-nowrap items-stretch sm:items-center gap-2 sm:gap-2.5 w-full md:w-auto shrink-0 pt-0.5 md:pt-0 min-w-0 max-w-full">
           <button
             id="calibrate-appliance-btn"
             type="button"
             disabled={!canCalibrate}
-            className={`btn-vercel-primary col-span-2 sm:order-last text-xs sm:text-sm py-2.5 sm:py-2 px-3 sm:px-4.5 rounded-xl inline-flex items-center justify-center gap-1.5 sm:gap-2 font-bold shadow-md shadow-emerald-500/20 w-full sm:w-auto whitespace-nowrap min-w-0 min-h-[42px] ${
+            className={`btn-vercel-primary sm:order-last text-xs sm:text-sm py-2.5 sm:py-2 px-3 sm:px-4.5 rounded-xl inline-flex items-center justify-center gap-1.5 sm:gap-2 font-bold shadow-md shadow-emerald-500/20 w-full sm:w-auto whitespace-nowrap min-w-0 min-h-[44px] sm:min-h-[38px] ${
               !canCalibrate ? "opacity-40 cursor-not-allowed hover:opacity-40" : ""
             }`}
             onClick={(e) => {
@@ -448,7 +448,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           <button
             id="measure-baseline-btn"
             type="button"
-            className={`btn-vercel-ghost ${appliances.length === 0 ? "col-span-2" : ""} text-xs sm:text-sm py-2 px-2.5 sm:px-4 rounded-xl border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center justify-center font-semibold shadow-xs w-full sm:w-auto whitespace-nowrap min-w-0 min-h-[40px]`}
+            className={`btn-vercel-ghost ${appliances.length === 0 ? "w-full" : "flex-1"} sm:flex-none text-xs sm:text-sm py-2 px-2.5 sm:px-4 rounded-xl border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex items-center justify-center font-semibold shadow-xs sm:w-auto whitespace-nowrap min-w-0 min-h-[44px] sm:min-h-[38px]`}
             onClick={(e) => {
               e.stopPropagation();
               handleBaselineClick();
@@ -465,7 +465,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           {appliances.length > 0 && (
             <button
               type="button"
-              className="btn-vercel-ghost sm:w-auto text-xs sm:text-sm py-2 px-2.5 sm:px-4 rounded-xl border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors shadow-xs w-full whitespace-nowrap min-h-[40px]"
+              className="btn-vercel-ghost flex-1 sm:flex-none sm:w-auto text-xs sm:text-sm py-2 px-2.5 sm:px-4 rounded-xl border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors shadow-xs whitespace-nowrap min-w-0 min-h-[44px] sm:min-h-[38px]"
               onClick={handleExportCsv}
               title="Download CSV table of daily, weekly, and monthly appliance costs"
             >
@@ -542,12 +542,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           </section>
 
           {/* Desktop / Tablet Full 4-Card Summary Grid (>= 640px) */}
-          <section className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4.5" aria-label="Combined appliance cost summary">
-          <div className="bento-card p-2.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
-            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+          <section className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5" aria-label="Combined appliance cost summary">
+          <div className="bento-card p-3 sm:p-4 xl:p-5 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs min-w-0">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
               Daily Cost
             </span>
-            <strong className="text-base sm:text-2xl lg:text-3xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1.5 truncate">
+            <strong className="text-base sm:text-xl lg:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1.5 truncate">
               {formatPhp(totalDailyCost)}
             </strong>
             <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
@@ -555,11 +555,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </span>
           </div>
 
-          <div className="bento-card p-2.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs">
-            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+          <div className="bento-card p-3 sm:p-4 xl:p-5 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs min-w-0">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
               Weekly Cost (7d)
             </span>
-            <strong className="text-base sm:text-2xl lg:text-3xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1.5 truncate">
+            <strong className="text-base sm:text-xl lg:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1.5 truncate">
               {formatPhp(totalWeeklyCost)}
             </strong>
             <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
@@ -567,16 +567,16 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </span>
           </div>
 
-          <div className={`bento-card p-2.5 sm:p-5 lg:p-6 border ${totalMonthlySeverity.boxClass} shadow-xs`}>
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
+          <div className={`bento-card p-3 sm:p-4 xl:p-5 border ${totalMonthlySeverity.boxClass} shadow-xs min-w-0`}>
+            <div className="flex items-center justify-between gap-1 min-w-0">
+              <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                 Monthly Cost (30d)
               </span>
-              <span className={`text-xs sm:text-sm font-mono font-bold ${totalMonthlySeverity.textClass} hidden sm:inline shrink-0`}>
+              <span className={`text-xs font-mono font-bold ${totalMonthlySeverity.textClass} hidden xl:inline shrink-0`}>
                 {totalMonthlySeverity.label}
               </span>
             </div>
-            <strong className={`text-base sm:text-2xl lg:text-3xl font-mono font-bold block mt-0.5 sm:mt-1.5 truncate ${totalMonthlySeverity.textClass}`}>
+            <strong className={`text-base sm:text-xl lg:text-2xl font-mono font-bold block mt-0.5 sm:mt-1.5 truncate ${totalMonthlySeverity.textClass}`}>
               {formatPhp(totalMonthlyCost)}
             </strong>
             <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
@@ -584,11 +584,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </span>
           </div>
 
-          <div className="bento-card p-2.5 sm:p-5 lg:p-6 border border-[var(--border)] hover:border-amber-500/30 transition-all shadow-xs">
-            <span className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block truncate">
+          <div className="bento-card p-3 sm:p-4 xl:p-5 border border-[var(--border)] hover:border-amber-500/30 transition-all shadow-xs min-w-0">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
               Top Cost Driver
             </span>
-            <strong className="text-sm sm:text-xl lg:text-2xl font-sans font-bold text-[var(--text-heading)] truncate block mt-0.5 sm:mt-1.5">
+            <strong className="text-sm sm:text-lg lg:text-xl font-sans font-bold text-[var(--text-heading)] break-words line-clamp-2 block mt-0.5 sm:mt-1.5">
               {highestCostAppliance ? highestCostAppliance.name : "—"}
             </strong>
             <span className="text-xs sm:text-sm font-mono font-bold text-amber-600 dark:text-amber-400 truncate block mt-0.5 sm:mt-1.5">
@@ -736,7 +736,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           )}
         </div>
       ) : (
-        <div className="bento-card perf-contain-section p-3.5 sm:p-6 space-y-4">
+        <div className="bento-card perf-contain-section min-w-0 w-full max-w-full overflow-hidden p-3.5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
@@ -770,7 +770,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="form-input text-xs w-full pl-9 pr-7 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--btn-secondary-border)] font-mono"
+                className="form-input text-xs w-full min-h-[44px] sm:min-h-[36px] pl-9 pr-10 sm:pr-7 py-2 sm:py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--btn-secondary-border)] font-mono"
               />
               {searchQuery && (
                 <button
@@ -779,8 +779,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                     setSearchQuery("");
                     setCurrentPage(1);
                   }}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                  className="absolute right-0 sm:right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   title="Clear search"
+                  aria-label="Clear search"
                 >
                   <XIcon size={12} />
                 </button>
@@ -795,7 +796,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   setCategoryFilter("all");
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg border transition-colors ${
+                className={`inline-flex items-center min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:py-1.5 rounded-lg border transition-colors ${
                   categoryFilter === "all"
                     ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40 font-bold shadow-xs"
                     : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)]"
@@ -809,7 +810,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   setCategoryFilter("high_cost");
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg border transition-colors ${
+                className={`inline-flex items-center min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:py-1.5 rounded-lg border transition-colors ${
                   categoryFilter === "high_cost"
                     ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 font-bold shadow-xs"
                     : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)]"
@@ -824,7 +825,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                     setCategoryFilter("active");
                     setCurrentPage(1);
                   }}
-                  className={`px-3 py-1.5 rounded-lg border transition-colors ${
+                  className={`inline-flex items-center min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:py-1.5 rounded-lg border transition-colors ${
                     categoryFilter === "active"
                       ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 font-bold shadow-xs"
                       : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)]"
@@ -853,7 +854,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                       filteredAppliances.forEach((a) => next.add(a.id));
                       setSelectedIds(next);
                     }}
-                    className="text-xs font-mono text-sky-400 hover:underline"
+                    className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-1 text-xs font-mono text-sky-400 hover:underline"
                   >
                     Select all {filteredAppliances.length}
                   </button>
@@ -861,7 +862,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   <button
                     type="button"
                     onClick={() => setSelectedIds(new Set())}
-                    className="text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:underline"
+                    className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-1 text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:underline"
                   >
                     Deselect all
                   </button>
@@ -872,14 +873,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 <button
                   type="button"
                   onClick={() => setSelectedIds(new Set())}
-                  className="px-2.5 py-1 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
+                  className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[32px] px-3 py-1.5 sm:py-1 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
                 >
                   Clear
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowBulkDeleteModal(true)}
-                  className="btn-danger text-xs font-mono !h-7 !min-h-0 !py-1 !px-3 rounded-lg flex items-center gap-1.5 shadow-sm"
+                  className="btn-danger text-xs font-mono min-h-[44px] sm:min-h-[32px] py-1.5 sm:py-1 px-3 rounded-lg flex items-center gap-1.5 shadow-sm"
                   title="Delete selected appliances"
                 >
                   <TrashIcon size={13} />
@@ -944,19 +945,24 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                     }`}
                   >
                     {/* Compact Summary Row: Grid enforces hard width boundary on long unbroken appliance names */}
-                    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2">
-                      <input
-                        type="checkbox"
+                    <div className="appliance-mobile-card-row">
+                      <label
+                        className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] -ml-1.5 cursor-pointer shrink-0"
                         aria-label={`Select ${app.name}`}
-                        checked={isSelected}
-                        onChange={() => {
-                          const next = new Set(selectedIds);
-                          if (next.has(app.id)) next.delete(app.id);
-                          else next.add(app.id);
-                          setSelectedIds(next);
-                        }}
-                        className="mt-1.5 w-4 h-4 rounded border-[var(--btn-secondary-border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer shrink-0"
-                      />
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${app.name}`}
+                          checked={isSelected}
+                          onChange={() => {
+                            const next = new Set(selectedIds);
+                            if (next.has(app.id)) next.delete(app.id);
+                            else next.add(app.id);
+                            setSelectedIds(next);
+                          }}
+                          className="w-4 h-4 rounded border-[var(--btn-secondary-border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer shrink-0"
+                        />
+                      </label>
 
                       <button
                         type="button"
@@ -967,7 +973,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                         aria-label={`${isCardExpanded ? "Collapse" : "Expand"} details for ${app.name}`}
                         className="w-full min-w-0 block text-left cursor-pointer"
                       >
-                        <div className="w-full min-w-0 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2">
+                        <div className="appliance-mobile-card-head">
                           <div
                             className={`mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                               isApplianceActive
@@ -1096,7 +1102,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
                         <div>
                           {confirmDeleteId === app.id ? (
-                            <div className="flex items-center justify-end gap-1.5">
+                            <div className="flex items-center justify-end gap-2">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1104,7 +1110,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                   setConfirmDeleteId(null);
                                   setExpandedMobileCardId(null);
                                 }}
-                                className="btn-danger text-xs font-mono !h-8 !py-1 !px-3 rounded-lg shadow-sm font-semibold"
+                                className="btn-danger text-xs font-mono !min-h-[44px] !py-1.5 !px-3.5 rounded-lg shadow-sm font-semibold"
                                 aria-label={`Confirm delete ${app.name}`}
                               >
                                 Confirm Delete
@@ -1112,7 +1118,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="btn-vercel-ghost text-xs font-mono !h-8 !py-1 !px-2.5 rounded-lg"
+                                className="btn-vercel-ghost text-xs font-mono !min-h-[44px] !py-1.5 !px-3 rounded-lg"
                                 aria-label="Cancel delete"
                               >
                                 Cancel
@@ -1167,7 +1173,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
           {/* Desktop Table View (>= 768px): Full 8-column high clarity table */}
           <div
-            className="calibrated-table-container overflow-x-auto table-responsive rounded-xl min-h-[385px]"
+            className="calibrated-table-container w-full max-w-full min-w-0 overflow-x-auto table-responsive rounded-xl min-h-[385px]"
             style={{ minHeight: 385 }}
           >
             <table className="calibrated-appliance-table w-full min-w-[960px] text-left">
@@ -1556,7 +1562,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={safePage <= 1}
-                className="px-2.5 py-1.5 rounded-lg border border-[var(--btn-secondary-border)] bg-[var(--surface-sunken)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors flex items-center gap-1 font-semibold"
+                className="min-h-[44px] sm:min-h-[36px] px-3 sm:px-2.5 py-2 sm:py-1.5 rounded-lg border border-[var(--btn-secondary-border)] bg-[var(--surface-sunken)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors flex items-center gap-1 font-semibold"
                 aria-label="Previous page"
               >
                 <ChevronLeftIcon size={13} />
@@ -1569,7 +1575,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={safePage >= totalPages}
-                className="px-2.5 py-1.5 rounded-lg border border-[var(--btn-secondary-border)] bg-[var(--surface-sunken)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors flex items-center gap-1 font-semibold"
+                className="min-h-[44px] sm:min-h-[36px] px-3 sm:px-2.5 py-2 sm:py-1.5 rounded-lg border border-[var(--btn-secondary-border)] bg-[var(--surface-sunken)] text-[var(--text-heading)] hover:bg-[var(--surface-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors flex items-center gap-1 font-semibold"
                 aria-label="Next page"
               >
                 <span>Next</span>
@@ -1619,7 +1625,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               <button
                 type="button"
                 onClick={() => setShowBulkDeleteModal(false)}
-                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
+                className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
                 aria-label="Close dialog"
               >
                 <XIcon size={16} />
@@ -1675,7 +1681,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               <button
                 type="button"
                 onClick={() => setShowBulkDeleteModal(false)}
-                className="btn-vercel-ghost text-xs font-mono px-4 py-2 rounded-xl"
+                className="btn-vercel-ghost min-h-[44px] sm:min-h-[36px] text-xs font-mono px-4 py-2 rounded-xl"
               >
                 Cancel
               </button>

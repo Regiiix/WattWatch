@@ -392,8 +392,11 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     } else {
       setIsRetestMode(false);
       setDailyHoursInput("6");
-      if (step === 1 && isLive && livePower > 0) {
-        setCustomWattsInput(String(livePower.toFixed(1)));
+      const netIdlePower = Math.max(0, (livePower || 0) - (baselineWatts || 0));
+      if (step === 1 && isLive && netIdlePower >= 2) {
+        setCustomWattsInput(String(netIdlePower.toFixed(1)));
+      } else {
+        setCustomWattsInput("65");
       }
     }
   }, [isOpen, initialAppliance]);
@@ -773,7 +776,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
+              className="touch-target inline-flex items-center justify-center p-2 rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
               aria-label="Close dialog"
             >
               <XIcon size={16} />
@@ -996,16 +999,16 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
             </div>
 
             {/* Sensor Status Bar */}
-            <div className="px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className={isLive ? "pulse-dot" : "offline-dot"} aria-hidden="true" />
-                <span className="font-mono text-xs">
+            <div className="px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text-muted)] flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className={isLive ? "pulse-dot shrink-0" : "offline-dot shrink-0"} aria-hidden="true" />
+                <span className="font-mono text-xs break-words">
                   {isLive
                     ? `Sensor: ${formatWatts(livePower)} (plug background: -${formatWatts(baselineWatts)})`
                     : "Sensor offline · Using rated nameplate values"}
                 </span>
               </div>
-              <span className="font-mono text-xs text-sky-500 font-semibold">10s Calibration</span>
+              <span className="font-mono text-xs text-sky-500 font-semibold shrink-0">10s Calibration</span>
             </div>
 
             {isLive && livePower < 2 && (
@@ -1066,7 +1069,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-[var(--text-muted)] px-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-[var(--text-muted)] px-1">
                   <span className="flex items-center gap-1.5">
                     <ClockIcon size={12} className="text-sky-400 shrink-0" />
                     <span>Testing Strategy: <strong>10s quick test</strong></span>
@@ -1090,12 +1093,12 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 {isLive ? (
                   /* Live Metrology: 2-Stage Guided Test Roadmap Card */
                   <div className="p-3.5 rounded-xl bg-gradient-to-br from-sky-500/10 via-[var(--surface)] to-[var(--surface)] border border-sky-500/30 space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
                       <span className="text-xs font-bold text-[var(--text-heading)] flex items-center gap-2">
-                        <SlidersIcon size={14} className="text-sky-500 dark:text-sky-400" />
+                        <SlidersIcon size={14} className="text-sky-500 dark:text-sky-400 shrink-0" />
                         <span>2-Stage Hardware Power Test</span>
                       </span>
-                      <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold flex items-center gap-1">
+                      <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold flex items-center gap-1 shrink-0">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         <span>Smart Meter Connected</span>
                       </span>
@@ -1225,12 +1228,12 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
                 {/* Unified Daily Operating Time & Splitter */}
                 <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2.5 shadow-sm">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
                     <span className="text-xs font-semibold text-[var(--text-heading)] flex items-center gap-1.5">
-                      <ClockIcon size={13} className="text-sky-500 dark:text-sky-400" />
+                      <ClockIcon size={13} className="text-sky-500 dark:text-sky-400 shrink-0" />
                       <span>Estimated Daily Operating Time</span>
                     </span>
-                    <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400">
+                    <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 shrink-0">
                       {multiTotalHours} hours / day
                     </span>
                   </div>
@@ -1257,9 +1260,9 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
                   {/* Split Ratio Selector */}
                   <div className="space-y-1.5 pt-2 border-t border-[var(--border)]">
-                    <div className="flex items-center justify-between text-xs font-medium">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-medium min-w-0">
                       <span className="text-[var(--text-muted)]">How do you usually split this time?</span>
-                      <span className="font-mono font-bold text-[var(--text-heading)]">
+                      <span className="font-mono font-bold text-[var(--text-heading)] break-words">
                         {mode1Hours}h {mode1Name} · {mode2Hours}h {mode2Name}
                       </span>
                     </div>
@@ -1443,8 +1446,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-xs flex items-center justify-between font-semibold">
-                <span className="flex items-center gap-1.5">
+              <div className="px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-xs flex flex-wrap items-center justify-between gap-1.5 font-semibold min-w-0">
+                <span className="flex items-center gap-1.5 min-w-0">
                   <ShieldCheckIcon size={14} className="text-emerald-500 dark:text-emerald-400 shrink-0" />
                   <span>Safe Operating Load (&lt;{HARDWARE_CAUTION_LIMIT_WATTS}W)</span>
                 </span>
@@ -2179,6 +2182,15 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       Quality: <strong className="text-[var(--text-heading)]">{confidence}</strong>
                     </span>
                   </div>
+
+                  {isLive && correctedWatts < 1.5 && (
+                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-xs flex items-start gap-2 font-sans">
+                      <AlertTriangleIcon size={14} className="text-amber-500 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Near-zero net load ({formatWatts(correctedWatts)}):</strong> If no appliance was plugged in or switched ON during the test, tap <strong>Retest Appliance</strong> after powering it on.
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

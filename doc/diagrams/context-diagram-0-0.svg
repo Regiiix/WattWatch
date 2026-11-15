@@ -23,7 +23,7 @@
 
   <!-- Diagram Title -->
   <text x="70" y="50" class="title">System Architecture: Context Diagram (Process 0.0)</text>
-  <text x="70" y="78" class="sub-title">Gane and Sarson Notation: Boundary Interfaces, Direct Pairing (20s Gate &amp; 24h Lease), 3-State Presence, 4-Stage NILM &amp; Manual Lock</text>
+  <text x="70" y="78" class="sub-title">Gane and Sarson Notation: 20s Gate &amp; 24h Lease, Background Manual Lock, Outage Recovery &amp; 4-Stage NILM</text>
 
   <!-- ========================================================================= -->
   <!-- CENTRAL PROCESS 0.0: WATTWATCH SMART ELECTRICITY MONITORING SYSTEM        -->
@@ -36,10 +36,10 @@
     <text x="255" y="100" class="proc-title">MONITORING &amp; DISAGGREGATION SYSTEM</text>
     <text x="255" y="136" class="proc-desc">• ESP32 + PZEM-004T v3.0, Dual NVS Wi-Fi &amp; 60-Slot Offline Ring Buffer</text>
     <text x="255" y="162" class="proc-desc">• WAGO 221-413 Splicing, 18 AWG Mains &amp; 3-Page 128x64 OLED (BOOT Button)</text>
-    <text x="255" y="188" class="proc-desc">• Direct Account Pairing (20s Live Gate) &amp; Exclusive 24-Hour Hardware Lease</text>
-    <text x="255" y="214" class="proc-desc">• 3-State Presence Hysteresis (ONLINE &lt;=15s / DELAYED 15-30s / OFFLINE &gt;30s)</text>
-    <text x="255" y="240" class="proc-desc">• 4-Stage Physics NILM &amp; Manual Single-Appliance Lock Mode (Dynamic Range)</text>
-    <text x="255" y="266" class="proc-desc">• Active Session FSM (N=3/5 Debounce, 120s Grace Hold) &amp; Dual-Store Cloud Sync</text>
+    <text x="255" y="188" class="proc-desc">• Direct Pairing (20s Gate) &amp; 24h Lease + Cloud Lock Sync (set_manual_lock)</text>
+    <text x="255" y="214" class="proc-desc">• 3-State Presence Hysteresis &amp; Server 24/7 Lock Accumulator (PZEM ΔkWh)</text>
+    <text x="255" y="240" class="proc-desc">• 4-Stage NILM, Background Auto Catch-Up &amp; Blackout Grace Hold (&lt;10V)</text>
+    <text x="255" y="266" class="proc-desc">• Session FSM (N=3/5, 120s Live-AC Auto-Unlock) &amp; Dual-Store Cloud Sync</text>
   </g>
 
   <!-- ========================================================================= -->
@@ -76,9 +76,9 @@
     <text x="167" y="92" class="entity-sub">• PostgreSQL 9-Table Multi-Tenant Schema</text>
     <text x="167" y="116" class="entity-sub">• RLS &amp; SECURITY DEFINER Lease RPCs</text>
     <text x="167" y="140" class="entity-sub">• 10s / 3W Downsampled Sample History</text>
-    <text x="167" y="164" class="entity-sub">• 24h Lease &amp; Per-User Energy Baseline</text>
-    <text x="167" y="188" class="entity-sub">• Realtime WebSocket Telemetry &amp; Sessions</text>
-    <text x="167" y="212" class="entity-sub">• NTP Ordering &amp; Dual-Store Appliance Sync</text>
+    <text x="167" y="164" class="entity-sub">• 24h Lease &amp; Server 24/7 Lock Accumulator</text>
+    <text x="167" y="188" class="entity-sub">• Realtime Devices, Owners &amp; Sessions</text>
+    <text x="167" y="212" class="entity-sub">• PZEM ΔkWh Outage Recovery &amp; Triggers</text>
   </g>
 
   <!-- ========================================================================= -->
@@ -92,8 +92,8 @@
 
   <!-- Flow 2: User -> System [Pairing Config, Calibration & Budgets] -->
   <path d="M 420,715 L 650,715 L 650,635" class="flow-line" marker-end="url(#arr)" />
-  <rect x="435" y="702" width="205" height="26" class="flow-badge" />
-  <text x="537" y="719" class="flow-label">Direct Pair, Calibrate &amp; Budget</text>
+  <rect x="427" y="702" width="218" height="26" class="flow-badge" />
+  <text x="536" y="719" class="flow-label">Pair, Calibrate, Lock &amp; Budget</text>
 
   <!-- Flow 3: System -> User [3-Page OLED V/A/W, Wi-Fi & Sync Status] -->
   <path d="M 760,635 L 760,785 L 420,785" class="flow-line" marker-end="url(#arr)" />
@@ -102,17 +102,17 @@
 
   <!-- Flow 4: System -> Supabase [Signed Telemetry, Buffered Flush & Pair RPCs] -->
   <path d="M 1030,440 L 1335,440" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1055" y="427" width="250" height="26" class="flow-badge" />
-  <text x="1180" y="444" class="flow-label">HTTPS Telemetry, Flush &amp; Pair RPC</text>
+  <rect x="1048" y="427" width="265" height="26" class="flow-badge" />
+  <text x="1180" y="444" class="flow-label">Telemetry, Flush, Lock &amp; Pair RPC</text>
 
   <!-- Flow 5: Supabase -> System [Lease Status, Sync Ack & Sample State] -->
   <path d="M 1335,515 L 1030,515" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1055" y="502" width="250" height="26" class="flow-badge" />
-  <text x="1180" y="519" class="flow-label">Lease Status, Sync Ack &amp; Sample State</text>
+  <rect x="1048" y="502" width="265" height="26" class="flow-badge" />
+  <text x="1180" y="519" class="flow-label">Lease, Lock State, Samples &amp; Ack</text>
 
   <!-- Flow 6: Supabase -> User [Realtime Dashboard, Presence, Sessions & Reports] -->
   <path d="M 1502,585 L 1502,895 L 245,895 L 245,845" class="flow-line" marker-end="url(#arr)" />
-  <rect x="645" y="882" width="420" height="26" class="flow-badge" />
-  <text x="855" y="899" class="flow-label">Realtime Dashboard, Presence, NILM Sessions &amp; PDF/CSV Reports</text>
+  <rect x="615" y="882" width="480" height="26" class="flow-badge" />
+  <text x="855" y="899" class="flow-label">Realtime Dashboard, Synced Lock, Catch-Up Sessions &amp; Reports</text>
 
 </svg>

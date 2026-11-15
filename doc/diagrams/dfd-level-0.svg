@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2440 1380" width="2440" height="1380">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2440 1400" width="2440" height="1400">
   <defs>
     <style>
       .title { font-family: 'Times New Roman', serif; font-size: 28px; font-weight: bold; fill: #111827; }
@@ -26,7 +26,7 @@
 
   <!-- Diagram Title -->
   <text x="90" y="38" class="title">System Architecture: Data Flow Diagram (DFD) Level 0</text>
-  <text x="90" y="62" class="sub-title">Gane and Sarson Notation: 6 Core Processes, 8 Data Stores, 20s Direct Pairing Gate, 60-Slot Buffer, 4-Stage NILM &amp; Manual Lock</text>
+  <text x="90" y="62" class="sub-title">Gane and Sarson Notation: 6 Core Processes, 8 Data Stores, 20s Gate, 60-Slot Buffer, 24/7 Server Manual Lock, Auto Catch-Up &amp; 4-Stage NILM</text>
 
   <!-- ========================================================================= -->
   <!-- COLUMN 1: EXTERNAL ENTITIES (Left: x=90..370)                             -->
@@ -37,35 +37,36 @@
     <rect x="0" y="0" width="280" height="110" class="entity-box" />
     <text x="140" y="38" class="entity-hdr">ELECTRICAL APPLIANCE</text>
     <text x="140" y="65" class="entity-sub">Household Plugged-In Load</text>
-    <text x="140" y="88" class="entity-sub">Resistive, Motor &amp; SMPS Profiles</text>
+    <text x="140" y="88" class="entity-sub">Resistive, Motor, Inverter &amp; SMPS</text>
   </g>
 
-  <!-- E2: Household Consumer (x=90, y=420, w=280, h=490) -->
+  <!-- E2: Household Consumer (x=90, y=420, w=280, h=500) -->
   <g transform="translate(90, 420)">
-    <rect x="0" y="0" width="280" height="490" class="entity-box" />
+    <rect x="0" y="0" width="280" height="500" class="entity-box" />
     <text x="140" y="55" class="entity-hdr">HOUSEHOLD CONSUMER</text>
     <text x="140" y="95" class="entity-sub">• Views 3-Page OLED (BOOT Button)</text>
-    <text x="140" y="130" class="entity-sub">• Connects Plug via Direct Claim (20s Gate)</text>
-    <text x="140" y="165" class="entity-sub">• Calibrates &amp; Syncs Home Appliances</text>
-    <text x="140" y="200" class="entity-sub">• Sets Monthly Peso Budget &amp; Tariff</text>
-    <text x="140" y="235" class="entity-sub">• Sees 1800W / 2200W Safety Banners</text>
-    <text x="140" y="270" class="entity-sub">• Checks 3-State Presence &amp; Sparkline</text>
-    <text x="140" y="305" class="entity-sub">• Uses Auto NILM or Manual Lock Mode</text>
-    <text x="140" y="340" class="entity-sub">• Downloads CSV Data &amp; PDF Reports</text>
+    <text x="140" y="132" class="entity-sub">• Connects Plug via Direct Claim (20s Gate)</text>
+    <text x="140" y="169" class="entity-sub">• Calibrates &amp; Syncs Home Appliances</text>
+    <text x="140" y="206" class="entity-sub">• Sets Monthly Peso Budget &amp; Tariff</text>
+    <text x="140" y="243" class="entity-sub">• Sees 1800W / 2200W Safety Banners</text>
+    <text x="140" y="280" class="entity-sub">• Checks 3-State Presence &amp; Sparkline</text>
+    <text x="140" y="317" class="entity-sub">• Selects Auto NILM or 24/7 Cloud Lock</text>
+    <text x="140" y="354" class="entity-sub">• Views Auto Catch-Up &amp; Blackout Hold</text>
+    <text x="140" y="391" class="entity-sub">• Downloads CSV Data &amp; PDF Reports</text>
   </g>
 
   <!-- ========================================================================= -->
   <!-- COLUMN 2: PROCESSES 1.0, 2.0, 3.0 (Middle-Left: x=540..890)               -->
   <!-- ========================================================================= -->
 
-  <!-- P1.0: Measure Power & Send to Cloud (x=540, y=150, w=350, h=120) -->
+  <!-- P1.0: Measure Power & Send to Cloud (x=540, y=150, w=350, h=125) -->
   <g transform="translate(540, 150)">
-    <rect x="0" y="0" width="350" height="120" class="proc-box" />
+    <rect x="0" y="0" width="350" height="125" class="proc-box" />
     <path d="M 0,30 L 350,30" stroke="#111827" stroke-width="1.8" />
     <text x="175" y="22" class="proc-num">1.0</text>
     <text x="175" y="58" class="proc-title">Measure Power &amp; Send to Cloud</text>
-    <text x="175" y="82" class="proc-sub">1s PZEM Sample, NVS Wi-Fi &amp; 60-Slot Buffer</text>
-    <text x="175" y="102" class="proc-sub">Updates D1, Logs D8 (10s/3W) &amp; 3-Page OLED</text>
+    <text x="175" y="81" class="proc-sub">1s PZEM Sample, NVS Wi-Fi &amp; 60-Slot Buffer</text>
+    <text x="175" y="101" class="proc-sub">D1/D8 + 24/7 Server Lock (D2-&gt;D7, PZEM ΔkWh)</text>
   </g>
 
   <!-- P2.0: Connect Meter to Account (x=540, y=420, w=350, h=120) -->
@@ -75,7 +76,7 @@
     <text x="175" y="22" class="proc-num">2.0</text>
     <text x="175" y="58" class="proc-title">Connect Meter to Account</text>
     <text x="175" y="82" class="proc-sub">Direct Account Claim (20s Live Signal Gate)</text>
-    <text x="175" y="102" class="proc-sub">Exclusive 24h Lease, Renewal &amp; Baseline Snapshot</text>
+    <text x="175" y="102" class="proc-sub">24h Lease, 15m Renew &amp; Lock Trigger Finalize</text>
   </g>
 
   <!-- P3.0: Learn Appliance Power Use (x=540, y=720, w=350, h=120) -->
@@ -100,12 +101,12 @@
     <text x="58" y="31" class="store-text">devices (Meter &amp; Pair State)</text>
   </g>
 
-  <!-- D2: device_owners (x=1050, y=455, w=260, h=50) -->
+  <!-- D2: device_owners (x=1050, y=455, w=275, h=50) -->
   <g transform="translate(1050, 455)">
-    <path d="M 260,0 L 0,0 L 0,50 L 260,50" fill="none" stroke="#111827" stroke-width="2.0" />
+    <path d="M 275,0 L 0,0 L 0,50 L 275,50" fill="none" stroke="#111827" stroke-width="2.0" />
     <rect x="0" y="0" width="48" height="50" class="store-id-box" />
     <text x="24" y="32" class="proc-num">D2</text>
-    <text x="58" y="31" class="store-text">device_owners (24h Lease)</text>
+    <text x="58" y="31" class="store-text">device_owners (Lease &amp; Lock)</text>
   </g>
 
   <!-- D3: user_devices (x=1050, y=755, w=260, h=50) -->
@@ -152,22 +153,22 @@
     <path d="M 0,30 L 350,30" stroke="#111827" stroke-width="1.8" />
     <text x="175" y="22" class="proc-num">4.0</text>
     <text x="175" y="58" class="proc-title">Calculate Electric Bill &amp; Usage</text>
-    <text x="175" y="82" class="proc-sub">Computes Isolated Lease &amp; Session Trapezoidal kWh</text>
-    <text x="175" y="102" class="proc-sub">Computes Daily &amp; Monthly Cost (PHP)</text>
+    <text x="175" y="82" class="proc-sub">Lease + Trapezoidal / PZEM ΔkWh Bridge</text>
+    <text x="175" y="102" class="proc-sub">Blackout Hold (&lt;10V) &amp; Daily PHP Rollup</text>
   </g>
 
-  <!-- P6.0: Show Web Dashboard & Reports (x=1480, y=720, w=350, h=120) -->
+  <!-- P6.0: Show Web Dashboard & 4-Stage NILM (x=1480, y=720, w=350, h=125) -->
   <g transform="translate(1480, 720)">
-    <rect x="0" y="0" width="350" height="120" class="proc-box" />
+    <rect x="0" y="0" width="350" height="125" class="proc-box" />
     <path d="M 0,30 L 350,30" stroke="#111827" stroke-width="1.8" />
     <text x="175" y="22" class="proc-num">6.0</text>
     <text x="175" y="58" class="proc-title">Show Web Dashboard &amp; 4-Stage NILM</text>
-    <text x="175" y="82" class="proc-sub">3-State Presence, 4-Stage NILM &amp; Manual Lock</text>
-    <text x="175" y="102" class="proc-sub">120s Grace-Hold Sessions, Searchable Picker &amp; PDF</text>
+    <text x="175" y="81" class="proc-sub">3-State Presence, 4-Stage NILM + Auto Catch-Up</text>
+    <text x="175" y="101" class="proc-sub">Synced Cloud Lock (D2), Grace Hold &amp; PDF/CSV</text>
   </g>
 
   <!-- ========================================================================= -->
-  <!-- COLUMN 5: RIGHT DATA STORES (x=1980..2250)                                -->
+  <!-- COLUMN 5: RIGHT DATA STORES (x=1980..2260)                                -->
   <!-- ========================================================================= -->
 
   <!-- D4: user_history (x=1980, y=410, w=270, h=50) -->
@@ -186,16 +187,16 @@
     <text x="58" y="31" class="store-text">user_settings (Price &amp; Cap)</text>
   </g>
 
-  <!-- D7: user_sessions (x=1980, y=800, w=270, h=50) -->
+  <!-- D7: user_sessions (x=1980, y=800, w=280, h=50) -->
   <g transform="translate(1980, 800)">
-    <path d="M 270,0 L 0,0 L 0,50 L 270,50" fill="none" stroke="#111827" stroke-width="2.0" />
+    <path d="M 280,0 L 0,0 L 0,50 L 280,50" fill="none" stroke="#111827" stroke-width="2.0" />
     <rect x="0" y="0" width="48" height="50" class="store-id-box" />
     <text x="24" y="32" class="proc-num">D7</text>
-    <text x="58" y="31" class="store-text">user_sessions (NILM FSM)</text>
+    <text x="58" y="31" class="store-text">user_sessions (NILM &amp; Lock)</text>
   </g>
 
   <!-- ========================================================================= -->
-  <!-- DATA FLOW LINES (100% PLANAR, ZERO BOX INTERSECTIONS, ZERO CROSSINGS)     -->
+  <!-- DATA FLOW LINES (ZERO BOX INTERSECTIONS, ZERO BADGE COLLISIONS)           -->
   <!-- ========================================================================= -->
 
   <!-- 1. E1 -> P1.0 (Electricity Draw) -->
@@ -204,7 +205,7 @@
   <text x="455" y="209" class="flow-label">Electricity Draw</text>
 
   <!-- 2. P1.0 -> E2 (3-Page OLED V/A/W & Status) -->
-  <path d="M 620,270 L 620,340 L 230,340 L 230,420" class="flow-line" marker-end="url(#arr)" />
+  <path d="M 620,275 L 620,340 L 230,340 L 230,420" class="flow-line" marker-end="url(#arr)" />
   <rect x="330" y="327" width="190" height="26" class="flow-badge" />
   <text x="425" y="344" class="flow-label">3-Page OLED V/A/W &amp; Status</text>
 
@@ -215,6 +216,20 @@
   <path d="M 1050,220 L 890,220" class="flow-line" marker-end="url(#arr)" />
   <rect x="900" y="224" width="140" height="24" class="flow-badge" />
   <text x="970" y="240" class="flow-label">Sync Ack &amp; Device State</text>
+
+  <!-- 3b. D2 -> P1.0 (Lock Config) & P1.0 -> D2 (Auto-Unlock) -->
+  <path d="M 1185,455 L 1185,382 L 820,382 L 820,275" class="flow-line" marker-end="url(#arr)" />
+  <rect x="955" y="370" width="110" height="24" class="flow-badge" />
+  <text x="1010" y="386" class="flow-label">Lock Config</text>
+
+  <path d="M 865,275 L 865,355 L 1245,355 L 1245,455" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1065" y="343" width="110" height="24" class="flow-badge" />
+  <text x="1120" y="359" class="flow-label">Auto-Unlock</text>
+
+  <!-- 3c. P1.0 -> D7 (Save 24/7 Lock) -->
+  <path d="M 790,150 L 790,112 L 2335,112 L 2335,825 L 2260,825" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1360" y="99" width="130" height="26" class="flow-badge" />
+  <text x="1425" y="116" class="flow-label">Save 24/7 Lock</text>
 
   <!-- 4. E2 -> P2.0 -->
   <path d="M 370,460 L 540,460" class="flow-line" marker-end="url(#arr)" />
@@ -227,9 +242,9 @@
   <text x="455" y="509" class="flow-label">24h Lease Active</text>
 
   <!-- 6. D1 -> P2.0 (20s Live Signal & Energy) -->
-  <path d="M 1110,235 L 1110,340 L 715,340 L 715,420" class="flow-line" marker-end="url(#arr)" />
-  <rect x="825" y="327" width="170" height="26" class="flow-badge" />
-  <text x="910" y="344" class="flow-label">20s Live Signal &amp; Energy</text>
+  <path d="M 1110,235 L 1110,315 L 715,315 L 715,420" class="flow-line" marker-end="url(#arr)" />
+  <rect x="910" y="303" width="165" height="24" class="flow-badge" />
+  <text x="992" y="319" class="flow-label">20s Live Signal &amp; Energy</text>
 
   <!-- 7. P2.0 -> D2 -->
   <path d="M 890,480 L 1050,480" class="flow-line" marker-end="url(#arr)" />
@@ -247,9 +262,9 @@
   <text x="1395" y="342" class="flow-label">Total Meter kWh</text>
 
   <!-- 10. D2 -> P4.0 -->
-  <path d="M 1310,485 L 1480,485" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1330" y="472" width="130" height="26" class="flow-badge" />
-  <text x="1395" y="489" class="flow-label">User Lease Baseline</text>
+  <path d="M 1325,485 L 1480,485" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1338" y="472" width="130" height="26" class="flow-badge" />
+  <text x="1403" y="489" class="flow-label">User Lease Baseline</text>
 
   <!-- 11. P4.0 -> D4 -->
   <path d="M 1830,435 L 1980,435" class="flow-line" marker-end="url(#arr)" />
@@ -281,6 +296,15 @@
   <rect x="830" y="952" width="140" height="26" class="flow-badge" />
   <text x="900" y="969" class="flow-label">Save Calibration Trial</text>
 
+  <!-- 16b. D2 -> P6.0 (Sync Manual Lock) & P6.0 -> D2 (Save Manual Lock) -->
+  <path d="M 1185,505 L 1185,635 L 1540,635 L 1540,720" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1225" y="622" width="135" height="26" class="flow-badge" />
+  <text x="1292" y="639" class="flow-label">Sync Manual Lock</text>
+
+  <path d="M 1595,720 L 1595,595 L 1245,595 L 1245,505" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1380" y="582" width="135" height="26" class="flow-badge" />
+  <text x="1447" y="599" class="flow-label">Save Manual Lock</text>
+
   <!-- 17. D3 -> P6.0 -->
   <path d="M 1310,765 L 1480,765" class="flow-line" marker-end="url(#arr)" />
   <rect x="1325" y="752" width="140" height="26" class="flow-badge" />
@@ -292,7 +316,7 @@
   <text x="1985" y="739" class="flow-label">Monthly Peso Budget</text>
 
   <!-- 19. D4 -> P6.0 -->
-  <path d="M 2250,435 L 2300,435 L 2300,775 L 1830,775" class="flow-line" marker-end="url(#arr)" />
+  <path d="M 2250,435 L 2295,435 L 2295,775 L 1830,775" class="flow-line" marker-end="url(#arr)" />
   <rect x="2000" y="762" width="120" height="26" class="flow-badge" />
   <text x="2060" y="779" class="flow-label">Daily History Log</text>
 
@@ -301,13 +325,13 @@
   <rect x="1845" y="812" width="120" height="26" class="flow-badge" />
   <text x="1905" y="829" class="flow-label">Save Usage Session</text>
 
-  <!-- 21. D1 -> P3.0 [Corridor: y=120 -> x=60 -> y=1025 -> x=620] -->
-  <path d="M 1120,185 L 1120,120 L 60,120 L 60,1025 L 620,1025 L 620,840" class="flow-line" marker-end="url(#arr)" />
-  <rect x="270" y="1012" width="140" height="26" class="flow-badge" />
-  <text x="340" y="1029" class="flow-label">Live Power Samples (W)</text>
+  <!-- 21. D1 -> P3.0 [Corridor: y=130 -> x=60 -> y=1025 -> x=620] -->
+  <path d="M 1120,185 L 1120,130 L 60,130 L 60,1025 L 620,1025 L 620,840" class="flow-line" marker-end="url(#arr)" />
+  <rect x="430" y="1012" width="140" height="26" class="flow-badge" />
+  <text x="500" y="1029" class="flow-label">Live Power Samples (W)</text>
 
-  <!-- 25. P1.0 -> D8 (Downsampled 10s / 3W Telemetry) [Corridor: y=100 -> x=42 -> y=1083 -> (1050,1083)] -->
-  <path d="M 715,150 L 715,100 L 42,100 L 42,1083 L 1050,1083" class="flow-line" marker-end="url(#arr)" />
+  <!-- 25. P1.0 -> D8 (Downsampled 10s / 3W Telemetry) [Corridor: y=102 -> x=42 -> y=1083 -> (1050,1083)] -->
+  <path d="M 715,150 L 715,102 L 42,102 L 42,1083 L 1050,1083" class="flow-line" marker-end="url(#arr)" />
   <rect x="500" y="1070" width="170" height="26" class="flow-badge" />
   <text x="585" y="1087" class="flow-label">Downsample 10s / 3W</text>
 
@@ -316,19 +340,24 @@
   <rect x="1330" y="936" width="140" height="26" class="flow-badge" />
   <text x="1400" y="953" class="flow-label">Sample History</text>
 
-  <!-- 22. D1 -> P6.0 (Live Volts, Watts & PF) [Outer Corridor: y=80 -> x=24 -> y=1150 -> x=1520] -->
-  <path d="M 1200,185 L 1200,80 L 24,80 L 24,1150 L 1520,1150 L 1520,840" class="flow-line" marker-end="url(#arr)" />
+  <!-- 22. D1 -> P6.0 (Live Volts, Watts & PF) [Outer Corridor: y=76 -> x=24 -> y=1150 -> x=1520] -->
+  <path d="M 1200,185 L 1200,76 L 24,76 L 24,1150 L 1520,1150 L 1520,845" class="flow-line" marker-end="url(#arr)" />
   <rect x="740" y="1137" width="150" height="26" class="flow-badge" />
   <text x="815" y="1154" class="flow-label">Live V, W, A, PF &amp; Hz</text>
 
-  <!-- 23. P6.0 -> E2 [Bottom Corridor 1: y=1225] -->
-  <path d="M 1620,840 L 1620,1225 L 250,1225 L 250,910" class="flow-line" marker-end="url(#arr)" />
-  <rect x="690" y="1212" width="460" height="26" class="flow-badge" />
-  <text x="920" y="1229" class="flow-label">Presence, NILM Active Sessions, Responsive Dashboard &amp; PDF/CSV</text>
+  <!-- 22b. E2 -> P6.0 (Select Auto / Manual Lock) [Corridor: y=1215] -->
+  <path d="M 310,920 L 310,1215 L 1580,1215 L 1580,845" class="flow-line" marker-end="url(#arr)" />
+  <rect x="830" y="1202" width="180" height="26" class="flow-badge" />
+  <text x="920" y="1219" class="flow-label">Select Auto / Manual Lock</text>
 
-  <!-- 24. P5.0 -> E2 [Right Highway & Bottom Corridor 2: y=95 -> x=2370 -> y=1300 -> x=170] -->
-  <path d="M 1655,150 L 1655,95 L 2370,95 L 2370,1300 L 170,1300 L 170,910" class="flow-line" marker-end="url(#arr)" />
-  <rect x="745" y="1287" width="350" height="26" class="flow-badge" />
-  <text x="920" y="1304" class="flow-label">Overload Caution (1800W) &amp; Critical Safety Alert (2200W)</text>
+  <!-- 23. P6.0 -> E2 [Bottom Corridor 1: y=1280] -->
+  <path d="M 1650,845 L 1650,1280 L 235,1280 L 235,920" class="flow-line" marker-end="url(#arr)" />
+  <rect x="690" y="1267" width="460" height="26" class="flow-badge" />
+  <text x="920" y="1284" class="flow-label">Presence, NILM Active Sessions, Responsive Dashboard &amp; PDF/CSV</text>
+
+  <!-- 24. P5.0 -> E2 [Right Highway & Bottom Corridor 2: y=88 -> x=2385 -> y=1345 -> x=160] -->
+  <path d="M 1655,150 L 1655,88 L 2385,88 L 2385,1345 L 160,1345 L 160,920" class="flow-line" marker-end="url(#arr)" />
+  <rect x="745" y="1332" width="350" height="26" class="flow-badge" />
+  <text x="920" y="1349" class="flow-label">Overload Caution (1800W) &amp; Critical Safety Alert (2200W)</text>
 
 </svg>

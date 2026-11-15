@@ -135,27 +135,27 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   return (
     <header role="banner" style={{ position: "sticky", top: 0, zIndex: 50 }}>
       <div className="sticky-header app-header">
-        <div className="w-full max-w-[1760px] mx-auto flex items-center justify-between gap-1.5 sm:gap-4 min-w-0">
+        <div className="w-full max-w-[1760px] mx-auto flex items-center justify-between gap-1 sm:gap-2.5 lg:gap-4 min-w-0">
         {/* Left & Center: Luminora Seamless Typography Navigation Grouped with Brand */}
-        <div className="flex items-center gap-2 sm:gap-8 lg:gap-11 min-w-0">
+        <div className="flex items-center gap-1 sm:gap-2 md:gap-2 lg:gap-4 xl:gap-10 min-w-0 shrink">
           {/* Luminora Minimalist Clean Brand Logo with Ergonomic Touch Padding */}
           <button
             type="button"
-            className="flex items-center gap-1.5 sm:gap-2.5 px-1 sm:px-3 py-1 sm:py-1.5 sm:-ml-3 min-h-[40px] sm:min-h-[44px] rounded-2xl cursor-pointer text-left transition-all hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-emerald-500 shrink-0"
+            className="header-brand-btn flex items-center gap-1 sm:gap-2 px-1 sm:px-2 lg:px-2.5 py-1 sm:py-1.5 xl:-ml-3 min-h-[44px] rounded-2xl cursor-pointer text-left transition-all hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-emerald-500 shrink-0"
             onClick={() => onTabChange("dashboard")}
             title="WattWatch Home"
             aria-label="WattWatch Home"
           >
             <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shadow-sm shrink-0">
-              <ZapIcon size={15} />
+              <ZapIcon size={14} />
             </div>
             <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
-              <span className="font-extrabold text-[15px] min-[420px]:text-base sm:text-lg tracking-tight text-emerald-900 dark:text-emerald-200 truncate">
+              <span className="header-brand-wordmark">
                 WattWatch
               </span>
               {/* Subtle Ambient Live Telemetry Dot */}
               <span
-                className={`w-2 h-2 rounded-full transition-all shrink-0 ${
+                className={`header-brand-dot w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full transition-all shrink-0 ${
                   isLive ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse" : "bg-slate-300 dark:bg-slate-700"
                 }`}
                 title={isLive ? "Smart Plug Connected & Live" : "Smart Plug Standby"}
@@ -224,20 +224,20 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         </div>
 
         {/* Right: Luminora Minimalist Action Bar */}
-        <div className="flex items-center gap-1 sm:gap-2.5 md:gap-3 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 md:gap-2.5 shrink-0">
           {/* Subtle Tariff Rate Pill */}
           {user && (
             <div className="relative shrink-0" ref={tariffPopoverRef}>
               <button
                 type="button"
-                className="tariff-rate-btn min-h-[38px] sm:min-h-[44px]"
+                className="tariff-rate-btn min-h-[44px]"
                 onClick={() => setIsTariffOpen((prev) => !prev)}
                 aria-expanded={isTariffOpen}
                 title="Click to view or edit electricity tariff rate"
               >
                 <ZapIcon size={13} className="text-emerald-500 shrink-0" />
                 <span>₱{rate.toFixed(2)}</span>
-                <span className="hidden min-[440px]:inline">/kWh</span>
+                <span className="header-tariff-suffix">/kWh</span>
               </button>
 
               {isTariffOpen && (
@@ -305,7 +305,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                         key={preset.label}
                         type="button"
                         onClick={() => setRateDraft(preset.rateVal.toFixed(2))}
-                        className="px-2 py-1 rounded-md text-xs font-mono font-semibold bg-[var(--surface)] hover:bg-emerald-500/10 text-[var(--text-muted)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors"
+                        className="tariff-preset-btn"
                       >
                         {preset.label} ₱{preset.rateVal.toFixed(2)}
                       </button>
@@ -324,7 +324,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           {user && (
             <button
               type="button"
-              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11.5px] sm:text-xs font-mono font-semibold px-2 sm:px-3.5 py-1 sm:py-1.5 min-h-[38px] sm:min-h-[44px] rounded-full border transition-colors shrink-0 ${
+              className={`header-plug-pill inline-flex items-center gap-1 sm:gap-1.5 font-mono font-semibold px-2.5 sm:px-3 py-1 sm:py-1.5 min-h-[44px] rounded-full border transition-colors shrink-0 ${
                 isPaired && isLive
                   ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/15"
                   : isPaired
@@ -354,12 +354,12 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                   }`}
                 />
               ) : (
-                <WifiIcon size={13} className="shrink-0" />
+                <WifiIcon size={12} className="shrink-0" />
               )}
-              <span className="inline lg:hidden">
+              <span className="inline xl:hidden">
                 {isPaired ? "Plug" : "Pair"}
               </span>
-              <span className="hidden lg:inline">
+              <span className="hidden xl:inline">
                 {isPaired && isLive ? "Plug Live" : isPaired ? "Plug Standby" : "Connect Device"}
               </span>
             </button>
@@ -370,7 +370,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="w-9 h-9 sm:w-11 sm:h-11 min-h-[38px] sm:min-h-[44px] rounded-full inline-flex items-center justify-center text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
             title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
             {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
@@ -380,7 +380,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           {user && (
             <button
               type="button"
-              className="user-avatar-pill min-h-[38px] sm:min-h-[44px]"
+              className="user-avatar-pill min-h-[44px]"
               onClick={onOpenAccountModal}
               title="Manage profile & account settings"
               aria-label="Manage profile and account settings"
@@ -388,7 +388,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               <div className="user-avatar-circle">
                 {user.email ? user.email[0].toUpperCase() : "U"}
               </div>
-              <span className="user-avatar-name hidden sm:inline">
+              <span className="user-avatar-name hidden lg:inline">
                 {user.email ? user.email.split("@")[0] : "Account"}
               </span>
             </button>

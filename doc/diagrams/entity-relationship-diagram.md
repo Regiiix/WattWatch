@@ -9,8 +9,8 @@
 ## 2. Notation & Architecture
 This diagram uses **Crow's Foot Notation** to model the live, multi-tenant relational schema deployed on Supabase PostgreSQL (`supabase/schema.sql`).
 - **Tables (Entities)**: 9 production tables (`auth.users` + 8 `public.*` tables) partitioned across user and hardware boundaries.
-- **Multi-Tenant Security**: Enforced via PostgreSQL Row-Level Security (`auth.uid() = user_id`), verified-user gates (`public.is_verified_user()`), and `SECURITY DEFINER` RPCs for safe cross-user lease checks and claiming (`check_device_lease`, `get_device_pairing_status`, `claim_device_lease`, `renew_device_lease`, `unpair_device`, plus legacy/internal `request_pairing_code` / `pair_device`).
-- **Hardware Lease Isolation**: Enforced via a 24-hour sliding TTL (`device_owners.active_until`), partial unique active-owner index (`idx_unique_active_device_owner WHERE (paired = true)`), 20-second live hardware presence gate on claim, and cumulative energy baseline snapshots (`initial_energy`, `accumulated_kwh`).
+- **Multi-Tenant Security**: Enforced via PostgreSQL Row-Level Security (`auth.uid() = user_id`), verified-user gates (`public.is_verified_user()`), and `SECURITY DEFINER` RPCs/triggers for safe cross-user lease checks, claiming, and 24/7 background lock tracking (`check_device_lease`, `get_device_pairing_status`, `claim_device_lease`, `renew_device_lease`, `unpair_device`, `set_manual_tracking_lock`, `ingest_device_telemetry`, `_finalize_manual_lock_session`, `trg_device_owners_manual_lock`, plus legacy/internal `request_pairing_code` / `pair_device`).
+- **Hardware Lease & Background Lock Isolation**: Enforced via a 24-hour sliding TTL (`device_owners.active_until`), partial unique active-owner index (`idx_unique_active_device_owner WHERE (paired = true)`), 20-second live hardware presence gate on claim, cumulative energy baseline snapshots (`initial_energy`, `accumulated_kwh`), and server-side Manual Lock state columns (`manual_lock_*`) with `supabase_realtime` enabled on `device_owners` so cloud accumulation continues 24/7 even when all browser tabs are closed.
 - **Keys**: Primary Keys (`PK`), Foreign Keys (`FK`), Unique Constraints (`UQ`).
 
 ---
@@ -40,7 +40,7 @@ Aggregated daily kilowatt-hour (kWh) and utility cost rollups (Asia/Manila date 
 - `updated_at` (`timestamptz`): Record update timestamp.
 
 ### 4. `device_owners`
-Hardware lease management, per-user energy delta tracking, and 24-hour exclusive Direct Account Pairing (`idx_unique_active_device_owner`).
+Hardware lease management, per-user energy delta tracking, 24-hour exclusive Direct Account Pairing (`idx_unique_active_device_owner`), and 24/7 server-side Manual Lock state (`supabase_realtime` enabled).
 - `device_id` (`text`, PK, FK -> `devices.device_id`): Physical hardware identifier (`smart-wire-01`).
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Paired user ID.
 - `paired` (`bool`): Active pairing boolean flag.
@@ -49,6 +49,18 @@ Hardware lease management, per-user energy delta tracking, and 24-hour exclusive
 - `accumulated_kwh` (`float8`): Cumulative energy (kWh) banked by this user across prior pairing sessions.
 - `paired_at` (`timestamptz`): Timestamp when pairing was completed.
 - `active_until` (`timestamptz`): 24-hour lease expiration timestamp (automatically renewed every 15 minutes while the dashboard is active).
+- `manual_lock_appliance_id` (`text`): Locked appliance identifier when Manual Single-Appliance Lock is active (`NULL` when in Auto Detect mode).
+- `manual_lock_appliance_name` (`text`): Locked appliance display name snapshot for server-side `user_sessions` writes.
+- `manual_lock_category` (`text`): Locked appliance category label snapshot.
+- `manual_lock_baseline_w` (`float8`): Subtracted ESP32 idle baseline wattage at lock time (W).
+- `manual_lock_tariff_rate` (`float8`): Utility rate snapshot applied during server-side Manual Lock accumulation (PHP/kWh).
+- `manual_lock_started_at` (`timestamptz`): Timestamp when Manual Lock was armed (`set_manual_tracking_lock`).
+- `manual_lock_session_id` (`text`): Active `user_sessions.session_id` updated 24/7 by `ingest_device_telemetry`.
+- `manual_lock_last_energy_kwh` (`float8`): Last PZEM cumulative EEPROM `devices.energy` checkpoint (kWh) for `ΔkWh` Wi-Fi outage bridging.
+- `manual_lock_last_power_w` (`float8`): Last sampled net power draw (W) for trapezoidal integration during live streaming.
+- `manual_lock_last_sample_at` (`timestamptz`): Timestamp of the last telemetry tick processed while locked.
+- `manual_lock_idle_since` (`timestamptz`): Timestamp when live AC power (`voltage >= 10V`, draw `< 2W`) first dropped idle for 120s auto-unlock countdown (frozen on blackout `< 10V`).
+- `manual_lock_sample_count` (`int4`): Sample counter used to maintain running `avg_w` in `user_sessions` across server-side telemetry ticks.
 
 ### 5. `devices`
 Physical hardware device state, legacy internal pairing fields, and real-time metrology cache (`fillfactor = 70` for high-frequency HOT updates). Active web pairing uses Direct Account Claim (`claim_device_lease`) verified against a 20-second `updated_at` presence gate rather than a user-entered PIN.
@@ -111,7 +123,7 @@ Raw time-series audit trail of appliance calibration runs.
 - `calibrated_at` (`timestamptz`): Calibration execution timestamp.
 
 ### 9. `user_sessions`
-Active Appliance Session Tracker persistence storing active, 120s grace-hold, and completed NILM appliance runtime sessions with full disaggregation telemetry metadata.
+Active Appliance Session Tracker persistence storing `active`, `grace_hold` (120s live-AC standby or `<10V` blackout hold), and `completed` NILM / Manual Lock appliance runtime sessions with full disaggregation telemetry metadata. Updated both by client Auto Detect + `sessionReconciler` catch-up and 24/7 server-side by `ingest_device_telemetry` / `_finalize_manual_lock_session`.
 - `user_id` (`uuid`, PK, FK -> `auth.users.id`): Owning user ID.
 - `session_id` (`text`, PK): Unique session ID.
 - `device_id` (`text`, FK -> `devices.device_id`): Originating hardware meter ID (`ON DELETE SET NULL`).

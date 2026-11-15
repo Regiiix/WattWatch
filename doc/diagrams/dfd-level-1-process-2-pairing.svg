@@ -22,7 +22,7 @@
   </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
   <text x="60" y="46" class="title">DFD Level 1: Process 2.0 - Connect Meter to Account</text>
-  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: 20s Live Hardware Presence Gate, Direct Account Claim, Single-Owner Index &amp; 24-Hour Sliding Lease</text>
+  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: 20s Presence Gate, Direct Claim, Single-Owner Index, 24h Lease &amp; Lock Auto-Finalize</text>
 
   <!-- External Entity E2: Household Consumer -->
   <g transform="translate(35, 155)">
@@ -74,8 +74,8 @@
     <path d="M 0,28 L 275,28" stroke="#111827" stroke-width="1.6" />
     <text x="137" y="20" class="proc-num">2.3</text>
     <text x="137" y="53" class="proc-title">Renew Lease &amp; Unpair Safely</text>
-    <text x="137" y="78" class="proc-sub">15m Lease Renewal &amp; check_device_lease</text>
-    <text x="137" y="98" class="proc-sub">Banks accumulated_kwh on Unpair/Expiry</text>
+    <text x="137" y="78" class="proc-sub">15m Renew + Lease Returns manualLock</text>
+    <text x="137" y="98" class="proc-sub">Banks kWh &amp; Finalizes Open Lock (Trigger)</text>
   </g>
 
   <!-- Flow Lines -->

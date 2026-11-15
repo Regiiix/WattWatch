@@ -228,7 +228,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
+            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
             aria-label="Close dialog"
           >
             <XIcon size={18} />
@@ -257,14 +257,14 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
               <button
                 type="button"
-                className="btn-vercel-ghost w-full sm:w-auto"
+                className="btn-vercel-ghost w-full sm:w-auto min-h-[44px]"
                 onClick={onClose}
               >
                 Close
               </button>
               <button
                 type="button"
-                className="btn-danger w-full sm:w-auto"
+                className="btn-danger w-full sm:w-auto min-h-[44px]"
                 onClick={handleSignOut}
                 disabled={loading}
               >
@@ -353,15 +353,23 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               />
             </div>
 
-            <div className="form-group relative" style={{ marginBottom: 0 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, minHeight: 24 }}>
                 <label htmlFor="modal-password-input" className="form-label" style={{ marginBottom: 0 }}>
                   Password
                 </label>
-                {isRegister && (
+                {isRegister ? (
                   <span style={{ fontSize: 12.5, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
                     Min. 6 characters
                   </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => switchAuthMode("forgot")}
+                    className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none px-2 py-2.5 min-h-[44px] cursor-pointer inline-flex items-center"
+                  >
+                    Forgot password?
+                  </button>
                 )}
               </div>
               <div className="password-input-wrap">
@@ -389,18 +397,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
                 </button>
               </div>
-
-              {!isRegister && (
-                <div className="absolute top-0 right-0">
-                  <button
-                    type="button"
-                    onClick={() => switchAuthMode("forgot")}
-                    className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none p-0 cursor-pointer"
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-              )}
 
               {/* Caps Lock Detection */}
               {isCapsLockOn && (

@@ -217,19 +217,19 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
         aria-modal="true"
         aria-labelledby="edit-appliance-title"
         onClick={(e) => e.stopPropagation()}
-        className="dialog-box modal-content max-w-lg w-full flex flex-col p-0 overflow-hidden rounded-2xl border border-[var(--border-hover)] bg-[var(--surface-card)] animate-scale-up"
+        className="dialog-box modal-content max-w-lg w-full flex flex-col !p-0 overflow-hidden sm:rounded-2xl border border-[var(--border-hover)] bg-[var(--surface-card)] animate-scale-up"
         style={{
           boxShadow: "0 25px 65px -10px rgba(0, 0, 0, 0.75), 0 0 0 1px var(--border-hover)",
-          maxHeight: "min(92vh, 760px)"
+          maxHeight: "min(92dvh, 760px)"
         }}
       >
         {/* Modal Header */}
-        <div className="p-4 sm:p-5 border-b border-[var(--border)] flex items-center justify-between bg-[var(--bg-subtle)] shrink-0">
-          <div className="flex items-center gap-3">
+        <div className="p-4 sm:p-5 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--bg-subtle)] shrink-0 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             <span className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center border border-sky-500/30 shrink-0 shadow-sm">
               {selectedCategoryMeta.icon}
             </span>
-            <div>
+            <div className="min-w-0">
               <h2 id="edit-appliance-title" className="text-base font-bold text-[var(--text-heading)] leading-snug">
                 Edit Appliance Profile
               </h2>
@@ -241,7 +241,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
+            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors shrink-0"
             title="Close modal (Esc)"
             aria-label="Close modal"
           >
@@ -250,7 +250,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
         </div>
 
         {/* Modal Body Form */}
-        <form onSubmit={handleSave} noValidate className="p-4 sm:p-5 overflow-y-auto space-y-4 bg-[var(--surface)] flex-1">
+        <form onSubmit={handleSave} noValidate className="p-4 sm:p-5 overflow-y-auto overflow-x-hidden space-y-4 bg-[var(--surface)] flex-1 min-w-0">
           {error && (
             <div
               role="alert"
@@ -438,13 +438,13 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="btn-vercel-secondary text-xs font-mono px-3.5 py-2 rounded-lg font-medium"
+              className="btn-vercel-secondary min-h-[44px] sm:min-h-[36px] text-xs font-mono px-3.5 py-2 rounded-lg font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-vercel-primary text-xs font-mono px-4 py-2 rounded-lg font-bold inline-flex items-center gap-1.5 shadow-sm"
+              className="btn-vercel-primary min-h-[44px] sm:min-h-[36px] text-xs font-mono px-4 py-2 rounded-lg font-bold inline-flex items-center gap-1.5 shadow-sm"
             >
               <CheckIcon size={14} />
               <span>Save Changes</span>

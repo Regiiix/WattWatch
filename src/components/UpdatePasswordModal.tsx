@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
 import { mapAuthError, evaluatePasswordStrength } from "@/lib/authHelpers";
 import {
@@ -30,6 +30,25 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
+  const backdropMouseDownRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    document.body.classList.add("modal-open");
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseRef.current();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.classList.remove("modal-open");
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
 
   const pwStrength = useMemo(() => evaluatePasswordStrength(password), [password]);
 
@@ -73,8 +92,14 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
   return (
     <div
       className="dialog-backdrop modal-backdrop"
+      onMouseDown={(e) => {
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (backdropMouseDownRef.current && e.target === e.currentTarget) {
+          onClose();
+        }
+        backdropMouseDownRef.current = false;
       }}
     >
       <div
@@ -101,7 +126,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
+            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
             aria-label="Close dialog"
           >
             <XIcon size={18} />

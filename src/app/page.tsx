@@ -1638,7 +1638,7 @@ function WattWatchDashboardContent() {
         onOpenAccountModal={handleOpenAccountModal}
       />
 
-      <main id="main-content" className={`flex-1 ${!user ? "auth-main-container" : "pb-24 md:pb-8"}`}>
+      <main id="main-content" className={`flex-1 min-w-0 w-full max-w-full overflow-x-clip ${!user ? "auth-main-container" : "pb-28 md:pb-8"}`}>
         {authLoading ? (
           <div className="flex-1 flex flex-col items-center justify-center py-28 text-center">
             <div className="w-8 h-8 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mb-4" />
@@ -1667,7 +1667,7 @@ function WattWatchDashboardContent() {
         ) : (
           <>
             <div
-              className={activeTab === "dashboard" ? "tab-panel-fade" : "hidden"}
+              className={activeTab === "dashboard" ? "tab-panel-fade min-w-0 w-full max-w-full" : "hidden"}
               aria-hidden={activeTab !== "dashboard"}
             >
               <DashboardView
@@ -1707,7 +1707,7 @@ function WattWatchDashboardContent() {
 
             {visitedTabs.analysis && (
               <div
-                className={activeTab === "analysis" ? "tab-panel-fade" : "hidden"}
+                className={activeTab === "analysis" ? "tab-panel-fade min-w-0 w-full max-w-full" : "hidden"}
                 aria-hidden={activeTab !== "analysis"}
               >
                 <AnalysisView
@@ -1732,7 +1732,7 @@ function WattWatchDashboardContent() {
 
             {visitedTabs.appliances && (
               <div
-                className={activeTab === "appliances" ? "tab-panel-fade" : "hidden"}
+                className={activeTab === "appliances" ? "tab-panel-fade min-w-0 w-full max-w-full" : "hidden"}
                 aria-hidden={activeTab !== "appliances"}
               >
                 <AppliancesView

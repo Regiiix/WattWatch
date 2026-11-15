@@ -302,7 +302,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   useEffect(() => {
     if (!isTrackModeMenuOpen) return;
     const handleOutside = (e: MouseEvent) => {
-      if (trackMenuRef.current && !trackMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[data-appliance-picker-portal="true"]')) return;
+      if (trackMenuRef.current && !trackMenuRef.current.contains(target as Node)) {
         setIsTrackModeMenuOpen(false);
       }
     };
@@ -764,44 +766,40 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           {/* Card 1: Overview (Financial & Bill Management) */}
           <div className="luminora-card" tabIndex={0} role="region" aria-label="Overview card">
             <div>
-              <div className="flex items-center justify-between gap-1 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-1 min-w-0">
                 <h2 className="luminora-card-title shrink-0 sm:shrink sm:truncate">Overview</h2>
                 <button
                   type="button"
                   onClick={() => onNavigateTab && onNavigateTab("analysis")}
-                  className="sm:hidden luminora-card-badge text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide shrink-0"
+                  className="sm:hidden luminora-card-badge inline-flex items-center min-h-[44px] -my-2 text-xs font-mono px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide shrink-0"
                   title="View In-Depth Energy Analysis"
                 >
                   BILL →
                 </button>
-                <div className="hidden sm:flex items-center gap-1 shrink-0">
+                <div className="hidden sm:flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => onNavigateTab && onNavigateTab("analysis")}
-                    className="luminora-card-badge text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 z-10 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md hover:bg-emerald-500/10 transition-colors"
+                    className="luminora-card-badge text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 z-10 px-1.5 py-0.5 rounded-md hover:bg-emerald-500/10 transition-colors"
                     title="View In-Depth Energy Analysis"
                   >
                     <span>Analysis →</span>
                   </button>
                   {isEditingBudget ? (
-                    <>
-                      <span className="text-slate-300 dark:text-slate-700">·</span>
-                      <button
-                        type="button"
-                        onClick={() => setIsEditingBudget(false)}
-                        className="text-xs font-mono text-[var(--text-muted)] hover:underline"
-                      >
-                        Cancel
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingBudget(false)}
+                      className="text-xs font-mono text-[var(--text-muted)] hover:underline px-1.5 py-0.5"
+                    >
+                      Cancel
+                    </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setIsEditingBudget(true)}
-                      className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 z-10 px-1 py-0.5 rounded hover:bg-sky-500/10 transition-colors"
+                      className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 z-10 px-1.5 py-0.5 rounded-md hover:bg-sky-500/10 transition-colors"
                       title="Set Monthly Electricity Budget"
                     >
-                      <span className="text-slate-300 dark:text-slate-700 mr-0.5 hidden sm:inline">·</span>
                       <SlidersIcon size={11} />
                       <span>Set Budget</span>
                     </button>
@@ -838,28 +836,40 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 </div>
                 <div>
                   {isEditingBudget ? (
-                    <div className="flex items-center gap-1.5 pt-0.5">
-                      <span className="font-mono text-xs font-bold text-sky-600">₱</span>
-                      <input
-                        type="number"
-                        min="100"
-                        max="50000"
-                        value={budgetInput}
-                        onChange={(e) => setBudgetInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleBudgetSubmit();
-                          if (e.key === "Escape") setIsEditingBudget(false);
-                        }}
-                        className="w-20 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-sky-400 text-xs font-bold font-mono text-[var(--text-heading)] shadow-inner"
-                        autoFocus
-                      />
-                      <button
-                        type="button"
-                        onClick={handleBudgetSubmit}
-                        className="btn-vercel-primary text-xs px-2.5 py-1 h-auto font-mono"
-                      >
-                        Save
-                      </button>
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5 min-w-0">
+                      <div className="flex items-center gap-1 min-w-0 flex-1">
+                        <span className="font-mono text-xs font-bold text-sky-600 shrink-0">₱</span>
+                        <input
+                          type="number"
+                          min="100"
+                          max="50000"
+                          value={budgetInput}
+                          onChange={(e) => setBudgetInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleBudgetSubmit();
+                            if (e.key === "Escape") setIsEditingBudget(false);
+                          }}
+                          className="w-16 min-w-0 flex-1 px-2 py-1 min-h-[36px] rounded-lg bg-white dark:bg-slate-900 border border-sky-400 text-xs font-bold font-mono text-[var(--text-heading)] shadow-inner"
+                          autoFocus
+                        />
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={handleBudgetSubmit}
+                          className="btn-vercel-primary text-xs px-2.5 py-1 min-h-[36px] font-mono"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsEditingBudget(false)}
+                          className="sm:hidden px-2 py-1 min-h-[36px] rounded-lg border border-[var(--border)] text-xs font-mono text-[var(--text-muted)]"
+                          aria-label="Cancel budget edit"
+                        >
+                          ×
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <button
@@ -905,12 +915,12 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           >
             <div>
               <div className="flex items-center justify-between gap-1 min-w-0">
-                <h2 className="luminora-card-title truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Smart Plug</h2>
+                <h2 className="luminora-card-title truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">Smart Plug</h2>
                 <span className={`luminora-card-badge text-xs font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1 shrink-0 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"}`}>
                   {isLive ? (
                     <>
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                      <span>LIVE<span className="hidden sm:inline"> 1Hz</span></span>
+                      <span>LIVE<span className="hidden xl:inline"> 1Hz</span></span>
                     </>
                   ) : (
                     <>
@@ -989,9 +999,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           >
             <div>
               <div className="flex items-center justify-between gap-1 min-w-0">
-                <h2 className="luminora-card-title truncate group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
-                  <span className="sm:hidden">Grid Power</span>
-                  <span className="hidden sm:inline">Electricity &amp; Power</span>
+                <h2 className="luminora-card-title truncate group-hover:text-sky-700 dark:group-hover:text-sky-400 transition-colors">
+                  Grid Power
                 </h2>
                 <span
                   className={`luminora-card-badge text-xs font-mono px-2.5 py-0.5 rounded-full border font-bold tracking-wide transition-colors shrink-0 ${
@@ -1003,19 +1012,19 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   {isLive && voltage > 0 ? (
                     voltage >= 198 && voltage <= 248 ? (
                       <>
-                        <span className="sm:hidden">GRID OK</span>
-                        <span className="hidden sm:inline">Grid OK · {Math.round(frequency || 60)}Hz</span>
+                        <span className="xl:hidden">GRID OK</span>
+                        <span className="hidden xl:inline">Grid OK · {Math.round(frequency || 60)}Hz</span>
                       </>
                     ) : (
                       <>
-                        <span className="sm:hidden">{voltage < 198 ? "LOW V" : "HIGH V"}</span>
-                        <span className="hidden sm:inline">{voltage < 198 ? "Low Voltage" : "High Voltage"}</span>
+                        <span className="xl:hidden">{voltage < 198 ? "LOW V" : "HIGH V"}</span>
+                        <span className="hidden xl:inline">{voltage < 198 ? "Low Voltage" : "High Voltage"}</span>
                       </>
                     )
                   ) : (
                     <>
-                      <span className="sm:hidden">GRID</span>
-                      <span className="hidden sm:inline">DETAILS →</span>
+                      <span className="xl:hidden">GRID</span>
+                      <span className="hidden xl:inline">DETAILS →</span>
                     </>
                   )}
                 </span>
@@ -1088,13 +1097,13 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 <span className="luminora-card-badge text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide group-hover:bg-emerald-500 group-hover:text-white transition-colors shrink-0">
                   {appliancesCount > 0 ? (
                     <>
-                      <span className="sm:hidden">NILM</span>
-                      <span className="hidden sm:inline">APP DETECTOR</span>
+                      <span className="xl:hidden">NILM</span>
+                      <span className="hidden xl:inline">APP DETECTOR</span>
                     </>
                   ) : (
                     <>
-                      <span className="sm:hidden">+ ADD</span>
-                      <span className="hidden sm:inline">+ ADD APPLIANCE</span>
+                      <span className="xl:hidden">+ ADD</span>
+                      <span className="hidden xl:inline">+ ADD APPLIANCE</span>
                     </>
                   )}
                 </span>
@@ -1194,7 +1203,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         onClick={() => setIsTrackModeMenuOpen((prev) => !prev)}
                         aria-expanded={isTrackModeMenuOpen}
                         aria-haspopup="listbox"
-                        className={`inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 min-h-[38px] rounded-full border font-semibold transition-all shadow-xs ${
+                        className={`inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 min-h-[44px] sm:min-h-[38px] rounded-full border font-semibold transition-all shadow-xs ${
                           lockedAppliance || isTrackModeMenuOpen
                             ? "bg-gradient-to-r from-sky-500/20 to-cyan-500/15 text-sky-900 dark:text-sky-100 border-sky-600 ring-2 ring-sky-500/25"
                             : "bg-gradient-to-r from-slate-100 to-white dark:from-slate-800/95 dark:to-slate-900/90 text-[var(--text-heading)] border-slate-300 dark:border-slate-600 hover:border-sky-500/60"
@@ -1237,8 +1246,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <div className="p-2.5 sm:p-4 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] mb-2.5 sm:mb-4">
                 {matchedAppliance ? (
                   <div>
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 flex items-center justify-center shrink-0 shadow-sm">
                           {getApplianceIcon(matchedAppliance.name, 24, "", matchedAppliance.category)}
                         </div>
@@ -1560,7 +1569,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       <button
                         type="button"
                         onClick={() => setShowTroubleshoot(!showTroubleshoot)}
-                        className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center px-2 py-1 min-h-[32px] rounded-md hover:bg-sky-500/10 transition-colors"
+                        className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-md hover:bg-sky-500/10 transition-colors"
                       >
                         Help?
                       </button>
@@ -1585,9 +1594,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => setShowTroubleshoot(false)}
-                      className="text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                      aria-label="Close quick connection help"
+                      className="touch-target rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)]"
                     >
-                      <XIcon size={12} />
+                      <XIcon size={14} />
                     </button>
                   </div>
                   <ol className="list-decimal list-inside text-slate-700 dark:text-slate-300 space-y-1 text-xs leading-relaxed">

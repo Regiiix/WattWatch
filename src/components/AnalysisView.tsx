@@ -358,6 +358,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   useEffect(() => {
     if (!isApplianceMenuOpen && !isComboFilterOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.('[data-appliance-picker-portal="true"]')) return;
       const target = e.target as Node;
       if (
         isApplianceMenuOpen &&
@@ -478,8 +480,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   const budgetDiff = Math.abs(currentTotalMonthly - targetBudget);
 
   return (
-    <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" className="ww-page-shell w-full px-2.5 sm:px-6 lg:px-10 xl:px-12 py-2.5 sm:py-4 flex flex-col gap-2.5 sm:gap-4">
-      <div className="flex flex-col gap-2.5 sm:gap-4 print-hide">
+    <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" className="ww-page-shell w-full min-w-0 max-w-full px-2.5 sm:px-6 lg:px-10 xl:px-12 py-2.5 sm:py-4 flex flex-col gap-2.5 sm:gap-4">
+      <div className="flex flex-col gap-2.5 sm:gap-4 print-hide min-w-0 w-full max-w-full">
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <p className="text-xs sm:text-sm text-[var(--text-muted)]">
           See how much your saved appliances cost per month and test ways to lower your electric bill.
@@ -513,18 +515,18 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           Slim Top Control Bar & Inline Monthly Budget Strip (No Bento Box Clutter)
           ==================================================================== */}
       <section
-        className={`analysis-toolbar flex flex-col gap-2.5 transition-all ${
+        className={`analysis-toolbar flex flex-col gap-2.5 transition-all min-w-0 w-full max-w-full ${
           isApplianceMenuOpen || isComboFilterOpen ? "relative z-30" : "relative z-10"
         }`}
         aria-label="Select appliance to analyze"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-col lg:flex-row lg:items-center flex-wrap justify-between gap-2.5 min-w-0 w-full max-w-full">
+          <div className="flex flex-col sm:flex-row sm:items-center flex-wrap gap-2 w-full lg:w-auto min-w-0">
             <span className="text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-[var(--text-heading)] shrink-0">
               Check Cost For:
             </span>
-            <div className="relative w-full sm:w-auto" ref={applianceMenuRef}>
-              <div className="horizon-switcher horizon-tabs-container w-full sm:w-auto py-0.5" role="group" aria-label="Appliance selector">
+            <div className="relative w-full sm:w-auto min-w-0" ref={applianceMenuRef}>
+              <div className="horizon-switcher horizon-tabs-container w-full sm:w-auto py-0.5 flex-wrap" role="group" aria-label="Appliance selector">
                 {appliances.length >= 2 && (
                   <button
                     type="button"
@@ -625,21 +627,21 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 sm:gap-2.5 w-full sm:w-auto pt-1 sm:pt-0">
+          <div className="flex flex-wrap sm:flex-nowrap items-center sm:justify-between lg:justify-end gap-2 sm:gap-2.5 w-full lg:w-auto pt-1 lg:pt-0 min-w-0 max-w-full">
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setShowPrintReport(true);
               }}
-              className="btn-vercel-primary text-xs sm:text-sm px-2.5 sm:px-3.5 py-1.5 sm:py-2 inline-flex items-center justify-center gap-1.5 sm:gap-2 font-semibold shadow-sm whitespace-nowrap w-full sm:w-auto shrink-0 min-w-0"
+              className="btn-vercel-primary flex-1 sm:flex-none text-xs sm:text-sm px-2.5 sm:px-3.5 py-1.5 sm:py-2 inline-flex items-center justify-center gap-1.5 sm:gap-2 font-semibold shadow-sm whitespace-nowrap sm:w-auto shrink-0 min-w-0 min-h-[44px] sm:min-h-[36px]"
               title="Preview executive energy summary report for defense or audit"
               aria-label="Preview Executive Report"
             >
               <FileTextIcon size={14} className="shrink-0" />
               <span className="truncate"><span className="hidden sm:inline">Preview Executive </span>Report</span>
             </button>
-            <span className={`inline-flex items-center justify-center min-h-[38px] text-xs sm:text-sm font-mono px-2.5 sm:px-3 py-1.5 rounded-full border font-bold whitespace-nowrap text-center shrink-0 w-full sm:w-auto truncate ${loadSeverity.badgeClass}`}>
+            <span className={`flex-1 sm:flex-none inline-flex items-center justify-center min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm font-mono px-2.5 sm:px-3 py-1.5 rounded-full border font-bold whitespace-nowrap text-center shrink-0 sm:w-auto min-w-0 truncate ${loadSeverity.badgeClass}`}>
               {formatWatts(netWatts)} · <span className="hidden sm:inline">{loadSeverity.label}</span>
               <span className="sm:hidden">{loadSeverity.label.replace("Low / Eco Draw", "Eco Draw").replace("High Power Draw", "High Draw").replace("Moderate Load", "Moderate").replace("Heavy Load", "Heavy")}</span>
             </span>
@@ -670,7 +672,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   setIsComboFilterOpen(!isComboFilterOpen);
                   setIsApplianceMenuOpen(false);
                 }}
-                className="btn-vercel-secondary text-xs px-3 py-1 inline-flex items-center gap-1.5 font-semibold"
+                className="btn-vercel-secondary min-h-[44px] sm:min-h-[36px] text-xs px-3 py-1 inline-flex items-center gap-1.5 font-semibold"
               >
                 <SlidersIcon size={13} className="text-sky-400" />
                 <span>Customize ({selectedComboIds.length}/{appliances.length})</span>
@@ -743,7 +745,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           type="button"
           onClick={() => setMobileSection("forecast")}
           aria-current={mobileSection === "forecast" ? "page" : undefined}
-          className={`mobile-analysis-tab ${mobileSection === "forecast" ? "active" : ""}`}
+          className={`mobile-analysis-tab ${mobileSection === "forecast" ? "is-active active" : ""}`}
         >
           <span>Bill &amp; Budget</span>
         </button>
@@ -751,7 +753,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           type="button"
           onClick={() => setMobileSection("simulator")}
           aria-current={mobileSection === "simulator" ? "page" : undefined}
-          className={`mobile-analysis-tab ${mobileSection === "simulator" ? "active" : ""}`}
+          className={`mobile-analysis-tab ${mobileSection === "simulator" ? "is-active active" : ""}`}
         >
           <span>Simulator</span>
         </button>
@@ -760,7 +762,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             type="button"
             onClick={() => setMobileSection("breakdown")}
             aria-current={mobileSection === "breakdown" ? "page" : undefined}
-            className={`mobile-analysis-tab ${mobileSection === "breakdown" ? "active" : ""}`}
+            className={`mobile-analysis-tab ${mobileSection === "breakdown" ? "is-active active" : ""}`}
           >
             <span>Breakdown &amp; Tips</span>
           </button>
@@ -847,7 +849,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               <button
                 type="button"
                 onClick={() => setIsEditingBudget(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-sky-500/40 text-xs font-bold text-sky-600 dark:text-sky-400 transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[32px] px-3 py-1.5 sm:py-1 rounded-lg bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-sky-500/40 text-xs font-bold text-sky-600 dark:text-sky-400 transition-colors"
                 title="Change monthly electricity budget"
               >
                 <SlidersIcon size={12} />
@@ -998,7 +1000,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => setIsMobileRateEditorOpen(true)}
-                      className="text-xs font-mono text-sky-500 dark:text-sky-400 font-semibold hover:underline"
+                      className="inline-flex items-center min-h-[44px] px-1 text-xs font-mono text-sky-500 dark:text-sky-400 font-semibold hover:underline"
                     >
                       Edit Rate →
                     </button>
@@ -1162,12 +1164,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     <span className="text-xs font-mono uppercase text-emerald-800 dark:text-emerald-300 font-bold block">
                       You Save Every Month
                     </span>
-                    <span className="text-xl sm:text-2xl font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                      +{formatPhp(savedMonthlyCost)}
-                    </span>
-                    <span className="text-xs font-mono text-emerald-700 dark:text-emerald-300 font-semibold ml-1.5">
-                      (+{formatPhp(savedMonthlyCost * 12)}/yr)
-                    </span>
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="text-xl sm:text-2xl font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                        +{formatPhp(savedMonthlyCost)}
+                      </span>
+                      <span className="text-xs font-mono text-emerald-700 dark:text-emerald-300 font-semibold">
+                        (+{formatPhp(savedMonthlyCost * 12)}/yr)
+                      </span>
+                    </div>
                   </div>
                   <div className="text-right font-mono">
                     <span className="text-xs uppercase text-[var(--text-muted)] block">Energy Saved</span>
@@ -1258,7 +1262,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                                   e.stopPropagation();
                                   setEditingAppliance(item);
                                 }}
-                                className="p-1 rounded-md text-slate-400 hover:text-emerald-500 hover:bg-emerald-500/10 transition-colors"
+                                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-md text-slate-400 hover:text-emerald-500 hover:bg-emerald-500/10 transition-colors"
                                 title={`Edit ${item.name}`}
                                 aria-label={`Edit ${item.name}`}
                               >
@@ -1538,7 +1542,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           ==================================================================== */}
       {showPrintReport && (
         <div
-          className="dialog-backdrop modal-backdrop fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md print-modal-backdrop"
+          className="dialog-backdrop modal-backdrop fixed inset-0 z-[1000] flex items-center justify-center p-2 sm:p-6 bg-black/80 backdrop-blur-md print-modal-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="executive-report-title"
@@ -1553,11 +1557,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           }}
         >
           <div
-            className="print-modal-window relative w-full flex flex-col overflow-hidden"
+            className="print-modal-window relative w-full min-w-0 flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Top Preview Toolbar (Hidden in print) */}
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-[var(--border)] bg-[var(--surface)] text-xs print-hide shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 py-3 border-b border-[var(--border)] bg-[var(--surface)] text-xs print-hide shrink-0 min-w-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
                   <FileTextIcon size={14} />
@@ -1589,7 +1593,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 <button
                   type="button"
                   onClick={() => setShowPrintReport(false)}
-                  className="btn-vercel-ghost text-xs p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                  className="touch-target inline-flex items-center justify-center btn-vercel-ghost text-xs p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   aria-label="Close report preview"
                   title="Close preview"
                 >
@@ -1599,7 +1603,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
 
             {/* Scrollable Report Content Document Sheet */}
-            <div className="print-modal-content flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6 sm:gap-7">
+            <div className="print-modal-content flex-1 min-h-0 min-w-0 w-full overflow-y-auto p-3 sm:p-6 lg:p-8 flex flex-col gap-5 sm:gap-7">
               {/* Print Stylesheet Overrides */}
               <style>{`
                 @media print {
@@ -1716,7 +1720,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               `}</style>
 
               {/* Document Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)] print-border-light">
+              <div className="min-w-0 w-full max-w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)] print-border-light">
                 <div>
                   <h1 id="executive-report-title" className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-heading)] print-text-dark">
                     WattWatch Executive Energy Report
@@ -1790,8 +1794,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               </div>
 
               {/* Appliance Breakdown Audit Table */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
+              <div className="space-y-2 min-w-0 w-full max-w-full">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)] print-text-dark">
                     Appliance Inventory &amp; Cost Contribution
                   </h3>
@@ -1800,8 +1804,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   </span>
                 </div>
 
-                <div className="overflow-x-auto border border-[var(--border)] print-border-light rounded-xl">
-                  <table className="w-full min-w-[600px] sm:min-w-0 text-xs">
+                <div className="w-full max-w-full min-w-0 overflow-x-auto border border-[var(--border)] print-border-light rounded-xl">
+                  <table className="w-full min-w-[540px] sm:min-w-0 text-xs">
                     <thead className="bg-[var(--surface-sunken)] print-bg-light border-b border-[var(--border)] print-border-light font-mono text-slate-600 dark:text-slate-300 print-text-dark uppercase font-semibold text-xs tracking-wider">
                       <tr>
                         <th className="py-2.5 px-3 text-left">Appliance &amp; Load Profile</th>

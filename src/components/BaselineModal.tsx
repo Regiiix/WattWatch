@@ -173,7 +173,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
+              className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
               aria-label="Close dialog"
             >
               <XIcon size={16} />
@@ -229,14 +229,14 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
               <button
                 type="button"
-                className="btn-vercel-ghost w-full sm:w-auto"
+                className="btn-vercel-ghost w-full sm:w-auto min-h-[44px]"
                 onClick={onClose}
               >
                 Cancel
               </button>
               <button
                 type="button"
-                className="btn-vercel-primary w-full sm:w-auto"
+                className="btn-vercel-primary w-full sm:w-auto min-h-[44px]"
                 onClick={handleStartMeasurement}
               >
                 <ClockIcon size={14} />
