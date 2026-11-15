@@ -40,6 +40,7 @@ import {
   applyRealtimeDeviceEvent
 } from "../src/lib/applianceSync.ts";
 import { aggregateSessionAnalytics } from "../src/lib/sessionAnalytics.ts";
+import { reconcileTelemetrySamplesIntoSessions } from "../src/lib/sessionReconciler.ts";
 import { evaluateUsageAlerts, DEFAULT_ALERT_PREFS } from "../src/lib/alertRules.ts";
 
 assert.equal(formatCurrency(12.5), "₱ 12.50");
@@ -621,4 +622,91 @@ const upsertPayload = toCloudDeviceRow("user-1", savedFan);
 assert.equal(upsertPayload.appliance_id, "app-fan-old");
 assert.equal(upsertPayload.category, "fan");
 
-console.log("Unit tests passed: 91 assertions");
+// 11. Background & outage telemetry reconciliation (Auto Detect catch-up + PZEM outage bridge + Manual Lock exclusion)
+const reconT0 = Date.parse("2026-11-15T10:00:00.000Z");
+const reconSamples = [
+  // Fan runs 10:00:00 -> 10:00:30 (47W raw - 1W baseline = 46W net)
+  { recorded_at: new Date(reconT0).toISOString(), voltage_v: 230, current_a: 0.21, power_w: 47, energy_kwh: 10.0, pf: 0.98 },
+  { recorded_at: new Date(reconT0 + 10_000).toISOString(), voltage_v: 230, current_a: 0.21, power_w: 47, energy_kwh: 10.0001, pf: 0.98 },
+  { recorded_at: new Date(reconT0 + 20_000).toISOString(), voltage_v: 230, current_a: 0.21, power_w: 47, energy_kwh: 10.0003, pf: 0.98 },
+  { recorded_at: new Date(reconT0 + 30_000).toISOString(), voltage_v: 230, current_a: 0.21, power_w: 47, energy_kwh: 10.0004, pf: 0.98 },
+  // 10-minute Wi-Fi outage (10:00:30 -> 10:10:30) where PZEM hardware counted +0.0096 kWh (~46W * 10m + baseline)
+  { recorded_at: new Date(reconT0 + 630_000).toISOString(), voltage_v: 230, current_a: 0.21, power_w: 47, energy_kwh: 10.010, pf: 0.98 },
+  // Fan unplugged cleanly at 10:10:40 and stays idle through 10:13:00 (>=120s)
+  { recorded_at: new Date(reconT0 + 640_000).toISOString(), voltage_v: 230, current_a: 0.01, power_w: 1.0, energy_kwh: 10.010, pf: 0.5 },
+  { recorded_at: new Date(reconT0 + 780_000).toISOString(), voltage_v: 230, current_a: 0.01, power_w: 1.0, energy_kwh: 10.010, pf: 0.5 }
+];
+
+const reconRes = reconcileTelemetrySamplesIntoSessions({
+  existingSessions: [],
+  samples: reconSamples,
+  appliances: [savedFan],
+  baselineWatts: 1.0,
+  isBaselineMeasured: true,
+  rate: 14.83,
+  deviceId: "smart-wire-01",
+  nowMs: reconT0 + 780_000,
+  isDeviceCurrentlyOnline: true,
+  currentLiveVoltage: 230
+});
+assert.equal(reconRes.activeSessions.length, 0);
+assert.equal(reconRes.completedSessions.length, 1);
+assert.equal(reconRes.completedSessions[0].applianceId, "app-fan-old");
+// Expect ~0.000383 (30s) + ~0.009433 (10m PZEM delta - 1W baseline) ≈ 0.0098 kWh
+assert.ok(reconRes.completedSessions[0].usageKwh > 0.009 && reconRes.completedSessions[0].usageKwh < 0.011);
+
+// Blackout safety: voltage < 10V must charge ZERO phantom kWh and pause cleanly without false closure inside 120s
+const blackoutSamples = [
+  { recorded_at: new Date(reconT0).toISOString(), voltage_v: 230, current_a: 0.21, power_w: 47, energy_kwh: 20.0, pf: 0.98 },
+  { recorded_at: new Date(reconT0 + 10_000).toISOString(), voltage_v: 230, current_a: 0.21, power_w: 47, energy_kwh: 20.0001, pf: 0.98 },
+  { recorded_at: new Date(reconT0 + 60_000).toISOString(), voltage_v: 0, current_a: 0, power_w: 0, energy_kwh: 20.0001, pf: 0 }
+];
+const blackoutRes = reconcileTelemetrySamplesIntoSessions({
+  existingSessions: [],
+  samples: blackoutSamples,
+  appliances: [savedFan],
+  baselineWatts: 1.0,
+  isBaselineMeasured: true,
+  rate: 14.83,
+  deviceId: "smart-wire-01",
+  nowMs: reconT0 + 70_000,
+  isDeviceCurrentlyOnline: false,
+  currentLiveVoltage: 0
+});
+assert.equal(blackoutRes.activeSessions.length, 1);
+assert.equal(blackoutRes.activeSessions[0].status, "grace_hold");
+assert.ok(blackoutRes.activeSessions[0].usageKwh < 0.00025);
+
+// Manual Lock exclusivity: Auto Detect reconciler must NEVER double-attribute time ranges owned by manual_lock
+const manualOwnedSession = {
+  sessionId: "mlock_1731664800000",
+  deviceId: "smart-wire-01",
+  applianceId: "app-fan-old",
+  applianceName: "Stand Fan",
+  category: "fan",
+  status: "active",
+  usageKwh: 0.005,
+  cost: 0.074,
+  disaggregationMethod: "manual_lock",
+  startedAt: new Date(reconT0 - 10_000).toISOString(),
+  lastSeenAt: new Date(reconT0 + 60_000).toISOString()
+};
+const manualExcludedRes = reconcileTelemetrySamplesIntoSessions({
+  existingSessions: [manualOwnedSession],
+  samples: reconSamples.slice(0, 4),
+  appliances: [savedFan],
+  baselineWatts: 1.0,
+  isBaselineMeasured: true,
+  rate: 14.83,
+  deviceId: "smart-wire-01",
+  nowMs: reconT0 + 60_000,
+  manualLockedId: "app-fan-old",
+  manualLockStartedAtMs: reconT0 - 10_000,
+  isDeviceCurrentlyOnline: true,
+  currentLiveVoltage: 230
+});
+assert.equal(manualExcludedRes.activeSessions.length, 1);
+assert.equal(manualExcludedRes.activeSessions[0].sessionId, "mlock_1731664800000");
+assert.equal(manualExcludedRes.completedSessions.length, 0);
+
+console.log("Unit tests passed: 100+ assertions");

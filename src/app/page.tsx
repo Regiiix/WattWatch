@@ -25,7 +25,7 @@ import {
   evaluateUsageAlerts,
   type AlertPreferences
 } from "@/lib/alertRules";
-import type { ApplianceRecord } from "@/types";
+import type { ApplianceRecord, DeviceOwnerRow, ManualLockState } from "@/types";
 
 const AnalysisView = dynamic(
   () => import("@/components/AnalysisView").then((m) => m.AnalysisView),
@@ -280,6 +280,7 @@ function WattWatchDashboardContent() {
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
     let userDevicesChannel: ReturnType<typeof supabase.channel> | null = null;
+    let ownerLockChannel: ReturnType<typeof supabase.channel> | null = null;
     let isCancelled = false;
 
     if (!user) {
@@ -294,6 +295,8 @@ function WattWatchDashboardContent() {
       setUserInitialEnergy(0);
       setUserAccumulatedKwh(0);
       setIsReturningUser(false);
+      setManualLockedId(null);
+      setManualLockStartedAtMs(null);
       setAlertPrefs(DEFAULT_ALERT_PREFS);
       highLoadSustainedSinceRef.current = null;
       alertCooldownRef.current = {};
@@ -347,6 +350,10 @@ function WattWatchDashboardContent() {
           setAlertPrefs({ ...DEFAULT_ALERT_PREFS, ...parsedPrefs });
         }
       }
+      const cachedManualLock = localStorage.getItem(getUserStorageKey("manual-lock", userId));
+      if (cachedManualLock) {
+        setManualLockedId(cachedManualLock);
+      }
     } catch (_) {}
 
     // Step B: Fetch authoritative cloud state from Supabase for this user
@@ -383,6 +390,7 @@ function WattWatchDashboardContent() {
               activeUntil?: string;
               initialEnergy?: number;
               accumulatedKwh?: number;
+              manualLock?: ManualLockState | null;
             })
           : null;
 
@@ -409,6 +417,20 @@ function WattWatchDashboardContent() {
           if (Number.isFinite(leaseAccumulated) && leaseAccumulated >= 0) {
             setUserAccumulatedKwh(leaseAccumulated);
           }
+          if (leaseCheck && "manualLock" in leaseCheck) {
+            const cloudLock = leaseCheck.manualLock;
+            const nextLockedId = cloudLock?.applianceId ?? null;
+            const parsedStart = cloudLock?.startedAt ? Date.parse(cloudLock.startedAt) : NaN;
+            setManualLockedId(nextLockedId);
+            setManualLockStartedAtMs(Number.isFinite(parsedStart) ? parsedStart : null);
+            try {
+              if (nextLockedId) {
+                localStorage.setItem(getUserStorageKey("manual-lock", userId), nextLockedId);
+              } else {
+                localStorage.removeItem(getUserStorageKey("manual-lock", userId));
+              }
+            } catch (_) {}
+          }
           // Renew lease server-side when device is alive so returning sessions stay active seamlessly
           if (isDeviceAlive) {
             supabase.rpc("renew_device_lease", { p_device_id: "smart-wire-01" }).then(() => {});
@@ -416,6 +438,11 @@ function WattWatchDashboardContent() {
         } else {
           // New or expired user: requires explicit Step 2 pairing via Connect Device / PairModal
           setIsPaired(false);
+          setManualLockedId(null);
+          setManualLockStartedAtMs(null);
+          try {
+            localStorage.removeItem(getUserStorageKey("manual-lock", userId));
+          } catch (_) {}
         }
 
         // 2. Parse user settings from concurrently fetched public.user_settings
@@ -551,13 +578,57 @@ function WattWatchDashboardContent() {
       )
       .subscribe();
 
+    // Realtime subscription for `public.device_owners` so cloud Auto-Resume or cross-device Manual Lock changes sync immediately
+    ownerLockChannel = supabase
+      .channel(`device-owner-lock-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "device_owners",
+          filter: `user_id=eq.${userId}`
+        },
+        (payload) => {
+          if (isCancelled) return;
+          const row = payload.new as Partial<DeviceOwnerRow> | undefined;
+          if (!row || row.device_id !== "smart-wire-01") return;
+          const nextLockId = row.manual_lock_appliance_id ?? null;
+          const prevLockId = manualLockedIdRef.current;
+          if (nextLockId === prevLockId) return;
+
+          const parsedStart = row.manual_lock_started_at ? Date.parse(row.manual_lock_started_at) : NaN;
+          setManualLockedId(nextLockId);
+          setManualLockStartedAtMs(Number.isFinite(parsedStart) ? parsedStart : null);
+          try {
+            if (nextLockId) {
+              localStorage.setItem(getUserStorageKey("manual-lock", userId), nextLockId);
+            } else {
+              localStorage.removeItem(getUserStorageKey("manual-lock", userId));
+            }
+          } catch (_) {}
+
+          if (prevLockId && !nextLockId && row.paired !== false) {
+            const prevApp = latestAppliancesRef.current.find((a) => a.id === prevLockId);
+            info(
+              `Returned to Auto Detect after ${prevApp?.name ?? "locked appliance"} finished unplugging.`,
+              "Auto Detect Resumed"
+            );
+          }
+        }
+      )
+      .subscribe();
+
     return () => {
       isCancelled = true;
       if (userDevicesChannel) {
         supabase.removeChannel(userDevicesChannel);
       }
+      if (ownerLockChannel) {
+        supabase.removeChannel(ownerLockChannel);
+      }
     };
-  }, [user?.id]);
+  }, [user?.id, info]);
 
   useEffect(() => {
     setVisitedTabs((prev) => (prev[activeTab] ? prev : { ...prev, [activeTab]: true }));
@@ -635,6 +706,20 @@ function WattWatchDashboardContent() {
             { onConflict: "user_id,setting_key" }
           )
           .then(() => {});
+        const activeLockId = manualLockedIdRef.current;
+        if (activeLockId && isPaired) {
+          const lockedApp = latestAppliancesRef.current.find((a) => a.id === activeLockId);
+          supabase
+            .rpc("set_manual_tracking_lock", {
+              p_device_id: "smart-wire-01",
+              p_appliance_id: activeLockId,
+              p_appliance_name: lockedApp?.name ?? null,
+              p_category: lockedApp?.category ?? "Other",
+              p_baseline_w: isBaselineMeasured ? baselineWatts : 0,
+              p_tariff_rate: newRate
+            })
+            .then(() => {});
+        }
       } catch (_) {}
     }
     if (isInitialStep1) {
@@ -645,7 +730,7 @@ function WattWatchDashboardContent() {
     } else {
       success(`Electricity rate updated to ₱${newRate.toFixed(2)}/kWh across forecasts.`, "Tariff Rate Updated");
     }
-  }, [user, isRateConfirmed, success]);
+  }, [user, isRateConfirmed, isPaired, isBaselineMeasured, baselineWatts, success]);
 
   const handleBudgetChange = useCallback((newBudget: number) => {
     setMonthlyBudget(newBudget);
@@ -719,6 +804,9 @@ function WattWatchDashboardContent() {
 
   const [disambiguatedId, setDisambiguatedId] = useState<string | null>(null);
   const [manualLockedId, setManualLockedId] = useState<string | null>(null);
+  const [manualLockStartedAtMs, setManualLockStartedAtMs] = useState<number | null>(null);
+  const manualLockedIdRef = useRef<string | null>(null);
+  manualLockedIdRef.current = manualLockedId;
   const hadLockedSessionRef = useRef<boolean>(false);
   const [sessionPowerHistory, setSessionPowerHistory] = useState<number[]>([]);
   const lastSessionTsRef = useRef<number>(0);
@@ -765,16 +853,75 @@ function WattWatchDashboardContent() {
     });
   }, [isPaired, hardwareIsLive, liveReading, medianNetPower, appliances, disambiguatedId, sessionPowerHistory, manualLockedId]);
 
-  const { activeSessions, recentSessions, clearSessionHistory } = useApplianceSessions({
+  const {
+    activeSessions,
+    recentSessions,
+    clearSessionHistory,
+    refreshSessionsFromCloud
+  } = useApplianceSessions({
     userId: user?.id && !isDemoUser ? user.id : undefined,
     deviceId: "smart-wire-01",
     isPaired,
     isLive: hardwareIsLive,
     presenceState,
     readingTimestamp: liveReading?.timestamp,
+    currentVoltage: liveReading?.voltage ?? 0,
     nilmResult: sessionNilmResult,
-    rate
+    rate,
+    appliances,
+    baselineWatts,
+    isBaselineMeasured,
+    manualLockedId,
+    manualLockStartedAtMs
   });
+
+  const handleManualLockChange = useCallback(
+    async (nextId: string | null) => {
+      const normalizedNext = nextId || null;
+      const targetApp = normalizedNext
+        ? latestAppliancesRef.current.find((a) => a.id === normalizedNext) ?? null
+        : null;
+
+      setManualLockedId(normalizedNext);
+      setManualLockStartedAtMs(normalizedNext ? Date.now() : null);
+
+      if (!user || isDemoUser) return;
+
+      try {
+        if (normalizedNext) {
+          localStorage.setItem(getUserStorageKey("manual-lock", user.id), normalizedNext);
+        } else {
+          localStorage.removeItem(getUserStorageKey("manual-lock", user.id));
+        }
+      } catch (_) {}
+
+      if (!isPaired) return;
+
+      try {
+        const supabase = createBrowserSupabaseClient();
+        const { data, error } = await supabase.rpc("set_manual_tracking_lock", {
+          p_device_id: "smart-wire-01",
+          p_appliance_id: normalizedNext,
+          p_appliance_name: targetApp?.name ?? null,
+          p_category: targetApp?.category ?? "Other",
+          p_baseline_w: isBaselineMeasured ? baselineWatts : 0,
+          p_tariff_rate: rate
+        });
+        if (!error && data && typeof data === "object") {
+          const resObj = data as { manualLock?: ManualLockState | null };
+          const startedIso = resObj.manualLock?.startedAt;
+          if (startedIso) {
+            const parsedStart = Date.parse(startedIso);
+            if (Number.isFinite(parsedStart)) {
+              setManualLockStartedAtMs(parsedStart);
+            }
+          }
+        }
+        refreshSessionsFromCloud(true);
+      } catch (_) {}
+    },
+    [user, isDemoUser, isPaired, isBaselineMeasured, baselineWatts, rate, refreshSessionsFromCloud]
+  );
 
   useEffect(() => {
     activeSessionIdsRef.current = activeSessions
@@ -875,17 +1022,18 @@ function WattWatchDashboardContent() {
     info
   ]);
 
-  // Option A Unplug Safety: reset manual target lock automatically once the locked appliance's
-  // session ends at idle (< 2W) or if that profile is deleted, preventing future misattribution.
+  // Option A Unplug Safety: reset manual target lock only when profile is deleted OR
+  // (for local/demo sessions) once live AC mains confirmed idle (< 2W). Never unlock on Wi-Fi drops or blackouts.
+  // For signed-in cloud accounts, Postgres ingest_device_telemetry handles 24/7 live unplug auto-resume safely.
   useEffect(() => {
     if (!manualLockedId) {
       hadLockedSessionRef.current = false;
       return;
     }
     const lockedApp = appliances.find((a) => a.id === manualLockedId);
-    if (!lockedApp) {
+    if (appliances.length > 0 && !lockedApp) {
       hadLockedSessionRef.current = false;
-      setManualLockedId(null);
+      void handleManualLockChange(null);
       return;
     }
     const hasActiveForLocked = activeSessions.some((s) => s.applianceId === manualLockedId);
@@ -893,12 +1041,92 @@ function WattWatchDashboardContent() {
       hadLockedSessionRef.current = true;
       return;
     }
-    if (hadLockedSessionRef.current && pairedNetPower < 2 && medianNetPower < 2) {
+
+    // Cloud accounts rely on server-side AC-verified unplug detection in ingest_device_telemetry
+    if (user && !isDemoUser) {
+      return;
+    }
+
+    // Demo fallback: never auto-unlock while offline, delayed, or blacked out (< 10V)
+    const voltageNow = liveReading?.voltage ?? 0;
+    if (!hardwareIsLive || presenceState !== "ONLINE" || voltageNow < 10) {
+      return;
+    }
+
+    if (lockedApp && hadLockedSessionRef.current && pairedNetPower < 2 && medianNetPower < 2) {
       hadLockedSessionRef.current = false;
-      setManualLockedId(null);
+      void handleManualLockChange(null);
       info(`Returned to Auto Detect after ${lockedApp.name} finished unplugging.`, "Auto Detect Resumed");
     }
-  }, [manualLockedId, appliances, activeSessions, pairedNetPower, medianNetPower, info]);
+  }, [
+    manualLockedId,
+    appliances,
+    activeSessions,
+    pairedNetPower,
+    medianNetPower,
+    hardwareIsLive,
+    presenceState,
+    liveReading?.voltage,
+    user,
+    isDemoUser,
+    handleManualLockChange,
+    info
+  ]);
+
+  // Re-check cloud lease & Manual Lock state when returning to the app after backgrounding/minimizing
+  useEffect(() => {
+    if (!user || isDemoUser || !isPaired) return;
+    const supabase = createBrowserSupabaseClient();
+    let hiddenAt = 0;
+
+    const syncLockOnResume = async () => {
+      try {
+        const { data } = await supabase.rpc("check_device_lease", { p_device_id: "smart-wire-01" });
+        if (!data || typeof data !== "object") return;
+        const res = data as { isPaired?: boolean; manualLock?: ManualLockState | null };
+        if (res.isPaired === false) {
+          setIsPaired(false);
+          setManualLockedId(null);
+          setManualLockStartedAtMs(null);
+          return;
+        }
+        const nextId = res.manualLock?.applianceId ?? null;
+        const prevId = manualLockedIdRef.current;
+        if (nextId !== prevId) {
+          const parsedStart = res.manualLock?.startedAt ? Date.parse(res.manualLock.startedAt) : NaN;
+          setManualLockedId(nextId);
+          setManualLockStartedAtMs(Number.isFinite(parsedStart) ? parsedStart : null);
+          try {
+            if (nextId) {
+              localStorage.setItem(getUserStorageKey("manual-lock", user.id), nextId);
+            } else {
+              localStorage.removeItem(getUserStorageKey("manual-lock", user.id));
+            }
+          } catch (_) {}
+          if (prevId && !nextId) {
+            const prevApp = latestAppliancesRef.current.find((a) => a.id === prevId);
+            info(
+              `Returned to Auto Detect after ${prevApp?.name ?? "locked appliance"} finished unplugging.`,
+              "Auto Detect Resumed"
+            );
+          }
+        }
+      } catch (_) {}
+    };
+
+    const handleVis = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (document.visibilityState === "visible" && hiddenAt > 0 && Date.now() - hiddenAt >= 8000) {
+        void syncLockOnResume();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVis);
+    return () => document.removeEventListener("visibilitychange", handleVis);
+  }, [user, isDemoUser, isPaired, info]);
 
   // Continuous 15-minute background lease heartbeat: keeps active_until 24 hours in the future
   // ONLY while the dashboard is open AND the physical hardware is actively online & streaming
@@ -965,6 +1193,20 @@ function WattWatchDashboardContent() {
             { onConflict: "user_id,setting_key" }
           )
           .then(() => {});
+        const activeLockId = manualLockedIdRef.current;
+        if (activeLockId && isPaired) {
+          const lockedApp = latestAppliancesRef.current.find((a) => a.id === activeLockId);
+          supabase
+            .rpc("set_manual_tracking_lock", {
+              p_device_id: "smart-wire-01",
+              p_appliance_id: activeLockId,
+              p_appliance_name: lockedApp?.name ?? null,
+              p_category: lockedApp?.category ?? "Other",
+              p_baseline_w: newBaseline,
+              p_tariff_rate: rate
+            })
+            .then(() => {});
+        }
       } catch (_) {}
     }
     success(`ESP32 baseline recorded at ${newBaseline.toFixed(1)}W. Background power will be automatically subtracted.`, "Baseline Recorded");
@@ -1071,6 +1313,13 @@ function WattWatchDashboardContent() {
     // 1. Optimistic UI update: instantly update unpair state
     setIsPaired(false);
     setUserInitialEnergy(0);
+    setManualLockedId(null);
+    setManualLockStartedAtMs(null);
+    if (user && !isDemoUser) {
+      try {
+        localStorage.removeItem(getUserStorageKey("manual-lock", user.id));
+      } catch (_) {}
+    }
     info("Smart plug unlinked from your account.", "Device Unpaired");
 
     // 2. Fire single asynchronous backend unpair call and refresh accumulated kWh baseline
@@ -1443,7 +1692,7 @@ function WattWatchDashboardContent() {
                 disambiguatedId={disambiguatedId}
                 onDisambiguate={setDisambiguatedId}
                 manualLockedId={manualLockedId}
-                onManualLockChange={setManualLockedId}
+                onManualLockChange={handleManualLockChange}
                 onExpandApplianceRange={handleExpandApplianceRange}
                 isReturningUser={isReturningUser}
                 userInitialEnergy={userInitialEnergy}

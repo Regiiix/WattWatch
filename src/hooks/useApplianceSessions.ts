@@ -3,9 +3,13 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
 import { ApplianceSessionTracker, isMicroBlipSession } from "@/lib/sessionTracker";
+import {
+  reconcileTelemetrySamplesIntoSessions,
+  type TelemetrySampleInput
+} from "@/lib/sessionReconciler";
 import type { PresenceState } from "@/hooks/useDeviceTelemetry";
 import type { NilmMatchResult } from "@/lib/nilmEngine";
-import type { UsageSession, UserSessionRow } from "@/types";
+import type { ApplianceRecord, UsageSession, UserSessionRow } from "@/types";
 
 interface UseApplianceSessionsOptions {
   userId?: string | null;
@@ -14,14 +18,31 @@ interface UseApplianceSessionsOptions {
   isLive: boolean;
   presenceState: PresenceState;
   readingTimestamp?: number | null;
+  currentVoltage?: number;
   nilmResult: NilmMatchResult | null;
   rate: number;
+  appliances?: ApplianceRecord[];
+  baselineWatts?: number;
+  isBaselineMeasured?: boolean;
+  manualLockedId?: string | null;
+  manualLockStartedAtMs?: number | null;
 }
 
 const PERSIST_THROTTLE_MS = 10_000;
+const RECONCILE_MIN_AWAY_MS = 8_000;
+const SAMPLES_PAGE_SIZE = 1000;
+const MAX_SAMPLE_PAGES = 6;
 
 function getSessionStorageKey(userId: string): string {
   return `wattwatch-sessions-${userId}`;
+}
+
+function getClearedAtStorageKey(userId: string): string {
+  return `wattwatch-sessions-cleared-${userId}`;
+}
+
+function isServerManagedLockSession(s: Pick<UsageSession, "sessionId" | "disaggregationMethod">): boolean {
+  return s.disaggregationMethod === "manual_lock" || s.sessionId.startsWith("mlock_");
 }
 
 function mapRowToUsageSession(row: UserSessionRow): UsageSession {
@@ -45,6 +66,10 @@ function mapRowToUsageSession(row: UserSessionRow): UsageSession {
   };
 }
 
+function sortDescByStart(list: UsageSession[]): UsageSession[] {
+  return [...list].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+}
+
 export function useApplianceSessions({
   userId,
   deviceId,
@@ -52,33 +77,97 @@ export function useApplianceSessions({
   isLive,
   presenceState,
   readingTimestamp,
+  currentVoltage = 0,
   nilmResult,
-  rate
+  rate,
+  appliances = [],
+  baselineWatts = 0,
+  isBaselineMeasured = false,
+  manualLockedId = null,
+  manualLockStartedAtMs = null
 }: UseApplianceSessionsOptions) {
   const [activeSessions, setActiveSessions] = useState<UsageSession[]>([]);
   const [recentSessions, setRecentSessions] = useState<UsageSession[]>([]);
+
   const trackerRef = useRef<ApplianceSessionTracker>(new ApplianceSessionTracker());
+  const serverManualMapRef = useRef<Map<string, UsageSession>>(new Map());
   const lastCloudSyncRef = useRef<Map<string, { ts: number; status: UsageSession["status"] }>>(new Map());
   const supportsExtendedColsRef = useRef<boolean>(true);
+  const isReconcilingRef = useRef<boolean>(false);
+  const lastHiddenAtRef = useRef<number>(0);
+  const lastReconcileAtRef = useRef<number>(0);
+  const lastRealtimeSessionPushRef = useRef<number>(0);
+
+  // Latest metadata refs so async callbacks/Realtime never read stale props
+  const latestContextRef = useRef({
+    appliances,
+    baselineWatts,
+    isBaselineMeasured,
+    rate,
+    isPaired,
+    isLive,
+    currentVoltage,
+    manualLockedId,
+    manualLockStartedAtMs
+  });
+  latestContextRef.current = {
+    appliances,
+    baselineWatts,
+    isBaselineMeasured,
+    rate,
+    isPaired,
+    isLive,
+    currentVoltage,
+    manualLockedId,
+    manualLockStartedAtMs
+  };
 
   const persistSnapshotToLocal = useCallback(
     (uid: string, active: UsageSession[], completed: UsageSession[]) => {
       try {
         localStorage.setItem(
           getSessionStorageKey(uid),
-          JSON.stringify({ active, completed: completed.slice(0, 15) })
+          JSON.stringify({ active, completed: completed.slice(0, 20) })
         );
       } catch (_) {}
     },
     []
   );
 
-  const upsertSessionsToCloud = useCallback(
-    async (uid: string, sessionsToSync: UsageSession[], forceImmediate = false) => {
-      if (!uid || sessionsToSync.length === 0) return;
+  const publishCombinedState = useCallback(
+    (uid?: string | null) => {
+      const autoSnap = trackerRef.current.getSnapshot();
+      const manualAll = Array.from(serverManualMapRef.current.values());
+      const manualActive = manualAll.filter((s) => s.status !== "completed");
+      const manualCompleted = manualAll.filter((s) => s.status === "completed" && !isMicroBlipSession(s));
 
+      // Deduplicate by sessionId in favor of server-managed manual entries
+      const manualIdSet = new Set(manualAll.map((s) => s.sessionId));
+      const mergedActive = sortDescByStart([
+        ...manualActive,
+        ...autoSnap.activeSessions.filter((s) => !manualIdSet.has(s.sessionId))
+      ]);
+      const mergedCompleted = sortDescByStart([
+        ...manualCompleted,
+        ...autoSnap.completedSessions.filter((s) => !manualIdSet.has(s.sessionId) && !isMicroBlipSession(s))
+      ]).slice(0, 60);
+
+      setActiveSessions(mergedActive);
+      setRecentSessions(mergedCompleted);
+      if (uid) {
+        persistSnapshotToLocal(uid, mergedActive, mergedCompleted);
+      }
+      return { activeSessions: mergedActive, completedSessions: mergedCompleted };
+    },
+    [persistSnapshotToLocal]
+  );
+
+  const upsertAutoSessionsToCloud = useCallback(
+    async (uid: string, sessionsToSync: UsageSession[], forceImmediate = false, extraPruneIds: string[] = []) => {
+      if (!uid) return;
+      const autoOnly = sessionsToSync.filter((s) => !isServerManagedLockSession(s));
       const now = Date.now();
-      const due = sessionsToSync.filter((s) => {
+      const due = autoOnly.filter((s) => {
         const prev = lastCloudSyncRef.current.get(s.sessionId);
         if (forceImmediate || !prev || prev.status !== s.status || s.status === "completed") {
           return true;
@@ -86,12 +175,15 @@ export function useApplianceSessions({
         return now - prev.ts >= PERSIST_THROTTLE_MS;
       });
 
-      if (due.length === 0) return;
-
       const meaningfulUpserts = due.filter((s) => !isMicroBlipSession(s));
       const microBlipsToPrune = due.filter(
         (s) => isMicroBlipSession(s) && lastCloudSyncRef.current.has(s.sessionId)
       );
+      const allDeleteIds = Array.from(
+        new Set([...microBlipsToPrune.map((s) => s.sessionId), ...extraPruneIds])
+      );
+
+      if (meaningfulUpserts.length === 0 && allDeleteIds.length === 0) return;
 
       for (const s of due) {
         lastCloudSyncRef.current.set(s.sessionId, { ts: now, status: s.status });
@@ -101,13 +193,12 @@ export function useApplianceSessions({
         const supabase = createBrowserSupabaseClient();
         const nowIso = new Date(now).toISOString();
 
-        if (microBlipsToPrune.length > 0) {
-          const blipIds = microBlipsToPrune.map((s) => s.sessionId);
+        if (allDeleteIds.length > 0) {
           await supabase
             .from("user_sessions")
             .delete()
             .eq("user_id", uid)
-            .in("session_id", blipIds);
+            .in("session_id", allDeleteIds);
         }
 
         if (meaningfulUpserts.length === 0) return;
@@ -139,7 +230,6 @@ export function useApplianceSessions({
             .upsert(fullRows, { onConflict: "user_id,session_id" });
 
           if (!error) return;
-          // If pre-migration DB lacks extended columns, gracefully downgrade
           const errText = `${error.message ?? ""} ${error.code ?? ""}`.toLowerCase();
           if (errText.includes("column") || errText.includes("42703") || errText.includes("schema cache")) {
             supportsExtendedColsRef.current = false;
@@ -148,7 +238,6 @@ export function useApplianceSessions({
           }
         }
 
-        // Fallback minimal schema write (maps grace_hold -> active cleanly)
         const baseRows = meaningfulUpserts.map((s) => ({
           user_id: uid,
           session_id: s.sessionId,
@@ -167,16 +256,132 @@ export function useApplianceSessions({
     [deviceId, rate]
   );
 
+  const hydrateAndReconcileFromCloud = useCallback(
+    async (uid: string, skipTelemetryCatchup = false) => {
+      if (!uid || isReconcilingRef.current) return;
+      isReconcilingRef.current = true;
+      lastReconcileAtRef.current = Date.now();
+
+      try {
+        const supabase = createBrowserSupabaseClient();
+        const { data, error } = await supabase
+          .from("user_sessions")
+          .select("*")
+          .eq("user_id", uid)
+          .order("started_at", { ascending: false })
+          .limit(120);
+
+        if (error || !data) return;
+
+        const mapped = (data as UserSessionRow[]).map(mapRowToUsageSession);
+        const manualRows = mapped.filter(isServerManagedLockSession);
+        const autoRows = mapped.filter((s) => !isServerManagedLockSession(s));
+
+        const nextManualMap = new Map<string, UsageSession>();
+        for (const ms of manualRows) {
+          nextManualMap.set(ms.sessionId, ms);
+        }
+        serverManualMapRef.current = nextManualMap;
+
+        const ctx = latestContextRef.current;
+
+        // Reconstruct any missed Auto Detect intervals (app switch / closed browser / Wi-Fi drop)
+        if (!skipTelemetryCatchup && ctx.isPaired && ctx.appliances.length > 0) {
+          let clearedAtMs = 0;
+          try {
+            const rawCleared = localStorage.getItem(getClearedAtStorageKey(uid));
+            if (rawCleared) clearedAtMs = Math.max(0, Number(rawCleared) || 0);
+          } catch (_) {}
+
+          const nowMs = Date.now();
+          const defaultLookbackMs = nowMs - 12 * 3_600_000;
+          let autoHighWaterMs = clearedAtMs;
+
+          for (const s of autoRows) {
+            const ts = Date.parse(s.endedAt || s.lastSeenAt || s.startedAt);
+            if (Number.isFinite(ts) && ts > autoHighWaterMs) {
+              autoHighWaterMs = ts;
+            }
+          }
+
+          const queryStartMs = Math.max(
+            clearedAtMs,
+            autoHighWaterMs > 0 ? autoHighWaterMs - 60_000 : defaultLookbackMs
+          );
+          const queryStartIso = new Date(queryStartMs).toISOString();
+
+          const allSamples: TelemetrySampleInput[] = [];
+          for (let page = 0; page < MAX_SAMPLE_PAGES; page++) {
+            const from = page * SAMPLES_PAGE_SIZE;
+            const to = from + SAMPLES_PAGE_SIZE - 1;
+            const { data: samplePage, error: sampleErr } = await supabase
+              .from("device_telemetry_samples")
+              .select("recorded_at, voltage_v, current_a, power_w, energy_kwh, frequency_hz, pf")
+              .eq("device_id", deviceId)
+              .gte("recorded_at", queryStartIso)
+              .order("recorded_at", { ascending: true })
+              .range(from, to);
+
+            if (sampleErr || !samplePage || samplePage.length === 0) break;
+            allSamples.push(...(samplePage as TelemetrySampleInput[]));
+            if (samplePage.length < SAMPLES_PAGE_SIZE) break;
+          }
+
+          if (allSamples.length > 0 || autoRows.some((s) => s.status !== "completed")) {
+            const reconciled = reconcileTelemetrySamplesIntoSessions({
+              existingSessions: [...manualRows, ...autoRows],
+              samples: allSamples,
+              appliances: ctx.appliances,
+              baselineWatts: ctx.baselineWatts,
+              isBaselineMeasured: ctx.isBaselineMeasured,
+              rate: ctx.rate,
+              deviceId,
+              nowMs,
+              minStartMs: clearedAtMs,
+              manualLockedId: ctx.manualLockedId,
+              manualLockStartedAtMs: ctx.manualLockStartedAtMs,
+              isDeviceCurrentlyOnline: ctx.isLive,
+              currentLiveVoltage: ctx.currentVoltage
+            });
+
+            const autoReconciledAll = [
+              ...reconciled.activeSessions.filter((s) => !isServerManagedLockSession(s)),
+              ...reconciled.completedSessions.filter((s) => !isServerManagedLockSession(s))
+            ];
+            trackerRef.current = new ApplianceSessionTracker(autoReconciledAll);
+            publishCombinedState(uid);
+
+            if (reconciled.changedSessions.length > 0 || reconciled.prunedSessionIds.length > 0) {
+              void upsertAutoSessionsToCloud(
+                uid,
+                reconciled.changedSessions,
+                true,
+                reconciled.prunedSessionIds
+              );
+            }
+            return;
+          }
+        }
+
+        trackerRef.current = new ApplianceSessionTracker(autoRows);
+        publishCombinedState(uid);
+      } catch (_) {
+      } finally {
+        isReconcilingRef.current = false;
+      }
+    },
+    [deviceId, publishCombinedState, upsertAutoSessionsToCloud]
+  );
+
   // Hydrate cached & cloud sessions when user logs in
   useEffect(() => {
     if (!userId) {
       trackerRef.current = new ApplianceSessionTracker();
+      serverManualMapRef.current = new Map();
       setActiveSessions([]);
       setRecentSessions([]);
       return;
     }
-
-    let cancelled = false;
 
     try {
       const raw = localStorage.getItem(getSessionStorageKey(userId));
@@ -184,62 +389,140 @@ export function useApplianceSessions({
         const parsed = JSON.parse(raw) as { active?: UsageSession[]; completed?: UsageSession[] };
         const hydrated = [...(parsed.active ?? []), ...(parsed.completed ?? [])];
         if (hydrated.length > 0) {
-          trackerRef.current = new ApplianceSessionTracker(hydrated);
-          const snap = trackerRef.current.getSnapshot();
-          setActiveSessions(snap.activeSessions);
-          setRecentSessions(snap.completedSessions);
+          const manualRows = hydrated.filter(isServerManagedLockSession);
+          const autoRows = hydrated.filter((s) => !isServerManagedLockSession(s));
+          const map = new Map<string, UsageSession>();
+          for (const m of manualRows) map.set(m.sessionId, m);
+          serverManualMapRef.current = map;
+          trackerRef.current = new ApplianceSessionTracker(autoRows);
+          publishCombinedState(null);
         }
       }
     } catch (_) {}
 
-    (async () => {
-      try {
-        const supabase = createBrowserSupabaseClient();
-        const { data, error } = await supabase
-          .from("user_sessions")
-          .select("*")
-          .eq("user_id", userId)
-          .order("started_at", { ascending: false })
-          .limit(100);
+    void hydrateAndReconcileFromCloud(userId);
+  }, [userId, publishCombinedState, hydrateAndReconcileFromCloud]);
 
-        if (cancelled || error || !data) return;
+  // Trigger catch-up once appliances & pairing finish hydrating after initial login mount
+  const didPairedCatchupRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (!userId || !isPaired || appliances.length === 0) {
+      didPairedCatchupRef.current = false;
+      return;
+    }
+    if (didPairedCatchupRef.current) return;
+    didPairedCatchupRef.current = true;
+    void hydrateAndReconcileFromCloud(userId);
+  }, [userId, isPaired, appliances.length, hydrateAndReconcileFromCloud]);
 
-        const mapped = (data as UserSessionRow[]).map(mapRowToUsageSession);
-        trackerRef.current = new ApplianceSessionTracker(mapped);
-        const snap = trackerRef.current.getSnapshot();
-        setActiveSessions(snap.activeSessions);
-        setRecentSessions(snap.completedSessions);
-        persistSnapshotToLocal(userId, snap.activeSessions, snap.completedSessions);
-      } catch (_) {}
-    })();
+  // Realtime subscription to `public.user_sessions` so server-tracked Manual Lock sessions update live
+  useEffect(() => {
+    if (!userId) return;
+    const supabase = createBrowserSupabaseClient();
+    const channel = supabase
+      .channel(`user-sessions-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "user_sessions",
+          filter: `user_id=eq.${userId}`
+        },
+        (payload) => {
+          lastRealtimeSessionPushRef.current = Date.now();
+          if (payload.eventType === "DELETE") {
+            const oldRow = payload.old as Partial<UserSessionRow>;
+            if (oldRow?.session_id && serverManualMapRef.current.has(oldRow.session_id)) {
+              serverManualMapRef.current.delete(oldRow.session_id);
+              publishCombinedState(userId);
+            }
+            return;
+          }
+          const nextRow = payload.new as UserSessionRow | undefined;
+          if (!nextRow?.session_id) return;
+          const mapped = mapRowToUsageSession(nextRow);
+          if (isServerManagedLockSession(mapped)) {
+            serverManualMapRef.current.set(mapped.sessionId, mapped);
+            publishCombinedState(userId);
+          }
+        }
+      )
+      .subscribe();
 
     return () => {
-      cancelled = true;
+      supabase.removeChannel(channel);
     };
-  }, [userId, persistSnapshotToLocal]);
+  }, [userId, publishCombinedState]);
 
-  // Step state machine on every incoming reading / presence change
+  // Poll `user_sessions` lightly ONLY as a Realtime fallback when actively in Manual Lock & online
+  useEffect(() => {
+    if (!userId || !isPaired || !manualLockedId) return;
+    const timer = setInterval(() => {
+      if (Date.now() - lastRealtimeSessionPushRef.current >= 8000) {
+        void hydrateAndReconcileFromCloud(userId, true);
+      }
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [userId, isPaired, manualLockedId, hydrateAndReconcileFromCloud]);
+
+  // Background-to-Foreground Wakeup Catch-Up (switching back from TikTok, Facebook, games, or minimizing)
   useEffect(() => {
     if (!userId || !isPaired) return;
 
+    const handleVisibility = () => {
+      if (typeof document === "undefined") return;
+      if (document.visibilityState === "hidden") {
+        lastHiddenAtRef.current = Date.now();
+        return;
+      }
+      if (document.visibilityState === "visible") {
+        const now = Date.now();
+        const awayMs = lastHiddenAtRef.current > 0 ? now - lastHiddenAtRef.current : 0;
+        if (awayMs >= RECONCILE_MIN_AWAY_MS && now - lastReconcileAtRef.current >= RECONCILE_MIN_AWAY_MS) {
+          void hydrateAndReconcileFromCloud(userId);
+        }
+      }
+    };
+
+    const handleFocus = () => {
+      const now = Date.now();
+      const awayMs = lastHiddenAtRef.current > 0 ? now - lastHiddenAtRef.current : 0;
+      if (awayMs >= RECONCILE_MIN_AWAY_MS && now - lastReconcileAtRef.current >= RECONCILE_MIN_AWAY_MS) {
+        void hydrateAndReconcileFromCloud(userId);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleFocus);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [userId, isPaired, hydrateAndReconcileFromCloud]);
+
+  // Step Auto Detect client tracker on incoming live readings (Manual Lock is tracked 24/7 by Postgres)
+  useEffect(() => {
+    if (!userId || !isPaired || isReconcilingRef.current) return;
+
     const nowMs = Date.now();
     const isOfflineDrop = presenceState === "OFFLINE" || !isLive;
+    const effectiveAutoResult =
+      manualLockedId || nilmResult?.method === "manual_lock" ? null : nilmResult;
 
     const update = trackerRef.current.step({
       nowMs,
       deviceId,
       isLive,
       isOfflineDrop,
-      nilmResult,
+      nilmResult: effectiveAutoResult,
       rate
     });
 
-    setActiveSessions(update.activeSessions);
-    setRecentSessions(update.completedSessions);
-    persistSnapshotToLocal(userId, update.activeSessions, update.completedSessions);
+    publishCombinedState(userId);
 
     if (update.changedSessions.length > 0) {
-      void upsertSessionsToCloud(userId, update.changedSessions);
+      void upsertAutoSessionsToCloud(userId, update.changedSessions);
     }
   }, [
     userId,
@@ -249,16 +532,18 @@ export function useApplianceSessions({
     presenceState,
     readingTimestamp,
     nilmResult,
+    manualLockedId,
     rate,
-    persistSnapshotToLocal,
-    upsertSessionsToCloud
+    publishCombinedState,
+    upsertAutoSessionsToCloud
   ]);
 
-  // Watchdog interval (5s) so GRACE_HOLD sessions expire at 120s even when no telemetry packets arrive
+  // Watchdog interval (5s) so Auto Detect GRACE_HOLD sessions expire at 120s when no packets arrive
   useEffect(() => {
     if (!userId || !isPaired) return;
 
     const timer = setInterval(() => {
+      if (isReconcilingRef.current) return;
       const snapBefore = trackerRef.current.getSnapshot();
       const hasGrace = snapBefore.activeSessions.some((s) => s.status === "grace_hold");
       if (!hasGrace) return;
@@ -273,21 +558,26 @@ export function useApplianceSessions({
       });
 
       if (update.changedSessions.length > 0) {
-        setActiveSessions(update.activeSessions);
-        setRecentSessions(update.completedSessions);
-        persistSnapshotToLocal(userId, update.activeSessions, update.completedSessions);
-        void upsertSessionsToCloud(userId, update.changedSessions, true);
+        publishCombinedState(userId);
+        void upsertAutoSessionsToCloud(userId, update.changedSessions, true);
       }
     }, 5000);
 
     return () => clearInterval(timer);
-  }, [userId, deviceId, isPaired, rate, persistSnapshotToLocal, upsertSessionsToCloud]);
+  }, [userId, deviceId, isPaired, rate, publishCombinedState, upsertAutoSessionsToCloud]);
 
   const clearSessionHistory = useCallback(async () => {
-    const snap = trackerRef.current.clearCompletedHistory();
-    setRecentSessions(snap.completedSessions);
+    trackerRef.current.clearCompletedHistory();
+    for (const [sid, s] of Array.from(serverManualMapRef.current.entries())) {
+      if (s.status === "completed") {
+        serverManualMapRef.current.delete(sid);
+      }
+    }
+    publishCombinedState(userId);
     if (!userId) return;
-    persistSnapshotToLocal(userId, snap.activeSessions, []);
+    try {
+      localStorage.setItem(getClearedAtStorageKey(userId), String(Date.now()));
+    } catch (_) {}
     try {
       const supabase = createBrowserSupabaseClient();
       await supabase
@@ -296,11 +586,20 @@ export function useApplianceSessions({
         .eq("user_id", userId)
         .eq("status", "completed");
     } catch (_) {}
-  }, [userId, persistSnapshotToLocal]);
+  }, [userId, publishCombinedState]);
+
+  const refreshSessionsFromCloud = useCallback(
+    (skipTelemetryCatchup = false) => {
+      if (!userId) return;
+      void hydrateAndReconcileFromCloud(userId, skipTelemetryCatchup);
+    },
+    [userId, hydrateAndReconcileFromCloud]
+  );
 
   return {
     activeSessions,
     recentSessions,
-    clearSessionHistory
+    clearSessionHistory,
+    refreshSessionsFromCloud
   };
 }

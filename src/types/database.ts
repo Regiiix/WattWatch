@@ -24,6 +24,16 @@ export interface DeviceRow {
   updated_at: string;
 }
 
+export interface ManualLockState {
+  applianceId: string;
+  applianceName?: string | null;
+  category?: string | null;
+  baselineWatts?: number;
+  tariffRate?: number;
+  startedAt?: string | null;
+  sessionId?: string | null;
+}
+
 export interface DeviceOwnerRow {
   device_id: string;
   user_id: string;
@@ -33,6 +43,13 @@ export interface DeviceOwnerRow {
   accumulated_kwh: number;
   paired_at: string;
   active_until: string;
+  manual_lock_appliance_id?: string | null;
+  manual_lock_appliance_name?: string | null;
+  manual_lock_category?: string | null;
+  manual_lock_baseline_w?: number | null;
+  manual_lock_tariff_rate?: number | null;
+  manual_lock_started_at?: string | null;
+  manual_lock_session_id?: string | null;
 }
 
 export interface UserDeviceRow {
