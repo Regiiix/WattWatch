@@ -12,8 +12,14 @@ interface UseDeviceTelemetryOptions {
   enabled?: boolean;
 }
 
-const ONLINE_WINDOW_MS = 15000;   // <= 15s since last packet => ONLINE
-const OFFLINE_TIMEOUT_MS = 30000; // > 30s sustained silence => OFFLINE
+// Timing constants — tuned for ESP32 that ingest every ~5 s
+const ONLINE_WINDOW_MS  = 12000; // <= 12 s since last packet => ONLINE (was 15 s)
+const DELAYED_WINDOW_MS = 20000; // 12–20 s since last packet => DELAYED
+const OFFLINE_TIMEOUT_MS = 25000; // > 25 s sustained silence => OFFLINE (was 30 s)
+
+// How often the adaptive poll runs (ms)
+const FAST_POLL_INTERVAL_MS = 3000; // while device has not been heard from recently
+const SLOW_POLL_INTERVAL_MS = 10000; // while Realtime is streaming and heartbeat is fresh
 
 export function useDeviceTelemetry({
   deviceId = "smart-wire-01",
@@ -126,7 +132,7 @@ export function useDeviceTelemetry({
 
       if (isFresh) {
         const nextPresence: PresenceState =
-          effectiveAge <= ONLINE_WINDOW_MS ? "ONLINE" : "DELAYED";
+          effectiveAge <= ONLINE_WINDOW_MS ? "ONLINE" : "DELAYED";  // DELAYED covers 12-25 s
 
         setPresenceState(nextPresence);
         setLastPacketAt(lastHeartbeatRef.current || localReceiptMs);
@@ -324,14 +330,31 @@ export function useDeviceTelemetry({
       subscribeRealtime();
     });
 
-    // Adaptive fallback poll: paused when tab is hidden; backed off to 12s while Realtime streams cleanly
+    // Adaptive fallback poll: always runs while the tab is visible.
+    // - When Realtime is healthy AND a fresh heartbeat arrived < SLOW threshold => slow cadence (10 s)
+    // - Otherwise (device silent or Realtime not yet subscribed) => fast cadence (3 s)
+    // This guarantees OFFLINE shows within ~OFFLINE_TIMEOUT_MS regardless of Realtime health.
+    let pollTick = 0;
     const pollInterval = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      if (isRealtimeSubscribed && lastHeartbeatRef.current > 0 && Date.now() - lastHeartbeatRef.current < 12000) {
+      pollTick += FAST_POLL_INTERVAL_MS;
+      const silenceMs = lastHeartbeatRef.current > 0
+        ? Date.now() - lastHeartbeatRef.current
+        : Infinity;
+      // Slow path: Realtime is live and device was heard recently — poll every 10 s
+      if (
+        isRealtimeSubscribed &&
+        silenceMs < SLOW_POLL_INTERVAL_MS &&
+        pollTick % SLOW_POLL_INTERVAL_MS < FAST_POLL_INTERVAL_MS
+      ) {
+        fetchLatestSnapshot(false);
         return;
       }
-      fetchLatestSnapshot(false);
-    }, 4000);
+      // Fast path: device may be offline (not heard recently) — poll every 3 s
+      if (!isRealtimeSubscribed || silenceMs >= SLOW_POLL_INTERVAL_MS) {
+        fetchLatestSnapshot(false);
+      }
+    }, FAST_POLL_INTERVAL_MS);
 
     // Immediate sync when returning from background tab or regaining network
     const handleResumeSync = () => {
@@ -343,7 +366,10 @@ export function useDeviceTelemetry({
     document.addEventListener("visibilitychange", handleResumeSync);
     window.addEventListener("online", handleResumeSync);
 
-    // Hysteresis watchdog: ONLINE (<=15s) -> DELAYED (15s-30s, keeps graph) -> OFFLINE (>30s)
+    // Hysteresis watchdog: ONLINE (<=12s) -> DELAYED (12-25s) -> OFFLINE (>25s)
+    // Runs every 2 s; also forces an API probe the moment it first detects OFFLINE
+    // so stale Realtime channels (which never fire on silence) don't delay detection.
+    let wasOffline = false;
     const watchdog = setInterval(() => {
       if (!isMounted) return;
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
@@ -354,9 +380,19 @@ export function useDeviceTelemetry({
         setPresenceState("OFFLINE");
         setIsLive(false);
         setReading(null);
+        // Force a probe the first time we cross into OFFLINE so API can confirm
+        if (!wasOffline) {
+          wasOffline = true;
+          probeApiForPresence(true);
+        }
+      } else if (elapsed > DELAYED_WINDOW_MS) {
+        wasOffline = false;
+        setPresenceState("DELAYED");
       } else if (elapsed > ONLINE_WINDOW_MS) {
+        wasOffline = false;
         setPresenceState("DELAYED");
       } else {
+        wasOffline = false;
         setPresenceState("ONLINE");
       }
     }, 2000);
