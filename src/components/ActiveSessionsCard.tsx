@@ -148,7 +148,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
             <button
               type="button"
               onClick={() => setShowHistory((prev) => !prev)}
-              className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline px-2 py-1 min-h-[38px] lg:min-h-[34px] rounded-lg hover:bg-sky-500/10 transition-colors"
+              className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline px-2 py-1 min-h-[38px] lg:min-h-[34px] rounded-lg hover:bg-sky-500/10 transition-colors"
             >
               {showHistory
                 ? "Hide"

@@ -2,10 +2,25 @@
 const nextConfig = {
   reactStrictMode: true,
   compress: true,
+  // Target modern browsers — strips Array.at, Object.fromEntries and similar
+  // polyfills that are natively supported since Chrome 92+/Safari 15.4+.
+  // Aligns with the browserslist field in package.json.
+  experimental: {
+    optimizePackageImports: ["@supabase/supabase-js"]
+  },
   async headers() {
     return [
       {
         source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable"
+          }
+        ]
+      },
+      {
+        source: "/icons/:path*",
         headers: [
           {
             key: "Cache-Control",

@@ -670,7 +670,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 className="setup-toggle-btn group shrink-0"
                 aria-expanded={false}
                 aria-controls="setup-checklist-section"
-                aria-label="Show 4-step setup guide"
+                aria-label="Setup Guide — click to expand"
                 title="Click to expand the 4-step setup guide"
               >
                 <span className="w-5 h-5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -719,7 +719,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   className="setup-toggle-btn group"
                   aria-expanded={showGuide}
                   aria-controls="setup-checklist-section"
-                  aria-label={showGuide ? "Hide 4-step setup checklist" : "Show 4-step setup checklist"}
+                  aria-label={showGuide ? "Setup Checklist — click to collapse" : "Setup Checklist — click to expand"}
                   title={showGuide ? "Click to collapse setup checklist" : "Click to view 4-step setup checklist"}
                 >
                   <span className="w-5 h-5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
