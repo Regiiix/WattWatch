@@ -44,15 +44,25 @@ export const LiveSparkline: React.FC<LiveSparklineProps> = React.memo(({
     );
   }
 
-  const dataMin = forceMin !== undefined ? forceMin : Math.min(...series);
-  const dataMax = forceMax !== undefined ? forceMax : Math.max(...series);
-  const range = dataMax - dataMin || 1;
+  const rawMin = forceMin !== undefined ? forceMin : Math.min(...series);
+  const rawMax = forceMax !== undefined ? forceMax : Math.max(...series);
+  const span = rawMax - rawMin;
+  const pad = span < 1 ? 1 : span * 0.1;
+  const dataMin = forceMin !== undefined ? forceMin : Math.max(0, rawMin - pad);
+  const dataMax = forceMax !== undefined ? forceMax : rawMax + pad;
+  const range = Math.max(0.5, dataMax - dataMin);
 
   const coords = series.map((val, idx) => {
     const x = (idx / (series.length - 1)) * width;
-    const y = height - paddingY - ((val - dataMin) / range) * effectiveHeight;
+    const normalized = span < 0.05 && forceMin === undefined ? 0.5 : (val - dataMin) / range;
+    const y = height - paddingY - normalized * effectiveHeight;
     return { x, y, val };
   });
+
+  const avgVal = series.reduce((acc, v) => acc + v, 0) / series.length;
+  const avgNormalized = span < 0.05 && forceMin === undefined ? 0.5 : (avgVal - dataMin) / range;
+  const avgY = height - paddingY - avgNormalized * effectiveHeight;
+  const lastPoint = coords[coords.length - 1];
 
   const points = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`);
   const pathD = `M ${points.join(" L ")}`;
@@ -115,15 +125,47 @@ export const LiveSparkline: React.FC<LiveSparklineProps> = React.memo(({
             <stop offset="100%" stopColor={color} stopOpacity={0.0} />
           </linearGradient>
         </defs>
+        <line
+          x1={0}
+          y1={avgY}
+          x2={width}
+          y2={avgY}
+          stroke={color}
+          strokeWidth="1"
+          strokeDasharray="4 4"
+          vectorEffect="non-scaling-stroke"
+          opacity={0.28}
+        />
         <path d={areaD} fill={`url(#sparkline-grad-${color.replace("#", "")})`} />
         <path
           d={pathD}
           fill="none"
           stroke={color}
-          strokeWidth="2"
+          strokeWidth="2.5"
+          vectorEffect="non-scaling-stroke"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+        {!activePoint && lastPoint && (
+          <>
+            <circle
+              cx={lastPoint.x}
+              cy={lastPoint.y}
+              r="4.5"
+              fill={color}
+              opacity={0.28}
+              className="ww-sparkline-beacon"
+            />
+            <circle
+              cx={lastPoint.x}
+              cy={lastPoint.y}
+              r="2.75"
+              fill={color}
+              stroke="#ffffff"
+              strokeWidth="1.25"
+            />
+          </>
+        )}
         {activePoint && (
           <>
             <line

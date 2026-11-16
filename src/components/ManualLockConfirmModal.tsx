@@ -176,7 +176,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
       }}
     >
       <div
-        className="w-full max-w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
+        className="dialog-box modal-content !p-0 w-full max-w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}

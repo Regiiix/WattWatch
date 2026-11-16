@@ -1,31 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="bgGrad" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0f172a" />
-      <stop offset="100%" stop-color="#082f49" />
+    <radialGradient id="ambientGlow" cx="50%" cy="28%" r="65%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#06b6d4" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#060f1a" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="glassSurface" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d1f26" />
+      <stop offset="52%" stop-color="#091625" />
+      <stop offset="100%" stop-color="#06282a" />
     </linearGradient>
-    <linearGradient id="rimGrad" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.55" />
-      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.55" />
+    <linearGradient id="glassRim" x1="36" y1="36" x2="476" y2="476" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.78" />
+      <stop offset="45%" stop-color="#22d3ee" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.65" />
     </linearGradient>
-    <linearGradient id="pulseGrad" x1="146" y1="220" x2="366" y2="310" gradientUnits="userSpaceOnUse">
+    <linearGradient id="plugBodyFill" x1="120" y1="154" x2="392" y2="368" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#102536" />
+      <stop offset="100%" stop-color="#0a1626" />
+    </linearGradient>
+    <linearGradient id="pulseStroke" x1="152" y1="220" x2="360" y2="306" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#34d399" />
-      <stop offset="100%" stop-color="#22d3ee" />
+      <stop offset="50%" stop-color="#2dd4bf" />
+      <stop offset="100%" stop-color="#38bdf8" />
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="#0b111e" />
-  <rect x="24" y="24" width="464" height="464" rx="92" fill="url(#bgGrad)" stroke="url(#rimGrad)" stroke-width="8" />
-  <!-- Top plug prongs -->
-  <path d="M196 86v68M316 86v68" stroke="#e2e8f0" stroke-width="32" stroke-linecap="round" />
-  <!-- Smart plug housing -->
-  <rect x="108" y="154" width="296" height="218" rx="68" fill="#0b1324" stroke="#e2e8f0" stroke-width="28" />
-  <!-- Cord stem -->
-  <path d="M256 372v54" stroke="#e2e8f0" stroke-width="32" stroke-linecap="round" />
-  <!-- Live W power waveform -->
+  <!-- Outer Squircle Frame (Glass Dark Obsidian-Emerald) -->
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#glassSurface)" />
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#ambientGlow)" />
+  <!-- Top Specular Glass Rim -->
+  <rect x="22" y="22" width="468" height="468" rx="110" stroke="url(#glassRim)" stroke-width="10" />
+  <path d="M96 42h320" stroke="#ffffff" stroke-opacity="0.22" stroke-width="6" stroke-linecap="round" />
+
+  <!-- Top Plug Prongs -->
+  <path d="M196 102v60M316 102v60" stroke="#f1f5f9" stroke-width="34" stroke-linecap="round" />
+  <!-- Smart Plug Housing -->
+  <rect x="114" y="162" width="284" height="202" rx="64" fill="url(#plugBodyFill)" stroke="#f1f5f9" stroke-width="28" />
+  <!-- Bottom Cord Stem -->
+  <path d="M256 364v52" stroke="#f1f5f9" stroke-width="34" stroke-linecap="round" />
+
+  <!-- Live Emerald-to-Cyan Energy Pulse -->
   <path
-    d="M154 260h30l26 60 46-112 46 112 26-60h30"
-    stroke="url(#pulseGrad)"
-    stroke-width="30"
+    d="M158 263h28l24 52 46-102 46 102 24-52h28"
+    stroke="#10b981"
+    stroke-opacity="0.32"
+    stroke-width="40"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M158 263h28l24 52 46-102 46 102 24-52h28"
+    stroke="url(#pulseStroke)"
+    stroke-width="28"
     stroke-linecap="round"
     stroke-linejoin="round"
   />

@@ -11,7 +11,8 @@ import {
   ActivityIcon,
   TrendingDownIcon,
   CheckIcon,
-  WifiIcon
+  WifiIcon,
+  DownloadIcon
 } from "@/components/ui/icons";
 
 interface HeaderProps {
@@ -25,6 +26,8 @@ interface HeaderProps {
   onRateChange?: (newRate: number) => void;
   onOpenPairModal: () => void;
   onOpenAccountModal: () => void;
+  showInstallApp?: boolean;
+  onInstallApp?: () => void;
 }
 
 const TABS: Array<"dashboard" | "analysis" | "appliances"> = [
@@ -43,7 +46,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   isRateConfirmed = false,
   onRateChange,
   onOpenPairModal,
-  onOpenAccountModal
+  onOpenAccountModal,
+  showInstallApp = false,
+  onInstallApp
 }) => {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [isTariffOpen, setIsTariffOpen] = useState(false);
@@ -225,7 +230,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         </div>
 
         {/* Right: Luminora Minimalist Action Bar */}
-        <div className="flex items-center gap-0.5 sm:gap-2 md:gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 md:gap-3 shrink-0">
           {/* Subtle Tariff Rate Pill */}
           {user && (
             <div className="relative shrink-0" ref={tariffPopoverRef}>
@@ -363,6 +368,21 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               <span className="hidden xl:inline">
                 {isPaired && isLive ? "Plug Live" : isPaired ? "Plug Standby" : "Connect Device"}
               </span>
+            </button>
+          )}
+
+          {/* Dedicated PWA Install Button (Desktop & Tablet) */}
+          {showInstallApp && onInstallApp && (
+            <button
+              type="button"
+              onClick={onInstallApp}
+              className="ww-header-install-btn hidden md:inline-flex shrink-0"
+              title="Install WattWatch app on your device"
+              aria-label="Install WattWatch app"
+            >
+              <DownloadIcon size={14} className="shrink-0" />
+              <span className="hidden lg:inline">Install App</span>
+              <span className="lg:hidden">Install</span>
             </button>
           )}
 

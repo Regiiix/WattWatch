@@ -339,19 +339,19 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)]">
               Recent Completed Sessions
             </span>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               {hiddenBlipCount > 0 && (
                 <button
                   type="button"
                   onClick={() => setShowMicroBlips((prev) => !prev)}
-                  className="text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2.5 py-1 rounded-lg hover:bg-sky-500/20 transition-colors"
+                  className="ww-touch-btn text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2.5 py-1 rounded-lg hover:bg-sky-500/20 transition-colors"
                 >
                   {showMicroBlips ? "Hide brief (<45s)" : `Show ${hiddenBlipCount} brief (<45s)`}
                 </button>
               )}
               {onClearHistory && (
                 confirmClear ? (
-                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-rose-500/10 border border-rose-500/30">
+                  <div className="inline-flex flex-wrap items-center gap-2 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30">
                     <span className="text-xs font-mono text-rose-600 dark:text-rose-300 font-semibold">
                       Delete all?
                     </span>
@@ -362,14 +362,14 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                         setConfirmClear(false);
                         setShowHistory(false);
                       }}
-                      className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-rose-600 text-white hover:bg-rose-500 transition-colors"
+                      className="btn-danger ww-touch-btn text-xs font-mono font-bold px-2.5 py-1 rounded"
                     >
                       Confirm
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmClear(false)}
-                      className="text-xs font-mono font-semibold px-1.5 py-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
+                      className="btn-vercel-ghost ww-touch-btn text-xs font-mono font-semibold px-2.5 py-1 rounded"
                     >
                       Cancel
                     </button>
@@ -378,7 +378,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   <button
                     type="button"
                     onClick={() => setConfirmClear(true)}
-                    className="ww-danger-btn inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1.5 min-h-[34px] rounded-lg"
+                    className="ww-danger-btn ww-touch-btn inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1.5 min-h-[34px] rounded-lg"
                     title="Delete saved session history"
                   >
                     <TrashIcon size={13} className="shrink-0" />
@@ -389,7 +389,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
             </div>
           </div>
           {visibleHistory.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 min-w-0">
               {visibleHistory.slice(0, 8).map((s) => {
                 const endMs = s.endedAt ? Date.parse(s.endedAt) : Date.parse(s.lastSeenAt || s.startedAt);
                 const startedLabel = formatSessionTimestamp(s.startedAt);
@@ -397,7 +397,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                 return (
                   <div
                     key={s.sessionId}
-                    className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-2 text-xs font-mono"
+                    className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-2 text-xs font-mono min-w-0 max-w-full"
                   >
                     <div className="flex items-start gap-2 min-w-0">
                       <CheckIcon size={13} className="text-emerald-500 shrink-0 mt-0.5" />

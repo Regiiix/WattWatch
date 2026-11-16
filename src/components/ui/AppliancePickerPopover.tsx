@@ -111,8 +111,8 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       if (!anchorEl) return;
       const rect = anchorEl.getBoundingClientRect();
       const vh = window.innerHeight || 720;
-      const vw = Math.min(window.innerWidth || 390, document.documentElement?.clientWidth || window.innerWidth || 390);
-      const popoverW = Math.min(392, vw - 16);
+      const vw = Math.max(280, Math.min(window.innerWidth || 390, document.documentElement?.clientWidth || 390, window.visualViewport?.width || 390));
+      const popoverW = Math.min(384, vw - 16);
       const desiredLeft = align === "right" ? rect.right - popoverW : rect.left;
       const clampedLeft = Math.max(8, Math.min(desiredLeft, vw - popoverW - 8));
 
@@ -128,7 +128,8 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
         left: `${Math.round(clampedLeft)}px`,
         right: "auto",
         width: `${Math.round(popoverW)}px`,
-        maxWidth: "calc(100% - 16px)",
+        maxWidth: `${Math.round(vw - 16)}px`,
+        boxSizing: "border-box",
         marginTop: 0,
         marginBottom: 0,
         maxHeight: `${Math.round(availableSpace)}px`,
@@ -337,7 +338,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                 setQuery("");
                 setActiveCategory("All");
               }}
-              className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline"
+              className="ww-touch-btn px-3 py-1.5 min-h-[44px] sm:min-h-[32px] text-xs font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline rounded-lg"
             >
               Reset Filter
             </button>

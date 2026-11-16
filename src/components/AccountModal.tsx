@@ -17,7 +17,8 @@ import {
   EyeOffIcon,
   AlertCircleIcon,
   CheckIcon,
-  ChevronLeftIcon
+  ChevronLeftIcon,
+  DownloadIcon
 } from "@/components/ui/icons";
 
 interface AccountModalProps {
@@ -25,13 +26,17 @@ interface AccountModalProps {
   onClose: () => void;
   user: User | null;
   onAuthChange: (user: User | null) => void;
+  showInstallApp?: boolean;
+  onInstallApp?: () => void;
 }
 
 export const AccountModal: React.FC<AccountModalProps> = ({
   isOpen,
   onClose,
   user,
-  onAuthChange
+  onAuthChange,
+  showInstallApp = false,
+  onInstallApp
 }) => {
   const { success: toastSuccess, error: toastError } = useToast();
   const [authMode, setAuthMode] = useState<"signin" | "register" | "forgot">("signin");
@@ -255,17 +260,50 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               Your calibrated appliances, electricity tariff rates, and monthly budget protection are saved securely to your private cloud profile.
             </p>
 
+            {showInstallApp && onInstallApp && (
+              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src="/icons/icon-192.png"
+                    alt="WattWatch App Icon"
+                    width={40}
+                    height={40}
+                    className="w-10 h-10 rounded-xl shadow-sm border border-emerald-500/30 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-heading)] block truncate">
+                      Install WattWatch App
+                    </span>
+                    <span className="text-xs text-[var(--text-muted)] block truncate">
+                      Quick home screen icon &amp; alerts
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onInstallApp();
+                  }}
+                  className="btn-vercel-primary ww-touch-btn px-3 py-2 min-h-[44px] sm:min-h-[36px] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 shrink-0"
+                >
+                  <DownloadIcon size={14} />
+                  <span>Install</span>
+                </button>
+              </div>
+            )}
+
             <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
               <button
                 type="button"
-                className="btn-vercel-ghost w-full sm:w-auto min-h-[44px]"
+                className="btn-vercel-ghost ww-touch-btn w-full sm:w-auto min-h-[44px]"
                 onClick={onClose}
               >
                 Close
               </button>
               <button
                 type="button"
-                className="btn-danger w-full sm:w-auto min-h-[44px]"
+                className="btn-danger ww-touch-btn w-full sm:w-auto min-h-[44px]"
                 onClick={handleSignOut}
                 disabled={loading}
               >

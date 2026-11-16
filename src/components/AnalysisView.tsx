@@ -490,7 +490,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   return (
     <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" className="ww-page-shell w-full min-w-0 max-w-full px-2.5 sm:px-6 lg:px-10 xl:px-12 py-2.5 sm:py-4 flex flex-col gap-2.5 sm:gap-4">
       <div className="flex flex-col gap-2.5 sm:gap-4 print-hide min-w-0 w-full max-w-full">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+      <div className="flex flex-col gap-1 px-0.5">
+        <h1 className="ww-analysis-page-title">Energy Analysis</h1>
         <p className="text-xs sm:text-sm text-[var(--text-muted)]">
           See how much your saved appliances cost per month and test ways to lower your electric bill.
         </p>
@@ -808,11 +809,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       setIsEditingBudget(false);
                     }
                   }}
-                  className="w-24 px-2 py-1 rounded bg-[var(--surface-sunken)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-heading)] focus:outline-none"
+                  className="w-24 px-2 py-1 min-h-[44px] sm:min-h-[32px] rounded bg-[var(--surface-sunken)] border border-[var(--border)] text-base sm:text-xs font-mono font-bold text-[var(--text-heading)] focus-visible:ring-2"
                   placeholder="1500"
                   autoFocus
                 />
-                <button type="button" onClick={handleBudgetSubmit} className="btn-vercel-primary text-xs px-2.5 py-1 rounded font-bold">
+                <button type="button" onClick={handleBudgetSubmit} className="btn-vercel-primary ww-touch-btn text-xs px-3 min-h-[32px] rounded font-bold">
                   Save
                 </button>
                 <button
@@ -821,11 +822,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     setBudgetInput(String(monthlyBudget));
                     setIsEditingBudget(false);
                   }}
-                  className="text-xs text-[var(--text-muted)] hover:text-[var(--text-heading)] px-1.5 py-1"
+                  className="btn-vercel-ghost ww-touch-btn text-xs min-h-[32px] px-2.5 py-1 rounded"
                 >
                   Cancel
                 </button>
-                <div className="flex items-center gap-1 pl-1.5 border-l border-[var(--border)]">
+                <div className="flex flex-wrap items-center gap-2 pt-2 sm:pt-0 sm:pl-2 border-t sm:border-t-0 sm:border-l border-[var(--border)] w-full sm:w-auto">
                   {[500, 1000, 1500, 3000].map((preset) => (
                     <button
                       key={preset}
@@ -835,7 +836,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         if (onBudgetChange) onBudgetChange(preset);
                         setIsEditingBudget(false);
                       }}
-                      className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-[var(--surface-sunken)] hover:bg-sky-500/10 border border-[var(--border)] text-[var(--text-muted)] hover:text-sky-600 dark:hover:text-sky-300"
+                      className="btn-vercel-secondary ww-touch-btn px-2.5 min-h-[34px] rounded text-xs font-mono font-bold"
                     >
                       ₱{preset.toLocaleString("en-PH")}
                     </button>
@@ -846,7 +847,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               <button
                 type="button"
                 onClick={() => setIsEditingBudget(true)}
-                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[32px] px-3 py-1.5 sm:py-1 rounded-lg bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-sky-500/40 text-xs font-bold text-sky-600 dark:text-sky-400 transition-colors"
+                className="ww-budget-trigger-btn"
                 title="Change monthly electricity budget"
               >
                 <SlidersIcon size={12} />
@@ -883,9 +884,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
-                  <h1 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-heading)]">
+                  <h2 className="ww-section-heading text-base font-bold tracking-tight text-[var(--text-heading)]">
                     {isCombined ? "Combined Electric Bill Forecast" : "Electric Bill Forecast"}
-                  </h1>
+                  </h2>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">
                     {isCombined
                       ? `Combined estimate for ${effectiveComboAppliances.length} saved appliances`
@@ -1049,7 +1050,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => setIsMobileRateEditorOpen(true)}
-                      className="inline-flex items-center min-h-[44px] px-1 text-xs font-mono text-sky-500 dark:text-sky-400 font-semibold hover:underline"
+                      className="inline-flex items-center min-h-[44px] px-2 text-xs font-mono text-sky-700 dark:text-sky-300 font-semibold hover:underline"
                     >
                       Edit Rate →
                     </button>
@@ -1067,13 +1068,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         <button
                           type="button"
                           onClick={() => setIsMobileRateEditorOpen(false)}
-                          className="sm:hidden text-xs text-[var(--text-muted)] hover:underline"
+                          className="btn-vercel-ghost ww-touch-btn sm:hidden text-xs px-2.5 py-1 rounded"
                         >
                           Done
                         </button>
                       )}
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <div className="relative flex items-center">
                         <span className="absolute left-2.5 text-xs font-mono text-[var(--text-muted)] select-none">₱</span>
                         <input
@@ -1081,7 +1082,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                           type="text"
                           inputMode="decimal"
                           placeholder="14.83"
-                          className="form-input text-xs font-mono w-24 pl-6 pr-2 py-0.5 h-9 rounded-md"
+                          className="form-input text-base sm:text-xs font-mono w-24 pl-6 pr-2 py-0.5 min-h-[44px] sm:min-h-[36px] rounded-md"
                           value={rateInput}
                           onChange={handleRateInputChange}
                           onBlur={handleRateInputBlur}
@@ -1100,7 +1101,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                           handleSaveRate();
                           setIsMobileRateEditorOpen(false);
                         }}
-                        className="btn-vercel-primary text-xs px-3.5 min-h-[36px] shrink-0 font-semibold"
+                        className="btn-vercel-primary ww-touch-btn text-xs px-3.5 min-h-[36px] shrink-0 font-semibold"
                       >
                         Save Rate →
                       </button>
@@ -1379,19 +1380,19 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     </span>
                   </div>
 
-                  <div className="space-y-2.5">
+                  <div className="space-y-2.5 min-w-0">
                     {(isTipsExpanded ? activeTips : activeTips.slice(0, 3)).map((tip) => (
-                      <div key={tip.id} className="analysis-tip-item space-y-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)] leading-snug">
+                      <div key={tip.id} className="analysis-tip-item space-y-1.5 min-w-0">
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-2 min-w-0">
+                          <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)] leading-snug min-w-0 flex-1 break-words">
                             {tip.title}
                           </h3>
-                          <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 shrink-0 self-start">
                             {tip.impactBadge}
                           </span>
                         </div>
-                        <p className="text-xs text-[var(--text-heading)] leading-relaxed">
-                          <strong className="text-sky-600 dark:text-sky-400 font-semibold">Action: </strong>
+                        <p className="text-xs text-[var(--text-heading)] leading-relaxed break-words">
+                          <strong className="text-sky-700 dark:text-sky-300 font-semibold">Action: </strong>
                           {tip.actionableStep}
                         </p>
                       </div>
@@ -1403,7 +1404,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   <button
                     type="button"
                     onClick={() => setIsTipsExpanded((prev) => !prev)}
-                    className="w-full mt-2.5 pt-2 border-t border-[var(--border)] text-xs font-mono text-sky-600 dark:text-sky-400 font-bold flex items-center justify-between hover:underline"
+                    className="ww-touch-btn w-full mt-2.5 pt-2 border-t border-[var(--border)] text-xs font-mono text-sky-700 dark:text-sky-300 font-bold flex items-center justify-between hover:underline min-h-[44px] sm:min-h-[34px]"
                   >
                     <span>
                       {isTipsExpanded ? "Show Top 3 Tips Only ↑" : `Show ${activeTips.length - 3} More Helpful Tips ↓`}
@@ -1440,9 +1441,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0">
               {/* Left: 7d / 30d Measured Totals + 7-Day CSS Daily Bar Chart */}
-              <div className="lg:col-span-5 flex flex-col justify-between gap-3">
+              <div className="lg:col-span-5 flex flex-col justify-between gap-3 min-w-0">
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)]">
                     <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-bold">
@@ -1507,8 +1508,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               </div>
 
               {/* Right: Per-Appliance Measured vs Forecast + Sync Daily Hours */}
-              <div className="lg:col-span-7 flex flex-col gap-2">
-                <div className="flex items-center justify-between">
+              <div className="lg:col-span-7 flex flex-col gap-2 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
                   <span className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Measured by Appliance (7 Days)
                   </span>
@@ -1522,7 +1523,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     Sessions recorded in the past 30 days are older than 7 days. Recent 7-day appliance averages will appear automatically on new runs.
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-2 min-w-0">
                     {sessionSummary.applianceRollups.slice(0, 5).map((rollup) => {
                       const matchedApp = appliances.find((a) => a.id === rollup.applianceId);
                       const canSync =
@@ -1532,18 +1533,18 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                       return (
                         <div
                           key={rollup.applianceId}
-                          className="p-2.5 sm:px-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2"
+                          className="p-2.5 sm:px-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="text-xs sm:text-sm font-bold text-[var(--text-heading)] ww-wrap-anywhere line-clamp-2">
                                 {rollup.applianceName}
                               </span>
-                              <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)]">
+                              <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] shrink-0">
                                 {rollup.sessionCount7d} {rollup.sessionCount7d === 1 ? "run" : "runs"}
                               </span>
                             </div>
-                            <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
+                            <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5 break-words">
                               Measured avg: <strong className="text-[var(--text-heading)]">{rollup.avgDailyHours.toFixed(1)}h/day</strong>
                               {matchedApp && (
                                 <span> · Your estimate: {Number(matchedApp.dailyHours ?? 4).toFixed(1)}h/day</span>
@@ -1551,8 +1552,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
-                            <div className="text-right font-mono">
+                          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-[var(--border)]">
+                            <div className="text-left sm:text-right font-mono">
                               <div className="text-xs font-bold text-[var(--text-heading)] tabular-nums">
                                 {formatKwh(rollup.totalKwh7d)}
                               </div>
@@ -1571,7 +1572,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                                     "Daily Hours Synced"
                                   );
                                 }}
-                                className="px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-mono font-bold bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 transition-colors cursor-pointer"
+                                className="ww-touch-btn px-3 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-lg text-xs font-mono font-bold bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 transition-colors cursor-pointer shrink-0"
                                 title={`Update daily hours from ${Number(matchedApp.dailyHours ?? 4).toFixed(1)}h to measured ${rollup.avgDailyHours.toFixed(1)}h/day`}
                               >
                                 Use Actual Hrs

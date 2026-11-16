@@ -8,6 +8,7 @@ import { AuthView } from "@/components/AuthView";
 import { ToastProvider, useToast } from "@/components/ui/Toast";
 import { useDeviceTelemetry } from "@/hooks/useDeviceTelemetry";
 import { useApplianceSessions } from "@/hooks/useApplianceSessions";
+import { usePwaInstall } from "@/hooks/usePwaInstall";
 import {
   enablePairedAuthPersistence,
   disablePairedAuthPersistence,
@@ -86,6 +87,10 @@ const CalibrationModal = dynamic(
 );
 const BaselineModal = dynamic(
   () => import("@/components/BaselineModal").then((m) => m.BaselineModal),
+  { ssr: false }
+);
+const PwaInstallModal = dynamic(
+  () => import("@/components/PwaInstallModal").then((m) => m.PwaInstallModal),
   { ssr: false }
 );
 const UpdatePasswordModal = dynamic(
@@ -1991,6 +1996,22 @@ function WattWatchDashboardContent() {
   const handleOpenPairModal = useCallback(() => setIsPairOpen(true), []);
   const handleOpenAccountModal = useCallback(() => setIsAccountOpen(true), []);
 
+  const pwaInstall = usePwaInstall();
+
+  // Ensure Service Worker is active on initial load so Android/Desktop PWA installability triggers early
+  useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+  }, []);
+
+  const handleInstallClick = useCallback(() => {
+    void pwaInstall.promptInstall().then((res) => {
+      if (res === "installed") {
+        success("WattWatch has been added to your device with the updated PlugPulse icon!", "App Installed");
+      }
+    });
+  }, [pwaInstall, success]);
+
   // Freeze inactive tab live telemetry props so hidden views never waste 1Hz React cycles
   const heldDashboardReadingRef = useRef(liveReading);
   const heldLastPacketAtRef = useRef(lastPacketAt);
@@ -2020,6 +2041,8 @@ function WattWatchDashboardContent() {
         onRateChange={handleRateChange}
         onOpenPairModal={handleOpenPairModal}
         onOpenAccountModal={handleOpenAccountModal}
+        showInstallApp={pwaInstall.showInstallCta}
+        onInstallApp={handleInstallClick}
       />
 
       <main id="main-content" className={`flex-1 min-w-0 w-full max-w-full overflow-x-clip ${!user ? "auth-main-container" : "pb-28 md:pb-8"}`}>
@@ -2106,6 +2129,9 @@ function WattWatchDashboardContent() {
                 onNavigateTab={handleNavigateTab}
                 highlightStep={highlightStep}
                 onClearHighlightStep={handleClearHighlightStep}
+                showInstallBanner={pwaInstall.showInstallCta && !pwaInstall.isBannerDismissed}
+                onInstallApp={handleInstallClick}
+                onDismissInstallBanner={pwaInstall.dismissBanner}
               />
             </div>
 
@@ -2186,6 +2212,8 @@ function WattWatchDashboardContent() {
           isOpen={isAccountOpen}
           onClose={handleCloseAccount}
           user={user}
+          showInstallApp={pwaInstall.showInstallCta}
+          onInstallApp={handleInstallClick}
           onAuthChange={(newUser) => {
             const wasAuthed = !!user;
             setUser(newUser);
@@ -2232,6 +2260,17 @@ function WattWatchDashboardContent() {
           livePower={liveReading?.power ?? 0}
           currentBaseline={baselineWatts}
           onSaveBaseline={handleSaveBaseline}
+        />
+      )}
+
+      {pwaInstall.isGuideOpen && (
+        <PwaInstallModal
+          isOpen={pwaInstall.isGuideOpen}
+          onClose={pwaInstall.closeGuide}
+          platform={pwaInstall.platform}
+          canNativeInstall={pwaInstall.canNativeInstall}
+          isInstalling={pwaInstall.isInstalling}
+          onTriggerNativeInstall={handleInstallClick}
         />
       )}
     </div>

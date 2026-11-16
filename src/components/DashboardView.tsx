@@ -35,6 +35,7 @@ import {
   ClockIcon,
   BellIcon,
   LockIcon,
+  DownloadIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
@@ -111,6 +112,9 @@ interface DashboardViewProps {
   ) => void;
   highlightStep?: number | null;
   onClearHighlightStep?: () => void;
+  showInstallBanner?: boolean;
+  onInstallApp?: () => void;
+  onDismissInstallBanner?: () => void;
 }
 
 interface LiveFreshnessBadgeProps {
@@ -178,13 +182,17 @@ const ManualLockButtonLabel = React.memo(function ManualLockButtonLabel({
   expiresAtMs: number | null | undefined;
 }) {
   const tickMs = useLockSecondTick(Boolean(lockedName && expiresAtMs));
+  if (!lockedName) {
+    return <span className="truncate text-left">Mode: Auto</span>;
+  }
   return (
-    <span className="max-w-[205px] truncate">
-      {lockedName
-        ? expiresAtMs
-          ? `Locked: ${lockedName} · ${formatRemainingCountdown(expiresAtMs, tickMs)}`
-          : `Locked: ${lockedName}`
-        : "Mode: Auto"}
+    <span className="inline-flex items-center gap-1 min-w-0 flex-1 overflow-hidden text-left">
+      <span className="min-w-0 truncate">Locked: {lockedName}</span>
+      {expiresAtMs ? (
+        <span className="shrink-0 tabular-nums">
+          · {formatRemainingCountdown(expiresAtMs, tickMs)}
+        </span>
+      ) : null}
     </span>
   );
 });
@@ -266,7 +274,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   onOpenCalibration,
   onNavigateTab,
   highlightStep = null,
-  onClearHighlightStep
+  onClearHighlightStep,
+  showInstallBanner = false,
+  onInstallApp,
+  onDismissInstallBanner
 }) => {
   const { success: toastSuccess } = useToast();
   const canCalibrate = isBaselineMeasured || appliancesCount > 0;
@@ -593,7 +604,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const step3Title = isNewUser
     ? "Step 3 · Add First Appliance"
     : matchedAppliance
-    ? `Step 3 · Tracking ${matchedAppliance.name}`
+    ? "Step 3 · Device Active"
     : isLive && power > 5
     ? "Step 3 · New Device Detected"
     : "Step 3 · Plug In Appliance";
@@ -601,7 +612,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const step3Desc = isNewUser
     ? `Empty plug checked (-${formatWatts(baselineWatts)}) — save your first appliance.`
     : matchedAppliance
-    ? `Currently tracking ~${formatWatts(power)}.`
+    ? `Tracking ${matchedAppliance.name} (~${formatWatts(power)}).`
     : isLive && power > 5
     ? `New ~${formatWatts(power)} device. Tap to save.`
     : "Plug in an appliance to see live power.";
@@ -648,13 +659,13 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           {isConfiguredHousehold && !showGuide ? (
             <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 py-0.5 sm:py-1">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 backdrop-blur-sm shrink-0">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-sans font-bold bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 backdrop-blur-sm shrink-0">
                   <span className={`w-1.5 h-1.5 rounded-full ${isLive ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
                   <h1 className="text-xs sm:text-sm font-bold tracking-tight text-inherit m-0">
                     Welcome to WattWatch
                   </h1>
                 </div>
-                <span className="text-xs font-mono text-[var(--text-muted)] truncate hidden sm:inline">
+                <span className="text-xs font-sans font-medium text-[var(--text-muted)] truncate hidden sm:inline">
                   {appliancesCount} {appliancesCount === 1 ? "appliance" : "appliances"} tracked · {isLive ? "Plug online" : "Plug on standby"}
                 </span>
               </div>
@@ -681,7 +692,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           ) : (
             <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-2.5 sm:gap-6">
               <div className="max-w-3xl">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1 sm:mb-3 backdrop-blur-sm">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-sans font-bold bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1 sm:mb-3 backdrop-blur-sm">
                   <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>Welcome to WattWatch<span className="hidden sm:inline"> · Smart IoT Energy Monitor</span></span>
                 </div>
@@ -735,6 +746,53 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           )}
         </section>
 
+        {/* Mobile Dedicated 1-Tap PWA Install Strip (Shown only when browser is not already running as installed PWA) */}
+        {showInstallBanner && onInstallApp && (
+          <div
+            className="ww-pwa-install-banner md:hidden animate-fade-in"
+            role="region"
+            aria-label="Install WattWatch app"
+          >
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <img
+                src="/icons/icon-192.png"
+                alt="WattWatch App Icon"
+                width={38}
+                height={38}
+                className="w-9 h-9 rounded-xl shadow-sm border border-emerald-500/30 shrink-0"
+              />
+              <div className="min-w-0">
+                <span className="text-xs font-bold text-[var(--text-heading)] block truncate">
+                  Install WattWatch App
+                </span>
+                <span className="text-xs text-[var(--text-muted)] block truncate">
+                  Home screen access &amp; instant alerts
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={onInstallApp}
+                className="btn-vercel-primary ww-touch-btn px-3 py-1.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <DownloadIcon size={13} />
+                <span>Install</span>
+              </button>
+              {onDismissInstallBanner && (
+                <button
+                  type="button"
+                  onClick={onDismissInstallBanner}
+                  aria-label="Dismiss install app banner"
+                  className="touch-target ww-touch-btn rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)]"
+                >
+                  <XIcon size={15} />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Minimalist Collapsible 4-Step Setup Checklist */}
         {showGuide && (
           <section
@@ -750,7 +808,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               />
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
+            <div className="grid grid-cols-1 xs:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
               {/* Step 1 */}
               <div
                 id="setup-step-1"
@@ -1062,7 +1120,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       <EditIcon size={11} className="opacity-50 group-hover/rate:opacity-100 text-emerald-500 shrink-0" />
                     </span>
                     <span className="luminora-metric-sub block" title="Your electricity price in Philippine Pesos per kWh">
-                      <span className="sm:hidden">Rate/kWh</span>
+                      <span className="sm:hidden">Rate</span>
                       <span className="hidden sm:inline">Electricity Rate (₱/kWh)</span>
                     </span>
                   </button>
@@ -1339,7 +1397,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   Appliances
                 </h2>
                 <span className="luminora-card-badge text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold tracking-wide group-hover:bg-emerald-500 group-hover:text-white transition-colors shrink-0">
-                  {appliancesCount > 0 ? "AUTO DETECT" : "0 SAVED"}
+                  <span className="sm:hidden">{appliancesCount}</span>
+                  <span className="hidden sm:inline">{appliancesCount > 0 ? "AUTO DETECT" : "0 SAVED"}</span>
                 </span>
               </div>
               <div className="luminora-card-metrics">
@@ -1352,7 +1411,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   </span>
                 </div>
                 <div>
-                  <span className="luminora-metric-val truncate block">
+                  <span className="luminora-metric-val break-words line-clamp-2 leading-tight block">
                     {matchedAppliance ? matchedAppliance.name : isLive && power > 5 ? "Unrecognized" : "Standby"}
                   </span>
                   <span className="luminora-metric-sub block" title="The running appliance identified by WattWatch in real time">
@@ -1405,17 +1464,17 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-6 items-stretch">
           {/* Left 7 Columns: Active Load Appliance Detection & Hardware Status */}
-          <div className="col-span-1 lg:col-span-7 flex flex-col justify-between p-3 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm">
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 sm:pb-3 mb-2.5 sm:mb-4 border-b border-[var(--border)]">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight">
+          <div className="col-span-1 lg:col-span-7 flex flex-col justify-between p-3 sm:p-4 lg:p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-sm min-w-0 max-w-full overflow-hidden">
+            <div className="min-w-0 max-w-full">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 sm:pb-3 mb-2.5 sm:mb-4 border-b border-[var(--border)] min-w-0 max-w-full">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                  <h3 className="ww-section-heading text-base font-bold text-[var(--text-heading)] tracking-tight truncate">
                     Live Appliance Detection
                   </h3>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`text-xs font-mono px-2.5 py-1 rounded-full border font-semibold ${
+                <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+                  <span className={`text-xs font-mono px-2.5 py-1 rounded-full border font-semibold max-w-full truncate ${
                     isLive
                       ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
                         ? "bg-gradient-to-r from-red-500/20 to-rose-500/10 text-red-700 dark:text-red-300 border-red-500/45"
@@ -1434,14 +1493,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   </span>
 
                   {appliances.length > 0 && (
-                    <div className="relative" ref={trackMenuRef}>
+                    <div className="relative min-w-0 max-w-full" ref={trackMenuRef}>
                       <button
                         ref={trackMenuTriggerRef}
                         type="button"
                         onClick={() => setIsTrackModeMenuOpen((prev) => !prev)}
                         aria-expanded={isTrackModeMenuOpen}
                         aria-haspopup="listbox"
-                        className={`inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 min-h-[44px] sm:min-h-[38px] rounded-full border font-semibold transition-all shadow-xs ${
+                        className={`inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 min-h-[44px] sm:min-h-[38px] max-w-full min-w-0 rounded-full border font-semibold transition-all shadow-xs ${
                           lockedAppliance || isTrackModeMenuOpen
                             ? "bg-gradient-to-r from-sky-500/20 to-cyan-500/15 text-sky-900 dark:text-sky-100 border-sky-600 ring-2 ring-sky-500/25"
                             : "bg-gradient-to-r from-slate-100 to-white dark:from-slate-800/95 dark:to-slate-900/90 text-[var(--text-heading)] border-slate-300 dark:border-slate-600 hover:border-sky-500/60"
@@ -1499,7 +1558,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                       setIsPopoverCustomDuration(false);
                                       setPopoverDurationSec(preset.durationSec);
                                     }}
-                                    className={`px-2 py-1 min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
+                                    className={`ww-touch-btn px-2.5 py-1 min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
                                       isSel
                                         ? "bg-sky-600 text-white border-sky-600"
                                         : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50"
@@ -1515,7 +1574,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                   e.stopPropagation();
                                   setIsPopoverCustomDuration(true);
                                 }}
-                                className={`px-2 py-1 min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
+                                className={`ww-touch-btn px-2.5 py-1 min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
                                   isPopoverCustomDuration
                                     ? "bg-sky-600 text-white border-sky-600"
                                     : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50"
@@ -1593,17 +1652,17 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <div className="p-2.5 sm:p-4 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] mb-2.5 sm:mb-4">
                 {matchedAppliance ? (
                   <div>
-                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 flex items-center justify-center shrink-0 shadow-sm">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 flex items-center justify-center shrink-0 shadow-sm mt-0.5 sm:mt-0">
                           {getApplianceIcon(matchedAppliance.name, 24, "", matchedAppliance.category)}
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-base text-[var(--text-heading)] truncate">
+                            <span className="font-bold text-base text-[var(--text-heading)] break-words [overflow-wrap:anywhere] leading-snug">
                               {matchedAppliance.name}
                             </span>
-                            <span className={`text-xs font-mono px-2.5 py-0.5 rounded-full font-bold border ${
+                            <span className={`inline-flex items-center whitespace-nowrap text-xs font-mono px-2.5 py-0.5 rounded-full font-bold border shrink-0 ${
                               nilmResult?.method === "manual_lock"
                                 ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40"
                                 : isAmbiguous
@@ -1621,7 +1680,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                     : "Appliance Detected"}
                             </span>
                           </div>
-                          <div className="flex items-center gap-2 mt-1 flex-wrap text-xs font-mono text-[var(--text-muted)]">
+                          <div className="flex items-center gap-x-2.5 gap-y-1.5 mt-1.5 flex-wrap text-xs font-mono text-[var(--text-muted)]">
                             {(() => {
                               const closestMode =
                                 matchedAppliance.modes && matchedAppliance.modes.length > 0
@@ -1642,15 +1701,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                     <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                                       Setting: {closestMode.name}
                                     </span>
-                                    <span>·</span>
                                     <span className="font-semibold text-[var(--text-heading)]">Typical Draw: ~{closestMode.watts.toFixed(0)} W</span>
                                     {isEco && diffWatts > 5 && (
-                                      <>
-                                        <span>·</span>
-                                        <span className="text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30 text-xs">
-                                          Eco Mode (Saves ~₱{dailySavings.toFixed(2)}/day)
-                                        </span>
-                                      </>
+                                      <span className="inline-flex items-center whitespace-nowrap text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-500/30 text-xs shrink-0">
+                                        Eco Mode (Saves ~₱{dailySavings.toFixed(2)}/day)
+                                      </span>
                                     )}
                                   </>
                                 );
@@ -1682,21 +1737,23 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         </div>
                       </div>
 
-                      <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                        <span className={`text-xs font-mono font-bold block ${
-                          nilmResult?.method === "manual_lock"
-                            ? "text-sky-600 dark:text-sky-400"
-                            : isAmbiguous ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
-                        }`}>
-                          {nilmResult?.method === "manual_lock"
-                            ? `${formatWatts(power)} Live`
-                            : nilmConfidence ? `${nilmConfidence} Match` : "Active Match"}
-                        </span>
-                        <span className="text-xs font-mono text-[var(--text-muted)] block">
-                          {nilmResult?.method === "manual_lock"
-                            ? "Direct Power Tracking"
-                            : isAmbiguous ? "Similar Power Draw" : "Current Power Draw"}
-                        </span>
+                      <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[var(--border)] shrink-0">
+                        <div className="text-left sm:text-right">
+                          <span className={`text-xs font-mono font-bold block ${
+                            nilmResult?.method === "manual_lock"
+                              ? "text-sky-600 dark:text-sky-400"
+                              : isAmbiguous ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
+                          }`}>
+                            {nilmResult?.method === "manual_lock"
+                              ? `${formatWatts(power)} Live`
+                              : nilmConfidence ? `${nilmConfidence} Match` : "Active Match"}
+                          </span>
+                          <span className="text-xs font-mono text-[var(--text-muted)] block">
+                            {nilmResult?.method === "manual_lock"
+                              ? "Direct Power Tracking"
+                              : isAmbiguous ? "Similar Power Draw" : "Current Power Draw"}
+                          </span>
+                        </div>
                         {onNavigateTab && (
                           <button
                             type="button"
@@ -1704,7 +1761,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               e.stopPropagation();
                               onNavigateTab("analysis");
                             }}
-                            className="mt-0.5 text-xs font-mono font-semibold text-sky-600 dark:text-sky-400 hover:underline px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/20"
+                            className="ww-touch-btn inline-flex items-center justify-center text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 hover:underline px-3 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg bg-sky-500/12 border border-sky-500/25 whitespace-nowrap shrink-0"
                           >
                             Analyze Cost →
                           </button>
@@ -1761,7 +1818,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                 <button
                                   type="button"
                                   onClick={() => void onEnableCompletionNotifications()}
-                                  className="inline-flex items-center gap-1 font-bold text-sky-700 dark:text-sky-300 hover:underline"
+                                  className="ww-touch-btn inline-flex items-center gap-1.5 font-bold text-sky-700 dark:text-sky-300 hover:underline px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg"
                                 >
                                   <BellIcon size={12} />
                                   <span>Notify When Done</span>
@@ -1803,7 +1860,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               <button
                                 type="button"
                                 onClick={() => onExpandApplianceRange(matchedAppliance.id, proposedMin, proposedMax)}
-                                className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-2 py-0.5 rounded-md bg-emerald-500/15 shrink-0"
+                                className="ww-touch-btn text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-3 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg bg-emerald-500/15 border border-emerald-500/30 shrink-0 max-w-full"
                               >
                                 Widen Auto Range ({proposedMin}–{proposedMax} W)
                               </button>
@@ -1945,7 +2002,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           <button
                             type="button"
                             onClick={() => void onEnableCompletionNotifications()}
-                            className="inline-flex items-center gap-1 font-bold text-sky-700 dark:text-sky-300 hover:underline"
+                            className="ww-touch-btn inline-flex items-center gap-1.5 font-bold text-sky-700 dark:text-sky-300 hover:underline px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg"
                           >
                             <BellIcon size={12} />
                             <span>Notify When Done</span>
@@ -1987,7 +2044,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             <div>
               <div className="mb-2 pb-2.5 sm:pb-3 border-b border-[var(--border)] flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2 min-w-0">
-                  <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight truncate">
+                  <h3 className="ww-section-heading text-base font-bold text-[var(--text-heading)] tracking-tight truncate">
                     Live Power Usage Graph
                   </h3>
                   {isLive ? (

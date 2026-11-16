@@ -988,7 +988,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
             {/* Calibration Mode Selector: Sleek & Compact */}
             <div className="pt-1 space-y-1">
-              <div className="p-1 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] grid grid-cols-2 gap-1">
+              <div className="p-1 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -1048,9 +1048,9 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <div className="space-y-3 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                    <label htmlFor="custom-watts-input" className="text-xs font-semibold text-[var(--text-heading)] block mb-1.5 flex items-center justify-between">
-                      <span>{isLive && livePower > 0 ? "Live Measured Power" : "Rated Power Draw"}</span>
-                      <span className="text-xs font-mono text-sky-500 dark:text-sky-400 font-bold">Watts (W)</span>
+                    <label htmlFor="custom-watts-input" className="text-xs font-semibold text-[var(--text-heading)] block mb-1.5 flex flex-wrap items-center justify-between gap-1">
+                      <span>{isLive && livePower > 0 ? "Live Measured Power" : "Rated Power Draw"}{" "}</span>
+                      <span className="text-xs font-mono text-sky-600 dark:text-sky-400 font-bold">Watts (W)</span>
                     </label>
                     <div className="flex items-center gap-2">
                       <input
@@ -1140,7 +1140,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                             setDailyDurationUnit(chip.unit);
                             setDailyHoursInput(chip.val);
                           }}
-                          className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors ${
+                          className={`ww-touch-btn px-2.5 py-1 min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
                             dailyDurationUnit === chip.unit && dailyHoursInput === chip.val
                               ? "bg-sky-600 text-white border-sky-600"
                               : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
