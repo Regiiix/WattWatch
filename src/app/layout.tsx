@@ -74,7 +74,7 @@ export default function RootLayout({
         {/* Instant 0ms Theme + Low-End Network/Device Hint without flash of unstyled content */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=new URLSearchParams(location.search);var t=p.get('theme')||localStorage.getItem('wattwatch-theme')||'dark';var r=document.documentElement;r.setAttribute('data-theme',t);if(t==='dark'){r.classList.add('dark');}else{r.classList.remove('dark');}var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;var lowNet=!!(c&&(c.saveData||/^(slow-2g|2g|3g)$/i.test(String(c.effectiveType||''))));var lowMem=typeof navigator.deviceMemory==='number'&&navigator.deviceMemory<=2;var lowCpu=typeof navigator.hardwareConcurrency==='number'&&navigator.hardwareConcurrency<=4&&window.innerWidth<1024;if(lowNet||lowMem||lowCpu){r.setAttribute('data-perf','low');}}catch(e){}})();`
+            __html: `(function(){try{var p=new URLSearchParams(location.search);var t=p.get('theme')||localStorage.getItem('wattwatch-theme')||'light';var r=document.documentElement;r.setAttribute('data-theme',t);if(t==='dark'){r.classList.add('dark');}else{r.classList.remove('dark');}var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;var lowNet=!!(c&&(c.saveData||/^(slow-2g|2g|3g)$/i.test(String(c.effectiveType||''))));var lowMem=typeof navigator.deviceMemory==='number'&&navigator.deviceMemory<=2;var lowCpu=typeof navigator.hardwareConcurrency==='number'&&navigator.hardwareConcurrency<=4&&window.innerWidth<1024;if(lowNet||lowMem||lowCpu){r.setAttribute('data-perf','low');}}catch(e){}})();`
           }}
         />
       </head>

@@ -50,7 +50,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   showInstallApp = false,
   onInstallApp
 }) => {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">("light");
   const [isTariffOpen, setIsTariffOpen] = useState(false);
   const [rateDraft, setRateDraft] = useState<string>(String(rate));
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -82,14 +82,14 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   }, [isTariffOpen]);
 
   useEffect(() => {
-    let savedTheme: "dark" | "light" = "dark";
+    let savedTheme: "dark" | "light" = "light";
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search);
       const queryTheme = p.get("theme");
       if (queryTheme === "dark" || queryTheme === "light") {
         savedTheme = queryTheme;
       } else {
-        savedTheme = (localStorage.getItem("wattwatch-theme") as "dark" | "light") || "dark";
+        savedTheme = (localStorage.getItem("wattwatch-theme") as "dark" | "light") || "light";
       }
     }
     setTheme(savedTheme);
