@@ -1,85 +1,48 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <radialGradient id="ambientGlowMask" cx="50%" cy="45%" r="70%">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.35" />
-      <stop offset="50%" stop-color="#0284c7" stop-opacity="0.16" />
-      <stop offset="100%" stop-color="#070d17" stop-opacity="0" />
+    <radialGradient id="ambientGlowMask" cx="50%" cy="32%" r="60%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.38" />
+      <stop offset="60%" stop-color="#06b6d4" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#07131e" stop-opacity="0" />
     </radialGradient>
-    <linearGradient id="glassSurfaceMask" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0c1824" />
-      <stop offset="50%" stop-color="#08131e" />
-      <stop offset="100%" stop-color="#051f24" />
+    <linearGradient id="bgMask" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d1f26" />
+      <stop offset="55%" stop-color="#081523" />
+      <stop offset="100%" stop-color="#06282a" />
     </linearGradient>
-    <linearGradient id="gaugeSweepMask" x1="170" y1="340" x2="360" y2="190" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#059669" />
-      <stop offset="35%" stop-color="#10b981" />
-      <stop offset="70%" stop-color="#2dd4bf" />
+    <linearGradient id="plugBodyMask" x1="150" y1="180" x2="362" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#102536" />
+      <stop offset="100%" stop-color="#0a1626" />
+    </linearGradient>
+    <linearGradient id="pulseMask" x1="176" y1="230" x2="336" y2="296" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="50%" stop-color="#2dd4bf" />
       <stop offset="100%" stop-color="#38bdf8" />
     </linearGradient>
-    <linearGradient id="needleGradMask" x1="256" y1="256" x2="330" y2="182" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10b981" />
-      <stop offset="100%" stop-color="#38bdf8" />
-    </linearGradient>
-    <radialGradient id="hubFillMask" cx="40%" cy="35%" r="65%">
-      <stop offset="0%" stop-color="#1e293b" />
-      <stop offset="100%" stop-color="#0f172a" />
-    </radialGradient>
-    <filter id="gaugeGlowMask" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="8" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
   </defs>
-
-  <!-- Full-Bleed Dark Obsidian-Emerald Canvas for Adaptive Icon Masking -->
-  <rect width="512" height="512" fill="url(#glassSurfaceMask)" />
+  <!-- Full-Bleed Maskable & Apple Touch Safe Canvas -->
+  <rect width="512" height="512" fill="url(#bgMask)" />
   <rect width="512" height="512" fill="url(#ambientGlowMask)" />
 
-  <!-- Safe Zone Scaled Graphic (Scale ~0.82 centered at 256, 256) -->
-  <g transform="translate(46, 46) scale(0.82)">
-    <!-- Smart Plug Top Prongs -->
-    <path d="M214 74v44M298 74v44" stroke="#f1f5f9" stroke-width="28" stroke-linecap="round" />
-
-    <!-- Smart Meter Dial Background Track (270° Circular Scale) -->
+  <!-- Artwork scaled inside central 80% safe circle (radius 204px) -->
+  <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
+    <path d="M196 102v60M316 102v60" stroke="#f8fafc" stroke-width="34" stroke-linecap="round" />
+    <rect x="114" y="162" width="284" height="202" rx="64" fill="url(#plugBodyMask)" stroke="#f8fafc" stroke-width="28" />
+    <path d="M256 364v52" stroke="#f8fafc" stroke-width="34" stroke-linecap="round" />
     <path
-      d="M 163 349 A 132 132 0 1 1 349 349"
-      stroke="rgba(148, 163, 184, 0.22)"
-      stroke-width="26"
+      d="M158 263h28l24 52 46-102 46 102 24-52h28"
+      stroke="#10b981"
+      stroke-opacity="0.35"
+      stroke-width="40"
       stroke-linecap="round"
+      stroke-linejoin="round"
     />
-
-    <!-- Active Luminous Energy Sweep (Power Draw Zone) -->
     <path
-      d="M 163 349 A 132 132 0 1 1 370 190"
-      stroke="url(#gaugeSweepMask)"
+      d="M158 263h28l24 52 46-102 46 102 24-52h28"
+      stroke="url(#pulseMask)"
       stroke-width="28"
       stroke-linecap="round"
-      filter="url(#gaugeGlowMask)"
+      stroke-linejoin="round"
     />
-
-    <!-- Meter Calibrated Gauge Tick Marks -->
-    <path d="M 104 256 h 16" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" opacity="0.7" />
-    <path d="M 148 148 l 12 12" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" opacity="0.7" />
-    <path d="M 256 104 v 16" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" opacity="0.85" />
-    <path d="M 364 148 l -12 12" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="0.9" />
-    <path d="M 392 256 h 16" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="0.85" />
-
-    <!-- Dynamic Energy Needle -->
-    <path
-      d="M 256 256 L 338 174"
-      stroke="url(#needleGradMask)"
-      stroke-width="18"
-      stroke-linecap="round"
-    />
-    <!-- Glowing Luminous Tip on Needle -->
-    <circle cx="338" cy="174" r="11" fill="#38bdf8" filter="url(#gaugeGlowMask)" />
-    <circle cx="338" cy="174" r="6" fill="#ffffff" />
-
-    <!-- Central Precision Hub Pivot -->
-    <circle cx="256" cy="256" r="34" fill="url(#hubFillMask)" stroke="#f1f5f9" stroke-width="9" />
-    <circle cx="256" cy="256" r="14" fill="#34d399" />
-    <circle cx="256" cy="256" r="5" fill="#ffffff" />
-
-    <!-- Bottom Cord Stem -->
-    <path d="M 256 386 v 46" stroke="#f1f5f9" stroke-width="28" stroke-linecap="round" />
   </g>
 </svg>
