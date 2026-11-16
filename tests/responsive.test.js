@@ -29,4 +29,26 @@ assert.doesNotMatch(header, /mobile-nav-drawer/);
 assert.match(header, /mobile-bottom-nav/);
 assert.match(css, /\.mobile-bottom-nav/);
 
+// Verify mobile modal & bottom sheet contracts
+const popover = fs.readFileSync("src/components/ui/AppliancePickerPopover.tsx", "utf8");
+const dashboard = fs.readFileSync("src/components/DashboardView.tsx", "utf8");
+
+// 1. Mobile software keyboard avoidance (no auto-focus on touch/narrow)
+assert.match(popover, /pointer:\s*coarse/);
+assert.match(popover, /isTouchOrNarrow/);
+
+// 2. Mobile bottom sheet mode with backdrop and safe-area padding
+assert.match(popover, /analysis-popover-sheet/);
+assert.match(css, /\.analysis-popover-sheet/);
+assert.match(popover, /bg-black\/60/);
+
+// 3. TopSlot placement for test duration & custom duration ergonomics
+assert.match(popover, /topSlot/);
+assert.match(dashboard, /topSlot=\{/);
+assert.match(dashboard, /inputMode="decimal"/);
+
+// 4. Mode button and detection card responsive containment
+assert.match(dashboard, /sm:max-w-xs shrink/);
+assert.match(dashboard, /flex-col sm:flex-row/);
+
 console.log("Responsive contract tests passed: Next.js layout, viewport, responsive CSS, and mobile breakpoints verified");

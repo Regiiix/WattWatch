@@ -1487,7 +1487,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     {isLive ? formatWatts(power) : "Offline"}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 min-w-0 w-full sm:w-auto">
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0 max-w-full sm:max-w-[70%] justify-start sm:justify-end">
                   {/* Full Power Badge on tablet and desktop */}
                   <span className={`hidden sm:inline-flex text-xs font-mono px-2.5 py-1 rounded-full border font-semibold max-w-full truncate ${
                     isLive
@@ -1508,7 +1508,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   </span>
 
                   {appliances.length > 0 && (
-                    <div className="relative min-w-0 w-full sm:w-auto max-w-full" ref={trackMenuRef}>
+                    <div className="relative min-w-0 w-full sm:w-auto max-w-full sm:max-w-xs shrink" ref={trackMenuRef}>
                       <button
                         ref={trackMenuTriggerRef}
                         type="button"
@@ -1535,130 +1535,130 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       {isTrackModeMenuOpen && (
                         <AppliancePickerPopover
                           isOpen={isTrackModeMenuOpen}
-                        onClose={() => setIsTrackModeMenuOpen(false)}
-                        appliances={appliances}
-                        selectedIds={effectiveManualLockedId ? [effectiveManualLockedId] : []}
-                        onToggleOrSelect={(id) => {
-                          const target = appliances.find((a) => a.id === id);
-                          if (target) {
-                            handleRequestLockConfirm(target, effectiveManualLockedId === target.id);
-                          }
-                        }}
-                        title="Track One Appliance Only"
-                        trailingLabel="Saved Power"
-                        subtitle="Pick duration below, then choose an appliance to review & confirm."
-                        mode="single"
-                        align="right"
-                        triggerRef={trackMenuTriggerRef}
-                        ariaLabel="Appliance tracking mode"
-                        footerReservePx={isPopoverCustomDuration ? 128 : 88}
-                        footerSlot={
-                          <div className="p-2.5 space-y-2">
-                            <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                              <span className="font-bold text-[var(--text-heading)] flex items-center gap-1">
-                                <ClockIcon size={12} className="text-sky-500" />
-                                <span>Test Duration</span>
-                              </span>
-                              <span className="text-sky-700 dark:text-sky-300 font-semibold">
-                                {formatLockDurationLabel(effectivePopoverDurationSec)}
-                              </span>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1">
-                              {MANUAL_LOCK_DURATION_PRESETS.map((preset) => {
-                                const isSel = !isPopoverCustomDuration && popoverDurationSec === preset.durationSec;
-                                return (
-                                  <button
-                                    key={preset.label}
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setIsPopoverCustomDuration(false);
-                                      setPopoverDurationSec(preset.durationSec);
-                                    }}
-                                    className={`ww-touch-btn px-2.5 py-1 min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
-                                      isSel
-                                        ? "bg-sky-600 text-white border-sky-600"
-                                        : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50"
-                                    }`}
-                                  >
-                                    {preset.shortLabel}
-                                  </button>
-                                );
-                              })}
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setIsPopoverCustomDuration(true);
-                                }}
-                                className={`ww-touch-btn px-2.5 py-1 min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
-                                  isPopoverCustomDuration
-                                    ? "bg-sky-600 text-white border-sky-600"
-                                    : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50"
-                                }`}
-                              >
-                                Custom
-                              </button>
-                            </div>
-                            {isPopoverCustomDuration && (
-                              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                <input
-                                  type="number"
-                                  min={popoverCustomUnit === "min" ? MIN_MANUAL_LOCK_MINUTES : 0.02}
-                                  max={popoverCustomUnit === "min" ? MAX_MANUAL_LOCK_MINUTES : MAX_MANUAL_LOCK_HOURS}
-                                  step={popoverCustomUnit === "min" ? "1" : "0.25"}
-                                  value={popoverCustomValue}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => setPopoverCustomValue(e.target.value)}
-                                  aria-label={popoverCustomUnit === "min" ? "Custom test minutes" : "Custom test hours"}
-                                  className="w-20 px-2 py-1 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-heading)]"
-                                />
-                                <div className="inline-flex gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5">
-                                  {(["min", "hr"] as const).map((unit) => (
+                          onClose={() => setIsTrackModeMenuOpen(false)}
+                          appliances={appliances}
+                          selectedIds={effectiveManualLockedId ? [effectiveManualLockedId] : []}
+                          onToggleOrSelect={(id) => {
+                            const target = appliances.find((a) => a.id === id);
+                            if (target) {
+                              handleRequestLockConfirm(target, effectiveManualLockedId === target.id);
+                            }
+                          }}
+                          title="Track One Appliance Only"
+                          trailingLabel="Saved Power"
+                          subtitle="Pick duration above, then tap an appliance to track."
+                          mode="single"
+                          align="right"
+                          triggerRef={trackMenuTriggerRef}
+                          ariaLabel="Appliance tracking mode"
+                          topOption={{
+                            label: "Auto Detect (All Saved Appliances)",
+                            description: "Automatically matches any saved appliance",
+                            isSelected: !effectiveManualLockedId,
+                            onSelect: () => {
+                              void setEffectiveManualLockedId(null, null);
+                            }
+                          }}
+                          topSlot={
+                            <div className="p-2.5 space-y-2">
+                              <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                                <span className="font-bold text-[var(--text-heading)] flex items-center gap-1">
+                                  <ClockIcon size={12} className="text-sky-500" />
+                                  <span>Test Duration</span>
+                                </span>
+                                <span className="text-sky-700 dark:text-sky-300 font-semibold">
+                                  {formatLockDurationLabel(effectivePopoverDurationSec)}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {MANUAL_LOCK_DURATION_PRESETS.map((preset) => {
+                                  const isSel = !isPopoverCustomDuration && popoverDurationSec === preset.durationSec;
+                                  return (
                                     <button
-                                      key={unit}
+                                      key={preset.label}
                                       type="button"
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        if (unit === popoverCustomUnit) return;
-                                        const parsed = Number.parseFloat(popoverCustomValue);
-                                        if (Number.isFinite(parsed) && parsed > 0) {
-                                          setPopoverCustomValue(
-                                            unit === "min"
-                                              ? String(clampManualLockMinutes(Math.round(parsed * 60)))
-                                              : String(Number(clampManualLockHours(parsed / 60).toFixed(2)))
-                                          );
-                                        } else {
-                                          setPopoverCustomValue(unit === "min" ? "15" : "1");
-                                        }
-                                        setPopoverCustomUnit(unit);
+                                        setIsPopoverCustomDuration(false);
+                                        setPopoverDurationSec(preset.durationSec);
                                       }}
-                                      className={`unit-toggle-btn px-2.5 py-1 min-h-[44px] lg:min-h-[28px] rounded text-xs font-mono font-bold ${
-                                        popoverCustomUnit === unit
-                                          ? "bg-sky-600 text-white"
-                                          : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                                      className={`ww-touch-btn px-2.5 py-1 min-h-[34px] sm:min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
+                                        isSel
+                                          ? "bg-sky-600 text-white border-sky-600"
+                                          : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50"
                                       }`}
                                     >
-                                      {unit}
+                                      {preset.shortLabel}
                                     </button>
-                                  ))}
-                                </div>
-                                <span className="text-xs font-mono text-[var(--text-muted)]">
-                                  ({formatLockDurationLabel(effectivePopoverDurationSec)})
-                                </span>
+                                  );
+                                })}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setIsPopoverCustomDuration(true);
+                                  }}
+                                  className={`ww-touch-btn px-2.5 py-1 min-h-[34px] sm:min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
+                                    isPopoverCustomDuration
+                                      ? "bg-sky-600 text-white border-sky-600"
+                                      : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50"
+                                  }`}
+                                >
+                                  Custom
+                                </button>
                               </div>
-                            )}
-                          </div>
-                        }
-                        topOption={{
-                          label: "Auto Detect (All Saved Appliances)",
-                          description: "Automatically matches any saved appliance",
-                          isSelected: !effectiveManualLockedId,
-                          onSelect: () => {
-                            void setEffectiveManualLockedId(null, null);
+                              {isPopoverCustomDuration && (
+                                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                  <input
+                                    type="number"
+                                    inputMode="decimal"
+                                    min={popoverCustomUnit === "min" ? MIN_MANUAL_LOCK_MINUTES : 0.02}
+                                    max={popoverCustomUnit === "min" ? MAX_MANUAL_LOCK_MINUTES : MAX_MANUAL_LOCK_HOURS}
+                                    step={popoverCustomUnit === "min" ? "1" : "0.25"}
+                                    value={popoverCustomValue}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onChange={(e) => setPopoverCustomValue(e.target.value)}
+                                    aria-label={popoverCustomUnit === "min" ? "Custom test minutes" : "Custom test hours"}
+                                    className="w-20 px-2.5 py-1.5 rounded-md bg-[var(--surface)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:border-sky-600"
+                                  />
+                                  <div className="inline-flex gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5">
+                                    {(["min", "hr"] as const).map((unit) => (
+                                      <button
+                                        key={unit}
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          if (unit === popoverCustomUnit) return;
+                                          const parsed = Number.parseFloat(popoverCustomValue);
+                                          if (Number.isFinite(parsed) && parsed > 0) {
+                                            setPopoverCustomValue(
+                                              unit === "min"
+                                                ? String(clampManualLockMinutes(Math.round(parsed * 60)))
+                                                : String(Number(clampManualLockHours(parsed / 60).toFixed(2)))
+                                            );
+                                          } else {
+                                            setPopoverCustomValue(unit === "min" ? "15" : "1");
+                                          }
+                                          setPopoverCustomUnit(unit);
+                                        }}
+                                        className={`unit-toggle-btn px-2.5 py-1 min-h-[36px] sm:min-h-[28px] rounded text-xs font-mono font-bold ${
+                                          popoverCustomUnit === unit
+                                            ? "bg-sky-600 text-white"
+                                            : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                                        }`}
+                                      >
+                                        {unit}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <span className="text-xs font-mono text-[var(--text-muted)]">
+                                    ({formatLockDurationLabel(effectivePopoverDurationSec)})
+                                  </span>
+                                </div>
+                              )}
+                            </div>
                           }
-                        }}
-                      />
+                        />
                       )}
                     </div>
                   )}
@@ -1675,11 +1675,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         {getApplianceIcon(matchedAppliance.name, 22, "", matchedAppliance.category)}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0">
                           <span className="font-bold text-base text-[var(--text-heading)] break-words [overflow-wrap:anywhere] leading-snug">
                             {matchedAppliance.name}
                           </span>
-                          <span className={`inline-flex items-center whitespace-nowrap text-xs font-mono px-2.5 py-0.5 rounded-full font-bold border shrink-0 ${
+                          <span className={`inline-flex items-center self-start sm:self-auto whitespace-nowrap text-xs font-mono px-2.5 py-0.5 rounded-full font-bold border shrink-0 ${
                             nilmResult?.method === "manual_lock"
                               ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40"
                               : isAmbiguous
@@ -1755,7 +1755,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     </div>
 
                     {/* Dedicated Bottom Telemetry & Quick Action Bar */}
-                    <div className="flex items-center justify-between gap-3 mt-3 pt-2.5 border-t border-[var(--border)] w-full">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mt-3 pt-2.5 border-t border-[var(--border)] w-full">
                       <div className="min-w-0">
                         <span className={`text-xs sm:text-sm font-mono font-bold block ${
                           nilmResult?.method === "manual_lock"
@@ -1779,7 +1779,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                             e.stopPropagation();
                             onNavigateTab("analysis");
                           }}
-                          className="ww-touch-btn inline-flex items-center justify-center text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 hover:underline px-3.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg bg-sky-500/12 border border-sky-500/25 whitespace-nowrap shrink-0"
+                          className="ww-touch-btn inline-flex items-center justify-center text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 hover:underline px-3.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg bg-sky-500/12 border border-sky-500/25 whitespace-nowrap shrink-0 self-start sm:self-auto"
                         >
                           Analyze Cost →
                         </button>

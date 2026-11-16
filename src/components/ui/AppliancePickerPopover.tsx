@@ -32,6 +32,7 @@ interface AppliancePickerPopoverProps {
   align?: "left" | "right";
   topOption?: TopOptionConfig;
   headerAction?: HeaderActionConfig;
+  topSlot?: React.ReactNode;
   footerSlot?: React.ReactNode;
   footerReservePx?: number;
   triggerRef?: React.RefObject<HTMLElement | null>;
@@ -79,6 +80,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
   align = "left",
   topOption,
   headerAction,
+  topSlot,
   footerSlot,
   footerReservePx = 0,
   triggerRef,
@@ -89,6 +91,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [listMaxHeight, setListMaxHeight] = useState<number>(280);
   const [floatingStyle, setFloatingStyle] = useState<React.CSSProperties>({});
+  const [isMobileSheet, setIsMobileSheet] = useState<boolean>(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -98,6 +101,13 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       setActiveCategory("All");
       return;
     }
+    // Mobile / touch ergonomics: do NOT programmatically focus search input on mobile,
+    // which summons the virtual keyboard and hides all options. Keep focus only on desktop.
+    const isTouchOrNarrow =
+      typeof window !== "undefined" &&
+      (window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches);
+    if (isTouchOrNarrow) return;
+
     const timer = window.setTimeout(() => {
       searchInputRef.current?.focus({ preventScroll: true });
     }, 20);
@@ -112,12 +122,46 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       const rect = anchorEl.getBoundingClientRect();
       const vh = window.innerHeight || 720;
       const vw = Math.max(280, Math.min(window.innerWidth || 390, document.documentElement?.clientWidth || 390, window.visualViewport?.width || 390));
+      const isMobile = vw < 768 || (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches && vw < 1024);
+      setIsMobileSheet(isMobile);
+
+      if (isMobile) {
+        // Mobile Bottom Sheet layout: anchored to the bottom with rounded top corners & backdrop
+        const sheetMaxH = Math.min(Math.round(vh * 0.88), vh - 40);
+        setFloatingStyle({
+          position: "fixed",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          top: "auto",
+          width: "100%",
+          maxWidth: "100%",
+          boxSizing: "border-box",
+          marginTop: 0,
+          marginBottom: 0,
+          maxHeight: `${sheetMaxH}px`,
+          borderBottomLeftRadius: 0,
+          borderBottomRightRadius: 0,
+          borderTopLeftRadius: "24px",
+          borderTopRightRadius: "24px",
+          zIndex: 9995,
+          paddingBottom: "max(12px, env(safe-area-inset-bottom, 0px))"
+        });
+
+        // Reserve space for top option, topSlot, header, search & padding
+        const sheetHeaderReserve = (topOption ? 64 : 0) + (topSlot ? 110 : 0) + 120 + Math.max(0, footerReservePx);
+        const calcListH = Math.max(160, Math.min(380, sheetMaxH - sheetHeaderReserve));
+        setListMaxHeight(calcListH);
+        return;
+      }
+
+      // Desktop floating popover: anchored to trigger with boundary-clamped position
       const popoverW = Math.min(384, vw - 16);
       const desiredLeft = align === "right" ? rect.right - popoverW : rect.left;
       const clampedLeft = Math.max(8, Math.min(desiredLeft, vw - popoverW - 8));
 
       const topClearance = 70;
-      const bottomClearance = vw < 768 ? 88 : 16;
+      const bottomClearance = 16;
       const spaceBelow = vh - rect.bottom - bottomClearance;
       const spaceAbove = rect.top - topClearance;
       const shouldFlip = spaceBelow < 240 && spaceAbove > spaceBelow;
@@ -133,6 +177,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
         marginTop: 0,
         marginBottom: 0,
         maxHeight: `${Math.round(availableSpace)}px`,
+        zIndex: 9995,
         ...(shouldFlip
           ? {
               bottom: `${Math.round(Math.max(bottomClearance, vh - rect.top + 8))}px`,
@@ -144,8 +189,8 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
             })
       });
 
-      const headerReserve = (topOption ? 195 : 135) + Math.max(0, footerReservePx);
-      setListMaxHeight(Math.max(100, Math.min(300, Math.floor(availableSpace - headerReserve))));
+      const headerReserve = (topOption ? 195 : 135) + (topSlot ? 110 : 0) + Math.max(0, footerReservePx);
+      setListMaxHeight(Math.max(100, Math.min(320, Math.floor(availableSpace - headerReserve))));
     };
 
     updatePlacement();
@@ -155,7 +200,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       window.removeEventListener("resize", updatePlacement);
       window.removeEventListener("scroll", updatePlacement, { capture: true });
     };
-  }, [isOpen, triggerRef, align, topOption, footerReservePx]);
+  }, [isOpen, triggerRef, align, topOption, topSlot, footerReservePx]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -206,9 +251,15 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       data-appliance-picker-portal="true"
       aria-multiselectable={mode === "multi" ? "true" : undefined}
       aria-label={ariaLabel || title}
-      className="analysis-popover"
+      className={`analysis-popover ${isMobileSheet ? "analysis-popover-sheet" : ""}`}
       style={floatingStyle}
     >
+      {isMobileSheet && (
+        <div className="w-full flex items-center justify-center pt-2.5 pb-1 shrink-0">
+          <div className="w-12 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+        </div>
+      )}
+
       {topOption && (
         <div className="p-2.5 border-b-2 border-sky-500/25 bg-gradient-to-r from-sky-500/10 via-slate-50 to-emerald-500/10 dark:from-sky-500/14 dark:via-slate-800/90 dark:to-emerald-500/12">
           <button
@@ -234,6 +285,12 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
         </div>
       )}
 
+      {topSlot && (
+        <div className="border-b border-[var(--border)] bg-[var(--surface-sunken)]/60">
+          {topSlot}
+        </div>
+      )}
+
       <div className="analysis-popover-header">
         <div className="w-full flex items-center justify-between gap-2">
           <span className="text-xs font-mono uppercase tracking-wider font-bold text-[var(--text-heading)] truncate">
@@ -242,19 +299,31 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
               ? ` (${filteredAppliances.length}/${appliances.length})`
               : ` (${appliances.length})`}
           </span>
-          {headerAction ? (
-            <button
-              type="button"
-              onClick={headerAction.onClick}
-              className="text-xs font-mono text-sky-600 dark:text-sky-400 hover:underline font-bold shrink-0 min-h-[44px] sm:min-h-[36px] px-2 -my-1 inline-flex items-center"
-            >
-              {headerAction.label}
-            </button>
-          ) : trailingLabel ? (
-            <span className="text-xs font-mono font-bold text-[var(--text-muted)] shrink-0">
-              {trailingLabel}
-            </span>
-          ) : null}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {headerAction ? (
+              <button
+                type="button"
+                onClick={headerAction.onClick}
+                className="text-xs font-mono text-sky-600 dark:text-sky-400 hover:underline font-bold shrink-0 min-h-[44px] sm:min-h-[36px] px-2 -my-1 inline-flex items-center"
+              >
+                {headerAction.label}
+              </button>
+            ) : trailingLabel ? (
+              <span className="text-xs font-mono font-bold text-[var(--text-muted)] shrink-0">
+                {trailingLabel}
+              </span>
+            ) : null}
+            {isMobileSheet && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close bottom sheet"
+                className="ww-touch-btn p-1.5 -mr-1 rounded-full text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center"
+              >
+                <XIcon size={16} />
+              </button>
+            )}
+          </div>
         </div>
 
         {subtitle && (
@@ -405,8 +474,21 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
     </div>
   );
 
+  const content = (
+    <>
+      {isMobileSheet && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[9990] transition-opacity animate-fade-in"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+      {popoverNode}
+    </>
+  );
+
   if (typeof document !== "undefined") {
-    return createPortal(popoverNode, document.body);
+    return createPortal(content, document.body);
   }
-  return popoverNode;
+  return content;
 };
