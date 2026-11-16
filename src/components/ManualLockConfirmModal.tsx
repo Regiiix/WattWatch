@@ -16,6 +16,7 @@ import {
   formatLockDurationLabel,
   formatLockEndClock
 } from "@/lib/manualLockTimer";
+import { getApplianceCategory } from "@/lib/applianceCategory";
 import { formatWatts } from "@/lib/formatters";
 import {
   BellIcon,
@@ -23,20 +24,26 @@ import {
   ChevronRightIcon,
   ClockIcon,
   LockIcon,
+  SearchIcon,
   ShieldCheckIcon,
+  SlidersIcon,
   XIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
 
 interface ManualLockConfirmModalProps {
   isOpen: boolean;
+  appliances: ApplianceRecord[];
+  activeLockedId: string | null;
   appliance: ApplianceRecord | null;
+  initialStep?: 1 | 2;
   initialDurationSec: number | null;
   isUpdatingExistingLock?: boolean;
   notificationsArmed: boolean;
   isPaired: boolean;
   onEnableNotifications: () => Promise<void> | void;
-  onConfirm: (durationSec: number | null) => Promise<void> | void;
+  onSelectAutoDetect: () => Promise<void> | void;
+  onConfirm: (appliance: ApplianceRecord, durationSec: number | null) => Promise<void> | void;
   onCancel: () => void;
 }
 
@@ -44,37 +51,73 @@ type Step = 1 | 2 | 3;
 
 const TOTAL_STEPS = 3;
 
-function StepDots({ step }: { step: Step }) {
+function StepIndicator({
+  step,
+  canGoStep2,
+  canGoStep3,
+  onSelectStep
+}: {
+  step: Step;
+  canGoStep2: boolean;
+  canGoStep3: boolean;
+  onSelectStep: (target: Step) => void;
+}) {
+  const steps: { num: Step; label: string; enabled: boolean }[] = [
+    { num: 1, label: "1. Appliance", enabled: true },
+    { num: 2, label: "2. Duration", enabled: canGoStep2 },
+    { num: 3, label: "3. Confirm", enabled: canGoStep3 }
+  ];
+
   return (
-    <div className="flex items-center justify-center gap-1.5" aria-hidden="true">
-      {([1, 2, 3] as Step[]).map((s) => (
-        <span
-          key={s}
-          className={`rounded-full transition-all duration-300 ${
-            s === step
-              ? "w-5 h-1.5 bg-sky-500"
-              : s < step
-              ? "w-1.5 h-1.5 bg-sky-500/50"
-              : "w-1.5 h-1.5 bg-[var(--border)]"
-          }`}
-        />
-      ))}
+    <div className="grid grid-cols-3 gap-1.5 pt-1" role="tablist" aria-label="Manual lock setup steps">
+      {steps.map((item) => {
+        const isCurrent = step === item.num;
+        const isDone = step > item.num;
+        return (
+          <button
+            key={item.num}
+            type="button"
+            role="tab"
+            aria-selected={isCurrent}
+            disabled={!item.enabled}
+            onClick={() => {
+              if (item.enabled) onSelectStep(item.num);
+            }}
+            className={`px-2 py-1.5 rounded-lg text-[11px] font-mono font-bold transition-all flex items-center justify-center gap-1 border ${
+              isCurrent
+                ? "bg-sky-600 text-white border-sky-600 shadow-xs"
+                : isDone
+                ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35 hover:bg-sky-500/25"
+                : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] opacity-60 cursor-not-allowed"
+            }`}
+          >
+            {isDone && <CheckIcon size={11} className="shrink-0" />}
+            <span className="truncate">{item.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
 
 export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
   isOpen,
+  appliances,
+  activeLockedId,
   appliance,
+  initialStep = 1,
   initialDurationSec,
   isUpdatingExistingLock = false,
   notificationsArmed,
   isPaired,
   onEnableNotifications,
+  onSelectAutoDetect,
   onConfirm,
   onCancel
 }) => {
-  const [step, setStep] = useState<Step>(2);
+  const [step, setStep] = useState<Step>(initialStep);
+  const [selectedAppliance, setSelectedAppliance] = useState<ApplianceRecord | null>(appliance);
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedDurationSec, setSelectedDurationSec] = useState<number | null>(
     sanitizeDurationSeconds(initialDurationSec)
   );
@@ -88,7 +131,13 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
   // Reset state when modal opens
   useEffect(() => {
     if (!isOpen) return;
-    setStep(2);
+    const startingApp =
+      appliance ??
+      (activeLockedId ? appliances.find((a) => a.id === activeLockedId) ?? null : null);
+    setSelectedAppliance(startingApp);
+    setStep(initialStep === 2 && startingApp ? 2 : 1);
+    setSearchQuery("");
+
     const safe = sanitizeDurationSeconds(initialDurationSec);
     setSelectedDurationSec(safe);
     const matchesPreset = MANUAL_LOCK_DURATION_PRESETS.some((p) => p.durationSec === safe);
@@ -113,7 +162,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
     }
     setNowMs(Date.now());
     setIsSubmitting(false);
-  }, [isOpen, initialDurationSec, appliance?.id]);
+  }, [isOpen, initialStep, initialDurationSec, appliance, activeLockedId, appliances]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -126,7 +175,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !isSubmitting) {
         e.preventDefault();
-        if (step > 2) {
+        if (step > 1) {
           setStep((s) => (s - 1) as Step);
         } else {
           onCancel();
@@ -136,6 +185,19 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [isOpen, isSubmitting, onCancel, step]);
+
+  const filteredAppliances = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return appliances;
+    return appliances.filter((app) => {
+      const cat = app.category || getApplianceCategory(app.name);
+      return (
+        app.name.toLowerCase().includes(q) ||
+        cat.toLowerCase().includes(q) ||
+        String(Math.round(app.signatureWatts)).includes(q)
+      );
+    });
+  }, [appliances, searchQuery]);
 
   const effectiveDurationSec = useMemo(() => {
     if (isCustomMode) {
@@ -174,13 +236,23 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
     return formatLockEndClock(nowMs + effectiveDurationSec * 1000, nowMs);
   }, [effectiveDurationSec, nowMs]);
 
-  if (!isOpen || !appliance) return null;
+  if (!isOpen) return null;
 
-  const handleConfirmClick = async () => {
+  const handleAutoDetectClick = async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      await onConfirm(effectiveDurationSec);
+      await onSelectAutoDetect();
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmClick = async () => {
+    if (isSubmitting || !selectedAppliance) return;
+    setIsSubmitting(true);
+    try {
+      await onConfirm(selectedAppliance, effectiveDurationSec);
     } finally {
       setIsSubmitting(false);
     }
@@ -196,7 +268,12 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
     }
   };
 
-  const stepLabel = ["Appliance", "Duration", "Confirm"][step - 1];
+  const stepSubtitle =
+    step === 1
+      ? "Step 1 of 3 · Choose Auto Detect or pick one appliance"
+      : step === 2
+      ? "Step 2 of 3 · Choose how long to lock tracking"
+      : "Step 3 of 3 · Review and start manual lock";
 
   return (
     <div
@@ -210,12 +287,17 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
     >
       <div
         className="dialog-box modal-content !p-0 w-full max-w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col"
-        style={{ maxHeight: "90dvh" }}
+        style={{ maxHeight: "88dvh" }}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile grab handle */}
+        <div className="w-full flex sm:hidden items-center justify-center pt-2.5 pb-0.5 shrink-0">
+          <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+        </div>
+
         {/* ── Header ── */}
-        <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-[var(--border)] bg-gradient-to-r from-sky-500/10 via-transparent to-emerald-500/10 shrink-0">
-          <div className="flex items-center justify-between gap-3 mb-2.5">
+        <div className="px-4 sm:px-5 pt-3 pb-3 border-b border-[var(--border)] bg-gradient-to-r from-sky-500/10 via-transparent to-emerald-500/10 shrink-0 space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/35 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
                 <LockIcon size={15} />
@@ -225,10 +307,10 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                   id="manual-lock-wizard-title"
                   className="text-sm font-bold text-[var(--text-heading)] tracking-tight leading-tight"
                 >
-                  {isUpdatingExistingLock ? "Update Lock Timer" : "Manual Lock"}
+                  {isUpdatingExistingLock ? "Update Tracking Mode & Timer" : "Tracking Mode & Manual Lock"}
                 </h2>
                 <p className="text-[11px] font-mono text-[var(--text-muted)] truncate">
-                  Step {step} of {TOTAL_STEPS} — {stepLabel}
+                  {stepSubtitle}
                 </p>
               </div>
             </div>
@@ -242,22 +324,173 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
               <XIcon size={17} />
             </button>
           </div>
-          <StepDots step={step} />
+          <StepIndicator
+            step={step}
+            canGoStep2={Boolean(selectedAppliance)}
+            canGoStep3={Boolean(selectedAppliance)}
+            onSelectStep={(target) => setStep(target)}
+          />
         </div>
 
         {/* ── Step Body ── */}
         <div className="flex-1 overflow-y-auto overscroll-contain">
+          {/* ── STEP 1: Choose Mode or Appliance ── */}
+          {step === 1 && (
+            <div className="px-4 sm:px-5 py-4 space-y-3">
+              {/* Auto Detect Option */}
+              <button
+                type="button"
+                onClick={handleAutoDetectClick}
+                disabled={isSubmitting}
+                className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                  !activeLockedId
+                    ? "bg-emerald-500/10 border-emerald-500/40 ring-1 ring-emerald-500/20"
+                    : "bg-[var(--surface)] border-[var(--border)] hover:border-sky-500/50"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <SlidersIcon size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-heading)] block">
+                      Auto Detect (All Saved Appliances)
+                    </span>
+                    <span className="text-[11px] text-[var(--text-muted)] block">
+                      Automatically matches any saved appliance
+                    </span>
+                  </div>
+                </div>
+                {!activeLockedId ? (
+                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shrink-0">
+                    Active
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-mono font-bold text-sky-600 dark:text-sky-400 shrink-0">
+                    Switch
+                  </span>
+                )}
+              </button>
 
-          {/* ── Step 2: Duration ── */}
-          {step === 2 && (
-            <div className="px-4 sm:px-5 py-4 space-y-3.5">
-              <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                <span className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  {getApplianceIcon(appliance.name, 16, "", appliance.category)}
+              {/* Divider */}
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Or Lock to One Appliance ({appliances.length})
                 </span>
-                <span className="text-sm font-bold text-[var(--text-heading)] truncate min-w-0 flex-1">{appliance.name}</span>
-                <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">~{formatWatts(appliance.signatureWatts)}</span>
+                <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                  Tap to select
+                </span>
               </div>
+
+              {/* Optional search only when 5+ appliances (never auto-focused on mobile) */}
+              {appliances.length >= 5 && (
+                <div className="relative flex items-center">
+                  <SearchIcon
+                    size={14}
+                    className="absolute left-3 text-[var(--text-muted)] pointer-events-none"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filter saved appliances..."
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className="w-full pl-8 pr-8 py-2 min-h-[40px] rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-sans text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-sky-500"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="Clear search"
+                      className="absolute right-2 p-1 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                    >
+                      <XIcon size={13} />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Appliance List */}
+              <div className="space-y-1.5 max-h-[40dvh] overflow-y-auto pr-0.5">
+                {filteredAppliances.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-[var(--text-muted)]">
+                    No saved appliances match &ldquo;{searchQuery}&rdquo;.
+                  </div>
+                ) : (
+                  filteredAppliances.map((app) => {
+                    const isSelected = selectedAppliance?.id === app.id;
+                    const isCurrentlyLocked = activeLockedId === app.id;
+                    return (
+                      <button
+                        key={app.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedAppliance(app);
+                          setStep(2);
+                        }}
+                        className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-3 min-h-[54px] ${
+                          isSelected
+                            ? "bg-sky-500/12 border-sky-500 ring-1 ring-sky-500/25"
+                            : "bg-[var(--surface)] border-[var(--border)] hover:border-sky-500/50 active:bg-sky-500/10"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <span className="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                            {getApplianceIcon(app.name, 16, "", app.category)}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="text-sm font-bold text-[var(--text-heading)] truncate block leading-snug">
+                              {app.name}
+                            </span>
+                            <span className="text-[11px] font-mono text-[var(--text-muted)] block truncate">
+                              ~{formatWatts(app.signatureWatts)} saved profile
+                              {isCurrentlyLocked ? " · Currently Locked" : ""}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400">
+                            Select
+                          </span>
+                          <ChevronRightIcon size={14} className="text-sky-500" />
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ── STEP 2: Tracking Duration ── */}
+          {step === 2 && selectedAppliance && (
+            <div className="px-4 sm:px-5 py-4 space-y-3.5">
+              {/* Selected Appliance Banner with Change button */}
+              <div className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <span className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    {getApplianceIcon(selectedAppliance.name, 16, "", selectedAppliance.category)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-heading)] truncate block">
+                      {selectedAppliance.name}
+                    </span>
+                    <span className="text-[11px] font-mono text-[var(--text-muted)] block">
+                      ~{formatWatts(selectedAppliance.signatureWatts)} profile
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:bg-sky-500/10 border border-sky-500/30 shrink-0"
+                >
+                  Change
+                </button>
+              </div>
+
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
                   <ClockIcon size={13} className="text-sky-500" />
@@ -280,14 +513,18 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                         setIsCustomMode(false);
                         setSelectedDurationSec(preset.durationSec);
                       }}
-                      className={`min-h-[52px] flex flex-col items-center justify-center px-2 py-2.5 rounded-xl text-xs font-mono font-bold border transition-all ${
+                      className={`min-h-[50px] flex flex-col items-center justify-center px-2 py-2 rounded-xl text-xs font-mono font-bold border transition-all ${
                         active
                           ? "bg-sky-600 text-white border-sky-600 shadow-sm ring-2 ring-sky-500/30"
                           : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50 active:bg-sky-500/10"
                       }`}
                     >
                       <span className="text-sm font-black leading-none">{preset.shortLabel}</span>
-                      <span className={`text-[10px] mt-0.5 leading-none font-normal ${active ? "text-sky-100" : "text-[var(--text-muted)]"}`}>
+                      <span
+                        className={`text-[10px] mt-1 leading-none font-normal truncate max-w-full ${
+                          active ? "text-sky-100" : "text-[var(--text-muted)]"
+                        }`}
+                      >
                         {preset.hint}
                       </span>
                     </button>
@@ -296,27 +533,36 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsCustomMode(true)}
-                  className={`min-h-[52px] flex flex-col items-center justify-center px-2 py-2.5 rounded-xl text-xs font-mono font-bold border transition-all ${
+                  className={`min-h-[50px] flex flex-col items-center justify-center px-2 py-2 rounded-xl text-xs font-mono font-bold border transition-all ${
                     isCustomMode
                       ? "bg-sky-600 text-white border-sky-600 shadow-sm ring-2 ring-sky-500/30"
                       : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50 active:bg-sky-500/10"
                   }`}
                 >
                   <span className="text-sm font-black leading-none">Custom</span>
-                  <span className={`text-[10px] mt-0.5 leading-none font-normal ${isCustomMode ? "text-sky-100" : "text-[var(--text-muted)]"}`}>
-                    Set exact time
+                  <span
+                    className={`text-[10px] mt-1 leading-none font-normal ${
+                      isCustomMode ? "text-sky-100" : "text-[var(--text-muted)]"
+                    }`}
+                  >
+                    Exact time
                   </span>
                 </button>
               </div>
 
               {/* Custom duration inputs */}
               {isCustomMode && (
-                <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-3">
-                  <p className="text-[11px] font-mono text-[var(--text-muted)]">
-                    {customUnit === "min"
-                      ? `Enter minutes (${MIN_MANUAL_LOCK_MINUTES}–${MAX_MANUAL_LOCK_MINUTES})`
-                      : `Enter hours (0.02–${MAX_MANUAL_LOCK_HOURS})`}
-                  </p>
+                <div className="p-3 rounded-xl bg-[var(--surface)] border border-sky-500/40 space-y-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-mono">
+                    <span className="text-[var(--text-muted)]">
+                      {customUnit === "min"
+                        ? `Minutes (${MIN_MANUAL_LOCK_MINUTES}–${MAX_MANUAL_LOCK_MINUTES})`
+                        : `Hours (0.02–${MAX_MANUAL_LOCK_HOURS})`}
+                    </span>
+                    <span className="text-sky-700 dark:text-sky-300 font-bold">
+                      = {formatLockDurationLabel(effectiveDurationSec)}
+                    </span>
+                  </div>
                   <div className="flex items-center gap-2">
                     <input
                       id="manual-lock-custom-duration"
@@ -329,9 +575,12 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                       onChange={(e) => setCustomValueInput(e.target.value)}
                       onFocus={(e) => {
                         const el = e.currentTarget;
-                        window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
+                        window.setTimeout(
+                          () => el.scrollIntoView({ block: "center", behavior: "smooth" }),
+                          250
+                        );
                       }}
-                      className="flex-1 min-w-0 px-3 py-3 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] text-base font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-sky-500/50 min-h-[48px]"
+                      className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] text-base font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-sky-500/50 min-h-[46px]"
                     />
                     <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-card)] p-0.5 shrink-0">
                       {(["min", "hr"] as const).map((unit) => (
@@ -339,7 +588,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                           key={unit}
                           type="button"
                           onClick={() => handleCustomUnitSwitch(unit)}
-                          className={`px-3.5 py-2.5 min-h-[44px] rounded-lg text-xs font-mono font-bold transition-colors ${
+                          className={`px-3.5 py-2 min-h-[42px] rounded-lg text-xs font-mono font-bold transition-colors ${
                             customUnit === unit
                               ? "bg-sky-600 text-white"
                               : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
@@ -350,59 +599,74 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                       ))}
                     </div>
                   </div>
-                  <p className="text-[11px] font-mono text-sky-700 dark:text-sky-300 font-semibold">
-                    = {formatLockDurationLabel(effectiveDurationSec)}
-                  </p>
                 </div>
               )}
-
-              {/* Summary pill */}
-              <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-sky-500/10 border border-sky-500/25">
-                <span className="text-xs font-mono text-[var(--text-muted)]">Selected duration</span>
-                <span className="text-xs font-mono font-black text-sky-700 dark:text-sky-300">
-                  {formatLockDurationLabel(effectiveDurationSec)}
-                </span>
-              </div>
             </div>
           )}
 
-          {/* ── Step 3: Notifications + Confirm ── */}
-          {step === 3 && (
-            <div className="px-4 sm:px-5 py-5 space-y-4">
+          {/* ── STEP 3: Review & Confirm ── */}
+          {step === 3 && selectedAppliance && (
+            <div className="px-4 sm:px-5 py-4 space-y-3.5">
               {/* Summary recap */}
-              <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2">
-                <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">Summary</p>
+              <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-[var(--text-heading)] truncate">{appliance.name}</span>
-                  <span className="text-xs font-mono font-black text-sky-700 dark:text-sky-300 shrink-0">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    Lock Summary
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="text-[11px] font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline"
+                  >
+                    Change Appliance
+                  </button>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      {getApplianceIcon(selectedAppliance.name, 17, "", selectedAppliance.category)}
+                    </span>
+                    <div className="min-w-0">
+                      <span className="text-sm font-bold text-[var(--text-heading)] truncate block">
+                        {selectedAppliance.name}
+                      </span>
+                      <span className="text-xs font-mono text-[var(--text-muted)] block">
+                        {estimatedEndClock}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono font-black px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 shrink-0">
                     {formatLockDurationLabel(effectiveDurationSec)}
                   </span>
                 </div>
-                <p className="text-xs font-mono text-[var(--text-muted)]">{estimatedEndClock}</p>
               </div>
 
               {/* Notifications */}
-              <div className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${
-                notificationsArmed
-                  ? "bg-emerald-500/10 border-emerald-500/30"
-                  : "bg-[var(--surface)] border-[var(--border)]"
-              }`}>
+              <div
+                className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${
+                  notificationsArmed
+                    ? "bg-emerald-500/10 border-emerald-500/30"
+                    : "bg-[var(--surface)] border-[var(--border)]"
+                }`}
+              >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-                    notificationsArmed
-                      ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-400"
-                      : "bg-amber-500/15 border-amber-500/35 text-amber-600 dark:text-amber-400"
-                  }`}>
+                  <span
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                      notificationsArmed
+                        ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-400"
+                        : "bg-amber-500/15 border-amber-500/35 text-amber-600 dark:text-amber-400"
+                    }`}
+                  >
                     <BellIcon size={15} />
                   </span>
                   <div className="min-w-0">
                     <span className="text-xs font-bold text-[var(--text-heading)] block">
                       {notificationsArmed ? "Completion Alerts Armed" : "Get Notified When Done"}
                     </span>
-                    <span className="text-[11px] text-[var(--text-muted)] block leading-relaxed">
+                    <span className="text-[11px] text-[var(--text-muted)] block leading-snug">
                       {notificationsArmed
                         ? "You will receive kWh and cost totals on completion."
-                        : "Enable alerts to see kWh & cost when the test finishes."}
+                        : "Enable alerts to see kWh & cost when finished."}
                     </span>
                   </div>
                 </div>
@@ -416,7 +680,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                     type="button"
                     onClick={handleEnableNotifClick}
                     disabled={isEnablingNotifs}
-                    className="btn-vercel-ghost text-xs font-mono font-bold px-3 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl border border-sky-500/40 text-sky-700 dark:text-sky-300 hover:bg-sky-500/10 shrink-0"
+                    className="btn-vercel-ghost text-xs font-mono font-bold px-3 py-2 min-h-[40px] rounded-xl border border-sky-500/40 text-sky-700 dark:text-sky-300 hover:bg-sky-500/10 shrink-0"
                   >
                     {isEnablingNotifs ? "Enabling..." : "Enable"}
                   </button>
@@ -424,10 +688,11 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
               </div>
 
               {/* Cloud safety */}
-              <div className="flex items-start gap-2.5 text-xs text-emerald-900 dark:text-emerald-100">
-                <ShieldCheckIcon size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs">
+                <ShieldCheckIcon size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <p className="leading-relaxed text-[var(--text-muted)]">
-                  Safe to close tabs or lock your phone. WattWatch logs wattage, kWh, and cost on cloud servers 24/7 while paired.
+                  Keep only <strong className="text-[var(--text-heading)]">{selectedAppliance.name}</strong> plugged in. Safe to close tabs or lock your phone — WattWatch logs wattage, kWh, and ₱ cost 24/7 in the cloud.
+                  {!isPaired && " Pair your smart plug first so telemetry syncs."}
                 </p>
               </div>
             </div>
@@ -435,43 +700,64 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
         </div>
 
         {/* ── Footer Navigation ── */}
-        <div className="px-4 sm:px-5 py-3.5 border-t border-[var(--border)] bg-[var(--surface)] shrink-0">
-          {step < 3 ? (
+        <div className="px-4 sm:px-5 py-3 border-t border-[var(--border)] bg-[var(--surface)] shrink-0">
+          {step === 1 && (
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  if (step === 2) onCancel();
-                  else setStep((s) => (s - 1) as Step);
-                }}
-                className="btn-vercel-ghost flex-1 min-h-[48px] text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
+                onClick={onCancel}
+                className="btn-vercel-ghost flex-1 min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
               >
-                {step === 2 ? "Cancel" : "Back"}
+                Close
+              </button>
+              {selectedAppliance && (
+                <button
+                  type="button"
+                  onClick={() => setStep(2)}
+                  className="btn-vercel-primary flex-[2] min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
+                >
+                  <span className="truncate">Next: Duration ({selectedAppliance.name})</span>
+                  <ChevronRightIcon size={15} className="shrink-0" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="btn-vercel-ghost flex-1 min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
+              >
+                Back
               </button>
               <button
                 type="button"
-                onClick={() => setStep((s) => (s + 1) as Step)}
-                className="btn-vercel-primary flex-[2] min-h-[48px] text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
+                onClick={() => setStep(3)}
+                className="btn-vercel-primary flex-[2] min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
               >
-                <span>Review & Confirm</span>
+                <span>Next: Review & Confirm</span>
                 <ChevronRightIcon size={15} />
               </button>
             </div>
-          ) : (
+          )}
+
+          {step === 3 && (
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setStep(2)}
                 disabled={isSubmitting}
-                className="btn-vercel-ghost flex-1 min-h-[48px] text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
+                className="btn-vercel-ghost flex-1 min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
               >
                 Back
               </button>
               <button
                 type="button"
                 onClick={handleConfirmClick}
-                disabled={isSubmitting}
-                className="btn-vercel-primary flex-[2] min-h-[48px] text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
+                disabled={isSubmitting || !selectedAppliance}
+                className="btn-vercel-primary flex-[2] min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
               >
                 <LockIcon size={14} />
                 <span>

@@ -445,7 +445,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const [isTrackModeMenuOpen, setIsTrackModeMenuOpen] = useState<boolean>(false);
   const [popoverDurationSec, setPopoverDurationSec] = useState<number | null>(null);
   const [pendingConfirmLock, setPendingConfirmLock] = useState<{
-    appliance: ApplianceRecord;
+    appliance: ApplianceRecord | null;
+    initialStep: 1 | 2;
     initialDurationSec: number | null;
     isUpdatingExistingLock: boolean;
   } | null>(null);
@@ -460,6 +461,16 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
   const effectivePopoverDurationSec = sanitizeDurationSeconds(popoverDurationSec);
 
+  const handleOpenLockWizard = () => {
+    setIsTrackModeMenuOpen(false);
+    setPendingConfirmLock({
+      appliance: lockedAppliance,
+      initialStep: 1,
+      initialDurationSec: sanitizeDurationSeconds(effectiveLockDurationSec) ?? effectivePopoverDurationSec,
+      isUpdatingExistingLock: Boolean(lockedAppliance)
+    });
+  };
+
   const handleRequestLockConfirm = (appliance: ApplianceRecord, isUpdatingExistingLock = false) => {
     const initialDur = isUpdatingExistingLock
       ? sanitizeDurationSeconds(effectiveLockDurationSec)
@@ -467,6 +478,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     setIsTrackModeMenuOpen(false);
     setPendingConfirmLock({
       appliance,
+      initialStep: 2,
       initialDurationSec: initialDur,
       isUpdatingExistingLock
     });
@@ -1494,11 +1506,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       <button
                         ref={trackMenuTriggerRef}
                         type="button"
-                        onClick={() => setIsTrackModeMenuOpen((prev) => !prev)}
-                        aria-expanded={isTrackModeMenuOpen}
-                        aria-haspopup="listbox"
+                        onClick={handleOpenLockWizard}
+                        aria-expanded={Boolean(pendingConfirmLock)}
+                        aria-haspopup="dialog"
                         className={`inline-flex items-center justify-between sm:justify-start gap-1.5 text-xs font-mono px-3 py-1.5 min-h-[44px] sm:min-h-[38px] w-full sm:w-auto max-w-full min-w-0 rounded-full border font-semibold transition-all shadow-xs overflow-hidden ${
-                          lockedAppliance || isTrackModeMenuOpen
+                          lockedAppliance || Boolean(pendingConfirmLock)
                             ? "bg-gradient-to-r from-sky-500/20 to-cyan-500/15 text-sky-900 dark:text-sky-100 border-sky-600 ring-2 ring-sky-500/25"
                             : "bg-gradient-to-r from-slate-100 to-white dark:from-slate-800/95 dark:to-slate-900/90 text-[var(--text-heading)] border-slate-300 dark:border-slate-600 hover:border-sky-500/60"
                         }`}
@@ -1511,7 +1523,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                             expiresAtMs={effectiveLockExpiresAtMs}
                           />
                         </span>
-                        <ChevronDownIcon size={13} className={`shrink-0 ml-1 transition-transform ${isTrackModeMenuOpen ? "rotate-180" : ""}`} />
+                        <ChevronDownIcon size={13} className={`shrink-0 ml-1 transition-transform ${pendingConfirmLock ? "rotate-180" : ""}`} />
                       </button>
 
                       {isTrackModeMenuOpen && (
@@ -1831,7 +1843,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setIsTrackModeMenuOpen(true);
+                            handleOpenLockWizard();
                           }}
                           className="btn-vercel-ghost text-xs px-3.5 py-2 flex-1 sm:flex-none shrink-0 font-semibold border border-[var(--border)] inline-flex items-center justify-center gap-1"
                         >
@@ -2031,30 +2043,39 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
         />
       )}
 
-      {/* Manual Lock Confirmation & Timer Dialog */}
+      {/* Manual Lock Confirmation & Timer Dialog (3-Step Wizard) */}
       {pendingConfirmLock && (
         <ManualLockConfirmModal
           isOpen={Boolean(pendingConfirmLock)}
-        appliance={pendingConfirmLock?.appliance ?? null}
-        initialDurationSec={pendingConfirmLock?.initialDurationSec ?? null}
-        isUpdatingExistingLock={Boolean(pendingConfirmLock?.isUpdatingExistingLock)}
-        notificationsArmed={completionNotificationsArmed}
-        isPaired={isPaired}
-        onEnableNotifications={onEnableCompletionNotifications ?? (() => {})}
-        onConfirm={async (chosenDurationSec) => {
-          const targetApp = pendingConfirmLock?.appliance;
-          if (!targetApp) return;
-          await setEffectiveManualLockedId(targetApp.id, chosenDurationSec);
-          setPopoverDurationSec(chosenDurationSec);
-          setPendingConfirmLock(null);
-          toastSuccess(
-            chosenDurationSec
-              ? `${targetApp.name} locked for ${formatLockDurationLabel(chosenDurationSec)}. Cloud tracking stays active 24/7 even if you close this tab or shut down.`
-              : `${targetApp.name} locked in Single-Appliance Mode with no timer limit. Cloud tracking stays active 24/7.`,
-            "Manual Lock Confirmed"
-          );
-        }}
-        onCancel={() => setPendingConfirmLock(null)}
+          appliances={appliances}
+          activeLockedId={effectiveManualLockedId}
+          appliance={pendingConfirmLock?.appliance ?? null}
+          initialStep={pendingConfirmLock?.initialStep ?? 1}
+          initialDurationSec={pendingConfirmLock?.initialDurationSec ?? null}
+          isUpdatingExistingLock={Boolean(pendingConfirmLock?.isUpdatingExistingLock)}
+          notificationsArmed={completionNotificationsArmed}
+          isPaired={isPaired}
+          onEnableNotifications={onEnableCompletionNotifications ?? (() => {})}
+          onSelectAutoDetect={async () => {
+            await setEffectiveManualLockedId(null, null);
+            setPendingConfirmLock(null);
+            toastSuccess(
+              "Switched back to Auto Detect (All Saved Appliances).",
+              "Auto Detect Active"
+            );
+          }}
+          onConfirm={async (targetApp, chosenDurationSec) => {
+            await setEffectiveManualLockedId(targetApp.id, chosenDurationSec);
+            setPopoverDurationSec(chosenDurationSec);
+            setPendingConfirmLock(null);
+            toastSuccess(
+              chosenDurationSec
+                ? `${targetApp.name} locked for ${formatLockDurationLabel(chosenDurationSec)}. Cloud tracking stays active 24/7 even if you close this tab or shut down.`
+                : `${targetApp.name} locked in Single-Appliance Mode with no timer limit. Cloud tracking stays active 24/7.`,
+              "Manual Lock Confirmed"
+            );
+          }}
+          onCancel={() => setPendingConfirmLock(null)}
         />
       )}
     </div>

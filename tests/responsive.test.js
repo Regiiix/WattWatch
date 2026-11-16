@@ -42,10 +42,13 @@ assert.match(popover, /analysis-popover-sheet/);
 assert.match(css, /\.analysis-popover-sheet/);
 assert.match(popover, /bg-black\/60/);
 
-// 3. TopSlot placement for test duration & custom duration ergonomics
+// 3. 3-Step Manual Lock Wizard & custom duration ergonomics
+const lockWizard = fs.readFileSync("src/components/ManualLockConfirmModal.tsx", "utf8");
 assert.match(popover, /topSlot/);
-assert.match(dashboard, /topSlot=\{/);
-assert.match(dashboard, /inputMode="decimal"/);
+assert.match(lockWizard, /Step 1 of 3/);
+assert.match(lockWizard, /Step 2 of 3/);
+assert.match(lockWizard, /Step 3 of 3/);
+assert.match(lockWizard, /inputMode="decimal"/);
 
 // 4. Mode button and detection card responsive containment
 assert.match(dashboard, /sm:max-w-xs shrink/);
