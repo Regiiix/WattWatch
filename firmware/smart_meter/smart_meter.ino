@@ -2,7 +2,6 @@
 #include <WiFiManager.h>
 #include <Preferences.h>
 #include <esp_wifi.h>
-#include <Adafruit_SSD1306.h>
 #include <PZEM004Tv30.h>
 #include <freertos/task.h>
 #include <esp_task_wdt.h>
@@ -29,14 +28,13 @@
 
 #include "config.h"
 #include "offline_queue.h"
-#include "oled_ui.h"
+#include "lcd_ui.h"
 #include "cloud_sync.h"
 
 // ============================================================================
 // Hardware Peripherals & Cross-Core Runtime State
 // ============================================================================
-Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
-OledUi oled(display);
+LcdUi lcdUi;
 PZEM004Tv30 pzem(Serial2, PZEM_RX_PIN, PZEM_TX_PIN);
 WiFiManager wifiManager;
 Preferences wifiPrefs;
@@ -63,7 +61,7 @@ volatile bool wifiDisconnectLogPending = false;
 volatile uint8_t lastWifiDisconnectReason = 0;
 
 // Physical BOOT button (GPIO 0) UI pagination & Wi-Fi reset tracking
-uint8_t oledPage = 0;  // 0 = Hero Watts, 1 = Electrical & Wi-Fi, 2 = Device Info
+uint8_t lcdPage = 0;  // 0 = Power & Energy, 1 = Electrical & Wi-Fi, 2 = Device Info
 bool prevBootPressed = false;
 uint8_t bootLowStreak = 0;
 unsigned long bootPressedAtMs = 0;
@@ -194,11 +192,11 @@ bool connectWiFi(bool allowPortal = false) {
   if (hasSaved) {
     const char *displaySsid = cachedWifiSsid[0] != '\0' ? cachedWifiSsid : WiFi.SSID().c_str();
     char timeoutMsg[28];
-    snprintf(timeoutMsg, sizeof(timeoutMsg), "Checking router (%lus)", WIFI_BOOT_TIMEOUT_MS / 1000UL);
+    snprintf(timeoutMsg, sizeof(timeoutMsg), "Router check (%lus)", WIFI_BOOT_TIMEOUT_MS / 1000UL);
     serialLock();
     Serial.printf("Connecting to saved Wi-Fi '%s' (timeout %lus)...\n", displaySsid, WIFI_BOOT_TIMEOUT_MS / 1000UL);
     serialUnlock();
-    oled.showStatus("Connecting Wi-Fi...", displaySsid, timeoutMsg, "Hold BOOT 4s=Reset");
+    lcdUi.showStatus("Connecting Wi-Fi...", displaySsid, timeoutMsg, "Hold BOOT 4s=Reset");
     lastWifiRetry = millis();
     if (hasNvsSsid) {
       WiFi.begin();
@@ -216,12 +214,12 @@ bool connectWiFi(bool allowPortal = false) {
     if (WiFi.status() == WL_CONNECTED) {
       persistConnectedWifiCredentials();
       char ipBuf[20];
-      OledUi::formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
+      LcdUi::formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
       const int rssi = WiFi.RSSI();
       serialLock();
       Serial.printf("Wi-Fi connected: %s (RSSI: %d dBm)\n", ipBuf, rssi);
       serialUnlock();
-      oled.showStatus("Wi-Fi Connected!", ipBuf, "Syncing with Cloud", "Hold BOOT 4s=WiFiRst");
+      lcdUi.showStatus("Wi-Fi Connected!", ipBuf, "Syncing with Cloud", "Hold BOOT 4s=WiFiRst");
       portENTER_CRITICAL(&stateMux);
       sharedState.ipDisplayUntilMs = millis() + 3500;
       sharedState.rssiDbm = rssi;
@@ -239,17 +237,17 @@ bool connectWiFi(bool allowPortal = false) {
       "Router not ready yet (Blackout recovery, reason=%u). Entering autonomous local monitoring mode.\n",
       static_cast<unsigned>(lastWifiDisconnectReason)
     );
-    oled.showStatus("Local Mode [Offline]", "Waiting for router", "Live watts still ok", "Hold BOOT 4s=WiFiRst");
+    lcdUi.showStatus("Local Mode [Offline]", "Waiting for router", "Live watts still ok", "Hold BOOT 4s=WiFiRst");
     delay(1200);
     return false;
   }
 
   Serial.println("No saved Wi-Fi found. Starting setup portal 'WattWatch-Setup'...");
-  oled.showStatus("Wi-Fi Setup Portal", "Join: WattWatch-Setup", "Open: 192.168.4.1", "Enter Wi-Fi details");
+  lcdUi.showStatus("Wi-Fi Setup Portal", "Join WattWatch-Setup", "Open: 192.168.4.1", "Enter Wi-Fi details");
   wifiManager.setConfigPortalTimeout(180);
   if (!wifiManager.autoConnect("WattWatch-Setup")) {
     Serial.println("Wi-Fi setup timed out; restarting");
-    oled.showStatus("Wi-Fi Setup Timeout", "Restarting smart plug", "Please keep plugged");
+    lcdUi.showStatus("Wi-Fi Setup Timeout", "Restarting plug", "Please keep plugged");
     delay(1500);
     ESP.restart();
   }
@@ -257,10 +255,10 @@ bool connectWiFi(bool allowPortal = false) {
   persistConnectedWifiCredentials();
 
   char ipBuf[20];
-  OledUi::formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
+  LcdUi::formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
   const int rssi = WiFi.RSSI();
   Serial.printf("Wi-Fi connected: %s (RSSI: %d dBm)\n", ipBuf, rssi);
-  oled.showStatus("Wi-Fi Connected!", ipBuf, "Syncing with Cloud");
+  lcdUi.showStatus("Wi-Fi Connected!", ipBuf, "Syncing with Cloud");
   portENTER_CRITICAL(&stateMux);
   sharedState.ipDisplayUntilMs = millis() + 4000;
   sharedState.rssiDbm = rssi;
@@ -294,7 +292,7 @@ void cloudSyncTask(void *pvParameters) {
     char ipBuf[20] = "0.0.0.0";
     int rssi = -100;
     if (isOnline) {
-      OledUi::formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
+      LcdUi::formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
       rssi = WiFi.RSSI();
     }
 
@@ -366,11 +364,11 @@ void handleBootButton() {
 
   if (pressed && !prevBootPressed) {
     bootPressedAtMs = now;
-    oled.wake();
+    lcdUi.wake();
   } else if (pressed && prevBootPressed) {
     const unsigned long heldMs = now - bootPressedAtMs;
     if (heldMs >= BOOT_WIFI_RESET_HOLD_MS) {
-      oled.showStatus("! WIFI CREDENTIALS !", "Clearing Wi-Fi setup", "Join: WattWatch-Setup", "Restarting smart plug", true);
+      lcdUi.showStatus("! WIFI CREDENTIALS !", "Clearing Wi-Fi setup", "Join WattWatch-Setup", "Restarting plug", true);
       serialLock();
       Serial.println("BOOT button held 4s: clearing NVS Wi-Fi credentials...");
       serialUnlock();
@@ -381,20 +379,20 @@ void handleBootButton() {
       const unsigned int secsLeft = static_cast<unsigned int>((BOOT_WIFI_RESET_HOLD_MS - heldMs + 999) / 1000);
       char line2[36];
       snprintf(line2, sizeof(line2), "Wi-Fi reset in %us...", secsLeft);
-      oled.showStatus("Hold BOOT Button", "Release to keep Wi-Fi", line2, "Re-opens setup portal");
+      lcdUi.showStatus("Hold BOOT Button", "Release: keep Wi-Fi", line2, "Reopens setup portal");
     }
   } else if (!pressed && prevBootPressed) {
     const unsigned long heldMs = now - bootPressedAtMs;
     if (heldMs >= 50 && heldMs < 800) {
-      oledPage = (oledPage + 1) % 3;
-      oled.invalidate();
+      lcdPage = (lcdPage + 1) % 3;
+      lcdUi.invalidate();
     }
   }
   prevBootPressed = pressed;
 }
 
 // ============================================================================
-// Setup & Core 1 Real-Time 1Hz Sensor + OLED Loop
+// Setup & Core 1 Real-Time 1Hz Sensor + LCD Loop
 // ============================================================================
 void setup() {
   Serial.begin(115200);
@@ -405,14 +403,14 @@ void setup() {
   Serial.println();
   Serial.println("=== WattWatch ESP32 boot (Supabase Edition) ===");
   Serial.printf("Device ID: %s\n", DEVICE_ID);
-  // Serial diagnostic format: Code: %06u (OLED pairing code display removed per user preference)
-  Serial.println("Continuous OLED Live Telemetry: Active");
+  // Serial diagnostic format: Code: %06u (pairing code display removed per user preference)
+  Serial.println("Continuous 20x4 I2C LCD Live Telemetry (0x27): Active");
   Serial.println("Serial Monitor baud: 115200");
 
-  if (!oled.begin()) {
-    Serial.println(F("OLED init failed"));
+  if (!lcdUi.begin()) {
+    Serial.println(F("LCD not found at 0x27 - check SDA=21, SCL=22, VCC=5V, GND (try 0x3F)"));
   }
-  oled.showStatus("WattWatch Booting", "Starting Power Meter", "Loading sensors...");
+  lcdUi.showStatus("WattWatch Booting", "Starting Power Meter", "Loading sensors...");
 
   cloudSync.begin(SUPABASE_URL, TELEMETRY_RPC_PATH, SUPABASE_ANON_KEY, DEVICE_ID, DEVICE_API_KEY);
   WiFi.onEvent(onWiFiEvent);
@@ -506,9 +504,9 @@ void loop() {
     pf
   };
 
-  oled.updateIdleDim(!pzemInvalid && power >= OLED_ACTIVE_WAKE_WATTS);
+  lcdUi.updateIdleDim(!pzemInvalid && power >= LCD_ACTIVE_WAKE_WATTS);
   const SharedRuntimeState stateSnapshot = readSharedState();
-  oled.renderTelemetry(oledPage, stateSnapshot, frame, DEVICE_ID);
+  lcdUi.renderTelemetry(lcdPage, stateSnapshot, frame, DEVICE_ID);
 
   if (millis() - lastSendTime < sendInterval) return;
   lastSendTime = millis();

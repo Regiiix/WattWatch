@@ -9,8 +9,8 @@ Use this checklist before the capstone demonstration or deployment. Complete the
 | ESP32 | Board selected in Arduino IDE and USB serial verified |
 | PZEM-004T TX | ESP32 GPIO 16 (`Serial2` RX) |
 | PZEM-004T RX | ESP32 GPIO 17 (`Serial2` TX) |
-| OLED SSD1306 SDA/SCL | Default ESP32 I2C pins unless the wiring is changed in the sketch |
-| OLED address | `0x3C` |
+| 20x4 I2C LCD SDA/SCL | Default ESP32 I2C pins unless the wiring is changed in the sketch |
+| LCD address | `0x27` (20x4 HD44780 + PCF8574) |
 | Supabase device ID | `smart-wire-01`, configurable with `DEVICE_ID` in the sketch |
 
 ## Required evidence before firmware changes
@@ -23,7 +23,7 @@ Record these values for the assembled device. Leave an item marked **unknown** u
 | Arduino-ESP32 core version |  | Arduino IDE Boards Manager |
 | Flash size and partition scheme |  | Board settings and compile output |
 | PZEM power and isolation arrangement |  | Wiring diagram and qualified inspection |
-| OLED controller, I2C address, and voltage | SSD1306, `0x3C`, 3.3 V-compatible wiring intended | Datasheet and wiring inspection |
+| LCD controller, I2C address, and voltage | HD44780 20x4 via PCF8574, `0x27`, 5 V backpack supply | Datasheet and wiring inspection |
 | Firmware build date and source revision |  | Build record |
 
 The software contract tests do not verify these physical facts. Do not substitute a generic ESP32 board assumption for the exact target variant.
@@ -33,7 +33,7 @@ The PZEM must be installed with appropriate isolation and enclosure for the main
 ## Preflight checklist
 
 - [ ] ESP32 board package is installed in Arduino IDE.
-- [ ] WiFiManager, Adafruit GFX, Adafruit SSD1306, and PZEM004Tv30 are installed.
+- [ ] WiFiManager, LiquidCrystal I2C, and PZEM004Tv30 are installed.
 - [ ] Supabase Email/Password Authentication is configured for the dashboard test account.
 - [ ] The live Supabase URL and anon key are configured via `npm run provision`.
 - [ ] `supabase/schema.sql` is executed in the Supabase SQL Editor.

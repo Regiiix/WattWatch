@@ -10,8 +10,9 @@
 // ============================================================================
 // Hardware Pins, Electrical Thresholds & Timing Constants
 // ============================================================================
-#define SCREEN_WIDTH 128
-#define SCREEN_HEIGHT 64
+#define LCD_I2C_ADDR 0x27  // PCF8574 backpack address (0x3F on some boards)
+#define LCD_COLS 20
+#define LCD_ROWS 4
 
 #define PZEM_RX_PIN 16
 #define PZEM_TX_PIN 17
@@ -19,9 +20,9 @@
 
 #define LOAD_CAUTION_WATTS 1800.0f
 #define LOAD_CRITICAL_WATTS 2200.0f
-#define OLED_ACTIVE_WAKE_WATTS 1.5f
+#define LCD_ACTIVE_WAKE_WATTS 1.5f
 
-#define OLED_DIM_IDLE_MS 600000UL       // Auto-dim OLED after 10 min idle
+#define LCD_BACKLIGHT_IDLE_MS 600000UL  // Turn LCD backlight off after 10 min idle
 #define BOOT_WIFI_RESET_HOLD_MS 4000UL  // Hold BOOT 4s to reset Wi-Fi credentials
 #define WDT_TIMEOUT_SEC 35
 

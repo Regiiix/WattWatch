@@ -1,16 +1,15 @@
 # WattWatch ESP32 Firmware (Supabase Permanent-Key Edition)
 
-The modular sketch under `smart_meter/` (`smart_meter.ino`, `config.h`, `oled_ui.h`, `offline_queue.h`, `cloud_sync.h`) reads the PZEM-004T v3.0 sensor over UART2 (`Core 1`), renders status on a `128x64` SSD1306 OLED, and publishes live electrical telemetry to Supabase PostgreSQL (`public.devices`) every 2 seconds on `Core 0` via the `public.ingest_device_telemetry` RPC function.
+The modular sketch under `smart_meter/` (`smart_meter.ino`, `config.h`, `lcd_ui.h`, `offline_queue.h`, `cloud_sync.h`) reads the PZEM-004T v3.0 sensor over UART2 (`Core 1`), renders status on a `20x4` I2C character LCD (`0x27`), and publishes live electrical telemetry to Supabase PostgreSQL (`public.devices`) every 2 seconds on `Core 0` via the `public.ingest_device_telemetry` RPC function.
 
 ## Engineering Preflight
 
-This sketch uses the Arduino ESP32 framework with native `<WiFiClientSecure.h>` and `<HTTPClient.h>` (no heavy `FirebaseESP32` library required). Before changing hardware-facing code, record the exact ESP32 variant and board revision, Arduino-ESP32 core version, flash size, partition selection (`huge_app`), power rails, and the complete PZEM/OLED wiring. Complete the preflight and evidence table in [`HARDWARE_VALIDATION.md`](HARDWARE_VALIDATION.md) before flashing a changed firmware build or claiming hardware acceptance.
+This sketch uses the Arduino ESP32 framework with native `<WiFiClientSecure.h>` and `<HTTPClient.h>` (no heavy `FirebaseESP32` library required). Before changing hardware-facing code, record the exact ESP32 variant and board revision, Arduino-ESP32 core version, flash size, partition selection (`huge_app`), power rails, and the complete PZEM/LCD wiring. Complete the preflight and evidence table in [`HARDWARE_VALIDATION.md`](HARDWARE_VALIDATION.md) before flashing a changed firmware build or claiming hardware acceptance.
 
 ## Required Arduino Libraries
 
 - `WiFiManager` (by tzapu)
-- `Adafruit GFX Library`
-- `Adafruit SSD1306`
+- `LiquidCrystal I2C` (Frank de Brabander)
 - `PZEM004Tv30`
 - *(Built-in to ESP32 Arduino Core)*: `WiFi.h`, `WiFiClientSecure.h`, `HTTPClient.h`, `Wire.h`
 
@@ -19,10 +18,10 @@ This sketch uses the Arduino ESP32 framework with native `<WiFiClientSecure.h>` 
 1. Ensure [`supabase/schema.sql`](../supabase/schema.sql) has been executed in your Supabase SQL Editor.
 2. Configure `.env.local` in the project root with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `DEVICE_API_KEY`.
 3. Run `npm run provision` from the project root to generate `firmware/smart_meter/secrets.h` with `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and the permanent `DEVICE_API_KEY`. `secrets.h` is ignored by Git.
-4. Confirm the PZEM UART and OLED I2C wiring:
+4. Confirm the PZEM UART and LCD I2C wiring:
    - ESP32 GPIO 16: PZEM TX
    - ESP32 GPIO 17: PZEM RX
-   - OLED I2C address: `0x3C` (SDA = GPIO 21, SCL = GPIO 22)
+   - LCD I2C address: `0x27` (20x4) (SDA = GPIO 21, SCL = GPIO 22)
 
 ## Permanent Hardware Authentication (No 1-Hour Expiry)
 
@@ -30,9 +29,9 @@ Unlike legacy Firebase Custom Tokens that expired after 1 hour, `DEVICE_API_KEY`
 - Power outages, router reboots, or moving to a new Wi-Fi network via the `WattWatch-Setup` captive portal **never** invalidate the device key.
 - You never need to reflash the ESP32 unless you modify C++ firmware code or intentionally rotate the key via `node device-provisioning/provision-device.js --rotate`.
 
-### OLED and Runtime States
+### LCD and Runtime States
 
-The `128x64` SSD1306 I2C OLED (`0x3C`) shows the device state across startup, Wi-Fi provisioning, and live monitoring (`BOOT` short press cycles 3 OLED pages; hold `BOOT` 4 seconds to reset saved Wi-Fi credentials):
+The `20x4` I2C LCD (`0x27`) shows the device state across startup, Wi-Fi provisioning, and live monitoring (`BOOT` short press cycles 3 LCD pages; hold `BOOT` 4 seconds to reset saved Wi-Fi credentials):
 
 - `Starting WattWatch...` while hardware initializes.
 - `Wi-Fi Setup Portal / Join: WattWatch-Setup / Open: 192.168.4.1 / Enter Wi-Fi details` when no saved Wi-Fi credentials exist or the user holds `BOOT` for 4s.
@@ -65,4 +64,4 @@ with payload:
   "p_timestamp_source": "ntp"
 }
 ```
-Supabase atomically updates `public.devices` with NTP out-of-order protection, logs downsampled history into `device_telemetry_samples`, triggers Supabase Realtime (`postgres_changes`) for paired dashboard clients, and returns `{"ok": true, "hasPairedUser": true|false}` so the ESP32 updates its OLED status immediately.
+Supabase atomically updates `public.devices` with NTP out-of-order protection, logs downsampled history into `device_telemetry_samples`, triggers Supabase Realtime (`postgres_changes`) for paired dashboard clients, and returns `{"ok": true, "hasPairedUser": true|false}` so the ESP32 updates its LCD status immediately.

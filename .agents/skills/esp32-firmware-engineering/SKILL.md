@@ -18,10 +18,11 @@ This skill guides development, configuration, compilation, and flashing of the W
   - ESP32 GPIO 17 (TX2) $\rightarrow$ PZEM RX
   - PZEM 5V $\rightarrow$ ESP32 5V (VIN) rail
   - PZEM GND $\rightarrow$ Common GND
-- **Display**: 0.96" SSD1306 OLED (128x64 I2C).
+- **Display**: 20x4 HD44780 character LCD with PCF8574 I2C backpack.
   - ESP32 GPIO 21 $\rightarrow$ SDA
   - ESP32 GPIO 22 $\rightarrow$ SCL
-  - Address: `0x3C`
+  - Address: `0x27` (`LCD_I2C_ADDR` in `config.h`; some backpacks use `0x3F`)
+  - Power the backpack from 5V (VIN); I2C clock is 100 kHz
 - **UART Baud Rate**: 115200 (Serial Monitor).
 
 ## Arduino IDE Configuration
@@ -31,8 +32,7 @@ This skill guides development, configuration, compilation, and flashing of the W
    - Choose `Tools > Partition Scheme > Huge APP (3MB No OTA/1MB SPIFFS)` or select `Custom` using `firmware/smart_meter/partitions.csv`.
 3. **Required Libraries**:
    - `WiFiManager` (by tzapu)
-   - `Adafruit GFX Library`
-   - `Adafruit SSD1306`
+   - `LiquidCrystal I2C` (by Frank de Brabander)
    - `PZEM004Tv30` (by Mandar / Jakub)
    - *(Native to ESP32 Core)*: `WiFiClientSecure`, `HTTPClient`, `WiFi`, `Wire`
 
@@ -45,11 +45,11 @@ This skill guides development, configuration, compilation, and flashing of the W
    - On initial power-up or network migration, the ESP32 launches an AP named `WattWatch-Setup`.
    - Connect a phone or PC to `WattWatch-Setup`, navigate to `192.168.4.1`, and input local Wi-Fi credentials.
    - To force Wi-Fi reset for re-provisioning, un-comment `wifiManager.resetSettings();` once in `setup()`, flash, then re-comment and flash again.
-3. **Pairing Handshake & OLED Status**:
-   - On boot, while online and awaiting an active user lease (`!hasPairedUser`), the OLED displays `WattWatch Ready / Needs Pairing / Connect in Web App / Device: smart-wire-01` (no pairing code is displayed on the OLED screen).
+3. **Pairing Handshake & LCD Status**:
+   - On boot, while online and awaiting an active user lease (`!hasPairedUser`), the 20x4 LCD displays `WattWatch Ready / Needs Pairing / Connect in Web App / Device: smart-wire-01` (no pairing code is displayed on the LCD).
    - Every 2 seconds, the ESP32 sends live telemetry to `/rest/v1/rpc/ingest_device_telemetry` using its permanent `DEVICE_API_KEY`.
    - The user clicks **Connect Smart Plug** in the web dashboard (`PairModal.tsx`), which verifies live hardware presence within the 25-second freshness gate (`/api/device/pair`) and grants a renewable 24-hour hardware lease.
-   - Upon lease confirmation (`hasPairedUser == true`), the OLED switches to live `V: [Cloud]`, `I`, `P`, and `E` display (or `V: [Offline]` if operating autonomously offline after the 60-second grace period).
+   - Upon lease confirmation (`hasPairedUser == true`), the LCD switches to live `V: [Cloud]`, `I`, `P`, and `E` display (or `V: [Offline]` if operating autonomously offline after the 60-second grace period).
 
 ## Pre-Flight AC Safety Checklist
 
