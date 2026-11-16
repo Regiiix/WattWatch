@@ -31,17 +31,29 @@ Unlike legacy Firebase Custom Tokens that expired after 1 hour, `DEVICE_API_KEY`
 
 ### LCD and Runtime States
 
-The `20x4` I2C LCD (`0x27`) shows the device state across startup, Wi-Fi provisioning, and live monitoring (`BOOT` short press cycles 3 LCD pages; hold `BOOT` 4 seconds to reset saved Wi-Fi credentials):
+The `20x4` I2C LCD (`0x27`) uses a fixed-column layout: labels flush left, values flush right, only changed characters are rewritten (no flicker), and two custom glyph sets draw a load bar and a Wi-Fi signal icon. Row 1 is always a header: status text, page `n/3`, and the Wi-Fi icon (`x` when offline). `BOOT` short press cycles the 3 pages; hold `BOOT` 4 seconds to reset saved Wi-Fi credentials.
 
-- `Starting WattWatch...` while hardware initializes.
-- `Wi-Fi Setup Portal / Join: WattWatch-Setup / Open: 192.168.4.1 / Enter Wi-Fi details` when no saved Wi-Fi credentials exist or the user holds `BOOT` for 4s.
-- `Reconnecting Wi-Fi... / Local [Offline] in ...s` during the 8-second grace period (`OFFLINE_GRACE_PERIOD_MS = 8000`) when router connectivity drops.
-- `Local [Offline]` with `Saved offline: N/60` while buffering up to 60 downsampled samples in the offline ring buffer (`OFFLINE_QUEUE_CAP = 60`).
-- `Wi-Fi Connected` with IP address displayed briefly upon joining Wi-Fi.
-- `Pair Plug in Web App / Pair: smart-wire-01` when online and awaiting 1-Click Direct Account Pairing in the dashboard.
-- `LIVE | Cloud Synced` displaying large-font Watts, Voltage, Current, PF, and cumulative energy (`kWh`).
-- `! HIGH LOAD >=1800W!` (inverted header) and `! UNPLUG NOW >2200W!` overload warnings on high load.
-- `Online | Plug 0V / Plug Unpowered (0V)` when the wall outlet is unpowered or PZEM-004T returns `NaN`.
+```
+Page 1/3 (live)        Page 2/3 (electrical)   Page 3/3 (device)
+LIVE Synced    1/3 ))) Voltage       230.1 V   ID smart-wire-01
+Power         456.7 W  Current       1.986 A   IP 192.168.100.100
+#########-----------   PF 0.98    50 Hz        Hold BOOT 4s=WiFiRst
+230V 1.99A 0.123kWh
+```
+
+Page 2 and 3 headers use the same `status  n/3  icon` row. Page 1 row 3 is a 20-cell load bar where 100% equals `LOAD_CRITICAL_WATTS` (2200 W).
+
+Status screens (every line centered):
+
+- `WattWatch Booting` while hardware initializes.
+- `Wi-Fi Setup Portal / Join WattWatch-Setup / Open: 192.168.4.1 / Enter Wi-Fi details` when no saved Wi-Fi credentials exist or the user holds `BOOT` for 4s.
+- `Reconnecting` header with live power and `Local mode in Ns` during the offline grace period (`OFFLINE_GRACE_PERIOD_MS`).
+- `Local Offline` header with `Saved offline N/60` while buffering up to 60 downsampled samples (`OFFLINE_QUEUE_CAP = 60`).
+- `Wi-Fi Connected!` with the IP address displayed briefly upon joining Wi-Fi.
+- `Pair via App` header with `Pair: smart-wire-01` when online and awaiting Direct Account Pairing in the dashboard.
+- `LIVE Synced` header with Power, load bar, voltage, current, and cumulative energy (`kWh`).
+- `! HIGH LOAD >=1800W!` and `! UNPLUG NOW >2200W!` full-width header warnings (the backlight stays on).
+- `Plug 0V Online` header with `Connect wall outlet` when the outlet is unpowered or PZEM-004T returns `NaN`.
 
 ### Supabase RPC Sync Cycle
 

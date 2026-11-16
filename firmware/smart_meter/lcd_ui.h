@@ -7,9 +7,24 @@
 
 // ============================================================================
 // Differential 20x4 I2C Character LCD (HD44780 + PCF8574 backpack, 0x27) UI
-// Only rows whose text changed are rewritten, so the panel never flickers and
-// the I2C bus stays quiet between PZEM samples.
+//
+//  * Fixed-column layout: labels flush left, values flush right (no jitter).
+//  * Custom glyphs: 5-step load bar, 3-level Wi-Fi signal icon.
+//  * Span-level diffing: only the characters that changed are written, so a
+//    changing watt reading touches a few cells instead of a full 80-char frame.
+//  * Header row: status text | page "n/3" | Wi-Fi icon (alerts use full width).
 // ============================================================================
+
+// CGRAM slots (slot 0 is allowed because rows are written byte-wise, never as C strings)
+#define LCD_GLYPH_BAR_1 0   // 1/5 cell
+#define LCD_GLYPH_BAR_2 1   // 2/5 cell
+#define LCD_GLYPH_BAR_3 2   // 3/5 cell
+#define LCD_GLYPH_BAR_4 3   // 4/5 cell
+#define LCD_GLYPH_BAR_FULL 4
+#define LCD_GLYPH_WIFI_WEAK 5
+#define LCD_GLYPH_WIFI_GOOD 6
+#define LCD_GLYPH_WIFI_STRONG 7
+
 class LcdUi {
  public:
   LcdUi() : lcd_(LCD_I2C_ADDR, LCD_COLS, LCD_ROWS) {}
@@ -23,6 +38,7 @@ class LcdUi {
 
     lcd_.init();
     lcd_.backlight();
+    loadGlyphs();
     lcd_.clear();
     backlightOn_ = true;
     lastActiveMs_ = millis();
@@ -49,8 +65,7 @@ class LcdUi {
 
   void invalidate() {
     for (uint8_t r = 0; r < LCD_ROWS; r++) {
-      lastRows_[r][0] = '\0';
-      rowValid_[r] = false;
+      memset(lastRows_[r], 0xFE, LCD_COLS);  // impossible-to-match fill forces a full redraw
     }
   }
 
@@ -73,7 +88,7 @@ class LcdUi {
     return "Weak";
   }
 
-  // Generic 4-row status screen (header + 3 lines). Lines longer than 20 chars are truncated.
+  // Generic 4-row status screen. Every line is centered; lines over 20 chars are truncated.
   void showStatus(
     const char *header,
     const char *line1,
@@ -81,9 +96,14 @@ class LcdUi {
     const char *line3 = "",
     bool alert = false
   ) {
-    wake();
-    renderRows(header, line1, line2, line3);
     (void)alert;  // Character LCD has no inverse video; alert text already carries '!' markers
+    wake();
+    const char *rows[LCD_ROWS] = {header, line1, line2, line3};
+    uint8_t buf[LCD_COLS];
+    for (uint8_t r = 0; r < LCD_ROWS; r++) {
+      centerText(buf, rows[r] ? rows[r] : "");
+      commitRow(r, buf);
+    }
   }
 
   void renderTelemetry(
@@ -97,114 +117,221 @@ class LcdUi {
       return;
     }
 
-    char header[24];
-    char row1[40];
-    char row2[40];
-    char row3[40];
+    uint8_t buf[LCD_COLS];
+    char value[24];
+    char text[32];
 
+    // ---- Wi-Fi grace window: still show live power while reconnecting ----
     if (!state.isOnline && (millis() - state.offlineStartMs < OFFLINE_GRACE_PERIOD_MS) && !frame.pzemInvalid) {
       const unsigned int remSec = static_cast<unsigned int>(
         (OFFLINE_GRACE_PERIOD_MS - (millis() - state.offlineStartMs)) / 1000
       );
-      char watts[16];
-      formatWattsHero(frame.power, watts, sizeof(watts));
-      snprintf(header, sizeof(header), "Reconnecting Wi-Fi..");
-      snprintf(row1, sizeof(row1), "Power: %s", watts);
-      snprintf(row2, sizeof(row2), "Local [Offline] %us", remSec > 0 ? remSec : 1);
-      snprintf(row3, sizeof(row3), "%.0fV %.2fA %.3fkWh", frame.voltage, frame.current, frame.energy);
-      renderRows(header, row1, row2, row3);
+      composeHeader(buf, "Reconnecting", page, state);
+      commitRow(0, buf);
+      formatWattsHero(frame.power, value, sizeof(value));
+      labelValue(buf, "Power", value);
+      commitRow(1, buf);
+      snprintf(text, sizeof(text), "Local mode in %us", remSec > 0 ? remSec : 1);
+      leftText(buf, text);
+      commitRow(2, buf);
+      snprintf(text, sizeof(text), "%.0fV %.2fA %.3fkWh", frame.voltage, frame.current, frame.energy);
+      leftText(buf, text);
+      commitRow(3, buf);
       return;
     }
 
     const bool isCritical = !frame.pzemInvalid && frame.power >= LOAD_CRITICAL_WATTS;
     const bool isCaution = !frame.pzemInvalid && frame.power >= LOAD_CAUTION_WATTS;
 
+    // ---- Row 0: header ----
     if (isCritical) {
-      snprintf(header, sizeof(header), "! UNPLUG NOW >2200W!");
-      wake();  // Keep the warning visible even after idle backlight timeout
+      leftText(buf, "! UNPLUG NOW >2200W!");  // full-width alert, no icons
+      wake();                                  // keep the warning visible past idle timeout
     } else if (isCaution) {
-      snprintf(header, sizeof(header), "! HIGH LOAD >=1800W!");
+      leftText(buf, "! HIGH LOAD >=1800W!");
       wake();
-    } else if (!state.isOnline) {
-      snprintf(header, sizeof(header), "Local [Offline]");
-    } else if (frame.pzemInvalid) {
-      snprintf(header, sizeof(header), "Online | Plug 0V");
-    } else if (!state.isPaired) {
-      snprintf(header, sizeof(header), "Pair Plug in Web App");
     } else {
-      snprintf(header, sizeof(header), "LIVE | Cloud Synced");
+      const char *status;
+      if (!state.isOnline) {
+        status = "Local Offline";
+      } else if (frame.pzemInvalid) {
+        status = "Plug 0V Online";
+      } else if (!state.isPaired) {
+        status = "Pair via App";
+      } else {
+        status = "LIVE Synced";
+      }
+      composeHeader(buf, status, page, state);
     }
+    commitRow(0, buf);
 
     if (page == 0) {
+      // ---- Page 1/3: power, load bar, summary ----
       if (frame.pzemInvalid) {
-        snprintf(row1, sizeof(row1), "Power: 0.0 W");
-        snprintf(row2, sizeof(row2), "Plug Unpowered (0V)");
-        snprintf(row3, sizeof(row3), state.isPaired ? "Connect wall outlet" : "Pair: %s", deviceId);
-      } else {
-        char watts[16];
-        formatWattsHero(frame.power, watts, sizeof(watts));
-        snprintf(row1, sizeof(row1), "Power: %s", watts);
-        if (frame.power < LCD_ACTIVE_WAKE_WATTS) {
-          snprintf(row2, sizeof(row2), "%.0fV | Ready (Idle)", frame.voltage);
+        labelValue(buf, "Power", "0.0 W");
+        commitRow(1, buf);
+        drawLoadBar(buf, 0.0f);
+        commitRow(2, buf);
+        if (state.isPaired) {
+          leftText(buf, "Connect wall outlet");
         } else {
-          snprintf(row2, sizeof(row2), "%.0fV %.2fA PF %.2f", frame.voltage, frame.current, frame.pf);
+          snprintf(text, sizeof(text), "Pair: %s", deviceId);
+          leftText(buf, text);
         }
-
-        if (!state.isOnline && state.offlineCount > 0) {
-          snprintf(row3, sizeof(row3), "Saved offline:%u/%u", static_cast<unsigned>(state.offlineCount), static_cast<unsigned>(OFFLINE_QUEUE_CAP));
-        } else if (!state.isPaired && state.isOnline) {
-          snprintf(row3, sizeof(row3), "Pair: %s", deviceId);
-        } else {
-          snprintf(row3, sizeof(row3), "Total: %.3f kWh", frame.energy);
-        }
+        commitRow(3, buf);
+        return;
       }
+
+      formatWattsHero(frame.power, value, sizeof(value));
+      labelValue(buf, "Power", value);
+      commitRow(1, buf);
+
+      drawLoadBar(buf, frame.power / LOAD_CRITICAL_WATTS);
+      commitRow(2, buf);
+
+      if (!state.isOnline && state.offlineCount > 0) {
+        snprintf(text, sizeof(text), "Saved offline %u/%u", static_cast<unsigned>(state.offlineCount), static_cast<unsigned>(OFFLINE_QUEUE_CAP));
+      } else if (!state.isPaired && state.isOnline) {
+        snprintf(text, sizeof(text), "Pair: %s", deviceId);
+      } else if (frame.energy >= 100.0f) {
+        snprintf(text, sizeof(text), "%.0fV %.2fA %.2fkWh", frame.voltage, frame.current, frame.energy);
+      } else {
+        snprintf(text, sizeof(text), "%.0fV %.2fA %.3fkWh", frame.voltage, frame.current, frame.energy);
+      }
+      leftText(buf, text);
+      commitRow(3, buf);
     } else if (page == 1) {
-      snprintf(row1, sizeof(row1), "Volt:%.1fV  %.0fHz", frame.voltage, frame.frequency);
-      snprintf(row2, sizeof(row2), "Load:%.2fA PF:%.2f", frame.current, frame.pf);
-      if (state.isOnline) {
-        snprintf(row3, sizeof(row3), "WiFi:%s (%ddBm)", describeSignal(state.rssiDbm, true), state.rssiDbm);
-      } else {
-        snprintf(row3, sizeof(row3), "WiFi: Offline/Retry");
-      }
+      // ---- Page 2/3: electrical detail ----
+      snprintf(value, sizeof(value), "%.1f V", frame.voltage);
+      labelValue(buf, "Voltage", value);
+      commitRow(1, buf);
+      snprintf(value, sizeof(value), "%.3f A", frame.current);
+      labelValue(buf, "Current", value);
+      commitRow(2, buf);
+      snprintf(text, sizeof(text), "PF %.2f    %.0f Hz", frame.pf, frame.frequency);
+      leftText(buf, text);
+      commitRow(3, buf);
     } else {
-      snprintf(row1, sizeof(row1), "ID: %s", deviceId);
+      // ---- Page 3/3: device + network ----
+      snprintf(text, sizeof(text), "ID %s", deviceId);
+      leftText(buf, text);
+      commitRow(1, buf);
       if (state.isOnline) {
-        snprintf(row2, sizeof(row2), "IP: %s", state.ipStr);
+        snprintf(text, sizeof(text), "IP %s", state.ipStr);
       } else {
-        snprintf(row2, sizeof(row2), "Buf: %u/%u offline", static_cast<unsigned>(state.offlineCount), static_cast<unsigned>(OFFLINE_QUEUE_CAP));
+        snprintf(text, sizeof(text), "Offline buf %u/%u", static_cast<unsigned>(state.offlineCount), static_cast<unsigned>(OFFLINE_QUEUE_CAP));
       }
-      snprintf(row3, sizeof(row3), "Hold BOOT 4s=WiFiRst");
+      leftText(buf, text);
+      commitRow(2, buf);
+      leftText(buf, "Hold BOOT 4s=WiFiRst");
+      commitRow(3, buf);
     }
-
-    renderRows(header, row1, row2, row3);
   }
 
  private:
-  void renderRows(const char *r0, const char *r1, const char *r2, const char *r3) {
-    const char *rows[LCD_ROWS] = {r0, r1, r2, r3};
-    for (uint8_t r = 0; r < LCD_ROWS; r++) {
-      writeRow(r, rows[r] ? rows[r] : "");
+  // ---- Glyph definitions -------------------------------------------------
+  void loadGlyphs() {
+    static uint8_t bar1[8] = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x00};
+    static uint8_t bar2[8] = {0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x00};
+    static uint8_t bar3[8] = {0x1C, 0x1C, 0x1C, 0x1C, 0x1C, 0x1C, 0x1C, 0x00};
+    static uint8_t bar4[8] = {0x1E, 0x1E, 0x1E, 0x1E, 0x1E, 0x1E, 0x1E, 0x00};
+    static uint8_t barFull[8] = {0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x00};
+    static uint8_t wifiWeak[8] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x10};
+    static uint8_t wifiGood[8] = {0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x14, 0x14};
+    static uint8_t wifiStrong[8] = {0x00, 0x01, 0x01, 0x05, 0x05, 0x15, 0x15, 0x15};
+    lcd_.createChar(LCD_GLYPH_BAR_1, bar1);
+    lcd_.createChar(LCD_GLYPH_BAR_2, bar2);
+    lcd_.createChar(LCD_GLYPH_BAR_3, bar3);
+    lcd_.createChar(LCD_GLYPH_BAR_4, bar4);
+    lcd_.createChar(LCD_GLYPH_BAR_FULL, barFull);
+    lcd_.createChar(LCD_GLYPH_WIFI_WEAK, wifiWeak);
+    lcd_.createChar(LCD_GLYPH_WIFI_GOOD, wifiGood);
+    lcd_.createChar(LCD_GLYPH_WIFI_STRONG, wifiStrong);
+  }
+
+  // ---- Row composition helpers (all produce exactly LCD_COLS bytes) --------
+  static void fillSpaces(uint8_t *buf) { memset(buf, ' ', LCD_COLS); }
+
+  static void leftText(uint8_t *buf, const char *text) {
+    fillSpaces(buf);
+    for (uint8_t i = 0; i < LCD_COLS && text[i] != '\0'; i++) buf[i] = static_cast<uint8_t>(text[i]);
+  }
+
+  static void centerText(uint8_t *buf, const char *text) {
+    fillSpaces(buf);
+    size_t len = strlen(text);
+    if (len > LCD_COLS) len = LCD_COLS;
+    const size_t start = (LCD_COLS - len) / 2;
+    for (size_t i = 0; i < len; i++) buf[start + i] = static_cast<uint8_t>(text[i]);
+  }
+
+  // Label flush left, value flush right ("Power         1234.5 W")
+  static void labelValue(uint8_t *buf, const char *label, const char *value) {
+    fillSpaces(buf);
+    size_t vLen = strlen(value);
+    if (vLen > LCD_COLS) vLen = LCD_COLS;
+    const size_t vStart = LCD_COLS - vLen;
+    for (size_t i = 0; i < vLen; i++) buf[vStart + i] = static_cast<uint8_t>(value[i]);
+    for (size_t i = 0; label[i] != '\0' && i + 1 < vStart; i++) buf[i] = static_cast<uint8_t>(label[i]);
+  }
+
+  // Header: status text (cols 0-13), page "n/3" (cols 15-17), Wi-Fi glyph (col 19)
+  void composeHeader(uint8_t *buf, const char *status, uint8_t page, const SharedRuntimeState &state) {
+    fillSpaces(buf);
+    for (uint8_t i = 0; i < 14 && status[i] != '\0'; i++) buf[i] = static_cast<uint8_t>(status[i]);
+    buf[15] = static_cast<uint8_t>('1' + (page % 3));
+    buf[16] = '/';
+    buf[17] = '3';
+    if (!state.isOnline) {
+      buf[19] = 'x';
+    } else if (state.rssiDbm >= -60) {
+      buf[19] = LCD_GLYPH_WIFI_STRONG;
+    } else if (state.rssiDbm >= -74) {
+      buf[19] = LCD_GLYPH_WIFI_GOOD;
+    } else {
+      buf[19] = LCD_GLYPH_WIFI_WEAK;
     }
   }
 
-  void writeRow(uint8_t row, const char *text) {
-    char padded[LCD_COLS + 1];
-    size_t i = 0;
-    for (; i < LCD_COLS && text[i] != '\0'; i++) padded[i] = text[i];
-    for (; i < LCD_COLS; i++) padded[i] = ' ';
-    padded[LCD_COLS] = '\0';
+  // 20-cell x 5-px load bar (100 steps). 100% == LOAD_CRITICAL_WATTS.
+  static void drawLoadBar(uint8_t *buf, float fraction) {
+    if (fraction < 0.0f) fraction = 0.0f;
+    if (fraction > 1.0f) fraction = 1.0f;
+    const int px = static_cast<int>(fraction * (LCD_COLS * 5) + 0.5f);
+    const int fullCells = px / 5;
+    const int rem = px % 5;
+    for (uint8_t i = 0; i < LCD_COLS; i++) {
+      if (i < fullCells) {
+        buf[i] = LCD_GLYPH_BAR_FULL;
+      } else if (i == fullCells && rem > 0) {
+        buf[i] = static_cast<uint8_t>(rem - 1);  // BAR_1..BAR_4
+      } else {
+        buf[i] = '-';
+      }
+    }
+  }
 
-    if (rowValid_[row] && strncmp(lastRows_[row], padded, LCD_COLS) == 0) return;
-    memcpy(lastRows_[row], padded, LCD_COLS + 1);
-    rowValid_[row] = true;
+  // ---- Span-level diff writer ---------------------------------------------
+  void commitRow(uint8_t row, const uint8_t *buf) {
+    int first = -1;
+    int last = -1;
+    for (int i = 0; i < LCD_COLS; i++) {
+      if (lastRows_[row][i] != buf[i]) {
+        if (first < 0) first = i;
+        last = i;
+      }
+    }
+    if (first < 0) return;
 
-    lcd_.setCursor(0, row);
-    lcd_.print(padded);
+    lcd_.setCursor(first, row);
+    for (int i = first; i <= last; i++) {
+      lcd_.write(buf[i]);
+      lastRows_[row][i] = buf[i];
+    }
   }
 
   LiquidCrystal_I2C lcd_;
-  char lastRows_[LCD_ROWS][LCD_COLS + 1] = {{0}};
-  bool rowValid_[LCD_ROWS] = {false};
+  uint8_t lastRows_[LCD_ROWS][LCD_COLS] = {{0}};
   unsigned long lastActiveMs_ = 0;
   bool backlightOn_ = true;
 };
