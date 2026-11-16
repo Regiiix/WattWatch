@@ -74,7 +74,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
   onConfirm,
   onCancel
 }) => {
-  const [step, setStep] = useState<Step>(1);
+  const [step, setStep] = useState<Step>(2);
   const [selectedDurationSec, setSelectedDurationSec] = useState<number | null>(
     sanitizeDurationSeconds(initialDurationSec)
   );
@@ -88,7 +88,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
   // Reset state when modal opens
   useEffect(() => {
     if (!isOpen) return;
-    setStep(1);
+    setStep(2);
     const safe = sanitizeDurationSeconds(initialDurationSec);
     setSelectedDurationSec(safe);
     const matchesPreset = MANUAL_LOCK_DURATION_PRESETS.some((p) => p.durationSec === safe);
@@ -126,7 +126,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !isSubmitting) {
         e.preventDefault();
-        if (step > 1) {
+        if (step > 2) {
           setStep((s) => (s - 1) as Step);
         } else {
           onCancel();
@@ -248,43 +248,16 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
         {/* ── Step Body ── */}
         <div className="flex-1 overflow-y-auto overscroll-contain">
 
-          {/* ── Step 1: Appliance ── */}
-          {step === 1 && (
-            <div className="px-4 sm:px-5 py-5 space-y-4">
-              <p className="text-xs font-mono text-[var(--text-muted)]">
-                You are about to track a single appliance exclusively. All detection will focus on:
-              </p>
-
-              {/* Appliance card */}
-              <div className="p-4 rounded-xl bg-[var(--surface)] border border-sky-500/40 ring-1 ring-sky-500/20 flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  {getApplianceIcon(appliance.name, 20, "", appliance.category)}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className="text-base font-bold text-[var(--text-heading)] truncate block leading-tight">
-                    {appliance.name}
-                  </span>
-                  <span className="text-xs font-mono text-[var(--text-muted)]">
-                    ~{formatWatts(appliance.signatureWatts)} · Single-Appliance Mode
-                  </span>
-                </div>
-                <CheckIcon size={16} className="text-sky-500 shrink-0" />
-              </div>
-
-              {/* Safety note */}
-              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-900 dark:text-emerald-100">
-                <ShieldCheckIcon size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <p className="leading-relaxed">
-                  Keep only <strong>{appliance.name}</strong> plugged in during this test.
-                  {!isPaired && " Pair your smart plug first so telemetry syncs to your account."}
-                </p>
-              </div>
-            </div>
-          )}
-
           {/* ── Step 2: Duration ── */}
           {step === 2 && (
-            <div className="px-4 sm:px-5 py-5 space-y-4">
+            <div className="px-4 sm:px-5 py-4 space-y-3.5">
+              <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                <span className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  {getApplianceIcon(appliance.name, 16, "", appliance.category)}
+                </span>
+                <span className="text-sm font-bold text-[var(--text-heading)] truncate min-w-0 flex-1">{appliance.name}</span>
+                <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">~{formatWatts(appliance.signatureWatts)}</span>
+              </div>
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
                   <ClockIcon size={13} className="text-sky-500" />
@@ -354,6 +327,10 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                       step={customUnit === "min" ? "1" : "0.25"}
                       value={customValueInput}
                       onChange={(e) => setCustomValueInput(e.target.value)}
+                      onFocus={(e) => {
+                        const el = e.currentTarget;
+                        window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
+                      }}
                       className="flex-1 min-w-0 px-3 py-3 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] text-base font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-sky-500/50 min-h-[48px]"
                     />
                     <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-card)] p-0.5 shrink-0">
@@ -464,19 +441,19 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  if (step === 1) onCancel();
+                  if (step === 2) onCancel();
                   else setStep((s) => (s - 1) as Step);
                 }}
                 className="btn-vercel-ghost flex-1 min-h-[48px] text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
               >
-                {step === 1 ? "Cancel" : "Back"}
+                {step === 2 ? "Cancel" : "Back"}
               </button>
               <button
                 type="button"
                 onClick={() => setStep((s) => (s + 1) as Step)}
                 className="btn-vercel-primary flex-[2] min-h-[48px] text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
               >
-                <span>{step === 1 ? "Set Duration" : "Review & Confirm"}</span>
+                <span>Review & Confirm</span>
                 <ChevronRightIcon size={15} />
               </button>
             </div>
