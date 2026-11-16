@@ -64,6 +64,11 @@ function formatSessionTimestamp(isoStr: string): string {
   return `${date.toLocaleDateString([], { month: "short", day: "numeric" })}, ${timeStr}`;
 }
 
+function formatEndTime(endMs: number): string {
+  if (!Number.isFinite(endMs) || endMs <= 0) return "";
+  return new Date(endMs).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
 export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(({
   activeSessions,
   recentSessions,
@@ -417,7 +422,11 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                           </span>
                         </div>
                         <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
-                          {startedLabel ? `${startedLabel} · ` : ""}
+                          {startedLabel ? `${startedLabel}` : ""}
+                          {Number.isFinite(endMs) && endMs > 0
+                            ? ` – ${formatEndTime(endMs)}`
+                            : ""}
+                          {" · "}
                           {formatDurationClock(s.startedAt, Number.isFinite(endMs) ? endMs : Date.now())}
                           {s.completionReason === "timer_completed" && s.targetDurationSec
                             ? ` · ${formatLockDurationLabel(s.targetDurationSec)} done`
