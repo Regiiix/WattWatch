@@ -21,42 +21,51 @@ export const WattWatchLogo: React.FC<IconProps> = ({ size = 20, className = "", 
       {...props}
     >
       <defs>
-        <linearGradient id={gradId} x1="6" y1="10" x2="18" y2="15" gradientUnits="userSpaceOnUse">
+        <linearGradient id={gradId} x1="7" y1="18" x2="18" y2="8" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#10b981" />
-          <stop offset="100%" stopColor="#06b6d4" />
+          <stop offset="50%" stopColor="#2dd4bf" />
+          <stop offset="100%" stopColor="#38bdf8" />
         </linearGradient>
       </defs>
       {/* Top plug prongs */}
       <path
-        d="M8.75 2.75v3.5M15.25 2.75v3.5"
+        d="M9 2.5v3M15 2.5v3"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.8"
         strokeLinecap="round"
       />
-      {/* Smart plug body */}
-      <rect
-        x="4"
-        y="6.25"
-        width="16"
-        height="12"
-        rx="4"
-        stroke="currentColor"
-        strokeWidth="1.85"
-      />
-      {/* Cord stem */}
+      {/* Smart meter circular gauge track */}
       <path
-        d="M12 18.25v3"
+        d="M 7.2 16.8 A 7.2 7.2 0 1 1 16.8 16.8"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.6"
         strokeLinecap="round"
+        opacity="0.32"
       />
-      {/* Live W power waveform */}
+      {/* Active luminous power sweep */}
       <path
-        d="M6.8 12.1h1.5l1.35 3.1 2.35-5.6 2.35 5.6 1.35-3.1h1.5"
+        d="M 7.2 16.8 A 7.2 7.2 0 1 1 18.2 9.2"
         stroke={`url(#${gradId})`}
-        strokeWidth="2"
+        strokeWidth="2.2"
         strokeLinecap="round"
-        strokeLinejoin="round"
+      />
+      {/* Energy meter power needle */}
+      <path
+        d="M 12 12.2 L 16 8.2"
+        stroke={`url(#${gradId})`}
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <circle cx="16" cy="8.2" r="1.25" fill="#38bdf8" />
+      {/* Center hub pivot */}
+      <circle cx="12" cy="12.2" r="2.2" fill="currentColor" />
+      <circle cx="12" cy="12.2" r="0.9" fill="#34d399" />
+      {/* Bottom cord stem */}
+      <path
+        d="M 12 19.2 v 2.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
       />
     </svg>
   );

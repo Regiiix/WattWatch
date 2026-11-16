@@ -1,58 +1,90 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <radialGradient id="ambientGlow" cx="50%" cy="28%" r="65%">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.34" />
-      <stop offset="55%" stop-color="#06b6d4" stop-opacity="0.14" />
-      <stop offset="100%" stop-color="#060f1a" stop-opacity="0" />
+    <radialGradient id="ambientGlow" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.32" />
+      <stop offset="55%" stop-color="#0284c7" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#070d17" stop-opacity="0" />
     </radialGradient>
     <linearGradient id="glassSurface" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0d1f26" />
-      <stop offset="52%" stop-color="#091625" />
-      <stop offset="100%" stop-color="#06282a" />
+      <stop offset="0%" stop-color="#0c1824" />
+      <stop offset="50%" stop-color="#08131e" />
+      <stop offset="100%" stop-color="#051f24" />
     </linearGradient>
     <linearGradient id="glassRim" x1="36" y1="36" x2="476" y2="476" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.78" />
-      <stop offset="45%" stop-color="#22d3ee" stop-opacity="0.45" />
+      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.75" />
+      <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.45" />
       <stop offset="100%" stop-color="#10b981" stop-opacity="0.65" />
     </linearGradient>
-    <linearGradient id="plugBodyFill" x1="120" y1="154" x2="392" y2="368" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#102536" />
-      <stop offset="100%" stop-color="#0a1626" />
-    </linearGradient>
-    <linearGradient id="pulseStroke" x1="152" y1="220" x2="360" y2="306" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#34d399" />
-      <stop offset="50%" stop-color="#2dd4bf" />
+    <linearGradient id="gaugeSweep" x1="160" y1="350" x2="380" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="35%" stop-color="#10b981" />
+      <stop offset="70%" stop-color="#2dd4bf" />
       <stop offset="100%" stop-color="#38bdf8" />
     </linearGradient>
+    <linearGradient id="needleGrad" x1="256" y1="256" x2="340" y2="172" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+    <radialGradient id="hubFill" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </radialGradient>
+    <filter id="gaugeGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
   </defs>
-  <!-- Outer Squircle Frame (Glass Dark Obsidian-Emerald) -->
+
+  <!-- Squircle Base Frame (Obsidian-Emerald Glass) -->
   <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#glassSurface)" />
   <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#ambientGlow)" />
-  <!-- Top Specular Glass Rim -->
+  <!-- Specular Glass Rim -->
   <rect x="22" y="22" width="468" height="468" rx="110" stroke="url(#glassRim)" stroke-width="10" />
-  <path d="M96 42h320" stroke="#ffffff" stroke-opacity="0.22" stroke-width="6" stroke-linecap="round" />
+  <path d="M110 44h292" stroke="#ffffff" stroke-opacity="0.22" stroke-width="6" stroke-linecap="round" />
 
-  <!-- Top Plug Prongs -->
-  <path d="M196 102v60M316 102v60" stroke="#f1f5f9" stroke-width="34" stroke-linecap="round" />
-  <!-- Smart Plug Housing -->
-  <rect x="114" y="162" width="284" height="202" rx="64" fill="url(#plugBodyFill)" stroke="#f1f5f9" stroke-width="28" />
-  <!-- Bottom Cord Stem -->
-  <path d="M256 364v52" stroke="#f1f5f9" stroke-width="34" stroke-linecap="round" />
+  <!-- Smart Plug Top Prongs (Dual Grounded Pins) -->
+  <path d="M214 74v44M298 74v44" stroke="#f1f5f9" stroke-width="28" stroke-linecap="round" />
 
-  <!-- Live Emerald-to-Cyan Energy Pulse -->
+  <!-- Smart Meter Dial Background Track (270° Circular Scale) -->
   <path
-    d="M158 263h28l24 52 46-102 46 102 24-52h28"
-    stroke="#10b981"
-    stroke-opacity="0.32"
-    stroke-width="40"
+    d="M 163 349 A 132 132 0 1 1 349 349"
+    stroke="rgba(148, 163, 184, 0.18)"
+    stroke-width="26"
     stroke-linecap="round"
-    stroke-linejoin="round"
   />
+
+  <!-- Active Luminous Energy Sweep (Power Draw Zone) -->
   <path
-    d="M158 263h28l24 52 46-102 46 102 24-52h28"
-    stroke="url(#pulseStroke)"
+    d="M 163 349 A 132 132 0 1 1 370 190"
+    stroke="url(#gaugeSweep)"
     stroke-width="28"
     stroke-linecap="round"
-    stroke-linejoin="round"
+    filter="url(#gaugeGlow)"
   />
+
+  <!-- Meter Calibrated Gauge Tick Marks -->
+  <path d="M 104 256 h 16" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" opacity="0.6" />
+  <path d="M 148 148 l 12 12" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" opacity="0.6" />
+  <path d="M 256 104 v 16" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" opacity="0.8" />
+  <path d="M 364 148 l -12 12" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="0.9" />
+  <path d="M 392 256 h 16" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="0.8" />
+
+  <!-- Dynamic Energy Needle (Pointing toward current power reading) -->
+  <path
+    d="M 256 256 L 338 174"
+    stroke="url(#needleGrad)"
+    stroke-width="18"
+    stroke-linecap="round"
+  />
+  <!-- Glowing Luminous Tip on Needle -->
+  <circle cx="338" cy="174" r="11" fill="#38bdf8" filter="url(#gaugeGlow)" />
+  <circle cx="338" cy="174" r="6" fill="#ffffff" />
+
+  <!-- Central Precision Hub Pivot -->
+  <circle cx="256" cy="256" r="34" fill="url(#hubFill)" stroke="#f1f5f9" stroke-width="9" />
+  <circle cx="256" cy="256" r="14" fill="#34d399" />
+  <circle cx="256" cy="256" r="5" fill="#ffffff" />
+
+  <!-- Bottom Cord Stem -->
+  <path d="M 256 386 v 46" stroke="#f1f5f9" stroke-width="28" stroke-linecap="round" />
 </svg>
