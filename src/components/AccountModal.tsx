@@ -264,7 +264,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
-                    src="/icons/icon-192.png"
+                    src="/icons/wattwatch-plug-192.png"
                     alt="WattWatch App Icon"
                     width={40}
                     height={40}

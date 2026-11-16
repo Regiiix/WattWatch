@@ -755,7 +755,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <img
-                src="/icons/icon-192.png"
+                src="/icons/wattwatch-plug-192.png"
                 alt="WattWatch App Icon"
                 width={38}
                 height={38}
@@ -1487,7 +1487,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     {isLive ? formatWatts(power) : "Offline"}
                   </span>
                 </div>
-                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0 max-w-full sm:max-w-[70%] justify-start sm:justify-end">
+                <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full justify-start sm:justify-end">
                   {/* Full Power Badge on tablet and desktop */}
                   <span className={`hidden sm:inline-flex text-xs font-mono px-2.5 py-1 rounded-full border font-semibold max-w-full truncate ${
                     isLive

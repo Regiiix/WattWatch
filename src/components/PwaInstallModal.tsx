@@ -61,7 +61,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
         <div className="flex items-start justify-between gap-3 pb-4 border-b border-[var(--border)] mb-4">
           <div className="flex items-center gap-3 min-w-0">
             <img
-              src="/icons/icon-192.png"
+              src="/icons/wattwatch-plug-192.png"
               alt="WattWatch App Icon"
               width={48}
               height={48}
