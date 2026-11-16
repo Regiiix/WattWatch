@@ -504,7 +504,7 @@ void loop() {
     pf
   };
 
-  lcdUi.updateIdleDim(!pzemInvalid && power >= LCD_ACTIVE_WAKE_WATTS);
+  // Backlight stays on permanently — idle-dim removed per user preference.
   const SharedRuntimeState stateSnapshot = readSharedState();
   lcdUi.renderTelemetry(lcdPage, stateSnapshot, frame, DEVICE_ID);
 
