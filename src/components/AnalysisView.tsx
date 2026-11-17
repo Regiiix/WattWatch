@@ -1482,21 +1482,20 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   </div>
                   <div className="grid grid-cols-7 gap-1.5 items-end h-20 pt-2">
                     {sessionSummary.dailyBuckets7d.map((bucket) => {
-                      const heightPct = bucket.kwh > 0 ? Math.max(10, Math.round((bucket.kwh / maxDailyKwh) * 100)) : 4;
+                      const heightPct = bucket.kwh > 0 ? Math.max(8, Math.round((bucket.kwh / maxDailyKwh) * 100)) : 0;
                       return (
                         <div
                           key={bucket.dateKey}
                           className="flex flex-col items-center justify-end h-full gap-1 min-w-0"
                           title={`${bucket.dayLabel} (${bucket.dateKey}): ${formatKwh(bucket.kwh)} · ${formatPhp(bucket.cost)} (${bucket.sessionCount} runs)`}
                         >
-                          <div className="w-full flex-1 flex items-end justify-center">
-                            <div
-                              className={`w-full max-w-[22px] rounded-t transition-all duration-300 ${
-                                bucket.kwh > 0 ? "bg-emerald-500/80 dark:bg-emerald-400/80" : "bg-slate-300/60 dark:bg-slate-700/60"
-                              }`}
-                              style={{ height: `${heightPct}%` }}
-                            />
-                          </div>
+                          {/* Bar: fixed height derived from percentage of the 56px bar area (h-20 = 80px minus ~24px for label) */}
+                          <div
+                            className={`w-full max-w-[22px] rounded-t transition-all duration-300 ${
+                              bucket.kwh > 0 ? "bg-emerald-500/80 dark:bg-emerald-400/80" : "bg-slate-200/70 dark:bg-slate-700/40"
+                            }`}
+                            style={{ height: bucket.kwh > 0 ? `${heightPct}%` : "3px" }}
+                          />
                           <span className="text-xs font-mono text-[var(--text-muted)] truncate w-full text-center">
                             {bucket.dayLabel}
                           </span>
