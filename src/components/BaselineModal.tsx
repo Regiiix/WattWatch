@@ -146,23 +146,23 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
       }}
     >
       <div
-        className="dialog-box modal-content max-w-lg w-full"
+        className="dialog-box modal-content ww-modal-shell max-w-lg w-full"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="baseline-modal-title"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-[var(--border)] mb-4">
-          <div className="flex items-center gap-3">
+        {/* Sticky Header */}
+        <div className="ww-modal-header flex items-center justify-between px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
               <ZapIcon size={16} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 id="baseline-modal-title" className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
                 Empty Plug Check
               </h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] mt-0.5">
                 {isLive ? "Smart plug connected · Ready for quick 10-second check" : "Smart plug offline · Preview mode"}
               </p>
             </div>
@@ -171,13 +171,15 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
+              className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors shrink-0"
               aria-label="Close dialog"
             >
               <XIcon size={16} />
             </button>
           )}
         </div>
+
+        <div className="ww-modal-body p-4 sm:p-5 space-y-4">
 
         {/* STEP 1: Ready / Simple High-Impact Explanation */}
         {step === "ready" && (
@@ -219,25 +221,6 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
               <span className="text-sm font-bold text-sky-700 dark:text-sky-400">
                 {formatWatts(currentLiveWatt)}
               </span>
-            </div>
-
-            {/* Actions */}
-            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
-              <button
-                type="button"
-                className="btn-vercel-ghost w-full sm:w-auto min-h-[44px]"
-                onClick={onClose}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn-vercel-primary w-full sm:w-auto min-h-[44px]"
-                onClick={handleStartMeasurement}
-              >
-                <ClockIcon size={14} />
-                <span>Start 10-Second Check</span>
-              </button>
             </div>
           </div>
         )}
@@ -314,26 +297,51 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
                 Now when you plug in a fan, TV, or ref, you see only what that appliance actually uses.
               </div>
             </div>
+          </div>
+        )}
+        </div>
 
-            {/* Actions */}
-            <div className="flex flex-col-reverse sm:flex-row justify-between gap-2.5 pt-2 border-t border-[var(--border)]">
-              <button
-                type="button"
-                className="btn-vercel-ghost text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto font-semibold flex items-center justify-center gap-1.5 transition-colors"
-                onClick={handleStartMeasurement}
-              >
-                <RotateCwIcon size={14} className="text-sky-500" />
-                <span>Test Again (10s)</span>
-              </button>
-              <button
-                type="button"
-                className="btn-vercel-primary w-full sm:w-auto"
-                onClick={handleApplyBaseline}
-              >
-                <CheckIcon size={14} />
-                <span>Save &amp; Return to Dashboard</span>
-              </button>
-            </div>
+        {/* Sticky Footer Actions */}
+        {step !== "measuring" && (
+          <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
+            {step === "ready" ? (
+              <>
+                <button
+                  type="button"
+                  className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:ml-auto"
+                  onClick={onClose}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn-vercel-primary w-full sm:w-auto min-h-[44px]"
+                  onClick={handleStartMeasurement}
+                >
+                  <ClockIcon size={14} />
+                  <span>Start 10s Check</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn-vercel-ghost text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto min-h-[44px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                  onClick={handleStartMeasurement}
+                >
+                  <RotateCwIcon size={14} className="text-sky-500" />
+                  <span>Test Again (10s)</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-vercel-primary w-full sm:w-auto min-h-[44px]"
+                  onClick={handleApplyBaseline}
+                >
+                  <CheckIcon size={14} />
+                  <span>Save Baseline</span>
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>

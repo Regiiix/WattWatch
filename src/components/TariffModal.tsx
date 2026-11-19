@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { ZapIcon, XIcon, CheckIcon } from "@/components/ui/icons";
+import { isTouchOrNarrowViewport } from "@/components/MobileModalViewportSync";
 
 interface TariffModalProps {
   isOpen: boolean;
@@ -34,7 +35,7 @@ export const TariffModal: React.FC<TariffModalProps> = ({
       setRateDraft(String(rate));
       setError("");
       const timer = setTimeout(() => {
-        if (inputRef.current) {
+        if (inputRef.current && !isTouchOrNarrowViewport()) {
           inputRef.current.focus();
           inputRef.current.select();
         }
@@ -98,14 +99,14 @@ export const TariffModal: React.FC<TariffModalProps> = ({
       }}
     >
       <div
-        className="dialog-box modal-content max-w-md w-full animate-fade-in"
+        className="dialog-box modal-content ww-modal-shell max-w-md w-full animate-fade-in"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tariff-modal-title"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-200 dark:border-slate-800 mb-4">
+        {/* Sticky Header */}
+        <div className="ww-modal-header flex items-center justify-between px-4 py-3.5 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-[var(--bg-subtle)]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/10">
               <ZapIcon size={18} />
@@ -114,7 +115,7 @@ export const TariffModal: React.FC<TariffModalProps> = ({
               <h2 id="tariff-modal-title" className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-snug">
                 Confirm Electricity Rate
               </h2>
-              <span className="text-xs text-slate-600 dark:text-slate-300 font-semibold block">
+              <span className="ww-modal-subtitle text-xs text-slate-600 dark:text-slate-300 font-semibold block">
                 Step 1 of 4 · Getting Started
               </span>
             </div>
@@ -136,17 +137,18 @@ export const TariffModal: React.FC<TariffModalProps> = ({
           </div>
         </div>
 
-        {/* Guidance Notice */}
-        <div className="p-3.5 rounded-xl bg-emerald-500/[0.08] dark:bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-[13px] text-slate-800 dark:text-slate-100 font-medium leading-relaxed mb-4">
-          Every Peso (₱) calculation across live power draw, appliance cost breakdowns, and monthly bill forecasts multiplies kilowatt-hours (kWh) by this tariff rate.
-        </div>
+        {/* Form splitting Scrollable Body & Sticky Footer */}
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="ww-modal-body p-4 sm:p-5 space-y-4">
+            {/* Guidance Notice */}
+            <div className="p-3.5 rounded-xl bg-emerald-500/[0.08] dark:bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-[13px] text-slate-800 dark:text-slate-100 font-medium leading-relaxed">
+              Every Peso (₱) calculation across live power draw, appliance cost breakdowns, and monthly bill forecasts multiplies kilowatt-hours (kWh) by this tariff rate.
+            </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="tariff-modal-input" className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-white mb-1.5">
-              Tariff Rate (₱ per kWh)
-            </label>
+            <div>
+              <label htmlFor="tariff-modal-input" className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-white mb-1.5">
+                Tariff Rate (₱ per kWh)
+              </label>
             <div
               className="flex items-center w-full rounded-xl overflow-hidden transition-all"
               style={{
@@ -252,23 +254,24 @@ export const TariffModal: React.FC<TariffModalProps> = ({
                 );
               })}
             </div>
+            </div>
           </div>
 
-          {/* Actions */}
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2.5 pt-3.5 border-t border-slate-200 dark:border-slate-800 mt-5">
+          {/* Sticky Footer Actions */}
+          <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-slate-200 dark:border-slate-800 bg-[var(--bg-subtle)] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="btn-vercel-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm py-2.5 px-4 rounded-xl font-semibold text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-center"
+              className="btn-vercel-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl font-semibold text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-center"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm py-2.5 px-5 rounded-xl font-bold inline-flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm py-2 px-3 sm:px-5 rounded-xl font-bold inline-flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
               <CheckIcon size={14} />
-              <span>Confirm &amp; Save Rate</span>
+              <span className="truncate">Confirm &amp; Save</span>
             </button>
           </div>
         </form>

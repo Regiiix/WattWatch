@@ -62,10 +62,10 @@ function StepIndicator({
   canGoStep3: boolean;
   onSelectStep: (target: Step) => void;
 }) {
-  const steps: { num: Step; label: string; enabled: boolean }[] = [
-    { num: 1, label: "1. Appliance", enabled: true },
-    { num: 2, label: "2. Duration", enabled: canGoStep2 },
-    { num: 3, label: "3. Confirm", enabled: canGoStep3 }
+  const steps: { num: Step; label: string; shortLabel: string; enabled: boolean }[] = [
+    { num: 1, label: "1. Appliance", shortLabel: "1. Pick", enabled: true },
+    { num: 2, label: "2. Duration", shortLabel: "2. Timer", enabled: canGoStep2 },
+    { num: 3, label: "3. Confirm", shortLabel: "3. Lock", enabled: canGoStep3 }
   ];
 
   return (
@@ -92,7 +92,8 @@ function StepIndicator({
             }`}
           >
             {isDone && <CheckIcon size={11} className="shrink-0" />}
-            <span className="truncate">{item.label}</span>
+            <span className="sm:hidden truncate">{item.shortLabel}</span>
+            <span className="hidden sm:inline truncate">{item.label}</span>
           </button>
         );
       })}
@@ -277,7 +278,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
+      className="dialog-backdrop modal-backdrop fixed inset-0 z-[1000] flex items-center justify-center p-2.5 sm:p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="manual-lock-wizard-title"
@@ -286,17 +287,12 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
       }}
     >
       <div
-        className="dialog-box modal-content !p-0 w-full max-w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col"
-        style={{ maxHeight: "88dvh" }}
+        className="dialog-box modal-content ww-modal-shell !p-0 w-full max-w-full sm:max-w-md rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col"
+        style={{ maxHeight: "min(calc(var(--ww-vvh, 100dvh) - 20px), 680px)" }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Mobile grab handle */}
-        <div className="w-full flex sm:hidden items-center justify-center pt-2.5 pb-0.5 shrink-0">
-          <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
-        </div>
-
         {/* ── Header ── */}
-        <div className="px-4 sm:px-5 pt-3 pb-3 border-b border-[var(--border)] bg-gradient-to-r from-sky-500/10 via-transparent to-emerald-500/10 shrink-0 space-y-2.5">
+        <div className="ww-modal-header px-4 sm:px-5 pt-3 pb-3 border-b border-[var(--border)] bg-gradient-to-r from-sky-500/10 via-transparent to-emerald-500/10 shrink-0 space-y-2">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/35 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
@@ -333,7 +329,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
         </div>
 
         {/* ── Step Body ── */}
-        <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div className="ww-modal-body flex-1 min-h-0 overflow-y-auto overscroll-contain">
           {/* ── STEP 1: Choose Mode or Appliance ── */}
           {step === 1 && (
             <div className="px-4 sm:px-5 py-4 space-y-3">
@@ -413,7 +409,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
               )}
 
               {/* Appliance List */}
-              <div className="space-y-1.5 max-h-[40dvh] overflow-y-auto pr-0.5">
+              <div className="space-y-1.5">
                 {filteredAppliances.length === 0 ? (
                   <div className="py-6 text-center text-xs text-[var(--text-muted)]">
                     No saved appliances match &ldquo;{searchQuery}&rdquo;.
@@ -700,7 +696,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
         </div>
 
         {/* ── Footer Navigation ── */}
-        <div className="px-4 sm:px-5 py-3 border-t border-[var(--border)] bg-[var(--surface)] shrink-0">
+        <div className="ww-modal-footer px-4 sm:px-5 py-3 border-t border-[var(--border)] bg-[var(--surface)] shrink-0">
           {step === 1 && (
             <div className="flex items-center gap-2">
               <button

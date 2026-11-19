@@ -228,26 +228,26 @@ export const PairModal: React.FC<PairModalProps> = ({
       }}
     >
       <div
-        className="dialog-box modal-content max-w-md w-full"
+        className="dialog-box modal-content ww-modal-shell max-w-md w-full"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="pair-modal-title"
       >
-        <div className="flex items-center justify-between pb-4 border-b border-[var(--border)] mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm border transition-colors ${
+        <div className="ww-modal-header flex items-center justify-between px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm border transition-colors shrink-0 ${
               hardwareLive
                 ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
                 : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
             }`}>
               <ZapIcon size={16} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 id="pair-modal-title" className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
                 {isPaired ? "Smart Plug Settings" : "Connect Smart Plug"}
               </h2>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="ww-modal-subtitle text-xs text-[var(--text-muted)]">
                 Device ID: <span className="font-mono text-sky-400 font-medium">{deviceId}</span>
               </p>
             </div>
@@ -255,13 +255,14 @@ export const PairModal: React.FC<PairModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="touch-target p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors flex items-center justify-center"
+            className="touch-target p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors flex items-center justify-center shrink-0"
             aria-label="Close dialog"
           >
             <XIcon size={18} />
           </button>
         </div>
 
+        <div className="ww-modal-body p-4 sm:p-5 space-y-4">
         {/* Device In Use by Another Account Alert */}
         {hardwareLive && isPairedByOtherUser && !isPaired && (
           <div className="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/5 mb-4 space-y-2">
@@ -428,8 +429,9 @@ export const PairModal: React.FC<PairModalProps> = ({
             </div>
           </div>
         )}
+        </div>
 
-        <div className="flex flex-col-reverse sm:flex-row justify-between items-center gap-2.5 pt-2 border-t border-[var(--border)]">
+        <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-2">
           {isPaired ? (
             <>
               <button

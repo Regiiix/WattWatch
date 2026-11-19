@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useTransition, useMemo, useRef
 import dynamic from "next/dynamic";
 import type { User } from "@supabase/supabase-js";
 import { Header } from "@/components/Header";
+import { MobileModalViewportSync } from "@/components/MobileModalViewportSync";
 import { useToast } from "@/components/ui/Toast";
 import { useDeviceTelemetry } from "@/hooks/useDeviceTelemetry";
 import { useApplianceSessions } from "@/hooks/useApplianceSessions";
@@ -2353,6 +2354,7 @@ export function WattWatchAuthenticatedWorkspace({
           onTriggerNativeInstall={handleInstallClick}
         />
       )}
+      <MobileModalViewportSync />
     </div>
   );
 }

@@ -52,26 +52,26 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
       }}
     >
       <div
-        className="dialog-box modal-content max-w-md w-full"
+        className="dialog-box modal-content ww-modal-shell max-w-md w-full"
         role="dialog"
         aria-modal="true"
         aria-labelledby="pwa-install-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 pb-4 border-b border-[var(--border)] mb-4">
+        <div className="ww-modal-header flex items-start justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src="/icons/wattwatch-plug-192.png"
               alt="WattWatch App Icon"
               width={48}
               height={48}
-              className="w-12 h-12 rounded-2xl shadow-md border border-emerald-500/30 shrink-0"
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl shadow-md border border-emerald-500/30 shrink-0"
             />
             <div className="min-w-0">
               <h2 id="pwa-install-title" className="text-base font-bold text-[var(--text-heading)] tracking-tight">
                 Install WattWatch App
               </h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] mt-0.5">
                 Add the WattWatch PlugPulse icon to your home screen for 1-tap monitoring.
               </p>
             </div>
@@ -86,7 +86,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
           </button>
         </div>
 
-        <div className="space-y-3">
+        <div className="ww-modal-body p-4 sm:p-5 space-y-3">
           <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-xs text-emerald-900 dark:text-emerald-200 font-medium">
             <CheckIcon size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>
@@ -148,7 +148,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
           )}
         </div>
 
-        <div className="flex justify-end pt-4 mt-4 border-t border-[var(--border)]">
+        <div className="ww-modal-footer flex justify-end px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)]">
           <button
             type="button"
             onClick={onClose}

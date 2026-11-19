@@ -12,6 +12,7 @@ import {
   performEmailSignUp
 } from "@/lib/authHelpers";
 import { useToast } from "@/components/ui/Toast";
+import { isTouchOrNarrowViewport } from "@/components/MobileModalViewportSync";
 import {
   XIcon,
   UserIcon,
@@ -258,22 +259,22 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       }}
     >
       <div
-        className="dialog-box modal-content"
+        className="dialog-box modal-content ww-modal-shell max-w-md w-full"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="account-modal-title"
       >
-        <div className="flex items-center justify-between pb-4 border-b border-[var(--border)] mb-5">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-sm shadow-sm">
+        <div className="ww-modal-header flex items-center justify-between px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
               <UserIcon size={18} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 id="account-modal-title" className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
                 {user ? "Your WattWatch Profile" : isForgot ? "Reset Your Password" : isRegister ? "Create Free Account" : "Sign In to Your Dashboard"}
               </h2>
-              <p className="text-xs text-[var(--text-muted)] font-medium">
+              <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] font-medium">
                 {user ? "Sync appliance profiles across your devices" : isForgot ? "Receive a secure recovery link via email" : "Sync appliance profiles across your devices"}
               </p>
             </div>
@@ -281,7 +282,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
+            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors shrink-0"
             aria-label="Close dialog"
           >
             <XIcon size={18} />
@@ -289,7 +290,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         </div>
 
         {user ? (
-          <div className="space-y-4">
+          <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+            <div className="ww-modal-body p-4 sm:p-5 space-y-4">
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 shadow-inner">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-bold">Signed in as</span>
@@ -348,7 +350,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               </div>
             )}
 
-            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
+            </div>
+
+            <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] grid grid-cols-2 sm:flex sm:justify-end gap-2">
               <button
                 type="button"
                 className="btn-vercel-ghost ww-touch-btn w-full sm:w-auto min-h-[44px]"
@@ -368,7 +372,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </div>
         ) : isForgot ? (
           /* Forgot Password Flow */
-          <form onSubmit={handleResetPassword} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <form onSubmit={handleResetPassword} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+            <div className="ww-modal-body p-4 sm:p-5 space-y-4">
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label htmlFor="modal-email-input" className="form-label">
                 Email Address
@@ -382,7 +387,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                autoFocus
+                autoFocus={!isTouchOrNarrowViewport()}
                 disabled={resetSent || loading}
               />
             </div>
@@ -405,11 +410,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <span>{error}</span>
               </div>
             )}
+            </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
+            <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
               <button
                 type="button"
-                className="auth-footer-switch text-center sm:text-left flex items-center gap-1"
+                className="auth-footer-switch text-center sm:text-left flex items-center justify-center sm:justify-start gap-1"
                 onClick={() => switchAuthMode("signin")}
               >
                 <ChevronLeftIcon size={14} />
@@ -419,7 +425,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               {!resetSent && (
                 <button
                   type="submit"
-                  className="btn-vercel-primary w-full sm:w-auto h-11 px-6 font-bold"
+                  className="btn-vercel-primary w-full sm:w-auto min-h-[44px] px-6 font-bold"
                   disabled={loading}
                 >
                   {loading ? "Sending link..." : "Send Reset Link"}
@@ -429,7 +435,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </form>
         ) : (
           /* Sign In & Register Form */
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+            <div className="ww-modal-body p-4 sm:p-5 space-y-4">
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label htmlFor="modal-email-input" className="form-label">
                 Email Address
@@ -443,7 +450,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                autoFocus
+                autoFocus={!isTouchOrNarrowViewport()}
               />
             </div>
 
@@ -587,8 +594,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <span>{error}</span>
               </div>
             )}
+            </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
+            <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
               <button
                 type="button"
                 className="auth-footer-switch text-center sm:text-left"
@@ -599,7 +607,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
               <button
                 type="submit"
-                className="btn-vercel-primary w-full sm:w-auto h-11 px-6 font-bold"
+                className="btn-vercel-primary w-full sm:w-auto min-h-[44px] px-6 font-bold"
                 disabled={loading}
               >
                 {loading ? "Please wait..." : isRegister ? "Create Account" : "Sign In"}

@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
 import { mapAuthError, evaluatePasswordStrength } from "@/lib/authHelpers";
+import { isTouchOrNarrowViewport } from "@/components/MobileModalViewportSync";
 import {
   XIcon,
   EyeIcon,
@@ -103,22 +104,22 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
       }}
     >
       <div
-        className="dialog-box modal-content max-w-md w-full"
+        className="dialog-box modal-content ww-modal-shell max-w-md w-full"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="update-password-title"
       >
-        <div className="flex items-center justify-between pb-4 border-b border-[var(--border)] mb-5">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-sm shadow-sm">
+        <div className="ww-modal-header flex items-center justify-between px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
               <ShieldCheckIcon size={18} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 id="update-password-title" className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
                 Choose a New Password
               </h2>
-              <p className="text-xs text-[var(--text-muted)] font-medium">
+              <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] font-medium">
                 Create a secure password for your WattWatch account
               </p>
             </div>
@@ -126,14 +127,15 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
+            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors shrink-0"
             aria-label="Close dialog"
           >
             <XIcon size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="ww-modal-body p-4 sm:p-5 space-y-4">
           <div className="form-group" style={{ marginBottom: 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <label htmlFor="update-password-input" className="form-label" style={{ marginBottom: 0 }}>
@@ -156,7 +158,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
                 onChange={(e) => setPassword(e.target.value)}
                 onKeyDown={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
                 onKeyUp={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
-                autoFocus
+                autoFocus={!isTouchOrNarrowViewport()}
               />
               <button
                 type="button"
@@ -252,11 +254,12 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
               <span>{error}</span>
             </div>
           )}
+          </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-3 border-t border-[var(--border)]">
+          <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
             <button
               type="button"
-              className="btn-vercel-ghost w-full sm:w-auto"
+              className="btn-vercel-ghost w-full sm:w-auto min-h-[44px]"
               onClick={onClose}
               disabled={loading}
             >
@@ -264,10 +267,10 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
             </button>
             <button
               type="submit"
-              className="btn-vercel-primary w-full sm:w-auto h-11 px-6 font-bold"
+              className="btn-vercel-primary w-full sm:w-auto min-h-[44px] px-4 sm:px-6 font-bold"
               disabled={loading}
             >
-              {loading ? "Updating..." : "Update Password →"}
+              {loading ? "Updating..." : "Update Password"}
             </button>
           </div>
         </form>

@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
 import { roundDailyHours, MIN_DAILY_RUNTIME_HOURS } from "@/lib/formatters";
+import { isTouchOrNarrowViewport } from "@/components/MobileModalViewportSync";
 
 export interface EditApplianceModalProps {
   isOpen: boolean;
@@ -257,23 +258,23 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
         aria-modal="true"
         aria-labelledby="edit-appliance-title"
         onClick={(e) => e.stopPropagation()}
-        className="dialog-box modal-content max-w-lg w-full flex flex-col !p-0 overflow-hidden sm:rounded-2xl border border-[var(--border-hover)] bg-[var(--surface-card)] animate-scale-up"
+        className="dialog-box modal-content ww-modal-shell max-w-lg w-full flex flex-col !p-0 overflow-hidden sm:rounded-2xl border border-[var(--border-hover)] bg-[var(--surface-card)] animate-scale-up"
         style={{
           boxShadow: "0 25px 65px -10px rgba(0, 0, 0, 0.75), 0 0 0 1px var(--border-hover)",
-          maxHeight: "min(92dvh, 760px)"
+          maxHeight: "min(calc(var(--ww-vvh, 100dvh) - 20px), 760px)"
         }}
       >
         {/* Modal Header */}
-        <div className="p-4 sm:p-5 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--bg-subtle)] shrink-0 min-w-0">
+        <div className="ww-modal-header px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--bg-subtle)] shrink-0 min-w-0">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center border border-sky-500/30 shrink-0 shadow-sm">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center border border-sky-500/30 shrink-0 shadow-sm">
               {selectedCategoryMeta.icon}
             </span>
             <div className="min-w-0">
               <h2 id="edit-appliance-title" className="text-base font-bold text-[var(--text-heading)] leading-snug">
                 Edit Appliance Profile
               </h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] mt-0.5">
                 Update name, category type, power rating, and daily runtime
               </p>
             </div>
@@ -290,7 +291,8 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
         </div>
 
         {/* Modal Body Form */}
-        <form onSubmit={handleSave} noValidate className="p-4 sm:p-5 overflow-y-auto overflow-x-hidden space-y-4 bg-[var(--surface)] flex-1 min-w-0">
+        <form onSubmit={handleSave} noValidate className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="ww-modal-body p-4 sm:p-5 overflow-x-hidden space-y-4 bg-[var(--surface)] min-w-0">
           {error && (
             <div
               role="alert"
@@ -327,7 +329,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
               }}
               placeholder="e.g. Asus Vivobook Laptop or Tough Mama Stand Fan"
               className="form-input text-xs sm:text-sm font-sans w-full px-3 py-2 rounded-lg bg-[var(--surface)] font-medium text-[var(--text-heading)] border border-[var(--border)] focus:border-sky-500 transition-colors"
-              autoFocus
+              autoFocus={!isTouchOrNarrowViewport()}
             />
           </div>
 
@@ -345,7 +347,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
               Choosing the right category tailors energy-saving recommendations and displays the correct icon.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1 custom-scrollbar">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {CATEGORY_OPTIONS.map((cat) => {
                 const isSelected = category === cat.id;
                 return (
@@ -491,10 +493,11 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                 Used to project monthly cost
               </span>
             </div>
+            </div>
           </div>
 
-          {/* Modal Footer Actions */}
-          <div className="pt-3 border-t border-[var(--border)] flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2.5">
+          {/* Sticky Modal Footer Actions */}
+          <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
             <button
               type="button"
               onClick={onClose}

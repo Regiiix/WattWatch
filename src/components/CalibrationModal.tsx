@@ -22,6 +22,7 @@ import {
   getMonthlyCostSeverity
 } from "@/lib/formatters";
 import type { ApplianceRecord, ApplianceMode } from "@/types";
+import { isTouchOrNarrowViewport } from "@/components/MobileModalViewportSync";
 import {
   XIcon,
   ZapIcon,
@@ -767,16 +768,16 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       }}
     >
       <div
-        className="dialog-box modal-content max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden"
-        style={{ padding: 0 }}
+        className="dialog-box modal-content ww-modal-shell max-w-2xl w-full flex flex-col overflow-hidden"
+        style={{ padding: 0, maxHeight: "calc(var(--ww-vvh, 100dvh) - 20px)" }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="calibration-modal-title"
       >
         {/* Pinned Modal Header & Step Progress Bar */}
-        <div className="shrink-0 px-4 sm:px-6 pt-4 sm:pt-5 pb-3 border-b border-[var(--border)] bg-[var(--surface-card)]">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)] mb-3 min-w-0">
+        <div className="ww-modal-header shrink-0 px-4 sm:px-6 pt-3.5 sm:pt-5 pb-2.5 sm:pb-3 border-b border-[var(--border)] bg-[var(--surface-card)]">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)] mb-2.5 min-w-0">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
                 {getApplianceIcon(applianceName || (isMultiMode ? "variable" : "appliance"), 16)}
@@ -787,7 +788,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 </h2>
                 {/* Accessible title match for automated test suite */}
                 <span className="sr-only">Calibrate Appliance Profile</span>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">
+                <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] mt-0.5 truncate">
                   {isLive
                     ? `Smart plug reading ${formatWatts(livePower)} · Plug background deducted (-${formatWatts(baselineWatts)})`
                     : "Smart plug offline · Estimate from nameplate label"}
@@ -807,7 +808,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
           </div>
 
           {/* Step Progress Bar (Clean, High Contrast, Single Layer) */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {/* Progress Track */}
             <div className="grid grid-cols-3 gap-2">
               <div
@@ -838,7 +839,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     : "text-[var(--text-muted)] font-medium"
                 }
               >
-                1. Appliance &amp; Settings
+                <span className="sm:hidden">1. Setup</span>
+                <span className="hidden sm:inline">1. Appliance &amp; Settings</span>
               </div>
 
               <div
@@ -867,7 +869,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
         </div>
 
         {/* Scrollable Step Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4">
+        <div className="ww-modal-body flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4">
         {/* STEP 1: Details & Test Duration Selection */}
         {step === 1 && (
           <div className="space-y-3.5">
@@ -910,7 +912,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 className="form-input text-sm w-full font-medium"
                 value={applianceName}
                 onChange={(e) => setApplianceName(e.target.value)}
-                autoFocus
+                autoFocus={!isTouchOrNarrowViewport()}
               />
 
               {/* Minimalist Quick Suggestion Chips */}
@@ -2479,9 +2481,9 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
         {/* Pinned Sticky Action Footer */}
         {(step === 1 || step === 3) && (
-          <div className="shrink-0 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-[var(--border)] bg-[var(--surface-card)]">
+          <div className="ww-modal-footer shrink-0 px-4 sm:px-6 py-3 border-t border-[var(--border)] bg-[var(--surface-card)]">
             {step === 1 ? (
-              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5">
+              <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2">
                 <button
                   type="button"
                   className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[38px] flex items-center justify-center"
@@ -2491,12 +2493,15 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] flex items-center justify-center"
+                  className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] flex items-center justify-center gap-1.5"
                   disabled={!applianceName.trim() || (safetyRisk.tier === "prohibited" && !hasSafetyAcknowledged)}
                   onClick={() => handleStartCalibration(parsedTargetWatts)}
                 >
-                  <ClockIcon size={14} />
-                  <span>
+                  <ClockIcon size={14} className="shrink-0" />
+                  <span className="sm:hidden truncate">
+                    {!isLive ? "Review Cost →" : "Next: Test →"}
+                  </span>
+                  <span className="hidden sm:inline">
                     {!isLive
                       ? "Save & Review Cost Breakdown →"
                       : "Next: Test Appliance Power →"}

@@ -120,37 +120,35 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
       const anchorEl = triggerRef?.current || popoverRef.current?.parentElement;
       if (!anchorEl) return;
       const rect = anchorEl.getBoundingClientRect();
-      const vh = window.innerHeight || 720;
-      const vw = Math.max(280, Math.min(window.innerWidth || 390, document.documentElement?.clientWidth || 390, window.visualViewport?.width || 390));
+      const vv = window.visualViewport;
+      const vh = vv?.height || window.innerHeight || 720;
+      const vw = Math.max(280, Math.min(window.innerWidth || 390, document.documentElement?.clientWidth || 390, vv?.width || 390));
       const isMobile = vw < 768 || (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches && vw < 1024);
       setIsMobileSheet(isMobile);
 
       if (isMobile) {
-        // Mobile Bottom Sheet layout: anchored to the bottom with rounded top corners & backdrop
-        const sheetMaxH = Math.min(Math.round(vh * 0.88), vh - 40);
+        // Centered mobile dialog bounded by visualViewport so virtual keyboard never covers options or search
+        const sheetMaxH = Math.min(500, Math.max(220, Math.round(vh - 24)));
         setFloatingStyle({
           position: "fixed",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          top: "auto",
-          width: "100%",
-          maxWidth: "100%",
+          left: "10px",
+          right: "10px",
+          top: "var(--ww-vvo, 0px)",
+          bottom: "var(--ww-kb-bottom, 0px)",
+          margin: "auto",
+          width: "calc(100% - 20px)",
+          maxWidth: "440px",
+          height: "fit-content",
           boxSizing: "border-box",
-          marginTop: 0,
-          marginBottom: 0,
-          maxHeight: `${sheetMaxH}px`,
-          borderBottomLeftRadius: 0,
-          borderBottomRightRadius: 0,
-          borderTopLeftRadius: "24px",
-          borderTopRightRadius: "24px",
+          maxHeight: "min(500px, calc(var(--ww-vvh, 100dvh) - 24px))",
+          borderRadius: "16px",
           zIndex: 9995,
-          paddingBottom: "max(12px, env(safe-area-inset-bottom, 0px))"
+          paddingBottom: "max(10px, env(safe-area-inset-bottom, 0px))"
         });
 
         // Reserve space for top option, topSlot, header, search & padding
         const sheetHeaderReserve = (topOption ? 64 : 0) + (topSlot ? 110 : 0) + 120 + Math.max(0, footerReservePx);
-        const calcListH = Math.max(160, Math.min(380, sheetMaxH - sheetHeaderReserve));
+        const calcListH = Math.max(110, Math.min(340, sheetMaxH - sheetHeaderReserve));
         setListMaxHeight(calcListH);
         return;
       }
