@@ -987,4 +987,94 @@ assert.equal(blockedRl.remaining, 0);
 assert.ok(blockedRl.retryAfterSec > 0);
 assert.equal(checkRateLimit("test-bucket-1", 2, 60_000, rlNow + 60_001).allowed, true);
 
+// Cross-Device Sync & Performance Optimization Tests
+const {
+  getTabClientId,
+  shouldVerifySessionOnResume,
+  isRevokedAuthError,
+  shouldPollFallbackTelemetry,
+  shouldRunResumeFetch,
+  broadcastGlobalSignOut
+} = await import("../src/lib/crossDeviceSync.ts");
+
+const tabId1 = getTabClientId();
+const tabId2 = getTabClientId();
+assert.ok(tabId1 && tabId1 === tabId2, "getTabClientId should stay stable within the same tab");
+
+assert.equal(shouldVerifySessionOnResume(100_000, 102_000, 1_000), false);
+assert.equal(shouldVerifySessionOnResume(100_000, 102_000, 3_500), true);
+assert.equal(shouldVerifySessionOnResume(100_000, 116_000, 500), true);
+
+assert.equal(isRevokedAuthError({ status: 401 }), true);
+assert.equal(isRevokedAuthError({ code: "session_not_found" }), true);
+assert.equal(isRevokedAuthError({ message: "Session from session_id claim in JWT does not exist" }), true);
+assert.equal(isRevokedAuthError({ status: 500, message: "Temporary database timeout" }), false);
+
+assert.equal(
+  shouldPollFallbackTelemetry({
+    isHidden: true,
+    isRealtimeSubscribed: false,
+    lastRealtimeAtMs: 0,
+    lastHeartbeatAtMs: 0,
+    nowMs: 100_000,
+    slowPollMs: 15_000,
+    delayedWindowMs: 20_000,
+    pollTickMs: 2_000,
+    fastPollMs: 2_000
+  }),
+  false
+);
+assert.equal(
+  shouldPollFallbackTelemetry({
+    isHidden: false,
+    isRealtimeSubscribed: true,
+    lastRealtimeAtMs: 96_000,
+    lastHeartbeatAtMs: 96_000,
+    nowMs: 100_000,
+    slowPollMs: 15_000,
+    delayedWindowMs: 20_000,
+    pollTickMs: 2_000,
+    fastPollMs: 2_000
+  }),
+  false,
+  "Should skip redundant REST polling while Realtime pushed within 15s"
+);
+assert.equal(
+  shouldPollFallbackTelemetry({
+    isHidden: false,
+    isRealtimeSubscribed: false,
+    lastRealtimeAtMs: 96_000,
+    lastHeartbeatAtMs: 96_000,
+    nowMs: 100_000,
+    slowPollMs: 15_000,
+    delayedWindowMs: 20_000,
+    pollTickMs: 2_000,
+    fastPollMs: 2_000
+  }),
+  true,
+  "Should fall back to REST polling when Realtime is disconnected"
+);
+assert.equal(shouldRunResumeFetch(100_000, 101_500, false), false);
+assert.equal(shouldRunResumeFetch(100_000, 101_500, true), true);
+
+let sentEvent = null;
+const mockExistingCh = {
+  topic: "realtime:user-sync-u123",
+  subscribe: () => mockExistingCh,
+  send: async (msg) => {
+    sentEvent = msg;
+    return "ok";
+  }
+};
+await broadcastGlobalSignOut(
+  {
+    getChannels: () => [mockExistingCh],
+    channel: () => mockExistingCh
+  },
+  "u123"
+);
+assert.equal(sentEvent?.event, "force_signout");
+assert.equal(sentEvent?.payload?.userId, "u123");
+assert.equal(sentEvent?.payload?.originClientId, tabId1);
+
 console.log("Unit tests passed: 100+ assertions");

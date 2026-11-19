@@ -13,6 +13,7 @@ import {
 } from "@/lib/authHelpers";
 import { useToast } from "@/components/ui/Toast";
 import { isTouchOrNarrowViewport } from "@/components/MobileModalViewportSync";
+import { broadcastGlobalSignOut } from "@/lib/crossDeviceSync";
 import {
   XIcon,
   UserIcon,
@@ -233,6 +234,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           localStorage.removeItem(`wattwatch-manual-lock-meta-${signingOutUserId}`);
         } catch (_) {}
 
+        await broadcastGlobalSignOut(supabase, signingOutUserId).catch(() => {});
         await supabase.auth.signOut().catch(() => {});
       }
     } catch (_) {

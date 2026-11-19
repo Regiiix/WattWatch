@@ -7,6 +7,10 @@ import {
   resolvePresenceOwnership,
   type DevicePresenceRow
 } from "@/lib/devicePresence";
+import {
+  shouldPollFallbackTelemetry,
+  shouldRunResumeFetch
+} from "@/lib/crossDeviceSync";
 import type { TelemetryReading, DeviceRow } from "@/types";
 
 export type PresenceState = "ONLINE" | "DELAYED" | "OFFLINE" | "UNKNOWN";
@@ -335,6 +339,7 @@ export function useDeviceTelemetry({
     // Realtime subscription with automatic exponential-backoff recovery on drop
     let activeChannel: ReturnType<BrowserSupabaseClient["channel"]> | null = null;
     let isRealtimeSubscribed = false;
+    let lastRealtimeAtMs = 0;
     const subscribeRealtime = () => {
       if (!isMounted || !supabaseClient) return;
       if (activeChannel) {
@@ -355,8 +360,10 @@ export function useDeviceTelemetry({
             if (!isMounted || !payload.new) return;
             reconnectAttempt = 0;
             isRealtimeSubscribed = true;
-            lastFullTelemetryAtRef.current = Date.now();
-            applyFreshReading(payload.new as DeviceRow, Date.now(), true);
+            const now = Date.now();
+            lastRealtimeAtMs = now;
+            lastFullTelemetryAtRef.current = now;
+            applyFreshReading(payload.new as DeviceRow, now, true);
           }
         )
         .on(
@@ -371,6 +378,7 @@ export function useDeviceTelemetry({
             if (!isMounted || !payload.new) return;
             reconnectAttempt = 0;
             isRealtimeSubscribed = true;
+            lastRealtimeAtMs = Date.now();
             const pRow = payload.new as Partial<DevicePresenceRow>;
             if (!pRow.device_id) return;
 
@@ -438,41 +446,49 @@ export function useDeviceTelemetry({
       subscribeRealtime();
     });
 
-    // Adaptive fallback poll: always runs while the tab is visible.
-    // - When Realtime is healthy AND a fresh heartbeat arrived < SLOW threshold => slow cadence (10 s)
-    // - Otherwise (device silent or Realtime not yet subscribed) => fast cadence (3 s)
-    // This guarantees OFFLINE shows within ~OFFLINE_TIMEOUT_MS regardless of Realtime health.
+    // Adaptive fallback poll: only hits REST when Realtime dropped or went quiet, saving mobile battery/data
     let pollTick = 0;
+    let lastResumeAtMs = 0;
     const pollInterval = setInterval(() => {
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const isHidden = typeof document !== "undefined" && document.visibilityState === "hidden";
       pollTick += FAST_POLL_INTERVAL_MS;
-      const silenceMs = lastHeartbeatRef.current > 0
-        ? Date.now() - lastHeartbeatRef.current
-        : Infinity;
-      // Slow path: Realtime is live and device was heard recently — poll every 10 s
       if (
-        isRealtimeSubscribed &&
-        silenceMs < SLOW_POLL_INTERVAL_MS &&
-        pollTick % SLOW_POLL_INTERVAL_MS < FAST_POLL_INTERVAL_MS
+        shouldPollFallbackTelemetry({
+          isHidden,
+          isRealtimeSubscribed,
+          lastRealtimeAtMs,
+          lastHeartbeatAtMs: lastHeartbeatRef.current,
+          nowMs: Date.now(),
+          slowPollMs: SLOW_POLL_INTERVAL_MS,
+          delayedWindowMs: DELAYED_WINDOW_MS,
+          pollTickMs: pollTick,
+          fastPollMs: FAST_POLL_INTERVAL_MS
+        })
       ) {
-        fetchLatestSnapshot(false);
-        return;
-      }
-      // Fast path: device may be offline (not heard recently) — poll every 3 s
-      if (!isRealtimeSubscribed || silenceMs >= SLOW_POLL_INTERVAL_MS) {
         fetchLatestSnapshot(false);
       }
     }, FAST_POLL_INTERVAL_MS);
 
-    // Immediate sync when returning from background tab or regaining network
-    const handleResumeSync = () => {
+    // Throttled resume sync when returning from background tab, regaining network, or bfcache restore
+    const handleResumeSync = (e?: Event) => {
       if (!isMounted) return;
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const isPersistedPageShow = Boolean(e && "persisted" in e && (e as PageTransitionEvent).persisted);
+      const isOnlineRecovery = e?.type === "online";
+      const now = Date.now();
+      if (!isOnlineRecovery && !shouldRunResumeFetch(lastResumeAtMs, now, isPersistedPageShow)) {
+        return;
+      }
+      lastResumeAtMs = now;
+      if (!isRealtimeSubscribed || isOnlineRecovery || isPersistedPageShow) {
+        subscribeRealtime();
+      }
       fetchLatestSnapshot(true);
       probeApiForPresence(true);
     };
     document.addEventListener("visibilitychange", handleResumeSync);
     window.addEventListener("online", handleResumeSync);
+    window.addEventListener("pageshow", handleResumeSync);
 
     // Hysteresis watchdog: ONLINE (<=12s) -> DELAYED (12-25s) -> OFFLINE (>25s)
     // Runs every 1 s so transitions fire promptly at threshold without extra polling overhead.
@@ -511,6 +527,7 @@ export function useDeviceTelemetry({
       clearInterval(watchdog);
       document.removeEventListener("visibilitychange", handleResumeSync);
       window.removeEventListener("online", handleResumeSync);
+      window.removeEventListener("pageshow", handleResumeSync);
       if (activeChannel && supabaseClient) supabaseClient.removeChannel(activeChannel);
     };
   }, [deviceId, enabled, userId]);

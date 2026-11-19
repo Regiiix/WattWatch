@@ -99,6 +99,15 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     } else {
       document.documentElement.classList.remove("dark");
     }
+
+    const handleSyncedTheme = (e: Event) => {
+      const next = (e as CustomEvent<{ theme?: string }>).detail?.theme;
+      if (next === "dark" || next === "light") {
+        setTheme(next);
+      }
+    };
+    window.addEventListener("wattwatch:theme-sync", handleSyncedTheme);
+    return () => window.removeEventListener("wattwatch:theme-sync", handleSyncedTheme);
   }, []);
 
   const toggleTheme = () => {
@@ -111,6 +120,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     } else {
       document.documentElement.classList.remove("dark");
     }
+    window.dispatchEvent(new CustomEvent("wattwatch:theme-changed", { detail: { theme: nextTheme } }));
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {

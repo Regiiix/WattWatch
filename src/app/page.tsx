@@ -1,12 +1,24 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import type { User } from "@supabase/supabase-js";
 import { Header } from "@/components/Header";
 import { AuthView } from "@/components/AuthView";
 import { ToastProvider, useToast } from "@/components/ui/Toast";
-import { hasStoredSupabaseSession } from "@/lib/pairedAuthStorage";
+import {
+  hasStoredSupabaseSession,
+  disablePairedAuthPersistence,
+  PAIRED_AUTH_UID_STORAGE_KEY
+} from "@/lib/pairedAuthStorage";
+import {
+  AUTH_SYNC_CHANNEL,
+  broadcastSameBrowserAuthSync,
+  getTabClientId,
+  isRevokedAuthError,
+  shouldVerifySessionOnResume,
+  type AuthSyncBroadcastPayload
+} from "@/lib/crossDeviceSync";
 import { getBrowserSupabaseClientAsync } from "@/lib/supabaseLoader";
 import {
   clearTransientNavigationParams,
@@ -40,9 +52,11 @@ const WattWatchAuthenticatedWorkspace = dynamic(
 );
 
 function WattWatchAuthGate() {
-  const { success } = useToast();
+  const { success, info } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [pendingRecovery, setPendingRecovery] = useState(false);
+  const lastVerifiedAtRef = useRef<number>(0);
+  const lastHiddenAtRef = useRef<number>(0);
 
   useEffect(() => {
     // 1. Purge legacy global keys that previously caused cross-account data leakage
@@ -134,13 +148,110 @@ function WattWatchAuthGate() {
   const handleUserChange = useCallback((nextUser: User | null) => {
     if (nextUser) {
       document.documentElement.setAttribute("data-session", "1");
+      lastVerifiedAtRef.current = Date.now();
+      broadcastSameBrowserAuthSync("signed_in", nextUser.id);
     } else {
       document.documentElement.removeAttribute("data-session");
       clearTransientNavigationParams();
       setPendingRecovery(false);
+      broadcastSameBrowserAuthSync("signed_out", null);
     }
     setUser(nextUser);
   }, []);
+
+  // Cross-tab & wake-up session revocation sync (e.g., signed out on phone while desktop was sleeping)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let isCancelled = false;
+
+    const performLocalSignOut = async (notifyReason?: string) => {
+      disablePairedAuthPersistence();
+      try {
+        const supabase = await getBrowserSupabaseClientAsync();
+        await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+      } catch (_) {}
+      if (isCancelled) return;
+      document.documentElement.removeAttribute("data-session");
+      clearTransientNavigationParams();
+      setPendingRecovery(false);
+      setUser(null);
+      if (notifyReason) {
+        info(notifyReason, "Signed Out");
+      }
+    };
+
+    let bc: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        bc = new BroadcastChannel(AUTH_SYNC_CHANNEL);
+        bc.onmessage = (event: MessageEvent<AuthSyncBroadcastPayload>) => {
+          const msg = event.data;
+          if (!msg || msg.originClientId === getTabClientId()) return;
+          if (msg.type === "signed_out") {
+            void performLocalSignOut("Signed out in another tab or device.");
+          }
+        };
+      } catch (_) {}
+    }
+
+    const handleStorageSync = (e: StorageEvent) => {
+      if (e.key === PAIRED_AUTH_UID_STORAGE_KEY && !e.newValue && user && user.id !== "demo-user-1") {
+        void performLocalSignOut("Signed out from another tab.");
+      }
+    };
+    window.addEventListener("storage", handleStorageSync);
+
+    const verifyActiveSession = async (force = false) => {
+      if (!user || user.id === "demo-user-1") return;
+      const now = Date.now();
+      const awayMs = lastHiddenAtRef.current > 0 ? now - lastHiddenAtRef.current : 0;
+      if (!force && !shouldVerifySessionOnResume(lastVerifiedAtRef.current, now, awayMs)) {
+        return;
+      }
+      lastVerifiedAtRef.current = now;
+      try {
+        const supabase = await getBrowserSupabaseClientAsync();
+        const { data, error } = await supabase.auth.getUser();
+        if (isCancelled) return;
+        if (isRevokedAuthError(error) || !data?.user || data.user.id !== user.id) {
+          void performLocalSignOut("Your session was signed out from another device.");
+        }
+      } catch (_) {}
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        lastHiddenAtRef.current = Date.now();
+        return;
+      }
+      if (document.visibilityState === "visible") {
+        void verifyActiveSession(false);
+      }
+    };
+
+    const handleFocus = () => {
+      void verifyActiveSession(false);
+    };
+
+    const handlePageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        void verifyActiveSession(true);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("pageshow", handlePageShow);
+
+    return () => {
+      isCancelled = true;
+      bc?.close();
+      window.removeEventListener("storage", handleStorageSync);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("pageshow", handlePageShow);
+    };
+  }, [user, info]);
 
   if (user) {
     return (

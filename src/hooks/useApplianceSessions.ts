@@ -506,11 +506,19 @@ export function useApplianceSessions({
       }
     };
 
+    const handlePageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        void hydrateAndReconcileFromCloud(userId);
+      }
+    };
+
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("focus", handleFocus);
+    window.addEventListener("pageshow", handlePageShow);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("pageshow", handlePageShow);
     };
   }, [userId, isPaired, hydrateAndReconcileFromCloud]);
 
@@ -556,6 +564,7 @@ export function useApplianceSessions({
     if (!userId || !isPaired) return;
 
     const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       if (isReconcilingRef.current) return;
       const snapBefore = trackerRef.current.getSnapshot();
       const hasGrace = snapBefore.activeSessions.some((s) => s.status === "grace_hold");
@@ -588,16 +597,30 @@ export function useApplianceSessions({
     }
     publishCombinedState(userId);
     if (!userId) return;
+    const clearedTs = Date.now();
     try {
-      localStorage.setItem(getClearedAtStorageKey(userId), String(Date.now()));
+      localStorage.setItem(getClearedAtStorageKey(userId), String(clearedTs));
     } catch (_) {}
     try {
       const supabase = await getBrowserSupabaseClientAsync();
-      await supabase
-        .from("user_sessions")
-        .delete()
-        .eq("user_id", userId)
-        .eq("status", "completed");
+      await Promise.allSettled([
+        supabase
+          .from("user_sessions")
+          .delete()
+          .eq("user_id", userId)
+          .eq("status", "completed"),
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: userId,
+              setting_key: "sessions_cleared_at",
+              setting_value: clearedTs,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+      ]);
     } catch (_) {}
   }, [userId, publishCombinedState]);
 

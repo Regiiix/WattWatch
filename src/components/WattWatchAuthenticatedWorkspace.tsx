@@ -13,6 +13,12 @@ import {
   enablePairedAuthPersistence,
   disablePairedAuthPersistence
 } from "@/lib/pairedAuthStorage";
+import {
+  getTabClientId,
+  applySyncedThemePreference,
+  broadcastSameBrowserAuthSync,
+  type ForceSignOutPayload
+} from "@/lib/crossDeviceSync";
 import { getBrowserSupabaseClientAsync } from "@/lib/supabaseLoader";
 import { clearTransientNavigationParams } from "@/lib/authHelpers";
 import { getApplianceCategory } from "@/lib/applianceCategory";
@@ -355,12 +361,128 @@ export function WattWatchAuthenticatedWorkspace({
       });
   }, [user]);
 
+  // Apply a single `user_settings` row during initial hydration OR live Realtime updates
+  const applyCloudSettingEntry = useCallback(
+    (
+      userId: string,
+      settingKey: string,
+      settingValue: unknown,
+      isLiveUpdate = false,
+      leaseHasEnergy = false
+    ): ApplianceRecord[] | null => {
+      if (settingKey === "appliances" && Array.isArray(settingValue)) {
+        const list = settingValue as ApplianceRecord[];
+        if (isLiveUpdate) {
+          latestAppliancesRef.current = list;
+          setAppliances(list);
+          try {
+            localStorage.setItem(getUserStorageKey("appliances", userId), JSON.stringify(list));
+          } catch (_) {}
+        }
+        return list;
+      }
+      if (settingKey === "tariff_rate" && typeof settingValue === "number") {
+        setRate(settingValue);
+        setIsRateConfirmed(true);
+        try {
+          localStorage.setItem(getUserStorageKey("rate", userId), String(settingValue));
+          localStorage.setItem(getUserStorageKey("rate-confirmed", userId), "true");
+        } catch (_) {}
+      } else if (settingKey === "monthly_budget" && typeof settingValue === "number") {
+        setMonthlyBudget(settingValue);
+        try {
+          localStorage.setItem(getUserStorageKey("monthly-budget", userId), String(settingValue));
+        } catch (_) {}
+      } else if (settingKey === "baseline_watts" && typeof settingValue === "number") {
+        setBaselineWatts(settingValue);
+        setIsBaselineMeasured(true);
+        try {
+          localStorage.setItem(getUserStorageKey("baseline", userId), String(settingValue));
+          localStorage.setItem(getUserStorageKey("baseline-measured", userId), "true");
+        } catch (_) {}
+      } else if (settingKey === "initial_energy" && !leaseHasEnergy) {
+        setUserInitialEnergy(Number(settingValue) || 0);
+      } else if (settingKey === "accumulated_kwh" && !leaseHasEnergy) {
+        setUserAccumulatedKwh(Number(settingValue) || 0);
+      } else if (settingKey === "alert_prefs" && settingValue && typeof settingValue === "object") {
+        const mergedPrefs = { ...DEFAULT_ALERT_PREFS, ...(settingValue as Partial<AlertPreferences>) };
+        setAlertPrefs(mergedPrefs);
+        try {
+          localStorage.setItem(getUserStorageKey("alert-prefs", userId), JSON.stringify(mergedPrefs));
+        } catch (_) {}
+      } else if (settingKey === "acknowledged_lock_alerts" && Array.isArray(settingValue)) {
+        const cloudAckIds = settingValue.filter((v): v is string => typeof v === "string");
+        setAcknowledgedLockAlertIds((prev) => {
+          const merged = Array.from(new Set([...cloudAckIds, ...prev])).slice(0, 40);
+          try {
+            localStorage.setItem(getUserStorageKey("ack-lock-alerts", userId), JSON.stringify(merged));
+          } catch (_) {}
+          return merged;
+        });
+      } else if (settingKey === "offline_logs" && Array.isArray(settingValue)) {
+        const cloudLogs = settingValue as OfflineLogEntry[];
+        setOfflineLogs((prev) => {
+          const byId = new Map<string, OfflineLogEntry>();
+          for (const item of [...prev, ...cloudLogs]) {
+            if (item && typeof item.id === "string" && !byId.has(item.id)) {
+              byId.set(item.id, item);
+            }
+          }
+          const merged = Array.from(byId.values())
+            .sort((a, b) => Date.parse(b.reconnectedAt) - Date.parse(a.reconnectedAt))
+            .slice(0, MAX_OFFLINE_LOGS);
+          try {
+            localStorage.setItem(getUserStorageKey("offline-logs", userId), JSON.stringify(merged));
+          } catch (_) {}
+          return merged;
+        });
+      } else if (settingKey === "theme_preference") {
+        applySyncedThemePreference(settingValue);
+      } else if (settingKey === "sessions_cleared_at" && typeof settingValue === "number") {
+        try {
+          const clearedKey = `wattwatch-sessions-cleared-at-${userId}`;
+          const prevCleared = Number(localStorage.getItem(clearedKey) || 0) || 0;
+          if (settingValue > prevCleared) {
+            localStorage.setItem(clearedKey, String(settingValue));
+            refreshSessionsRef.current?.(true);
+          }
+        } catch (_) {}
+      }
+      return null;
+    },
+    []
+  );
+
+  // Sync manual dark/light theme toggle from Header to cloud `user_settings`
+  useEffect(() => {
+    if (!user || user.id === "demo-user-1") return;
+    const handleThemeChanged = (e: Event) => {
+      const nextTheme = (e as CustomEvent<{ theme?: string }>).detail?.theme;
+      if (nextTheme !== "light" && nextTheme !== "dark") return;
+      void getBrowserSupabaseClientAsync().then((supabase) => {
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "theme_preference",
+              setting_value: nextTheme,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      });
+    };
+    window.addEventListener("wattwatch:theme-changed", handleThemeChanged);
+    return () => window.removeEventListener("wattwatch:theme-changed", handleThemeChanged);
+  }, [user]);
+
   // Reactive per-user cloud synchronization & multi-device realtime channel
   useEffect(() => {
     type BrowserSupabaseClient = Awaited<ReturnType<typeof getBrowserSupabaseClientAsync>>;
     let supabaseClient: BrowserSupabaseClient | null = null;
-    let userDevicesChannel: ReturnType<BrowserSupabaseClient["channel"]> | null = null;
-    let ownerLockChannel: ReturnType<BrowserSupabaseClient["channel"]> | null = null;
+    let userSyncChannel: ReturnType<BrowserSupabaseClient["channel"]> | null = null;
     let isCancelled = false;
 
     if (!user) {
@@ -607,63 +729,15 @@ export function WattWatchAuthenticatedWorkspace({
 
         if (settingsRows && settingsRows.length > 0) {
           for (const row of settingsRows) {
-            if (row.setting_key === "appliances" && Array.isArray(row.setting_value)) {
-              richAppliancesFromSettings = row.setting_value;
-            } else if (row.setting_key === "tariff_rate" && typeof row.setting_value === "number") {
-              setRate(row.setting_value);
-              setIsRateConfirmed(true);
-              try {
-                localStorage.setItem(getUserStorageKey("rate", userId), String(row.setting_value));
-                localStorage.setItem(getUserStorageKey("rate-confirmed", userId), "true");
-              } catch (_) {}
-            } else if (row.setting_key === "monthly_budget" && typeof row.setting_value === "number") {
-              setMonthlyBudget(row.setting_value);
-              try {
-                localStorage.setItem(getUserStorageKey("monthly-budget", userId), String(row.setting_value));
-              } catch (_) {}
-            } else if (row.setting_key === "baseline_watts" && typeof row.setting_value === "number") {
-              setBaselineWatts(row.setting_value);
-              setIsBaselineMeasured(true);
-              try {
-                localStorage.setItem(getUserStorageKey("baseline", userId), String(row.setting_value));
-                localStorage.setItem(getUserStorageKey("baseline-measured", userId), "true");
-              } catch (_) {}
-            } else if (row.setting_key === "initial_energy" && leaseCheck?.initialEnergy == null) {
-              setUserInitialEnergy(Number(row.setting_value) || 0);
-            } else if (row.setting_key === "accumulated_kwh" && leaseCheck?.accumulatedKwh == null) {
-              setUserAccumulatedKwh(Number(row.setting_value) || 0);
-            } else if (row.setting_key === "alert_prefs" && row.setting_value && typeof row.setting_value === "object") {
-              const mergedPrefs = { ...DEFAULT_ALERT_PREFS, ...(row.setting_value as Partial<AlertPreferences>) };
-              setAlertPrefs(mergedPrefs);
-              try {
-                localStorage.setItem(getUserStorageKey("alert-prefs", userId), JSON.stringify(mergedPrefs));
-              } catch (_) {}
-            } else if (row.setting_key === "acknowledged_lock_alerts" && Array.isArray(row.setting_value)) {
-              const cloudAckIds = row.setting_value.filter((v): v is string => typeof v === "string");
-              setAcknowledgedLockAlertIds((prev) => {
-                const merged = Array.from(new Set([...cloudAckIds, ...prev])).slice(0, 40);
-                try {
-                  localStorage.setItem(getUserStorageKey("ack-lock-alerts", userId), JSON.stringify(merged));
-                } catch (_) {}
-                return merged;
-              });
-            } else if (row.setting_key === "offline_logs" && Array.isArray(row.setting_value)) {
-              const cloudLogs = row.setting_value as OfflineLogEntry[];
-              setOfflineLogs((prev) => {
-                const byId = new Map<string, OfflineLogEntry>();
-                for (const item of [...prev, ...cloudLogs]) {
-                  if (item && typeof item.id === "string" && !byId.has(item.id)) {
-                    byId.set(item.id, item);
-                  }
-                }
-                const merged = Array.from(byId.values())
-                  .sort((a, b) => Date.parse(b.reconnectedAt) - Date.parse(a.reconnectedAt))
-                  .slice(0, MAX_OFFLINE_LOGS);
-                try {
-                  localStorage.setItem(getUserStorageKey("offline-logs", userId), JSON.stringify(merged));
-                } catch (_) {}
-                return merged;
-              });
+            const parsedApps = applyCloudSettingEntry(
+              userId,
+              row.setting_key,
+              row.setting_value,
+              false,
+              leaseCheck?.initialEnergy != null || leaseCheck?.accumulatedKwh != null
+            );
+            if (parsedApps !== null) {
+              richAppliancesFromSettings = parsedApps;
             }
           }
         }
@@ -735,94 +809,146 @@ export function WattWatchAuthenticatedWorkspace({
       supabaseClient = supabase;
       void syncUserData(supabase);
 
-      // Step C: Realtime multi-device subscription (incremental merge so partial user_devices never wipes saved items)
-      userDevicesChannel = supabase
-      .channel(`user-devices-${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "user_devices",
-          filter: `user_id=eq.${userId}`
-        },
-        (payload) => {
-          if (isCancelled) return;
-          const nextList = applyRealtimeDeviceEvent(
-            latestAppliancesRef.current,
-            payload.eventType,
-            payload.new as Partial<CloudDeviceRow> | null,
-            payload.old as Partial<CloudDeviceRow> | null
-          );
-          if (nextList === latestAppliancesRef.current) return;
-          latestAppliancesRef.current = nextList;
-          setAppliances(nextList);
-          try {
-            localStorage.setItem(getUserStorageKey("appliances", userId), JSON.stringify(nextList));
-          } catch (_) {}
-        }
-      )
-      .subscribe();
-
-    // Realtime subscription for `public.device_owners` so cloud Auto-Resume or cross-device Manual Lock changes sync immediately
-    ownerLockChannel = supabase
-      .channel(`device-owner-lock-${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "device_owners",
-          filter: `user_id=eq.${userId}`
-        },
-        (payload) => {
-          if (isCancelled) return;
-          const row = payload.new as Partial<DeviceOwnerRow> | undefined;
-          if (!row || row.device_id !== "smart-wire-01") return;
-          const nextLockId = row.manual_lock_appliance_id ?? null;
-          const prevLockId = manualLockedIdRef.current;
-          const nextDur = nextLockId ? sanitizeDurationSeconds(row.manual_lock_duration_sec ?? null) : null;
-          const parsedExp = nextLockId && nextDur && row.manual_lock_expires_at ? Date.parse(row.manual_lock_expires_at) : NaN;
-          const nextExpMs = Number.isFinite(parsedExp) ? parsedExp : null;
-
-          if (
-            nextLockId === prevLockId &&
-            nextDur === manualLockDurationSecRef.current &&
-            nextExpMs === manualLockExpiresAtMsRef.current
-          ) {
-            return;
+      // Multiplexed per-user sync channel: appliances, settings, pairing/lock, and instant cross-device sign-out
+      userSyncChannel = supabase
+        .channel(`user-sync-${userId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "user_devices",
+            filter: `user_id=eq.${userId}`
+          },
+          (payload) => {
+            if (isCancelled) return;
+            const nextList = applyRealtimeDeviceEvent(
+              latestAppliancesRef.current,
+              payload.eventType,
+              payload.new as Partial<CloudDeviceRow> | null,
+              payload.old as Partial<CloudDeviceRow> | null
+            );
+            if (nextList === latestAppliancesRef.current) return;
+            latestAppliancesRef.current = nextList;
+            setAppliances(nextList);
+            try {
+              localStorage.setItem(getUserStorageKey("appliances", userId), JSON.stringify(nextList));
+            } catch (_) {}
           }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "device_owners",
+            filter: `user_id=eq.${userId}`
+          },
+          (payload) => {
+            if (isCancelled) return;
+            if (payload.eventType === "DELETE") {
+              const oldRow = payload.old as Partial<DeviceOwnerRow> | undefined;
+              if (oldRow?.device_id && oldRow.device_id !== "smart-wire-01") return;
+              disablePairedAuthPersistence();
+              setIsPaired(false);
+              try {
+                localStorage.setItem(getUserStorageKey("is-paired", userId), "false");
+              } catch (_) {}
+              applyManualLockSnapshot(null, userId);
+              return;
+            }
 
-          applyManualLockSnapshot(
-            nextLockId
-              ? {
-                  applianceId: nextLockId,
-                  startedAt: row.manual_lock_started_at ?? null,
-                  durationSec: nextDur,
-                  expiresAt: row.manual_lock_expires_at ?? null
-                }
-              : null,
-            userId
-          );
+            const row = payload.new as Partial<DeviceOwnerRow> | undefined;
+            if (!row || row.device_id !== "smart-wire-01") return;
+            const pairedFlag = row.paired !== false && (!row.active_until || Date.parse(row.active_until) > Date.now());
+            if (!pairedFlag) {
+              disablePairedAuthPersistence();
+              setIsPaired(false);
+              try {
+                localStorage.setItem(getUserStorageKey("is-paired", userId), "false");
+              } catch (_) {}
+              applyManualLockSnapshot(null, userId);
+              return;
+            }
 
-          if (prevLockId && !nextLockId && row.paired !== false) {
-            refreshSessionsRef.current?.(true);
+            enablePairedAuthPersistence(userId);
+            setIsPaired(true);
+            try {
+              localStorage.setItem(getUserStorageKey("is-paired", userId), "true");
+            } catch (_) {}
+
+            const nextLockId = row.manual_lock_appliance_id ?? null;
+            const prevLockId = manualLockedIdRef.current;
+            const nextDur = nextLockId ? sanitizeDurationSeconds(row.manual_lock_duration_sec ?? null) : null;
+            const parsedExp = nextLockId && nextDur && row.manual_lock_expires_at ? Date.parse(row.manual_lock_expires_at) : NaN;
+            const nextExpMs = Number.isFinite(parsedExp) ? parsedExp : null;
+
+            if (
+              nextLockId === prevLockId &&
+              nextDur === manualLockDurationSecRef.current &&
+              nextExpMs === manualLockExpiresAtMsRef.current
+            ) {
+              return;
+            }
+
+            applyManualLockSnapshot(
+              nextLockId
+                ? {
+                    applianceId: nextLockId,
+                    startedAt: row.manual_lock_started_at ?? null,
+                    durationSec: nextDur,
+                    expiresAt: row.manual_lock_expires_at ?? null
+                  }
+                : null,
+              userId
+            );
+
+            if (prevLockId && !nextLockId) {
+              refreshSessionsRef.current?.(true);
+            }
           }
-        }
-      )
-      .subscribe();
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "user_settings",
+            filter: `user_id=eq.${userId}`
+          },
+          (payload) => {
+            if (isCancelled || payload.eventType === "DELETE") return;
+            const row = payload.new as { setting_key?: string; setting_value?: unknown } | undefined;
+            if (!row?.setting_key) return;
+            applyCloudSettingEntry(userId, row.setting_key, row.setting_value, true);
+          }
+        )
+        .on(
+          "broadcast",
+          { event: "force_signout" },
+          (msg) => {
+            if (isCancelled) return;
+            const payload = msg?.payload as Partial<ForceSignOutPayload> | undefined;
+            if (!payload || payload.originClientId === getTabClientId()) return;
+            if (payload.userId && payload.userId !== userId) return;
+            disablePairedAuthPersistence();
+            void supabase.auth.signOut({ scope: "local" }).catch(() => {});
+            broadcastSameBrowserAuthSync("signed_out", userId);
+            setUser(null);
+            onUserChange(null);
+            info("Signed out from another device.", "Signed Out");
+          }
+        )
+        .subscribe();
     });
 
     return () => {
       isCancelled = true;
-      if (userDevicesChannel && supabaseClient) {
-        supabaseClient.removeChannel(userDevicesChannel);
-      }
-      if (ownerLockChannel && supabaseClient) {
-        supabaseClient.removeChannel(ownerLockChannel);
+      if (userSyncChannel && supabaseClient) {
+        supabaseClient.removeChannel(userSyncChannel);
       }
     };
-  }, [user?.id, applyManualLockSnapshot]);
+  }, [user?.id, applyManualLockSnapshot, applyCloudSettingEntry, onUserChange, info]);
 
   useEffect(() => {
     setVisitedTabs((prev) => (prev[activeTab] ? prev : { ...prev, [activeTab]: true }));
@@ -1466,22 +1592,40 @@ export function WattWatchAuthenticatedWorkspace({
     );
   }, [completedLockAlert, success]);
 
-  // Re-check cloud lease & Manual Lock state when returning to the app after backgrounding/minimizing
+  // Re-check cloud lease, pairing status, settings & Manual Lock when returning from sleep/background/bfcache
   useEffect(() => {
-    if (!user || isDemoUser || !isPaired) return;
+    if (!user || isDemoUser) return;
     let hiddenAt = 0;
 
-    const syncLockOnResume = async () => {
+    const syncStateOnResume = async () => {
       try {
         const supabase = await getBrowserSupabaseClientAsync();
-        const { data } = await supabase.rpc("check_device_lease", { p_device_id: "smart-wire-01" });
+        const [{ data }, { data: settingsRows }] = await Promise.all([
+          supabase.rpc("check_device_lease", { p_device_id: "smart-wire-01" }),
+          supabase.from("user_settings").select("setting_key, setting_value").eq("user_id", user.id)
+        ]);
+        if (Array.isArray(settingsRows)) {
+          for (const row of settingsRows) {
+            applyCloudSettingEntry(user.id, row.setting_key, row.setting_value, true);
+          }
+        }
         if (!data || typeof data !== "object") return;
         const res = data as { isPaired?: boolean; manualLock?: ManualLockState | null };
         if (res.isPaired === false) {
           disablePairedAuthPersistence();
           setIsPaired(false);
+          try {
+            localStorage.setItem(getUserStorageKey("is-paired", user.id), "false");
+          } catch (_) {}
           applyManualLockSnapshot(null, user.id);
           return;
+        }
+        if (res.isPaired === true) {
+          enablePairedAuthPersistence(user.id);
+          setIsPaired(true);
+          try {
+            localStorage.setItem(getUserStorageKey("is-paired", user.id), "true");
+          } catch (_) {}
         }
         const nextId = res.manualLock?.applianceId ?? null;
         const prevId = manualLockedIdRef.current;
@@ -1507,17 +1651,26 @@ export function WattWatchAuthenticatedWorkspace({
         hiddenAt = Date.now();
         return;
       }
-      if (document.visibilityState === "visible" && hiddenAt > 0 && Date.now() - hiddenAt >= 8000) {
-        void syncLockOnResume();
+      if (document.visibilityState === "visible" && hiddenAt > 0 && Date.now() - hiddenAt >= 4000) {
+        void syncStateOnResume();
+      }
+    };
+
+    const handlePageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        void syncStateOnResume();
       }
     };
 
     document.addEventListener("visibilitychange", handleVis);
-    return () => document.removeEventListener("visibilitychange", handleVis);
-  }, [user, isDemoUser, isPaired, applyManualLockSnapshot, refreshSessionsFromCloud]);
+    window.addEventListener("pageshow", handlePageShow);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVis);
+      window.removeEventListener("pageshow", handlePageShow);
+    };
+  }, [user, isDemoUser, applyManualLockSnapshot, applyCloudSettingEntry, refreshSessionsFromCloud]);
 
   // Continuous 15-minute background lease heartbeat: keeps active_until 24 hours in the future
-  // ONLY while the dashboard is open AND the physical hardware is actively online & streaming
   useEffect(() => {
     if (!user || isDemoUser || !isPaired) return;
 
