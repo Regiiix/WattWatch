@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { checkRateLimit, extractClientIp } from "@/lib/rateLimit";
 
 const PAIRING_PRESENCE_GATE_WINDOW_MS = 30000; // 30s presence window aligned with dashboard OFFLINE_TIMEOUT_MS
+
+function computeOwnerToken(userId: string, deviceId: string): string {
+  return createHash("sha256").update(`${userId}:${deviceId}`).digest("hex");
+}
 
 function getSupabaseConfig(): { url: string; anonKey: string } | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -31,6 +37,15 @@ function isMissingRpcError(error: { code?: string; message?: string } | null | u
  */
 export async function GET(req: NextRequest) {
   try {
+    const clientIp = extractClientIp(req);
+    const limit = checkRateLimit(`pair_get:${clientIp}`, 120, 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many status requests. Please wait a moment and try again." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const authHeader = req.headers.get("authorization") || "";
     const token = authHeader.replace(/^Bearer\s+/i, "").trim();
 
@@ -76,6 +91,7 @@ export async function GET(req: NextRequest) {
         ...statusRpc,
         ok: true,
         deviceId,
+        callerToken: computeOwnerToken(user.id, deviceId),
         isStaleCleaned: false,
         serverNowMs: Number(statusRpc.serverNowMs || Date.now())
       });
@@ -114,6 +130,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       deviceId,
+      callerToken: computeOwnerToken(user.id, deviceId),
       isLive,
       isPaired,
       isPairedByOtherUser,
@@ -141,6 +158,15 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
+    const clientIp = extractClientIp(req);
+    const limit = checkRateLimit(`pair_post:${clientIp}`, 30, 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many pairing attempts. Please wait a minute before trying again." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     if (req.method === "POST" && body && typeof body !== "object") {
       return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
@@ -206,7 +232,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: rpcErr.message }, { status: 400 });
       }
       if (rpcData?.paired) {
-        return NextResponse.json(rpcData);
+        return NextResponse.json({
+          ...rpcData,
+          callerToken: computeOwnerToken(user.id, String(deviceId))
+        });
       }
       return NextResponse.json(
         { error: "That pairing code is invalid or expired." },
@@ -220,7 +249,10 @@ export async function POST(req: NextRequest) {
     });
 
     if (!claimErr && claimData?.paired) {
-      return NextResponse.json(claimData);
+      return NextResponse.json({
+        ...claimData,
+        callerToken: computeOwnerToken(user.id, String(deviceId))
+      });
     }
 
     if (claimErr && !isMissingRpcError(claimErr)) {
@@ -322,6 +354,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       paired: true,
       deviceId,
+      callerToken: computeOwnerToken(user.id, String(deviceId)),
       initialEnergy: rawEnergy,
       activeUntil: next24h
     });
@@ -337,6 +370,15 @@ export async function POST(req: NextRequest) {
  */
 export async function DELETE(req: NextRequest) {
   try {
+    const clientIp = extractClientIp(req);
+    const limit = checkRateLimit(`pair_del:${clientIp}`, 30, 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many unpair requests. Please wait a moment and try again." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const authHeader = req.headers.get("authorization") || "";
     const token = authHeader.replace(/^Bearer\s+/i, "").trim();
 

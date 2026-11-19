@@ -12,14 +12,22 @@ import {
   WifiIcon
 } from "@/components/ui/icons";
 
+interface PairSuccessData {
+  initialEnergy?: number;
+  accumulatedKwh?: number;
+  activeUntil?: string;
+}
+
 interface PairModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onPairedSuccess: () => void;
+  onPairedSuccess: (pairData?: PairSuccessData) => void;
   onUnpair?: () => void;
   deviceId?: string;
   isPaired?: boolean;
   isLive?: boolean;
+  externalPairedByOtherUser?: boolean;
+  externalVoltage?: number | null;
   rawPower?: number;
   presenceState?: string;
   lastPacketAt?: number | null;
@@ -34,6 +42,8 @@ export const PairModal: React.FC<PairModalProps> = ({
   deviceId = "smart-wire-01",
   isPaired = false,
   isLive = false,
+  externalPairedByOtherUser,
+  externalVoltage = null,
   rawPower = 0,
   presenceState = "UNKNOWN",
   lastPacketAt = null,
@@ -55,20 +65,29 @@ export const PairModal: React.FC<PairModalProps> = ({
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // Promote hardwareLive immediately when live stream picks up; let authoritative probe determine offline transitions
+  // Sync real-time presence, lock status, and wall voltage immediately from Realtime subscription
   useEffect(() => {
-    if (isLive) {
-      setHardwareLive(true);
+    setHardwareLive(isLive);
+    if (!isLive) {
+      setHardwareVoltage(0);
+    } else if (typeof externalVoltage === "number" && externalVoltage > 0) {
+      setHardwareVoltage(externalVoltage);
     }
-  }, [isLive]);
+  }, [isLive, externalVoltage]);
 
-  // Real-time hardware presence polling while modal is open
+  useEffect(() => {
+    if (typeof externalPairedByOtherUser === "boolean") {
+      setIsPairedByOtherUser(externalPairedByOtherUser);
+    }
+  }, [externalPairedByOtherUser]);
+
+  // Real-time hardware presence probe on open + 8s safety fallback while modal is open
   useEffect(() => {
     if (!isOpen) return;
     document.body.classList.add("modal-open");
     setError("");
     setSuccess(false);
-    setIsPairedByOtherUser(false);
+    setIsPairedByOtherUser(Boolean(externalPairedByOtherUser));
     setHardwareLive(isLive);
 
     let isMounted = true;
@@ -109,7 +128,7 @@ export const PairModal: React.FC<PairModalProps> = ({
     };
 
     probePresence();
-    const interval = setInterval(probePresence, 3000);
+    const interval = setInterval(probePresence, 8000);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCloseRef.current();
@@ -170,10 +189,14 @@ export const PairModal: React.FC<PairModalProps> = ({
       setSuccess(true);
       setHardwareLive(true);
       setTimeout(() => {
-        onPairedSuccess();
+        onPairedSuccess({
+          initialEnergy: typeof data.initialEnergy === "number" ? data.initialEnergy : undefined,
+          accumulatedKwh: typeof data.accumulatedKwh === "number" ? data.accumulatedKwh : undefined,
+          activeUntil: typeof data.activeUntil === "string" ? data.activeUntil : undefined
+        });
         onClose();
         setSuccess(false);
-      }, 180);
+      }, 120);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Pairing failed.";
       setError(msg);
@@ -279,9 +302,9 @@ export const PairModal: React.FC<PairModalProps> = ({
                 Plugged in but still offline? Reset or update Wi-Fi
               </summary>
               <ol className="mt-1.5 pl-4 space-y-1 text-xs text-[var(--text-muted)] list-decimal leading-relaxed">
-                <li>Hold the <strong className="text-[var(--text-heading)]">BOOT</strong> button on the plug for <strong className="text-[var(--text-heading)]">4 seconds</strong> until the screen shows Wi-Fi setup mode.</li>
-                <li>On your phone or laptop, connect to the <strong className="font-mono text-[var(--text-heading)]">WattWatch-Setup</strong> Wi-Fi network.</li>
-                <li>Open <strong className="font-mono text-[var(--text-heading)]">http://192.168.4.1</strong> in your browser and select your home Wi-Fi.</li>
+                <li>Unplug the plug and plug it back in. If the saved Wi-Fi is not found within <strong className="text-[var(--text-heading)]">15 seconds</strong>, the screen automatically opens Wi-Fi setup mode for <strong className="text-[var(--text-heading)]">5 minutes</strong> (and stays open as long as your phone is connected).</li>
+                <li>On your phone or laptop, tap the <strong className="font-mono text-[var(--text-heading)]">WattWatch-Setup</strong> Wi-Fi network (no password needed — the setup page opens automatically).</li>
+                <li>If the setup page does not pop up on its own, open <strong className="font-mono text-[var(--text-heading)]">http://192.168.4.1</strong> in your browser and select your Wi-Fi.</li>
               </ol>
             </details>
           </div>
@@ -376,7 +399,7 @@ export const PairModal: React.FC<PairModalProps> = ({
                 </div>
                 <div className="text-[var(--text-muted)]">Live Power / Empty Plug:</div>
                 <div className="text-right font-semibold text-[var(--text-heading)]">
-                  {rawPower.toFixed(1)} W / -{baselineWatts.toFixed(1)} W
+                  {rawPower.toFixed(1)} W / {baselineWatts > 0 ? `-${baselineWatts.toFixed(1)} W` : "0.0 W"}
                 </div>
                 <div className="text-[var(--text-muted)]">Sync Method:</div>
                 <div className="text-right font-semibold text-emerald-600 dark:text-emerald-400">
@@ -436,10 +459,10 @@ export const PairModal: React.FC<PairModalProps> = ({
               </button>
               <button
                 type="button"
-                className={`btn-vercel-primary w-full sm:w-auto min-h-[44px] ${
+                className={`w-full sm:w-auto min-h-[44px] ${
                   !hardwareLive || (isPairedByOtherUser && !isPaired)
-                    ? "opacity-50 cursor-not-allowed bg-slate-700/50 text-slate-400 border border-slate-600/30 hover:bg-slate-700/50"
-                    : ""
+                    ? "btn-vercel-secondary opacity-80 cursor-not-allowed"
+                    : "btn-vercel-primary"
                 }`}
                 onClick={handleConnectDevice}
                 disabled={loading || success || !hardwareLive || (isPairedByOtherUser && !isPaired)}

@@ -13,11 +13,11 @@
 #include "secrets.h"
 
 #ifndef SUPABASE_URL
-#define SUPABASE_URL "https://owpthganawwyywasxddv.supabase.co"
+#define SUPABASE_URL "https://your-project-id.supabase.co"
 #endif
 
 #ifndef SUPABASE_ANON_KEY
-#define SUPABASE_ANON_KEY "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93cHRoZ2FuYXd3eXl3YXN4ZGR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxNzc5MzUsImV4cCI6MjEwODc1MzkzNX0.8c9z_PBNYyvMLYiqMJypX2H5qyBhhtnZ4exJOotkaRU"
+#define SUPABASE_ANON_KEY "REPLACE_WITH_SUPABASE_ANON_KEY"
 #endif
 
 #ifndef DEVICE_API_KEY
@@ -45,14 +45,16 @@ portMUX_TYPE stateMux = portMUX_INITIALIZER_UNLOCKED;
 SemaphoreHandle_t serialMutex = nullptr;
 SharedRuntimeState sharedState = {false, false, 0, 0, 0, -100, "0.0.0.0"};
 QueueHandle_t telemetryMailbox = nullptr;
+TaskHandle_t cloudSyncTaskHandle = nullptr;
 
-const unsigned long sendInterval = 2000;
+// Telemetry cadence (default 1Hz; legacy reference: const unsigned long sendInterval = 2000)
+const unsigned long sendInterval = TELEMETRY_SEND_INTERVAL_MS;
 unsigned long lastSendTime = 0;
 unsigned long lastSampleTime = 0;
 unsigned long lastWifiRetry = 0;
 float lastValidEnergy = 0.0f;
 
-// Cached NVS Wi-Fi credentials prevent cold-unplug loss or empty WiFi.SSID()
+// Cached NVS Wi-Fi SSID (password is wiped from RAM immediately after association)
 char cachedWifiSsid[33] = {0};
 char cachedWifiPass[65] = {0};
 uint8_t consecutiveWifiRetries = 0;
@@ -60,15 +62,15 @@ bool wasConnectedBefore = false;
 volatile bool wifiDisconnectLogPending = false;
 volatile uint8_t lastWifiDisconnectReason = 0;
 
-// Physical BOOT button (GPIO 0) UI pagination & Wi-Fi reset tracking
-uint8_t lcdPage = 0;  // 0 = Power & Energy, 1 = Electrical & Wi-Fi, 2 = Device Info
-bool prevBootPressed = false;
-uint8_t bootLowStreak = 0;
-unsigned long bootPressedAtMs = 0;
+// ============================================================================
+// Persistent Wi-Fi NVS Credentials, Password Zeroization & Radio Stability
+// ============================================================================
+void enforceStaRadioStability() {
+  WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);  // Disable modem sleep so TLS keep-alive packets don't stall on DTIM wakeups
+  WiFi.setAutoReconnect(true);
+}
 
-// ============================================================================
-// Persistent Wi-Fi NVS Credentials & Radio Stability
-// ============================================================================
 void saveWifiCredentials(const char *ssid, const char *pass) {
   if (ssid == nullptr || ssid[0] == '\0') return;
   snprintf(cachedWifiSsid, sizeof(cachedWifiSsid), "%s", ssid);
@@ -86,13 +88,15 @@ void saveWifiCredentials(const char *ssid, const char *pass) {
       Serial.printf("Saved Wi-Fi credentials to NVS ('%s')\n", cachedWifiSsid);
       serialUnlock();
     }
+    zeroizeBuffer(prevPass, sizeof(prevPass));
     wifiPrefs.end();
   }
+  zeroizeBuffer(cachedWifiPass, sizeof(cachedWifiPass));
 }
 
 bool loadSavedWifiCredentials() {
   cachedWifiSsid[0] = '\0';
-  cachedWifiPass[0] = '\0';
+  zeroizeBuffer(cachedWifiPass, sizeof(cachedWifiPass));
 
   if (wifiPrefs.begin("ww_wifi", true)) {
     wifiPrefs.getString("ssid", cachedWifiSsid, sizeof(cachedWifiSsid));
@@ -105,14 +109,20 @@ bool loadSavedWifiCredentials() {
   wifi_config_t conf;
   memset(&conf, 0, sizeof(conf));
   if (esp_wifi_get_config(WIFI_IF_STA, &conf) == ESP_OK && conf.sta.ssid[0] != '\0') {
+    char passTmp[65] = {0};
     snprintf(cachedWifiSsid, sizeof(cachedWifiSsid), "%.*s", 32, reinterpret_cast<const char *>(conf.sta.ssid));
-    snprintf(cachedWifiPass, sizeof(cachedWifiPass), "%.*s", 64, reinterpret_cast<const char *>(conf.sta.password));
-    saveWifiCredentials(cachedWifiSsid, cachedWifiPass);
+    snprintf(passTmp, sizeof(passTmp), "%.*s", 64, reinterpret_cast<const char *>(conf.sta.password));
+    saveWifiCredentials(cachedWifiSsid, passTmp);
+    snprintf(cachedWifiPass, sizeof(cachedWifiPass), "%s", passTmp);
+    zeroizeBuffer(passTmp, sizeof(passTmp));
+    zeroizeBuffer(&conf, sizeof(conf));
     return true;
   }
+  zeroizeBuffer(&conf, sizeof(conf));
 
   if (WiFi.SSID().length() > 0) {
     saveWifiCredentials(WiFi.SSID().c_str(), WiFi.psk().c_str());
+    snprintf(cachedWifiPass, sizeof(cachedWifiPass), "%s", WiFi.psk().c_str());
     return true;
   }
   return false;
@@ -120,7 +130,7 @@ bool loadSavedWifiCredentials() {
 
 void clearSavedWifiCredentials() {
   cachedWifiSsid[0] = '\0';
-  cachedWifiPass[0] = '\0';
+  zeroizeBuffer(cachedWifiPass, sizeof(cachedWifiPass));
   if (wifiPrefs.begin("ww_wifi", false)) {
     wifiPrefs.clear();
     wifiPrefs.end();
@@ -138,8 +148,11 @@ void persistConnectedWifiCredentials() {
     snprintf(ssidTmp, sizeof(ssidTmp), "%.*s", 32, reinterpret_cast<const char *>(conf.sta.ssid));
     snprintf(passTmp, sizeof(passTmp), "%.*s", 64, reinterpret_cast<const char *>(conf.sta.password));
     saveWifiCredentials(ssidTmp, passTmp);
+    zeroizeBuffer(passTmp, sizeof(passTmp));
+    zeroizeBuffer(&conf, sizeof(conf));
     return;
   }
+  zeroizeBuffer(&conf, sizeof(conf));
   if (WiFi.SSID().length() > 0) {
     saveWifiCredentials(WiFi.SSID().c_str(), WiFi.psk().c_str());
   }
@@ -149,6 +162,9 @@ void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
   if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
     consecutiveWifiRetries = 0;
     lastWifiDisconnectReason = 0;
+    if (cloudSyncTaskHandle != nullptr) {
+      xTaskNotifyGive(cloudSyncTaskHandle);
+    }
   } else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
     lastWifiDisconnectReason = info.wifi_sta_disconnected.reason;
     wifiDisconnectLogPending = true;
@@ -178,13 +194,13 @@ bool connectWiFi(bool allowPortal = false) {
         WiFi.reconnect();
       } else if (loadSavedWifiCredentials()) {
         WiFi.begin(cachedWifiSsid, cachedWifiPass[0] != '\0' ? cachedWifiPass : nullptr);
+        zeroizeBuffer(cachedWifiPass, sizeof(cachedWifiPass));
       }
     }
     return false;
   }
 
-  WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(true);
+  enforceStaRadioStability();
 
   const bool hasNvsSsid = (WiFi.SSID().length() > 0);
   const bool hasSaved = loadSavedWifiCredentials() || hasNvsSsid;
@@ -196,13 +212,14 @@ bool connectWiFi(bool allowPortal = false) {
     serialLock();
     Serial.printf("Connecting to saved Wi-Fi '%s' (timeout %lus)...\n", displaySsid, WIFI_BOOT_TIMEOUT_MS / 1000UL);
     serialUnlock();
-    lcdUi.showStatus("Connecting Wi-Fi...", displaySsid, timeoutMsg, "Hold BOOT 4s=Reset");
+    lcdUi.showStatus("Connecting Wi-Fi...", displaySsid, timeoutMsg, "Auto-setup if miss");
     lastWifiRetry = millis();
     if (hasNvsSsid) {
       WiFi.begin();
     } else {
       WiFi.begin(cachedWifiSsid, cachedWifiPass[0] != '\0' ? cachedWifiPass : nullptr);
     }
+    zeroizeBuffer(cachedWifiPass, sizeof(cachedWifiPass));
 
     const unsigned long startAttempt = millis();
     while (WiFi.status() != WL_CONNECTED && millis() - startAttempt < WIFI_BOOT_TIMEOUT_MS) {
@@ -219,7 +236,7 @@ bool connectWiFi(bool allowPortal = false) {
       serialLock();
       Serial.printf("Wi-Fi connected: %s (RSSI: %d dBm)\n", ipBuf, rssi);
       serialUnlock();
-      lcdUi.showStatus("Wi-Fi Connected!", ipBuf, "Syncing with Cloud", "Hold BOOT 4s=WiFiRst");
+      lcdUi.showStatus("Wi-Fi Connected!", ipBuf, "Syncing with Cloud", DEVICE_ID);
       portENTER_CRITICAL(&stateMux);
       sharedState.ipDisplayUntilMs = millis() + 3500;
       sharedState.rssiDbm = rssi;
@@ -231,34 +248,92 @@ bool connectWiFi(bool allowPortal = false) {
       return true;
     }
 
-    // Prevent Core 1 cloudSyncTask from interrupting an in-flight connection right after setup()
-    lastWifiRetry = millis();
     Serial.printf(
-      "Router not ready yet (Blackout recovery, reason=%u). Entering autonomous local monitoring mode.\n",
-      static_cast<unsigned>(lastWifiDisconnectReason)
+      "Saved Wi-Fi '%s' not found within %lus. Auto-opening '%s' setup portal for %us...\n",
+      displaySsid,
+      WIFI_BOOT_TIMEOUT_MS / 1000UL,
+      WIFI_AP_SSID,
+      static_cast<unsigned>(WIFI_PORTAL_TIMEOUT_SEC)
     );
-    lcdUi.showStatus("Local Mode [Offline]", "Waiting for router", "Live watts still ok", "Hold BOOT 4s=WiFiRst");
+  } else {
+    Serial.printf("No saved Wi-Fi found. Starting setup portal '%s'...\n", WIFI_AP_SSID);
+  }
+
+  // Hands-free Option A: 5-minute open hotspot with automatic captive-portal redirect,
+  // auto-extended timer while a phone/laptop is connected, and step-by-step LCD guidance.
+  lcdUi.showStatus("Wi-Fi Setup Portal", "Join WattWatch-Setup", "No Password Needed", "Open: 192.168.4.1");
+  wifiManager.setCaptivePortalEnable(true);
+  wifiManager.setConfigPortalBlocking(false);
+  wifiManager.setConfigPortalTimeout(WIFI_PORTAL_MAX_CAP_SEC);
+
+  if (!wifiManager.autoConnect("WattWatch-Setup")) {
+    const unsigned long portalStartedMs = millis();
+    unsigned long lastActivityMs = portalStartedMs;
+    bool clientWasConnected = false;
+
+    while (WiFi.status() != WL_CONNECTED) {
+      esp_task_wdt_reset();
+      if (wifiManager.process()) {
+        break;
+      }
+
+      const unsigned long now = millis();
+      const uint8_t connectedClients = WiFi.softAPgetStationNum();
+      if (connectedClients > 0) {
+        // Keep portal alive while the user's phone or laptop is connected to WattWatch-Setup
+        lastActivityMs = now;
+        if (!clientWasConnected) {
+          clientWasConnected = true;
+          serialLock();
+          Serial.println("Client connected to WattWatch-Setup; pausing idle timeout and showing browser prompt.");
+          serialUnlock();
+          lcdUi.showStatus("Phone Connected!", "Portal Auto-Opens", "Or open browser to:", "http://192.168.4.1");
+        }
+      } else {
+        if (clientWasConnected) {
+          clientWasConnected = false;
+          lcdUi.showStatus("Wi-Fi Setup Portal", "Join WattWatch-Setup", "No Password Needed", "Open: 192.168.4.1");
+        }
+        if (now - lastActivityMs >= (WIFI_PORTAL_TIMEOUT_SEC * 1000UL)) {
+          wifiManager.stopConfigPortal();
+          break;
+        }
+      }
+
+      if (now - portalStartedMs >= (WIFI_PORTAL_MAX_CAP_SEC * 1000UL)) {
+        wifiManager.stopConfigPortal();
+        break;
+      }
+      delay(25);
+    }
+  }
+
+  if (WiFi.status() != WL_CONNECTED) {
+    enforceStaRadioStability();
+    lastWifiRetry = millis();
+    if (hasSaved) {
+      Serial.printf(
+        "Router not ready yet (Blackout recovery, reason=%u). Entering autonomous local monitoring mode.\n",
+        static_cast<unsigned>(lastWifiDisconnectReason)
+      );
+      lcdUi.showStatus("Local Mode [Offline]", "Waiting for router", "Live watts still ok", DEVICE_ID);
+      delay(1200);
+      return false;
+    }
+    Serial.println("Wi-Fi setup timed out with no saved network; entering autonomous local monitoring mode.");
+    lcdUi.showStatus("Local Mode [Offline]", "Replug to set Wi-Fi", "Live watts still ok", DEVICE_ID);
     delay(1200);
     return false;
   }
 
-  Serial.println("No saved Wi-Fi found. Starting setup portal 'WattWatch-Setup'...");
-  lcdUi.showStatus("Wi-Fi Setup Portal", "Join WattWatch-Setup", "Open: 192.168.4.1", "Enter Wi-Fi details");
-  wifiManager.setConfigPortalTimeout(180);
-  if (!wifiManager.autoConnect("WattWatch-Setup")) {
-    Serial.println("Wi-Fi setup timed out; restarting");
-    lcdUi.showStatus("Wi-Fi Setup Timeout", "Restarting plug", "Please keep plugged");
-    delay(1500);
-    ESP.restart();
-  }
-
+  enforceStaRadioStability();
   persistConnectedWifiCredentials();
 
   char ipBuf[20];
   LcdUi::formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
   const int rssi = WiFi.RSSI();
   Serial.printf("Wi-Fi connected: %s (RSSI: %d dBm)\n", ipBuf, rssi);
-  lcdUi.showStatus("Wi-Fi Connected!", ipBuf, "Syncing with Cloud");
+  lcdUi.showStatus("Wi-Fi Connected!", ipBuf, "Syncing with Cloud", DEVICE_ID);
   portENTER_CRITICAL(&stateMux);
   sharedState.ipDisplayUntilMs = millis() + 4000;
   sharedState.rssiDbm = rssi;
@@ -280,6 +355,7 @@ void cloudSyncTask(void *pvParameters) {
 
   for (;;) {
     esp_task_wdt_reset();
+    ulTaskNotifyTake(pdTRUE, 0);
     if (wifiDisconnectLogPending) {
       wifiDisconnectLogPending = false;
       serialLock();
@@ -328,7 +404,7 @@ void cloudSyncTask(void *pvParameters) {
       portEXIT_CRITICAL(&stateMux);
     }
 
-    if (telemetryMailbox != nullptr && xQueueReceive(telemetryMailbox, &frame, pdMS_TO_TICKS(250)) == pdTRUE) {
+    if (telemetryMailbox != nullptr && xQueueReceive(telemetryMailbox, &frame, pdMS_TO_TICKS(50)) == pdTRUE) {
       esp_task_wdt_reset();
       cloudSync.processFrame(frame, isOnline, offlineQueue);
       esp_task_wdt_reset();
@@ -352,52 +428,12 @@ void initTaskWatchdog() {
   esp_task_wdt_add(nullptr);
 }
 
-void handleBootButton() {
-  const unsigned long now = millis();
-  const bool rawLow = (digitalRead(BOOT_BUTTON_PIN) == LOW);
-  if (rawLow && now >= 5000UL) {
-    if (bootLowStreak < 4) bootLowStreak++;
-  } else {
-    bootLowStreak = 0;
-  }
-  const bool pressed = (bootLowStreak >= 4);
-
-  if (pressed && !prevBootPressed) {
-    bootPressedAtMs = now;
-    lcdUi.wake();
-  } else if (pressed && prevBootPressed) {
-    const unsigned long heldMs = now - bootPressedAtMs;
-    if (heldMs >= BOOT_WIFI_RESET_HOLD_MS) {
-      lcdUi.showStatus("! WIFI CREDENTIALS !", "Clearing Wi-Fi setup", "Join WattWatch-Setup", "Restarting plug", true);
-      serialLock();
-      Serial.println("BOOT button held 4s: clearing NVS Wi-Fi credentials...");
-      serialUnlock();
-      clearSavedWifiCredentials();
-      delay(1200);
-      ESP.restart();
-    } else if (heldMs >= 800) {
-      const unsigned int secsLeft = static_cast<unsigned int>((BOOT_WIFI_RESET_HOLD_MS - heldMs + 999) / 1000);
-      char line2[36];
-      snprintf(line2, sizeof(line2), "Wi-Fi reset in %us...", secsLeft);
-      lcdUi.showStatus("Hold BOOT Button", "Release: keep Wi-Fi", line2, "Reopens setup portal");
-    }
-  } else if (!pressed && prevBootPressed) {
-    const unsigned long heldMs = now - bootPressedAtMs;
-    if (heldMs >= 50 && heldMs < 800) {
-      lcdPage = (lcdPage + 1) % 3;
-      lcdUi.invalidate();
-    }
-  }
-  prevBootPressed = pressed;
-}
-
 // ============================================================================
-// Setup & Core 1 Real-Time 1Hz Sensor + LCD Loop
+// Setup & Core 1 Real-Time 1Hz Sensor + All-in-One 20x4 LCD Loop
 // ============================================================================
 void setup() {
   Serial.begin(115200);
   delay(200);
-  pinMode(BOOT_BUTTON_PIN, INPUT_PULLUP);
   serialMutex = xSemaphoreCreateMutex();
 
   Serial.println();
@@ -431,7 +467,7 @@ void setup() {
   telemetryMailbox = xQueueCreate(1, sizeof(TelemetryFrame));
   if (telemetryMailbox != nullptr) {
     // Pin CloudSync to Core 1 (prio 1) so Core 0 stays dedicated to Wi-Fi/lwIP and Core 1 loop (prio 2) stays 1Hz deterministic
-    xTaskCreatePinnedToCore(cloudSyncTask, "CloudSync", 16384, nullptr, 1, nullptr, 1);
+    xTaskCreatePinnedToCore(cloudSyncTask, "CloudSync", 16384, nullptr, 1, &cloudSyncTaskHandle, 1);
   }
 
   Serial.println("Supabase permanent device key configured (no 1-hour expiry)");
@@ -440,12 +476,6 @@ void setup() {
 
 void loop() {
   esp_task_wdt_reset();
-  handleBootButton();
-
-  if (prevBootPressed && (millis() - bootPressedAtMs >= 800)) {
-    delay(25);
-    return;
-  }
 
   if (millis() - lastSampleTime < SAMPLE_INTERVAL_MS) {
     delay(25);
@@ -504,9 +534,9 @@ void loop() {
     pf
   };
 
-  // Backlight stays on permanently — idle-dim removed per user preference.
+  // Backlight stays on permanently — all 6 parameters rendered on a single 4-row screen
   const SharedRuntimeState stateSnapshot = readSharedState();
-  lcdUi.renderTelemetry(lcdPage, stateSnapshot, frame, DEVICE_ID);
+  lcdUi.renderTelemetry(stateSnapshot, frame, DEVICE_ID);
 
   if (millis() - lastSendTime < sendInterval) return;
   lastSendTime = millis();

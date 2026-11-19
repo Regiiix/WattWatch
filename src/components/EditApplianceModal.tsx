@@ -125,7 +125,8 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
       setName(appliance.name || "");
       const detectedCat = (appliance.category as ApplianceCategory) || getApplianceCategory(appliance.name);
       setCategory(detectedCat);
-      setWatts(String(appliance.signatureWatts || 0));
+      const roundedSig = Number((Number(appliance.signatureWatts) || 0).toFixed(2));
+      setWatts(String(roundedSig));
       const h = appliance.dailyHours ?? 4;
       if (h < 1) {
         setDurationUnit("min");

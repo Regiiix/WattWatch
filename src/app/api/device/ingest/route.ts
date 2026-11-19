@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseAnon } from "@/lib/supabase";
+import { checkRateLimit, extractClientIp } from "@/lib/rateLimit";
 
 /**
  * POST /api/device/ingest
@@ -9,6 +10,15 @@ import { createServerSupabaseAnon } from "@/lib/supabase";
  */
 export async function POST(req: NextRequest) {
   try {
+    const clientIp = extractClientIp(req);
+    const limit = checkRateLimit(`ingest:${clientIp}`, 120, 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many telemetry requests. Please slow down." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     let rawBody: unknown;
     try {
       rawBody = await req.json();

@@ -16,22 +16,27 @@
 
 #define PZEM_RX_PIN 16
 #define PZEM_TX_PIN 17
-#define BOOT_BUTTON_PIN 0
+
+// Wi-Fi Captive Portal Hotspot (Open 1-tap connect with automatic captive portal redirect; 5m idle + auto-extend while connected)
+#define WIFI_AP_SSID "WattWatch-Setup"
+#define WIFI_PORTAL_TIMEOUT_SEC 300UL
+#define WIFI_PORTAL_MAX_CAP_SEC 900UL
 
 #define LOAD_CAUTION_WATTS 1800.0f
 #define LOAD_CRITICAL_WATTS 2200.0f
 #define LCD_ACTIVE_WAKE_WATTS 1.5f
 
 #define LCD_BACKLIGHT_IDLE_MS 600000UL  // Turn LCD backlight off after 10 min idle
-#define BOOT_WIFI_RESET_HOLD_MS 4000UL  // Hold BOOT 4s to reset Wi-Fi credentials
 #define WDT_TIMEOUT_SEC 35
 
 #define SAMPLE_INTERVAL_MS 1000UL
-#define WIFI_RETRY_INTERVAL_MS 10000UL
-#define WIFI_BOOT_TIMEOUT_MS 12000UL
-#define OFFLINE_GRACE_PERIOD_MS 15000UL
+#define TELEMETRY_SEND_INTERVAL_MS 1000UL
+#define WIFI_RETRY_INTERVAL_MS 3000UL
+#define WIFI_BOOT_TIMEOUT_MS 15000UL
+#define OFFLINE_GRACE_PERIOD_MS 8000UL
 #define OFFLINE_BUFFER_INTERVAL_MS 10000UL
 #define OFFLINE_QUEUE_CAP 60
+#define OFFLINE_FLUSH_BATCH_MAX 5
 
 struct TelemetryFrame {
   uint64_t tsMs;
@@ -81,4 +86,13 @@ inline SharedRuntimeState readSharedState() {
   copy = sharedState;
   portEXIT_CRITICAL(&stateMux);
   return copy;
+}
+
+// Volatile byte wipe prevents compiler dead-store elimination when clearing secrets from RAM
+inline void zeroizeBuffer(void *buf, size_t len) {
+  if (buf == nullptr || len == 0) return;
+  volatile uint8_t *p = static_cast<volatile uint8_t *>(buf);
+  while (len--) {
+    *p++ = 0;
+  }
 }

@@ -26,15 +26,14 @@ create table if not exists public.devices (
   updated_at timestamptz not null default now()
 ) with (fillfactor = 70);
 
--- Seed default smart-wire-01 device with permanent key hash matching `npm run provision`
+-- Seed initial smart-wire-01 row if not yet provisioned (never overwrites an already-rotated device_key_hash)
 insert into public.devices (device_id, device_key_hash, pairing_code)
 values (
   'smart-wire-01',
   encode(digest('ww_live_smart_wire_01_secret_key_2026', 'sha256'), 'hex'),
   123456
 )
-on conflict (device_id) do update
-set device_key_hash = excluded.device_key_hash;
+on conflict (device_id) do nothing;
 
 -- 2. Device Ownership Leases (Short-lived 10-minute heartbeat leases with isolated user kWh)
 create table if not exists public.device_owners (
@@ -307,7 +306,17 @@ create policy "Users manage own settings"
 -- Secure RPC Functions for ESP32 Telemetry & 24-Hour Hardware Lease Pairing
 -- ============================================================================
 
--- 1. Dynamic Pairing Code Request (ownership-guarded)
+-- Helper: Cryptographically secure 6-digit pairing code (100000..999999) via pgcrypto
+create or replace function public.generate_secure_pairing_code()
+returns integer
+language sql
+volatile
+set search_path = public, extensions
+as $$
+  select 100000 + (abs(('x' || encode(gen_random_bytes(4), 'hex'))::bit(32)::bigint) % 900000)::integer;
+$$;
+
+-- 1. Dynamic Pairing Code Request (ownership-guarded, never leaks PIN back to browser response)
 create or replace function public.request_pairing_code(
   p_device_id text
 )
@@ -342,7 +351,7 @@ begin
   end if;
 
   -- Generate fresh cryptographically random 6-digit code between 100000 and 999999
-  v_fresh_code := 100000 + floor(random() * 900000)::integer;
+  v_fresh_code := public.generate_secure_pairing_code();
 
   update public.devices
   set pairing_code = v_fresh_code,
@@ -355,7 +364,6 @@ begin
   return jsonb_build_object(
     'ok', true,
     'deviceId', p_device_id,
-    'pairingCode', v_fresh_code::text,
     'requested', true,
     'requestedAt', now()
   );
@@ -436,7 +444,7 @@ begin
     set pairing_failed_attempts = coalesce(pairing_failed_attempts, 0) + 1,
         pairing_requested = case when coalesce(pairing_failed_attempts, 0) + 1 >= 5 then false else pairing_requested end,
         pairing_code = case
-          when coalesce(pairing_failed_attempts, 0) + 1 >= 5 then 100000 + floor(random() * 900000)::integer
+          when coalesce(pairing_failed_attempts, 0) + 1 >= 5 then public.generate_secure_pairing_code()
           else pairing_code
         end
     where device_id = p_device_id;
@@ -474,7 +482,7 @@ begin
   update public.devices
   set pairing_requested = false,
       pairing_failed_attempts = 0,
-      pairing_code = 100000 + floor(random() * 900000)::integer
+      pairing_code = public.generate_secure_pairing_code()
   where device_id = p_device_id;
 
   return jsonb_build_object(
@@ -974,7 +982,7 @@ begin
     update public.devices
     set pairing_requested = false,
         pairing_failed_attempts = 0,
-        pairing_code = 100000 + floor(random() * 900000)::integer
+        pairing_code = public.generate_secure_pairing_code()
     where device_id = p_device_id;
   end if;
 
@@ -1546,13 +1554,13 @@ begin
     'deviceId', p_device_id,
     'hasPairedUser', coalesce(v_has_paired_user, false),
     'pairingRequested', coalesce(v_pairing_requested, false) and not coalesce(v_has_paired_user, false),
-    'pairingCode', coalesce(v_active_code, 100000),
     'updatedAt', now()
   );
 end;
 $$;
 
 -- Tighten EXECUTE permissions on SECURITY DEFINER RPCs
+revoke all on function public.generate_secure_pairing_code() from public, anon, authenticated;
 revoke all on function public._finalize_manual_lock_session(uuid, text, timestamptz) from public, anon, authenticated;
 
 revoke all on function public.set_manual_tracking_lock(text, text, text, text, double precision, double precision) from public, anon;

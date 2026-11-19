@@ -60,8 +60,8 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
       setError("Please enter a new password.");
       return;
     }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters long.");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
       return;
     }
     if (password !== confirmPassword) {
@@ -140,7 +140,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
                 New Password
               </label>
               <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
-                Min. 6 characters
+                Min. 8 characters
               </span>
             </div>
             <div className="password-input-wrap">
@@ -148,7 +148,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
                 id="update-password-input"
                 type={showPassword ? "text" : "password"}
                 required
-                minLength={6}
+                minLength={8}
                 autoComplete="new-password"
                 className="form-input"
                 placeholder="Enter new password"

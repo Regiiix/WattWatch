@@ -2,27 +2,34 @@
 
 import { useEffect, useState, useRef } from "react";
 import { getBrowserSupabaseClientAsync } from "@/lib/supabaseLoader";
+import {
+  computeClientOwnerToken,
+  resolvePresenceOwnership,
+  type DevicePresenceRow
+} from "@/lib/devicePresence";
 import type { TelemetryReading, DeviceRow } from "@/types";
 
 export type PresenceState = "ONLINE" | "DELAYED" | "OFFLINE" | "UNKNOWN";
 
 interface UseDeviceTelemetryOptions {
   deviceId?: string;
+  userId?: string | null;
   initialReading?: TelemetryReading | null;
   enabled?: boolean;
 }
 
-// Timing constants — tuned for ESP32 that ingest every ~5 s
-const ONLINE_WINDOW_MS  = 12000; // <= 12 s since last packet => ONLINE (was 15 s)
+// Timing constants — preserve 25s offline tolerance while tightening watchdog & reconnect responsiveness
+const ONLINE_WINDOW_MS  = 12000; // <= 12 s since last packet => ONLINE
 const DELAYED_WINDOW_MS = 20000; // 12–20 s since last packet => DELAYED
-const OFFLINE_TIMEOUT_MS = 25000; // > 25 s sustained silence => OFFLINE (was 30 s)
+const OFFLINE_TIMEOUT_MS = 25000; // > 25 s sustained silence => OFFLINE
 
-// How often the adaptive poll runs (ms)
-const FAST_POLL_INTERVAL_MS = 3000; // while device has not been heard from recently
-const SLOW_POLL_INTERVAL_MS = 10000; // while Realtime is streaming and heartbeat is fresh
+// How often the adaptive fallback poll runs (ms)
+const FAST_POLL_INTERVAL_MS = 2000; // when Realtime is disconnected or device is silent
+const SLOW_POLL_INTERVAL_MS = 15000; // lightweight safety net when Realtime is live and fresh
 
 export function useDeviceTelemetry({
   deviceId = "smart-wire-01",
+  userId = null,
   initialReading = null,
   enabled = true
 }: UseDeviceTelemetryOptions = {}) {
@@ -30,12 +37,18 @@ export function useDeviceTelemetry({
   const [isLive, setIsLive] = useState(false);
   const [presenceState, setPresenceState] = useState<PresenceState>("UNKNOWN");
   const [lastPacketAt, setLastPacketAt] = useState<number>(0);
+  const [isPairedByOtherUser, setIsPairedByOtherUser] = useState<boolean | null>(null);
+  const [isOwnerPaired, setIsOwnerPaired] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const lastHeartbeatRef = useRef<number>(0);
   const lastSeenServerUpdatedAtRef = useRef<string | null>(null);
   const clockOffsetMsRef = useRef<number>(0); // Date.now() - serverTimeMs
   const hasCalibratedOffsetRef = useRef<boolean>(false);
+  const callerTokenRef = useRef<string | null>(null);
+  const lastFullTelemetryAtRef = useRef<number>(0);
+  const isOwnerPairedRef = useRef<boolean | null>(null);
+  isOwnerPairedRef.current = isOwnerPaired;
 
   // Allow developer and test harness mock telemetry events regardless of network state
   useEffect(() => {
@@ -63,10 +76,30 @@ export function useDeviceTelemetry({
   }, []);
 
   useEffect(() => {
+    let active = true;
+    callerTokenRef.current = null;
+    if (!userId) {
+      setIsPairedByOtherUser(null);
+      setIsOwnerPaired(null);
+      return;
+    }
+    void computeClientOwnerToken(userId, deviceId).then((token) => {
+      if (active && token) {
+        callerTokenRef.current = token;
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId, deviceId]);
+
+  useEffect(() => {
     if (!enabled && lastHeartbeatRef.current === 0) {
       setReading(null);
       setIsLive(false);
       setPresenceState("UNKNOWN");
+      setIsPairedByOtherUser(null);
+      setIsOwnerPaired(null);
       return;
     }
 
@@ -184,7 +217,7 @@ export function useDeviceTelemetry({
     const probeApiForPresence = async (force = false) => {
       const now = Date.now();
       if (isProbing) return;
-      if (!force && now - lastProbeTime < 3000) return;
+      if (!force && now - lastProbeTime < 2000) return;
       isProbing = true;
       lastProbeTime = now;
       try {
@@ -206,11 +239,23 @@ export function useDeviceTelemetry({
 
         if (res.ok && isMounted) {
           const pairData = await res.json();
+          if (typeof pairData.callerToken === "string" && pairData.callerToken.length > 0) {
+            callerTokenRef.current = pairData.callerToken;
+          }
+          if (typeof pairData.isPairedByOtherUser === "boolean") {
+            setIsPairedByOtherUser(pairData.isPairedByOtherUser);
+          }
+          if (typeof pairData.isPaired === "boolean") {
+            setIsOwnerPaired(pairData.isPaired);
+          }
           const receiptNow = Date.now();
           if (typeof pairData.serverNowMs === "number" && pairData.lastSeen) {
             const seenMs = new Date(pairData.lastSeen).getTime();
             const srvAge = Math.max(0, pairData.serverNowMs - seenMs);
             if (srvAge <= OFFLINE_TIMEOUT_MS) {
+              if (pairData.isPaired && !pairData.isPairedByOtherUser) {
+                lastFullTelemetryAtRef.current = receiptNow;
+              }
               applyFreshReading(
                 {
                   updated_at: pairData.lastSeen,
@@ -230,6 +275,9 @@ export function useDeviceTelemetry({
           }
 
           if (pairData.isLive) {
+            if (pairData.isPaired && !pairData.isPairedByOtherUser) {
+              lastFullTelemetryAtRef.current = receiptNow;
+            }
             applyFreshReading(
               {
                 updated_at: pairData.lastSeen || new Date().toISOString(),
@@ -257,6 +305,10 @@ export function useDeviceTelemetry({
 
     const fetchLatestSnapshot = (forceProbe = false) => {
       if (!isMounted || !supabaseClient) return;
+      if (isOwnerPairedRef.current === false) {
+        probeApiForPresence(forceProbe);
+        return;
+      }
       supabaseClient
         .from("devices")
         .select("voltage, current, power, energy, frequency, pf, updated_at")
@@ -268,6 +320,7 @@ export function useDeviceTelemetry({
             probeApiForPresence(forceProbe);
             return;
           }
+          lastFullTelemetryAtRef.current = Date.now();
           // Calibrate clock offset on first fetch via /api/device/pair once, then track row advances directly
           applyFreshReading(data as DeviceRow, Date.now(), false);
           if (!hasCalibratedOffsetRef.current || Date.now() - lastHeartbeatRef.current > ONLINE_WINDOW_MS) {
@@ -302,7 +355,62 @@ export function useDeviceTelemetry({
             if (!isMounted || !payload.new) return;
             reconnectAttempt = 0;
             isRealtimeSubscribed = true;
+            lastFullTelemetryAtRef.current = Date.now();
             applyFreshReading(payload.new as DeviceRow, Date.now(), true);
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "device_presence",
+            filter: `device_id=eq.${deviceId}`
+          },
+          (payload) => {
+            if (!isMounted || !payload.new) return;
+            reconnectAttempt = 0;
+            isRealtimeSubscribed = true;
+            const pRow = payload.new as Partial<DevicePresenceRow>;
+            if (!pRow.device_id) return;
+
+            const ownership = resolvePresenceOwnership(
+              {
+                is_paired: Boolean(pRow.is_paired),
+                owner_token: pRow.owner_token ?? null
+              },
+              callerTokenRef.current
+            );
+            if (ownership.isOwnerPaired !== null) {
+              setIsOwnerPaired(ownership.isOwnerPaired);
+            }
+            if (ownership.isPairedByOtherUser !== null) {
+              setIsPairedByOtherUser(ownership.isPairedByOtherUser);
+            } else if (ownership.isPaired && !callerTokenRef.current) {
+              // Refresh callerToken + authoritative ownership if crypto.subtle was unavailable
+              void probeApiForPresence(true);
+            }
+
+            // If full `devices` Realtime already arrived within the last 3s for the owner, don't overwrite full watts/amps
+            const now = Date.now();
+            const hasRecentFullTelemetry =
+              ownership.isOwnerPaired === true &&
+              now - lastFullTelemetryAtRef.current < 3000;
+            if (!hasRecentFullTelemetry && pRow.last_seen_at) {
+              applyFreshReading(
+                {
+                  updated_at: pRow.last_seen_at,
+                  voltage: Number(pRow.voltage_v ?? 0),
+                  current: 0,
+                  power: 0,
+                  energy: 0,
+                  frequency: 60,
+                  pf: 0
+                },
+                now,
+                true
+              );
+            }
           }
         )
         .subscribe((status, err) => {
@@ -367,8 +475,7 @@ export function useDeviceTelemetry({
     window.addEventListener("online", handleResumeSync);
 
     // Hysteresis watchdog: ONLINE (<=12s) -> DELAYED (12-25s) -> OFFLINE (>25s)
-    // Runs every 2 s; also forces an API probe the moment it first detects OFFLINE
-    // so stale Realtime channels (which never fire on silence) don't delay detection.
+    // Runs every 1 s so transitions fire promptly at threshold without extra polling overhead.
     let wasOffline = false;
     const watchdog = setInterval(() => {
       if (!isMounted) return;
@@ -395,7 +502,7 @@ export function useDeviceTelemetry({
         wasOffline = false;
         setPresenceState("ONLINE");
       }
-    }, 2000);
+    }, 1000);
 
     return () => {
       isMounted = false;
@@ -406,7 +513,15 @@ export function useDeviceTelemetry({
       window.removeEventListener("online", handleResumeSync);
       if (activeChannel && supabaseClient) supabaseClient.removeChannel(activeChannel);
     };
-  }, [deviceId, enabled]);
+  }, [deviceId, enabled, userId]);
 
-  return { reading, isLive, presenceState, lastPacketAt, error };
+  return {
+    reading,
+    isLive,
+    presenceState,
+    lastPacketAt,
+    isPairedByOtherUser,
+    isOwnerPaired,
+    error
+  };
 }

@@ -22,13 +22,19 @@ if (fs.existsSync(envLocalPath)) {
   }
 }
 
-const deviceId = "smart-wire-01";
+const deviceId = process.env.WATTWATCH_DEVICE_ID || "smart-wire-01";
 const rotateRequested = process.argv.includes("--rotate");
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://your-project-id.supabase.co";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "REPLACE_WITH_SUPABASE_ANON_KEY";
-const deviceApiKey = rotateRequested
+const configuredKey = (process.env.DEVICE_API_KEY || process.env.WATTWATCH_DEVICE_KEY || "").trim();
+const isPlaceholderKey =
+  !configuredKey ||
+  configuredKey === "REPLACE_WITH_PERMANENT_DEVICE_API_KEY" ||
+  configuredKey === "wattwatch-default-device-key-smart-wire-01";
+const generatedNewKey = rotateRequested || isPlaceholderKey;
+const deviceApiKey = generatedNewKey
   ? `ww_live_${crypto.randomBytes(24).toString("hex")}`
-  : process.env.DEVICE_API_KEY || "ww_live_smart_wire_01_secret_key_2026";
+  : configuredKey;
 
 const deviceKeyHash = crypto.createHash("sha256").update(deviceApiKey).digest("hex");
 
@@ -53,8 +59,8 @@ fs.writeFileSync(secretsPath, headerContents, "utf8");
 console.log(`Provisioned permanent credentials for ${deviceId}.`);
 console.log("Wrote firmware/smart_meter/secrets.h (permanent key — zero 1-hour token expiry).");
 console.log(`SHA-256 device_key_hash for public.devices: ${deviceKeyHash}`);
-if (rotateRequested) {
+if (generatedNewKey) {
   console.log(
-    `\nRun this in Supabase SQL Editor to activate the rotated key:\nUPDATE public.devices SET device_key_hash = '${deviceKeyHash}' WHERE device_id = '${deviceId}';`
+    `\nRun this in Supabase SQL Editor to activate the provisioned key:\nUPDATE public.devices SET device_key_hash = '${deviceKeyHash}' WHERE device_id = '${deviceId}';`
   );
 }

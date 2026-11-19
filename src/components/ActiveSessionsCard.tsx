@@ -81,6 +81,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
 }) => {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [showHistory, setShowHistory] = useState<boolean>(false);
+  const [showAllHistory, setShowAllHistory] = useState<boolean>(false);
   const [showMicroBlips, setShowMicroBlips] = useState<boolean>(false);
   const [confirmClear, setConfirmClear] = useState<boolean>(false);
 
@@ -90,6 +91,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   );
   const hiddenBlipCount = recentSessions.length - meaningfulHistory.length;
   const visibleHistory = showMicroBlips ? recentSessions : meaningfulHistory;
+  const displayedHistory = showAllHistory ? visibleHistory : visibleHistory.slice(0, 3);
 
   const latestCompletedManualTest = useMemo(() => {
     const cutoffMs = Date.now() - 24 * 3600 * 1000;
@@ -111,7 +113,10 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   useEffect(() => {
     if (activeSessions.length === 0) return;
     setNowMs(Date.now());
-    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      setNowMs(Date.now());
+    }, 1000);
     return () => clearInterval(timer);
   }, [activeSessions.length]);
 
@@ -147,13 +152,18 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
           {(meaningfulHistory.length > 0 || recentSessions.length > 0) && (
             <button
               type="button"
-              onClick={() => setShowHistory((prev) => !prev)}
-              className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline px-2 py-1 min-h-[38px] lg:min-h-[34px] rounded-lg hover:bg-sky-500/10 transition-colors"
+              onClick={() =>
+                setShowHistory((prev) => {
+                  if (prev) setShowAllHistory(false);
+                  return !prev;
+                })
+              }
+              className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline px-2.5 py-1 min-h-[44px] sm:min-h-[34px] rounded-lg hover:bg-sky-500/10 transition-colors"
             >
               {showHistory
                 ? "Hide"
                 : meaningfulHistory.length > 0
-                ? `History (${Math.min(5, meaningfulHistory.length)})`
+                ? `History (${meaningfulHistory.length})`
                 : "History"}
             </button>
           )}
@@ -339,24 +349,25 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
 
       {/* Completed Sessions History */}
       {showHistory && recentSessions.length > 0 && (
-        <div className="pt-2.5 border-t border-[var(--border)] space-y-2.5 animate-fade-in">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl ww-gradient-strip">
+        <div className="pt-2.5 border-t border-[var(--border)] space-y-2 animate-fade-in">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl ww-gradient-strip">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)]">
-              Recent Completed Sessions
+              <span className="sm:hidden">Recent Sessions</span>
+              <span className="hidden sm:inline">Recent Completed Sessions</span>
             </span>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {hiddenBlipCount > 0 && (
                 <button
                   type="button"
                   onClick={() => setShowMicroBlips((prev) => !prev)}
-                  className="ww-touch-btn text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2.5 py-1 rounded-lg hover:bg-sky-500/20 transition-colors"
+                  className="ww-touch-btn text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2 py-1 rounded-lg hover:bg-sky-500/20 transition-colors"
                 >
-                  {showMicroBlips ? "Hide brief (<45s)" : `Show ${hiddenBlipCount} brief (<45s)`}
+                  {showMicroBlips ? "Hide brief" : `+${hiddenBlipCount} brief (<45s)`}
                 </button>
               )}
               {onClearHistory && (
                 confirmClear ? (
-                  <div className="inline-flex flex-wrap items-center gap-2 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30">
+                  <div className="inline-flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30">
                     <span className="text-xs font-mono text-rose-600 dark:text-rose-300 font-semibold">
                       Delete all?
                     </span>
@@ -365,6 +376,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                       onClick={() => {
                         onClearHistory();
                         setConfirmClear(false);
+                        setShowAllHistory(false);
                         setShowHistory(false);
                       }}
                       className="btn-danger ww-touch-btn text-xs font-mono font-bold px-2.5 py-1 rounded"
@@ -383,65 +395,80 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   <button
                     type="button"
                     onClick={() => setConfirmClear(true)}
-                    className="ww-danger-btn ww-touch-btn inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1.5 min-h-[34px] rounded-lg"
+                    className="ww-danger-btn ww-touch-btn inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2.5 py-1 min-h-[34px] rounded-lg"
                     title="Delete saved session history"
                   >
                     <TrashIcon size={13} className="shrink-0" />
-                    <span>Clear History</span>
+                    <span className="sm:hidden">Clear</span>
+                    <span className="hidden sm:inline">Clear History</span>
                   </button>
                 )
               )}
             </div>
           </div>
           {visibleHistory.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 min-w-0">
-              {visibleHistory.slice(0, 8).map((s) => {
-                const endMs = s.endedAt ? Date.parse(s.endedAt) : Date.parse(s.lastSeenAt || s.startedAt);
-                const startedLabel = formatSessionTimestamp(s.startedAt);
-                const isManualLock = s.disaggregationMethod === "manual_lock";
-                return (
-                  <div
-                    key={s.sessionId}
-                    className="p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-2 text-xs font-mono min-w-0 max-w-full"
-                  >
-                    <div className="flex items-start gap-2 min-w-0">
-                      <CheckIcon size={13} className="text-emerald-500 shrink-0 mt-0.5" />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="font-semibold text-[var(--text-heading)] truncate">
-                            {s.applianceName || "Appliance Run"}
-                          </span>
-                          <span
-                            className={`text-xs px-1.5 py-0.2 rounded-full border font-semibold shrink-0 ${
-                              isManualLock
-                                ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
-                                : "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20"
-                            }`}
-                          >
-                            {isManualLock ? "Locked" : "Auto"}
-                          </span>
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 sm:gap-2 min-w-0 recent-sessions-scroll pr-1">
+                {displayedHistory.map((s) => {
+                  const endMs = s.endedAt ? Date.parse(s.endedAt) : Date.parse(s.lastSeenAt || s.startedAt);
+                  const startedLabel = formatSessionTimestamp(s.startedAt);
+                  const isManualLock = s.disaggregationMethod === "manual_lock";
+                  return (
+                    <div
+                      key={s.sessionId}
+                      className="p-2 sm:p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-2 text-xs font-mono min-w-0 max-w-full"
+                    >
+                      <div className="flex items-start gap-2 min-w-0">
+                        <CheckIcon size={13} className="text-emerald-500 shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-semibold text-[var(--text-heading)] truncate">
+                              {s.applianceName || "Appliance Run"}
+                            </span>
+                            <span
+                              className={`text-xs px-1.5 py-0.2 rounded-full border font-semibold shrink-0 ${
+                                isManualLock
+                                  ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
+                                  : "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20"
+                              }`}
+                            >
+                              {isManualLock ? "Locked" : "Auto"}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+                            <span className="font-semibold text-[var(--text-heading)]">
+                              {formatDurationClock(s.startedAt, Number.isFinite(endMs) ? endMs : Date.now())}
+                            </span>
+                            {startedLabel ? ` · ${startedLabel}` : ""}
+                            {Number.isFinite(endMs) && endMs > 0
+                              ? `–${formatEndTime(endMs)}`
+                              : ""}
+                            {s.completionReason === "timer_completed" && s.targetDurationSec
+                              ? ` · ${formatLockDurationLabel(s.targetDurationSec)} done`
+                              : ""}
+                          </p>
                         </div>
-                        <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
-                          {startedLabel ? `${startedLabel}` : ""}
-                          {Number.isFinite(endMs) && endMs > 0
-                            ? ` – ${formatEndTime(endMs)}`
-                            : ""}
-                          {" · "}
-                          {formatDurationClock(s.startedAt, Number.isFinite(endMs) ? endMs : Date.now())}
-                          {s.completionReason === "timer_completed" && s.targetDurationSec
-                            ? ` · ${formatLockDurationLabel(s.targetDurationSec)} done`
-                            : ""}
-                        </p>
+                      </div>
+                      <div className="flex flex-col items-end shrink-0 tabular-nums">
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatPhp(s.cost)}</span>
+                        <span className="text-xs text-[var(--text-muted)]">{formatKwh(s.usageKwh, 3)}</span>
                       </div>
                     </div>
-                    <div className="flex flex-col items-end shrink-0 tabular-nums">
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatPhp(s.cost)}</span>
-                      <span className="text-xs text-[var(--text-muted)]">{formatKwh(s.usageKwh, 3)}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+              {visibleHistory.length > 3 && (
+                <div className="flex justify-center pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllHistory((prev) => !prev)}
+                    className="text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 hover:underline px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg hover:bg-sky-500/10 transition-colors"
+                  >
+                    {showAllHistory ? "Show fewer" : `Show all (${visibleHistory.length})`}
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
             <p className="text-xs font-mono text-[var(--text-muted)] py-1">
               Only brief (&lt;45s) micro-runs recorded so far. Plugged-in appliances will log full sessions here automatically.

@@ -23,7 +23,10 @@ assert.match(fmtSource, /formatAmperes/);
 console.log("✔ Test 2: Vercel tabular formatters passed");
 
 // 3. Next.js Root Page & Layout
-const pageSource = fs.readFileSync("src/app/page.tsx", "utf8");
+const pageSource =
+  fs.readFileSync("src/app/page.tsx", "utf8") +
+  "\n" +
+  fs.readFileSync("src/components/WattWatchAuthenticatedWorkspace.tsx", "utf8");
 const layoutSource = fs.readFileSync("src/app/layout.tsx", "utf8");
 assert.match(pageSource, /WattWatchDashboardPage/);
 assert.match(pageSource, /useDeviceTelemetry/);
@@ -69,8 +72,9 @@ assert.match(analysisSource, /print-modal-window/);
 assert.match(analysisSource, /print-modal-content/);
 assert.match(analysisSource, /totalAppliancesMonthlyKwh/);
 assert.match(analysisSource, /Verified Plug Accuracy/);
-assert.match(analysisSource, /Empty Plug Background Subtracted/);
-assert.match(analysisSource, /Governing Energy &amp; Cost Formulas/);
+assert.match(analysisSource, /How Estimates Are Calculated/);
+assert.match(analysisSource, /Appliance power only:/);
+assert.match(analysisSource, /\(Watts ÷ 1,000\)/);
 assert.match(categorySource, /export function getApplianceCategory/);
 assert.match(combosSource, /export \{ getApplianceCategory/);
 assert.match(combosSource, /export function calculateCombinedAppliances/);
@@ -101,6 +105,10 @@ assert.match(pairRouteSource, /export async function DELETE/);
 assert.match(pairRouteSource, /isStaleCleaned/);
 assert.match(pairRouteSource, /isPairedByOtherUser/);
 assert.match(pairRouteSource, /status:\s*409/);
+assert.match(pairRouteSource, /callerToken/);
+const telemetryHookSource = fs.readFileSync("src/hooks/useDeviceTelemetry.ts", "utf8");
+assert.match(telemetryHookSource, /device_presence/);
+assert.match(telemetryHookSource, /resolvePresenceOwnership/);
 console.log("✔ Test 8: Direct account pairing modal, exclusive single-account lock & DELETE unpair route passed");
 
 // 9. Supabase Auth Modal & Modern AuthView (Zero Anonymous, Password Visibility Toggle)
@@ -110,6 +118,12 @@ const authHelpersSource = fs.readFileSync("src/lib/authHelpers.ts", "utf8");
 assert.match(accountSource, /signInWithPassword/);
 assert.match(authHelpersSource, /signUp/);
 assert.match(accountSource, /signOut/);
+// Ensure sign-out unpairs /api/device/pair BEFORE revoking auth session or clearing paired persistence
+const signOutFn = accountSource.slice(accountSource.indexOf("const handleSignOut"));
+const unpairIdx = signOutFn.indexOf("/api/device/pair");
+const revokeIdx = signOutFn.indexOf("auth.signOut()");
+const disablePersistIdx = signOutFn.indexOf("disablePairedAuthPersistence()");
+assert.ok(unpairIdx > -1 && revokeIdx > unpairIdx && disablePersistIdx > revokeIdx, "Sign-out must unpair device before revoking Supabase session and clearing paired persistence");
 assert.match(accountSource, /showPassword/);
 assert.match(accountSource, /resetPasswordForEmail/);
 assert.match(authViewSource, /showPassword/);
@@ -187,7 +201,7 @@ assert.match(globalsCss2, /\.toast-container/);
 console.log("✔ Test 13: First-time user onboarding journey, adaptive lifecycle stepper & Luminora action feedback passed");
 
 // 14. Multi-Appliance Accumulation & Anti-Overwrite Safety
-const pageSource2 = fs.readFileSync("src/app/page.tsx", "utf8");
+const pageSource2 = pageSource;
 const syncSource2 = fs.readFileSync("src/lib/applianceSync.ts", "utf8");
 assert.match(pageSource2, /isExplicitRetest/);
 assert.match(pageSource2, /handleRetestAppliance/);
@@ -278,8 +292,58 @@ assert.ok(!appsViewSource.includes("<HelpCircleIcon"), "Testing Guide button mus
 assert.match(iconsSource, /export const HelpCircleIcon/);
 console.log("✔ Test 18: Streamlined appliance testing recommendations, in-flow setup & decluttered toolbar passed");
 
+// 19. Split-Aware Cost Breakdown Limit & Scroll Container
+assert.match(analysisSource, /const collapsedBreakdownLimit = isDesktopViewport && activeTips\.length > 0 \? 5 : 3;/);
+assert.match(analysisSource, /window\.matchMedia\("\(min-width: 768px\)"\)/);
+assert.match(analysisSource, /analysis-breakdown-scroll/);
+assert.match(analysisSource, /analysis-split-grid--breakdown[\s\S]*?"analysis-split-left flex flex-col"/);
+console.log("✔ Test 19: Split-aware Cost Breakdown default limit & bounded scroll container passed");
+
+// 20. Login Lands on Dashboard & Per-User Setup Checklist Scoping
+const workspaceNavSource = fs.readFileSync("src/components/WattWatchAuthenticatedWorkspace.tsx", "utf8");
+assert.match(authHelpersSource, /export function clearTransientNavigationParams/);
+assert.match(pageSource, /clearTransientNavigationParams\(\)/);
+assert.match(authViewSource, /clearTransientNavigationParams\(\)/);
+assert.match(workspaceNavSource, /clearTransientNavigationParams\(\)/);
+assert.match(dashboardSource, /function getShowGuideStorageKey\(userId\?: string \| null\)/);
+assert.ok(!dashboardSource.includes('"wattwatch-show-guide"'), "DashboardView must scope guide visibility per userId instead of a shared global key");
+console.log("✔ Test 20: Stale ?tab= cleanup on login & per-user 4-step guide scoping passed");
+
+// 21. AuthView Logical Keyboard Tab Order (Email -> Password before Forgot Password)
+const pwdInputIdx = authViewSource.indexOf('id="auth-password-input"');
+const forgotSwitchIdx = authViewSource.indexOf('switchAuthMode("forgot")');
+assert.ok(pwdInputIdx > 0 && forgotSwitchIdx > pwdInputIdx, "Password input must precede Forgot password button in DOM order for natural Tab navigation");
+console.log("✔ Test 21: AuthView keyboard Tab focus order verified (Email -> Password -> Forgot password)");
+
+// 22. Measured Session Analytics Spacing & 7-Day Daily Usage Bar Rendering
+assert.ok(!analysisSource.includes("lg:col-span-5 flex flex-col justify-between gap-3"), "Measured Session Analytics left column must not stretch an empty void between KPI cards and 7-day bar chart");
+assert.match(analysisSource, /daily-bar-track/);
+assert.match(analysisSource, /daily-bar-fill/);
+console.log("✔ Test 22: Measured Session Analytics vertical layout & 7-day bar chart classes verified");
+
+// 23. Plain-Language Help Function on Measured by Appliance
+assert.match(analysisSource, /isMeasuredHelpOpen/);
+assert.match(analysisSource, /id="measured-appliance-help"/);
+assert.match(analysisSource, /How this works/);
+assert.match(analysisSource, /What this section does/);
+console.log("✔ Test 23: Friendly collapsible help guide on Measured by Appliance verified");
+
+// 24. Multi-Viewport UI/UX Remediation Contracts
+const cssSource = fs.readFileSync("src/app/globals.css", "utf8");
+assert.ok(!headerSource.includes("tabs-switcher hidden"), "Desktop tabs-switcher must not carry .hidden (cascade overrides display: inline-flex)");
+assert.match(cssSource, /@media \(max-width: 959px\)[\s\S]*?\.tabs-switcher/);
+assert.match(cssSource, /@media \(min-width: 960px\)[\s\S]*?\.tabs-switcher/);
+assert.match(cssSource, /top:\s*76px;/);
+assert.ok(!analysisSource.includes('role="button"\n                        tabIndex={0}'), "Cost Breakdown rows must use native button without nested interactive button");
+assert.match(analysisSource, /isLivePlugSelected/);
+assert.match(analysisSource, /print-show/);
+assert.match(appsViewSource, /getEffectiveMonthlyCost\(highestCostAppliance, rate\)/);
+assert.match(appsViewSource, /min-w-\[820px\]/);
+assert.match(appsViewSource, /₱250\+\/mo/);
+console.log("✔ Test 24: Tablet header breakpoint, native breakdown button, table fit & cost consistency verified");
+
 console.log("\n========================================================");
-console.log("🎉 ALL 18 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
+console.log("🎉 ALL 24 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
 console.log("========================================================\n");
 
 process.exit(0);

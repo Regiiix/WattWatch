@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
-import type { TelemetryReading, ApplianceRecord, UsageSession } from "@/types";
+import type { TelemetryReading, ApplianceRecord, UsageSession, OfflineLogEntry } from "@/types";
 import type { PresenceState } from "@/hooks/useDeviceTelemetry";
 import {
   formatPhp,
@@ -18,6 +18,7 @@ import {
 } from "@/lib/calculations";
 import { LiveSparkline } from "@/components/LiveSparkline";
 import { ActiveSessionsCard } from "@/components/ActiveSessionsCard";
+import { OfflineLogsCard } from "@/components/OfflineLogsCard";
 import {
   ZapIcon,
   ActivityIcon,
@@ -115,6 +116,13 @@ interface DashboardViewProps {
   showInstallBanner?: boolean;
   onInstallApp?: () => void;
   onDismissInstallBanner?: () => void;
+  offlineLogs?: OfflineLogEntry[];
+  onClearOfflineLogs?: () => void;
+  userId?: string | null;
+}
+
+function getShowGuideStorageKey(userId?: string | null): string {
+  return userId ? `wattwatch-show-guide-${userId}` : "wattwatch-show-guide-guest";
 }
 
 interface LiveFreshnessBadgeProps {
@@ -277,11 +285,15 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   onClearHighlightStep,
   showInstallBanner = false,
   onInstallApp,
-  onDismissInstallBanner
+  onDismissInstallBanner,
+  offlineLogs = [],
+  onClearOfflineLogs,
+  userId = null
 }) => {
   const { success: toastSuccess } = useToast();
   const canCalibrate = isBaselineMeasured || appliancesCount > 0;
   const effectivePresence: PresenceState = presenceState ?? (isLive ? "ONLINE" : "OFFLINE");
+  const showGuideStorageKey = getShowGuideStorageKey(userId);
 
   // First-time users vs Configured households for onboarding hero collapse
   const isFirstTime = !isReturningUser && appliancesCount === 0 && !isPaired;
@@ -289,7 +301,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const [showGuide, setShowGuide] = useState<boolean>(() => {
     if (isConfiguredHousehold) return false;
     try {
-      const savedGuide = localStorage.getItem("wattwatch-show-guide");
+      const savedGuide = localStorage.getItem(showGuideStorageKey);
       if (savedGuide !== null) return savedGuide === "true";
     } catch (_) {
       // Ignore storage access errors
@@ -321,13 +333,17 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   }, [reading, reading?.timestamp, isLive, lastPacketAt]);
 
   useEffect(() => {
+    hasUserToggledGuideRef.current = false;
+  }, [showGuideStorageKey]);
+
+  useEffect(() => {
     if (hasUserToggledGuideRef.current || highlightStep) return;
     if (isConfiguredHousehold) {
       setShowGuide(false);
       return;
     }
     try {
-      const savedGuide = localStorage.getItem("wattwatch-show-guide");
+      const savedGuide = localStorage.getItem(showGuideStorageKey);
       if (savedGuide !== null) {
         setShowGuide(savedGuide === "true");
       } else {
@@ -336,7 +352,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     } catch (_) {
       // Ignore storage access errors
     }
-  }, [isFirstTime, isConfiguredHousehold, highlightStep]);
+  }, [isFirstTime, isConfiguredHousehold, highlightStep, showGuideStorageKey]);
 
   // Reactive guidance: automatically reveal checklist and scroll into view when a step is highlighted
   useEffect(() => {
@@ -356,7 +372,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     hasUserToggledGuideRef.current = true;
     setShowGuide(visible);
     try {
-      localStorage.setItem("wattwatch-show-guide", String(visible));
+      localStorage.setItem(showGuideStorageKey, String(visible));
     } catch (_) {
       // Ignore storage access errors
     }
@@ -586,7 +602,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const isStep2Done = isPaired && isLive;
   const isNewUser = appliancesCount === 0;
   const isApplianceActive = matchedAppliance !== null;
-  const isStep3Done = isNewUser ? appliancesCount > 0 : isApplianceActive;
+  const isStep3Done = appliancesCount > 0;
   const isStep4Done = isStep1Done && isStep2Done && isStep3Done;
   const activeStep = !isStep1Done ? 1 : !isStep2Done ? 2 : !isStep3Done ? 3 : 4;
   const completedSteps =
@@ -604,7 +620,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     : "Step 3 · Plug In Appliance";
 
   const step3Desc = isNewUser
-    ? `Empty plug checked (-${formatWatts(baselineWatts)}) — save your first appliance.`
+    ? isBaselineMeasured
+      ? `Empty plug checked (${baselineWatts > 0 ? `-${formatWatts(baselineWatts)}` : "0.0 W"}) — save your first appliance.`
+      : "Run Empty Plug Check first, then save your first appliance."
     : matchedAppliance
     ? `Tracking ${matchedAppliance.name} (~${formatWatts(power)}).`
     : isLive && power > 5
@@ -756,11 +774,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 className="w-9 h-9 rounded-xl shadow-sm border border-emerald-500/30 shrink-0"
               />
               <div className="min-w-0">
-                <span className="text-xs font-bold text-[var(--text-heading)] block truncate">
-                  Install WattWatch App
+                <span className="text-xs font-bold text-[var(--text-heading)] block leading-snug">
+                  Install WattWatch
                 </span>
-                <span className="text-xs text-[var(--text-muted)] block truncate">
-                  Home screen access &amp; instant alerts
+                <span className="text-xs text-[var(--text-muted)] block leading-snug">
+                  Quick access &amp; instant alerts
                 </span>
               </div>
             </div>
@@ -1046,7 +1064,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
         {/* 4 Signature Luminora Floating Bento Cards */}
         <section className="luminora-bento-grid" aria-label="Executive energy portfolio cards">
           {/* Card 1: Overview (Financial & Bill Management) */}
-          <div className="luminora-card" tabIndex={0} role="region" aria-label="Overview card">
+          <div className="luminora-card" role="region" aria-label="Overview card">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-1 min-w-0">
                 <h2 className="luminora-card-title shrink-0">Overview</h2>
@@ -1264,6 +1282,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 alt="3D Smart Plug"
                 width={96}
                 height={96}
+                loading="lazy"
                 decoding="async"
                 fetchPriority="low"
                 className="w-full h-full max-w-full max-h-full object-contain sm:drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform duration-300"
@@ -1360,6 +1379,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 alt="3D Energy Meter"
                 width={96}
                 height={96}
+                loading="lazy"
                 decoding="async"
                 fetchPriority="low"
                 className="w-full h-full max-w-full max-h-full object-contain sm:drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
@@ -1438,6 +1458,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 alt="3D Electric Fan Appliance"
                 width={96}
                 height={96}
+                loading="lazy"
                 decoding="async"
                 fetchPriority="low"
                 className="w-full h-full max-w-full max-h-full object-contain sm:drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
@@ -2027,6 +2048,13 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
         manualLockedId={effectiveManualLockedId}
         manualLockDurationSec={effectiveLockDurationSec}
         manualLockExpiresAtMs={effectiveLockExpiresAtMs}
+      />
+
+      {/* Offline Outage Energy Logs */}
+      <OfflineLogsCard
+        logs={offlineLogs}
+        onClearLogs={onClearOfflineLogs}
+        variant="dashboard"
       />
 
       {/* Step 1: In-Place Tariff Rate Dialog */}

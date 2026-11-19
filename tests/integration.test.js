@@ -2,7 +2,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const layout = fs.readFileSync("src/app/layout.tsx", "utf8");
-const page = fs.readFileSync("src/app/page.tsx", "utf8");
+const page =
+  fs.readFileSync("src/app/page.tsx", "utf8") +
+  "\n" +
+  fs.readFileSync("src/components/WattWatchAuthenticatedWorkspace.tsx", "utf8");
 const header = fs.readFileSync("src/components/Header.tsx", "utf8");
 const schema = fs.readFileSync("supabase/schema.sql", "utf8");
 const ingestRoute = fs.readFileSync("src/app/api/device/ingest/route.ts", "utf8");

@@ -48,3 +48,14 @@ export interface PairDeviceResponse {
   paired: boolean;
   deviceId: string;
 }
+
+export interface OfflineLogEntry {
+  id: string;
+  startedAt: string;
+  reconnectedAt: string;
+  durationSec: number;
+  deltaKwh: number;
+  estimatedCost: number;
+  startEnergy: number;
+  endEnergy: number;
+}

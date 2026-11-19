@@ -111,7 +111,7 @@ export const TariffModal: React.FC<TariffModalProps> = ({
               <ZapIcon size={18} />
             </div>
             <div className="min-w-0">
-              <h2 id="tariff-modal-title" className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">
+              <h2 id="tariff-modal-title" className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-snug">
                 Confirm Electricity Rate
               </h2>
               <span className="text-xs text-slate-600 dark:text-slate-300 font-semibold block">

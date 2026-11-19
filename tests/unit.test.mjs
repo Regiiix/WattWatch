@@ -19,13 +19,22 @@ import {
 import {
   getApplianceCategory,
   calculateCombinedAppliances,
-  generateComboSavingTips
+  generateComboSavingTips,
+  getSingleApplianceSavingTips
 } from "../src/lib/applianceCombos.ts";
 
 import {
   findTestingGuide,
   APPLIANCE_TESTING_GUIDES
 } from "../src/lib/applianceTestingGuide.ts";
+import {
+  detectOfflineEnergyLog,
+  formatOfflineDuration
+} from "../src/lib/offlineLogs.ts";
+import {
+  computeClientOwnerToken,
+  resolvePresenceOwnership
+} from "../src/lib/devicePresence.ts";
 import {
   sanitizeEmail,
   mapAuthError,
@@ -90,6 +99,7 @@ assert.equal(getCalibrationQuality(5, 10, "constant"), "Limited");
 assert.equal(getCorrectedCalibrationWatts(-4), 0);
 assert.equal(getCorrectedCalibrationWatts(125.4), 125.4);
 assert.equal(getCorrectedCalibrationWatts(125.4, 5.4), 120);
+assert.equal(getCorrectedCalibrationWatts(1.41, 1.4), 0.01);
 assert.equal(getCorrectedCalibrationWatts(1.5, 2.0), 0);
 
 // Multi-speed / mode calculations test
@@ -832,5 +842,138 @@ assert.equal(fakeLocal.getItem(authKey), null);
 assert.equal(fakeSession.getItem(authKey), pairedPayload);
 fakeSession._clearSessionOnClose();
 assert.equal(pairedStorage.getItem(authKey), null);
+
+// Offline Outage Energy Log Detection
+const t0 = 1_700_000_000_000;
+assert.equal(
+  detectOfflineEnergyLog({
+    prevEnergy: 12.5,
+    prevTimestampMs: t0,
+    currentEnergy: 12.55,
+    currentTimestampMs: t0 + 10_000,
+    rate: 14.83
+  }),
+  null,
+  "Normal 10s packet interval must not create an offline log"
+);
+assert.equal(
+  detectOfflineEnergyLog({
+    prevEnergy: 12.5,
+    prevTimestampMs: t0,
+    currentEnergy: 12.5,
+    currentTimestampMs: t0 + 120_000,
+    rate: 14.83
+  }),
+  null,
+  "Zero energy delta during outage must not create a noisy offline log"
+);
+const outageEntry = detectOfflineEnergyLog({
+  prevEnergy: 12.5,
+  prevTimestampMs: t0,
+  currentEnergy: 12.625,
+  currentTimestampMs: t0 + 135_000,
+  rate: 14.83
+});
+assert.ok(outageEntry, "Should log energy accumulated during >=30s Wi-Fi outage");
+assert.equal(outageEntry.durationSec, 135);
+assert.equal(outageEntry.deltaKwh, 0.125);
+assert.equal(outageEntry.estimatedCost, 1.85);
+assert.equal(formatOfflineDuration(135), "2m 15s");
+assert.equal(formatOfflineDuration(3720), "1h 2m");
+
+// Sanitized Device Presence Ownership Resolution
+const tokenA = await computeClientOwnerToken("user-a-uuid", "smart-wire-01");
+const tokenB = await computeClientOwnerToken("user-b-uuid", "smart-wire-01");
+assert.ok(tokenA && tokenA.length === 64, "Should compute 64-char SHA-256 hex token");
+assert.notEqual(tokenA, tokenB);
+assert.deepEqual(
+  resolvePresenceOwnership({ is_paired: false, owner_token: null }, tokenA),
+  { isPaired: false, isOwnerPaired: false, isPairedByOtherUser: false }
+);
+assert.deepEqual(
+  resolvePresenceOwnership({ is_paired: true, owner_token: tokenA }, tokenA),
+  { isPaired: true, isOwnerPaired: true, isPairedByOtherUser: false }
+);
+assert.deepEqual(
+  resolvePresenceOwnership({ is_paired: true, owner_token: tokenA }, tokenB),
+  { isPaired: true, isOwnerPaired: false, isPairedByOtherUser: true }
+);
+
+// Ambiguous manual naming disambiguation & sub-type tailored saving tips
+assert.equal(getApplianceCategory("Mobile Hotspot"), "general");
+assert.equal(getApplianceCategory("Wi-Fi Router"), "general");
+assert.equal(getApplianceCategory("Hair Dryer"), "general");
+assert.equal(getApplianceCategory("Washing Machine"), "laundry");
+assert.equal(getApplianceCategory("LG OLED TV"), "tv_media");
+assert.equal(getApplianceCategory("Wine Cooler"), "refrigerator");
+
+const speakerChargerApp = {
+  id: "app-speaker-chg",
+  name: "Xiaomi Sound Party Speaker Charger",
+  category: "tv_media",
+  signatureWatts: 15.1,
+  baselineWatts: 0.4,
+  minWatts: 10,
+  maxWatts: 22,
+  monthlyCap: 0,
+  dailyHours: 6,
+  tolerancePct: 0.25,
+  calibratedAt: new Date(fixedNowMs).toISOString()
+};
+const speakerTips = getSingleApplianceSavingTips(speakerChargerApp, 14.83);
+assert.ok(speakerTips.length >= 2, "Speaker charger should get tailored charger + audio tips");
+assert.ok(
+  !speakerTips.some((t) => /\bTV\b|watching/i.test(`${t.title} ${t.description} ${t.actionableStep}`)),
+  "Speaker charger tips must never show TV watching copy"
+);
+assert.match(speakerTips[0].title, /Speaker Charger/i);
+
+const monitorTips = getSingleApplianceSavingTips(
+  { ...speakerChargerApp, id: "app-mon", name: "Acer Monitor", signatureWatts: 28 },
+  14.83
+);
+assert.ok(!/\bTV\b|remote/i.test(monitorTips[0].title + monitorTips[0].actionableStep));
+
+const ps5Tips = getSingleApplianceSavingTips(
+  { ...speakerChargerApp, id: "app-ps5", name: "PS5 Console", signatureWatts: 140 },
+  14.83
+);
+assert.match(ps5Tips[0].title, /Rest Mode/i);
+
+const waterHeaterTips = getSingleApplianceSavingTips(
+  { ...speakerChargerApp, id: "app-wh", name: "Shower Water Heater", category: "cooking_thermal", signatureWatts: 1800 },
+  14.83
+);
+assert.match(waterHeaterTips[0].title, /Water Heater/i);
+assert.ok(!/kettle|vinegar/i.test(waterHeaterTips[0].actionableStep));
+
+const airFryerTips = getSingleApplianceSavingTips(
+  { ...speakerChargerApp, id: "app-af", name: "Air Fryer", category: "cooking_thermal", signatureWatts: 1400 },
+  14.83
+);
+assert.ok(!/pot lids/i.test(airFryerTips[0].actionableStep));
+
+const washerTips = getSingleApplianceSavingTips(
+  { ...speakerChargerApp, id: "app-wash", name: "Washing Machine", category: "laundry", signatureWatts: 450 },
+  14.83
+);
+assert.match(washerTips[0].title, /Full Loads/i);
+
+const speakerComboTips = generateComboSavingTips([speakerChargerApp, sampleLaptop], 14.83);
+const mediaRuleTip = speakerComboTips.find((t) => t.id === "tip-tv-media-workspace");
+assert.ok(mediaRuleTip, "Speaker charger + laptop combo should still emit workspace standby tip");
+assert.match(mediaRuleTip.title, /Audio & Desk Standby/i);
+assert.ok(!/remote/i.test(mediaRuleTip.description));
+
+// Rate Limiter Security Tests
+const { checkRateLimit } = await import("../src/lib/rateLimit.ts");
+const rlNow = 2_000_000_000_000;
+assert.equal(checkRateLimit("test-bucket-1", 2, 60_000, rlNow).allowed, true);
+assert.equal(checkRateLimit("test-bucket-1", 2, 60_000, rlNow + 100).allowed, true);
+const blockedRl = checkRateLimit("test-bucket-1", 2, 60_000, rlNow + 200);
+assert.equal(blockedRl.allowed, false);
+assert.equal(blockedRl.remaining, 0);
+assert.ok(blockedRl.retryAfterSec > 0);
+assert.equal(checkRateLimit("test-bucket-1", 2, 60_000, rlNow + 60_001).allowed, true);
 
 console.log("Unit tests passed: 100+ assertions");

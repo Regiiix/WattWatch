@@ -7,7 +7,8 @@ import {
   sanitizeEmail,
   mapAuthError,
   evaluatePasswordStrength,
-  performEmailSignUp
+  performEmailSignUp,
+  clearTransientNavigationParams
 } from "@/lib/authHelpers";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -61,7 +62,11 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
       setError("Please enter both your email and password.");
       return;
     }
-    if (password.length < 6) {
+    if (isRegister && password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
+    if (!isRegister && password.length < 6) {
       setError("Password must be at least 6 characters long.");
       return;
     }
@@ -97,6 +102,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
         toastSuccess(result.message, "Account Created");
         requestAnimationFrame(() => passwordInputRef.current?.focus());
       } else {
+        clearTransientNavigationParams();
         const { data, error: inErr } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
           password
@@ -141,7 +147,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
   return (
     <div className="auth-view-container animate-fade-in">
       {/* Modern Authenticated Setup Badge */}
-      <div style={{ display: "flex", justifyContent: "center", marginBottom: 6, minHeight: 28 }}>
+      <div className="auth-badge-row">
         <div className="auth-badge">
           <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#059669", display: "inline-block" }} />
           <span>{isForgot ? "Account Recovery" : isRegister ? "WattWatch Account Setup · Step 1" : "WattWatch Smart IoT Energy Monitor"}</span>
@@ -207,7 +213,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
 
           {/* Forgot Password Flow */}
           {isForgot ? (
-            <form onSubmit={handleResetPassword} onFocus={() => void loadSupabaseModule()}>
+            <form onSubmit={handleResetPassword} onInput={() => void loadSupabaseModule()} onPointerDown={() => void loadSupabaseModule()}>
               <div className="form-group">
                 <label htmlFor="auth-email-input" className="form-label">
                   Email Address
@@ -221,7 +227,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="e.g. name@example.com"
                   className="form-input"
-                  autoFocus
                   disabled={resetSent || loading}
                 />
               </div>
@@ -265,7 +270,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             </form>
           ) : (
             /* Sign In & Register Form */
-            <form onSubmit={handleSubmit} onFocus={() => void loadSupabaseModule()}>
+            <form onSubmit={handleSubmit} onInput={() => void loadSupabaseModule()} onPointerDown={() => void loadSupabaseModule()}>
               <div className="form-group">
                 <label htmlFor="auth-email-input" className="form-label">
                   Email Address
@@ -279,28 +284,19 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="e.g. name@example.com"
                   className="form-input"
-                  autoFocus
                 />
               </div>
 
               <div className="form-group">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, minHeight: 24 }}>
+                <div className="auth-password-label-row">
                   <label htmlFor="auth-password-input" className="form-label" style={{ marginBottom: 0 }}>
                     Password
                   </label>
                   {isRegister ? (
                     <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
-                      Min. 6 characters
+                      Min. 8 characters
                     </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => switchAuthMode("forgot")}
-                      className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none px-2 py-2.5 min-h-[44px] cursor-pointer inline-flex items-center"
-                    >
-                      Forgot password?
-                    </button>
-                  )}
+                  ) : null}
                 </div>
                 <div className="password-input-wrap">
                   <input
@@ -327,11 +323,26 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                   </button>
                 </div>
 
-                {/* Caps Lock Detection Warning */}
-                {isCapsLockOn && (
-                  <div className="flex items-center gap-1.5 text-xs font-mono text-amber-600 dark:text-amber-400 mt-1.5 font-semibold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                    <span>Caps Lock is ON</span>
+                {/* Caps Lock warning & Forgot password link ordered after Password input for logical Tab order */}
+                {(!isRegister || isCapsLockOn) && (
+                  <div className="auth-password-assist-row">
+                    {isCapsLockOn ? (
+                      <div className="flex items-center gap-1.5 text-xs font-mono text-amber-600 dark:text-amber-400 font-semibold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                        <span>Caps Lock is ON</span>
+                      </div>
+                    ) : (
+                      <span />
+                    )}
+                    {!isRegister && (
+                      <button
+                        type="button"
+                        onClick={() => switchAuthMode("forgot")}
+                        className="auth-forgot-link text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none cursor-pointer inline-flex items-center"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
                   </div>
                 )}
 

@@ -938,7 +938,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
               {/* Contextual In-Flow Appliance Testing Guidance - ONLY when proper naming/input is set */}
               {currentTestingGuide && (
-                <div className="mt-2.5 p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs space-y-2 animate-fade-in shadow-sm">
+                <div className="mt-2 p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs space-y-1.5 animate-fade-in shadow-sm">
                   <div className="flex items-center justify-between gap-1 flex-wrap">
                     <span className="inline-flex items-center gap-1.5 font-bold text-sky-800 dark:text-sky-300">
                       <LightbulbIcon size={14} className="text-amber-500 shrink-0" />
@@ -948,8 +948,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       Expected: {currentTestingGuide.expectedWattsRange}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-[var(--surface)] border border-sky-500/20">
-                    <p className="text-slate-800 dark:text-slate-100 font-semibold leading-relaxed">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-[var(--surface)] border border-sky-500/20">
+                    <p className="text-slate-800 dark:text-slate-100 font-semibold leading-snug">
                       {currentTestingGuide.recommendedSetting}
                     </p>
                   </div>
@@ -1029,7 +1029,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <span className={isLive ? "pulse-dot shrink-0" : "offline-dot shrink-0"} aria-hidden="true" />
                 <span className="font-mono text-xs break-words">
                   {isLive
-                    ? `Sensor: ${formatWatts(livePower)} (plug background: -${formatWatts(baselineWatts)})`
+                    ? `Sensor: ${formatWatts(livePower)} (plug background: ${baselineWatts > 0 ? `-${formatWatts(baselineWatts)}` : "0.0 W"})`
                     : "Sensor offline · Using rated nameplate values"}
                 </span>
               </div>
@@ -1074,10 +1074,12 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     )}
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                    <label htmlFor="daily-hours-modal-input" className="text-xs font-semibold text-[var(--text-heading)] block mb-1.5 flex items-center justify-between gap-2">
-                      <span>Estimated Daily Use</span>
-                      <div className="inline-flex gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5">
+                  <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] min-w-0">
+                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                      <label htmlFor="daily-hours-modal-input" className="text-xs font-semibold text-[var(--text-heading)] whitespace-nowrap">
+                        Estimated Daily Use
+                      </label>
+                      <div className="inline-flex gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5 shrink-0">
                         {(["min", "hr"] as const).map((unit) => (
                           <button
                             key={unit}
@@ -1096,7 +1098,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                               }
                               setDailyDurationUnit(unit);
                             }}
-                            className={`unit-toggle-btn px-2.5 py-1 min-h-[44px] lg:min-h-[30px] rounded text-xs font-mono font-bold transition-colors ${
+                            className={`px-2.5 py-1 min-h-[28px] rounded text-xs font-mono font-bold transition-colors ${
                               dailyDurationUnit === unit
                                 ? "bg-sky-600 text-white"
                                 : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
@@ -1106,7 +1108,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                           </button>
                         ))}
                       </div>
-                    </label>
+                    </div>
                     <div className="flex items-center gap-2">
                       <input
                         id="daily-hours-modal-input"
@@ -1962,7 +1964,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         </span>
                       </div>
                       <div className="text-xs text-[var(--text-muted)] flex items-center justify-between px-1">
-                        <span>Plug Background: -{formatWatts(baselineWatts)}</span>
+                        <span>Plug Background: {baselineWatts > 0 ? `-${formatWatts(baselineWatts)}` : "0.0 W"}</span>
                         <span className="font-semibold text-[var(--text-heading)]">
                           Net Power: ~{formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower - baselineWatts) : 0)}
                         </span>
@@ -2037,7 +2039,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         </h3>
                       </div>
                       <p className="text-xs text-[var(--text-muted)] mt-1 max-w-sm mx-auto">
-                        Recording power use. Plug background power (-{formatWatts(baselineWatts)}) will be subtracted automatically.
+                        Recording power use. Plug background power ({baselineWatts > 0 ? `-${formatWatts(baselineWatts)}` : "0.0 W"}) will be subtracted automatically.
                       </p>
                     </div>
 
@@ -2246,11 +2248,29 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   </div>
 
                   {isLive && correctedWatts < 1.5 && (
-                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-xs flex items-start gap-2 font-sans">
-                      <AlertTriangleIcon size={14} className="text-amber-500 shrink-0 mt-0.5" />
-                      <span>
-                        <strong>Near-zero net load ({formatWatts(correctedWatts)}):</strong> If no appliance was plugged in or switched ON during the test, tap <strong>Retest Appliance</strong> after powering it on.
-                      </span>
+                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-xs flex flex-wrap items-center justify-between gap-2 font-sans">
+                      <div className="flex items-start gap-2 min-w-0 flex-1">
+                        <AlertTriangleIcon size={14} className="text-amber-500 shrink-0 mt-0.5" />
+                        <span>
+                          <strong>Near-zero net load ({formatWatts(correctedWatts)}):</strong> If no appliance was plugged in or switched ON during the test, tap <strong>Retest Appliance</strong> after powering it on.
+                        </span>
+                      </div>
+                      {Number.isFinite(parseFloat(customWattsInput)) && parseFloat(customWattsInput) >= 2 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const manualW = parseFloat(customWattsInput);
+                            if (Number.isFinite(manualW) && manualW >= 2) {
+                              setMeasuredAvgWatts(parseFloat((manualW + baselineWatts).toFixed(2)));
+                              setLowWatts(parseFloat((manualW * 0.9 + baselineWatts).toFixed(2)));
+                              setPeakWatts(parseFloat((manualW * 1.1 + baselineWatts).toFixed(2)));
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 dark:text-amber-100 border border-amber-500/40 font-semibold text-xs shrink-0 transition-colors"
+                        >
+                          Use typed {parseFloat(customWattsInput)} W instead
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

@@ -21,8 +21,8 @@ export function mapAuthError(err: unknown): string {
   if (lower.includes("user already registered") || lower.includes("already exists")) {
     return "An account with this email already exists. Please switch to Sign In.";
   }
-  if (lower.includes("password should be at least") || lower.includes("at least 6 characters")) {
-    return "Password must be at least 6 characters long.";
+  if (lower.includes("password should be at least") || lower.includes("at least 6 characters") || lower.includes("at least 8 characters")) {
+    return "Password must be at least 8 characters long.";
   }
   if (lower.includes("rate limit") || lower.includes("too many requests") || lower.includes("over_email_send_rate_limit")) {
     return "Too many requests. Please wait a minute before trying again.";
@@ -40,7 +40,7 @@ export function evaluatePasswordStrength(password: string): {
   hasMinLength: boolean;
   hasNumberOrSymbol: boolean;
 } {
-  const hasMinLength = password.length >= 6;
+  const hasMinLength = password.length >= 8;
   const hasNumberOrSymbol = /[0-9!@#$%^&*(),.?":{}|<>]/.test(password);
   const hasUpperAndLower = /[a-z]/.test(password) && /[A-Z]/.test(password);
 
@@ -162,5 +162,25 @@ export async function performEmailSignUp(
     return { ok: false, message: mapAuthError(err) };
   } finally {
     setRegistrationInProgress(false);
+  }
+}
+
+/**
+ * Removes one-time `?tab=` and `?modal=` deep-link params from the browser URL
+ * so stale route hints cannot hijack subsequent logins onto another tab.
+ */
+export function clearTransientNavigationParams(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const url = new URL(window.location.href);
+    const hadTab = url.searchParams.has("tab");
+    const hadModal = url.searchParams.has("modal");
+    if (!hadTab && !hadModal) return;
+    url.searchParams.delete("tab");
+    url.searchParams.delete("modal");
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    window.history.replaceState(window.history.state, "", nextUrl);
+  } catch {
+    // Ignore history restrictions in restricted embedded webviews
   }
 }

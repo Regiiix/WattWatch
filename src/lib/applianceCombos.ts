@@ -144,6 +144,155 @@ export function calculateCombinedAppliances(
   };
 }
 
+type ApplianceTipSubType =
+  | "speaker_charger"
+  | "audio_system"
+  | "monitor_display"
+  | "gaming_console"
+  | "tv"
+  | "rice_cooker"
+  | "water_heater"
+  | "water_dispenser"
+  | "space_heater"
+  | "kettle"
+  | "oven_airfryer"
+  | "cooking_general"
+  | "iron_plantsa"
+  | "washing_machine"
+  | "clothes_dryer"
+  | "desktop_pc"
+  | "laptop_charger"
+  | "laptop"
+  | "charger_device"
+  | "lighting_fixture"
+  | "network_gear"
+  | "hair_tool"
+  | "general_device";
+
+function hasWord(text: string, word: string): boolean {
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\b${escaped}\\b`, "i").test(text);
+}
+
+function detectApplianceSubType(
+  appliance: ApplianceRecord,
+  cat: string
+): ApplianceTipSubType {
+  const lower = (appliance.name || "").toLowerCase().trim();
+
+  if (cat === "tv_media") {
+    const isAudio =
+      lower.includes("speaker") ||
+      lower.includes("soundbar") ||
+      lower.includes("soundbox") ||
+      lower.includes("subwoofer") ||
+      lower.includes("amplifier") ||
+      lower.includes("karaoke") ||
+      lower.includes("videoke") ||
+      lower.includes("sound") ||
+      lower.includes("audio") ||
+      hasWord(lower, "amp");
+    if (isAudio) {
+      return lower.includes("charger") || lower.includes("charging") || lower.includes("battery")
+        ? "speaker_charger"
+        : "audio_system";
+    }
+    if (
+      lower.includes("console") ||
+      lower.includes("playstation") ||
+      lower.includes("xbox") ||
+      lower.includes("nintendo switch") ||
+      lower.includes("steam deck") ||
+      hasWord(lower, "ps4") ||
+      hasWord(lower, "ps5")
+    ) {
+      return "gaming_console";
+    }
+    if (
+      lower.includes("monitor") ||
+      lower.includes("display") ||
+      lower.includes("screen")
+    ) {
+      return "monitor_display";
+    }
+    return "tv";
+  }
+
+  if (cat === "cooking_thermal") {
+    if (lower.includes("rice") || lower.includes("rice cooker")) return "rice_cooker";
+    if (lower.includes("water heater") || lower.includes("shower") || lower.includes("immersion")) {
+      return "water_heater";
+    }
+    if (lower.includes("dispenser")) return "water_dispenser";
+    if (lower.includes("room heater") || lower.includes("space heater") || lower.includes("heater")) {
+      return "space_heater";
+    }
+    if (
+      lower.includes("kettle") ||
+      lower.includes("takure") ||
+      lower.includes("thermos") ||
+      lower.includes("boiler") ||
+      lower.includes("water")
+    ) {
+      return "kettle";
+    }
+    if (
+      lower.includes("air fryer") ||
+      lower.includes("airfryer") ||
+      lower.includes("microwave") ||
+      lower.includes("oven") ||
+      lower.includes("toaster")
+    ) {
+      return "oven_airfryer";
+    }
+    return "cooking_general";
+  }
+
+  if (cat === "laundry") {
+    if (lower.includes("iron") || lower.includes("plantsa")) return "iron_plantsa";
+    if (lower.includes("wash") || lower.includes("spinner") || lower.includes("laundry")) {
+      return "washing_machine";
+    }
+    if (lower.includes("dryer")) return "clothes_dryer";
+    return "washing_machine";
+  }
+
+  if (cat === "computing") {
+    if (lower.includes("desktop") || lower.includes("workstation") || hasWord(lower, "pc")) {
+      return "desktop_pc";
+    }
+    if (lower.includes("charger") || lower.includes("adapter")) return "laptop_charger";
+    return "laptop";
+  }
+
+  if (cat === "charger") return "charger_device";
+  if (cat === "lighting") return "lighting_fixture";
+
+  if (
+    lower.includes("router") ||
+    lower.includes("modem") ||
+    lower.includes("hotspot") ||
+    lower.includes("pocket wifi") ||
+    lower.includes("starlink") ||
+    lower.includes("repeater") ||
+    hasWord(lower, "mesh")
+  ) {
+    return "network_gear";
+  }
+
+  if (
+    lower.includes("hair dryer") ||
+    lower.includes("blow dryer") ||
+    lower.includes("curling iron") ||
+    lower.includes("hair iron") ||
+    lower.includes("hair straightener")
+  ) {
+    return "hair_tool";
+  }
+
+  return "general_device";
+}
+
 /**
  * Produces friendly, tailored energy-saving advice for an individual appliance.
  * Written in accessible, practical language specifically for Filipino households and student dorms.
@@ -155,7 +304,7 @@ export function getSingleApplianceSavingTips(
   if (!appliance) return [];
   const tips: ComboSavingTip[] = [];
   const cat = appliance.category || getApplianceCategory(appliance.name);
-  const lowerName = (appliance.name || "").toLowerCase();
+  const subType = detectApplianceSubType(appliance, cat);
   const hours = appliance.dailyHours ?? 4;
   const watts = appliance.signatureWatts || 0;
   const monthlyCost = calculateMonthlyCost(calculateMonthlyEnergyKwh(watts, hours), rate);
@@ -200,9 +349,9 @@ export function getSingleApplianceSavingTips(
     return tips;
   }
 
-  // 2. Cooking & Thermal (Rice Cooker, Kettle, Induction, Air Fryer)
+  // 2. Cooking & Thermal (Rice Cooker, Kettle, Water Heater, Dispenser, Air Fryer, Induction)
   if (cat === "cooking_thermal") {
-    if (lowerName.includes("rice") || lowerName.includes("cooker")) {
+    if (subType === "rice_cooker") {
       const keepWarmWatts = 35;
       const keepWarmHours = 16;
       const keepWarmSavings = (keepWarmWatts * keepWarmHours * 30 * rate) / 1000;
@@ -231,7 +380,49 @@ export function getSingleApplianceSavingTips(
       return tips;
     }
 
-    if (lowerName.includes("kettle") || lowerName.includes("takure") || lowerName.includes("water")) {
+    if (subType === "water_heater") {
+      tips.push({
+        id: `tip-waterheater-off-${appliance.id}`,
+        category: "habit_timing",
+        categoryBadge: "Switch Off",
+        title: "Turn Off Water Heater Immediately After Use",
+        description: `Heating elements pull heavy power (often 1500W–3500W) and reheat stored water if left switched on between baths.`,
+        actionableStep: `Turn the heater dial or breaker switch completely off right after stepping out of the shower, and keep the temperature dial on a moderate warm setting.`,
+        impactBadge: "Avoids standby reheating cycles",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
+    if (subType === "water_dispenser") {
+      tips.push({
+        id: `tip-dispenser-night-${appliance.id}`,
+        category: "habit_timing",
+        categoryBadge: "Hot Tank Switch",
+        title: "Switch Off Hot Water Heating Overnight",
+        description: `Water dispensers constantly cycle a 400W–550W heating coil all night to keep the hot tank boiling even while everyone is asleep.`,
+        actionableStep: `Flip off the red Hot Tank switch on the back before sleeping (or whenever nobody needs hot coffee water).`,
+        impactBadge: "Cuts 24/7 tank reheating waste",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
+    if (subType === "space_heater") {
+      tips.push({
+        id: `tip-spaceheater-zone-${appliance.id}`,
+        category: "habit_timing",
+        categoryBadge: "Targeted Heating",
+        title: "Close Doors & Set Heater Timer Instead of All-Night Run",
+        description: `Electric space heaters pull continuous high wattage. Closing doors and windows traps warmth inside so the thermostat cycles off sooner.`,
+        actionableStep: `Use the lower heat level once the room feels comfortable and set an auto-off timer before sleep.`,
+        impactBadge: "Reduces high-draw heating minutes",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
+    if (subType === "kettle") {
       tips.push({
         id: `tip-kettle-volume-${appliance.id}`,
         category: "habit_timing",
@@ -256,14 +447,28 @@ export function getSingleApplianceSavingTips(
       return tips;
     }
 
-    // Generic cooking appliance (Air Fryer, Induction, Microwave)
+    if (subType === "oven_airfryer") {
+      tips.push({
+        id: `tip-airfryer-batch-${appliance.id}`,
+        category: "habit_timing",
+        categoryBadge: "Batch Cooking",
+        title: "Cook Back-to-Back & Keep the Door/Basket Closed",
+        description: `Opening the basket or oven door drops internal heat immediately, forcing the heating coil to run longer to recover temperature.`,
+        actionableStep: `Preheat only for baking/pastries when required, peek through the window or shake quickly only once, and cook batches sequentially while already hot.`,
+        impactBadge: "Skips wasted reheat cycles",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
+    // Stovetop / Induction / Pot
     tips.push({
       id: `tip-cook-lid-${appliance.id}`,
       category: "habit_timing",
       categoryBadge: "Cooking Efficiency",
       title: "Cover Pots with Lids While Cooking",
       description: `Trapping heat inside with a lid cooks food up to 30% faster and stops excess heat and moisture from escaping into your room.`,
-      actionableStep: `Keep pot lids on while boiling or simmering to cook faster and cut power draw.`,
+      actionableStep: `Keep pot lids on while boiling or simmering and use flat-bottomed cookware matched to the burner size.`,
       impactBadge: "Cuts cooking time by 30%",
       involvedAppliances: [appliance.name]
     });
@@ -272,7 +477,7 @@ export function getSingleApplianceSavingTips(
 
   // 3. Laundry & Flat Iron
   if (cat === "laundry") {
-    if (lowerName.includes("iron") || lowerName.includes("plantsa")) {
+    if (subType === "iron_plantsa") {
       const batchSavings = monthlyCost * 0.35;
       tips.push({
         id: `tip-iron-batch-${appliance.id}`,
@@ -297,6 +502,32 @@ export function getSingleApplianceSavingTips(
       });
       return tips;
     }
+
+    if (subType === "clothes_dryer") {
+      tips.push({
+        id: `tip-dryer-lint-${appliance.id}`,
+        category: "maintenance_cleaning",
+        categoryBadge: "Airflow & Lint",
+        title: "Clean the Lint Trap Before Every Drying Load",
+        description: `A clogged lint screen blocks hot exhaust air and makes the heating element run much longer per load.`,
+        actionableStep: `Clear the lint filter every cycle and hang towels or heavy denim outdoors whenever weather permits.`,
+        impactBadge: "Shorter drying cycles",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
+    tips.push({
+      id: `tip-washer-cold-${appliance.id}`,
+      category: "power_settings",
+      categoryBadge: "Wash Settings",
+      title: "Wash Full Loads Using Cold Water & Eco/Normal Spin",
+      description: `Running half-empty loads or heated wash cycles uses almost the same electricity as a full load.`,
+      actionableStep: `Wait until you have a full basket before running a wash cycle, use cold water, and skip extra-long spin times when hang-drying.`,
+      impactBadge: "Cuts weekly wash cycles & water waste",
+      involvedAppliances: [appliance.name]
+    });
+    return tips;
   }
 
   // 4. Refrigerator / Mini-Ref
@@ -336,8 +567,22 @@ export function getSingleApplianceSavingTips(
     return tips;
   }
 
-  // 5. Computing & Laptop
+  // 5. Computing & Laptop / Desktop
   if (cat === "computing") {
+    if (subType === "desktop_pc") {
+      tips.push({
+        id: `tip-pc-sleep-${appliance.id}`,
+        category: "power_settings",
+        categoryBadge: "Power & Sleep",
+        title: "Enable Balanced Power Plan & 5-Minute Sleep Timeout",
+        description: `Desktop towers and monitors draw steady watts while sitting idle during breaks or overnight.`,
+        actionableStep: `Set your PC display off at 5 minutes, system sleep at 15 minutes, and flip off the desk power strip when finished for the night.`,
+        impactBadge: "Eliminates idle desktop standby",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
     tips.push({
       id: `tip-laptop-eco-${appliance.id}`,
       category: "power_settings",
@@ -360,16 +605,29 @@ export function getSingleApplianceSavingTips(
       involvedAppliances: [appliance.name]
     });
 
-    tips.push({
-      id: `tip-laptop-sleep-${appliance.id}`,
-      category: "habit_timing",
-      categoryBadge: "Screen Timeout",
-      title: "Set Screen to Turn Off After 5 Minutes",
-      description: `Leaving your screen glowing while stepping away for lunch or talking with dorm-mates wastes continuous power.`,
-      actionableStep: `Set your screen to automatically turn off after 5 minutes of inactivity in your system display settings.`,
-      impactBadge: "Zero waste when away from desk",
-      involvedAppliances: [appliance.name]
-    });
+    if (subType === "laptop_charger") {
+      tips.push({
+        id: `tip-laptop-charger-unplug-${appliance.id}`,
+        category: "phantom_vampire_load",
+        categoryBadge: "Charger Habit",
+        title: "Unplug Brick or Flip Switch Once Battery Hits 100%",
+        description: `Keeping a high-wattage laptop power brick plugged in 24/7 keeps the adapter warm and pulls idle standby power.`,
+        actionableStep: `Switch off the extension strip after charging finishes or cap maximum charge to 80% for desk use.`,
+        impactBadge: "Stops overnight brick standby draw",
+        involvedAppliances: [appliance.name]
+      });
+    } else {
+      tips.push({
+        id: `tip-laptop-sleep-${appliance.id}`,
+        category: "habit_timing",
+        categoryBadge: "Screen Timeout",
+        title: "Set Screen to Turn Off After 5 Minutes",
+        description: `Leaving your screen glowing while stepping away for lunch or talking with dorm-mates wastes continuous power.`,
+        actionableStep: `Set your screen to automatically turn off after 5 minutes of inactivity in your system display settings.`,
+        impactBadge: "Zero waste when away from desk",
+        involvedAppliances: [appliance.name]
+      });
+    }
     return tips;
   }
 
@@ -418,8 +676,8 @@ export function getSingleApplianceSavingTips(
       id: `tip-charger-vampire-${appliance.id}`,
       category: "phantom_vampire_load",
       categoryBadge: "Unplug Habit",
-      title: "Unplug Charger After Phone Reaches 100%",
-      description: `Fast chargers continue drawing a small amount of idle electricity and stay warm even after your phone finishes charging or is disconnected.`,
+      title: "Unplug Charger After Device Reaches 100%",
+      description: `Fast chargers continue drawing a small amount of idle electricity and stay warm even after your device finishes charging or is disconnected.`,
       actionableStep: `Unplug the adapter from the wall or turn off the extension strip switch once your device reaches full battery.`,
       impactBadge: "Protects charger lifespan & cuts waste",
       involvedAppliances: [appliance.name]
@@ -427,8 +685,75 @@ export function getSingleApplianceSavingTips(
     return tips;
   }
 
-  // 8. Television & Media
+  // 8. Audio, Monitors, Consoles & Television (Sub-type specific — never assume every media device is a TV!)
   if (cat === "tv_media") {
+    if (subType === "speaker_charger") {
+      tips.push({
+        id: `tip-speaker-charger-unplug-${appliance.id}`,
+        category: "phantom_vampire_load",
+        categoryBadge: "Battery & Charger",
+        title: "Unplug Speaker Charger Once Battery Hits 100%",
+        description: `Leaving a portable speaker charger plugged in overnight keeps the adapter warm and draws continuous trickle and idle power long after the battery indicator turns full.`,
+        actionableStep: `Unplug the speaker charger or switch off the extension outlet as soon as charging finishes instead of leaving it plugged in overnight.`,
+        impactBadge: "Cuts idle adapter & trickle draw",
+        involvedAppliances: [appliance.name]
+      });
+
+      tips.push({
+        id: `tip-speaker-volume-cycles-${appliance.id}`,
+        category: "power_settings",
+        categoryBadge: "Audio Efficiency",
+        title: "Keep Volume & Party Lights Moderate Indoors",
+        description: `Max bass boost and built-in party LEDs drain portable speaker batteries much faster, doubling how often you need to recharge from the wall outlet.`,
+        actionableStep: `Use 60%–75% volume indoors and switch off speaker party lights when not needed to stretch battery runtime between charges.`,
+        impactBadge: "Fewer recharge cycles per week",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
+    if (subType === "audio_system") {
+      tips.push({
+        id: `tip-audio-switch-${appliance.id}`,
+        category: "entertainment_standby",
+        categoryBadge: "Audio Standby",
+        title: "Switch Off Amplifier or Speaker Strip After Listening",
+        description: `Plug-in speakers, soundbars, and karaoke amps keep their internal power transformer energized in idle mode even with no music playing.`,
+        actionableStep: `Flip the main power switch on the speaker or extension cord off when you finish listening.`,
+        impactBadge: "Eliminates 24/7 amplifier idle draw",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
+    if (subType === "monitor_display") {
+      tips.push({
+        id: `tip-monitor-sleep-${appliance.id}`,
+        category: "power_settings",
+        categoryBadge: "Display Power",
+        title: "Set 5-Minute Display Sleep & Lower Brightness to ~75%",
+        description: `External monitors pull 20W–50W continuously while glowing at 100% brightness or displaying a static lock screen.`,
+        actionableStep: `Set your PC display timeout to 5 minutes, dial brightness down to 70%–75%, and press the monitor power button overnight.`,
+        impactBadge: "Cuts screen watts & overnight standby",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
+    if (subType === "gaming_console") {
+      tips.push({
+        id: `tip-console-rest-${appliance.id}`,
+        category: "entertainment_standby",
+        categoryBadge: "Rest Mode",
+        title: "Use Full Shut Down Instead of Rest Mode Overnight",
+        description: `Console Rest / Instant-On mode keeps network chips and USB charging active for hours when nobody is gaming.`,
+        actionableStep: `Power off your console completely after your last match unless an active game download is queued.`,
+        impactBadge: "Stops overnight console standby",
+        involvedAppliances: [appliance.name]
+      });
+      return tips;
+    }
+
     tips.push({
       id: `tip-tv-standby-${appliance.id}`,
       category: "entertainment_standby",
@@ -442,7 +767,50 @@ export function getSingleApplianceSavingTips(
     return tips;
   }
 
-  // 9. General / Custom Appliance
+  // 9. Lighting
+  if (cat === "lighting") {
+    tips.push({
+      id: `tip-lighting-zone-${appliance.id}`,
+      category: "habit_timing",
+      categoryBadge: "Room Lighting",
+      title: "Switch Off Overhead Lights & Use Focused Task Lighting",
+      description: `Bright ceiling lights stay on across empty areas when a small desk lamp provides cleaner light right where you study.`,
+      actionableStep: `Turn off room lights whenever stepping out for more than 5 minutes and wipe dust off shades once a month.`,
+      impactBadge: "Cuts unnecessary lighting hours",
+      involvedAppliances: [appliance.name]
+    });
+    return tips;
+  }
+
+  // 10. Specific General Sub-Types (Networking Gear, Hair Styling Tools) & Fallback
+  if (subType === "network_gear") {
+    tips.push({
+      id: `tip-network-vents-${appliance.id}`,
+      category: "maintenance_cleaning",
+      categoryBadge: "Cooling & Placement",
+      title: "Keep Router Vents Clear & Elevate Away From Heat",
+      description: `Routers and hotspots run 24/7. Stacking items on top traps heat and slightly increases power draw and thermal wear.`,
+      actionableStep: `Place the router in an open spot off warm appliances, and use scheduled Wi-Fi sleep overnight if nobody needs late-night access.`,
+      impactBadge: "Cooler 24/7 operation",
+      involvedAppliances: [appliance.name]
+    });
+    return tips;
+  }
+
+  if (subType === "hair_tool") {
+    tips.push({
+      id: `tip-hairtool-towel-${appliance.id}`,
+      category: "habit_timing",
+      categoryBadge: "Dry Time",
+      title: "Towel-Dry Thoroughly Before Turning On High Heat",
+      description: `Hair dryers and styling irons draw 1000W–1800W on High heat. Removing excess moisture first cuts active run time almost in half.`,
+      actionableStep: `Towel-dry for 2 minutes first, then finish quickly on Medium/Warm setting and unplug immediately when done.`,
+      impactBadge: "Cuts high-heat minutes in half",
+      involvedAppliances: [appliance.name]
+    });
+    return tips;
+  }
+
   const oneHourDailySavings = ((watts / 1000) * 30 * rate);
   tips.push({
     id: `tip-general-unplug-${appliance.id}`,
@@ -568,15 +936,21 @@ export function generateComboSavingTips(
   // --------------------------------------------------------------------------
   if (tvs.length > 0 && (computing.length > 0 || chargers.length > 0)) {
     const tvApp = tvs[0];
+    const tvSubType = detectApplianceSubType(tvApp, "tv_media");
     const partnerApp = computing[0] || chargers[0];
     const tvYearlyStandbyCost = ((4 * 24 * 365) / 1000) * rate;
+    const isAudioMedia = tvSubType === "speaker_charger" || tvSubType === "audio_system";
 
     tips.push({
       id: "tip-tv-media-workspace",
       category: "entertainment_standby",
       categoryBadge: "Media & Workspace Master Switch",
-      title: "Master Switch for Screen & Workspace Standby",
-      description: `Your ${tvApp.name} and ${partnerApp.name} stay in active standby even when turned off with a remote.`,
+      title: isAudioMedia
+        ? "Master Switch for Audio & Desk Standby"
+        : "Master Switch for Screen & Workspace Standby",
+      description: isAudioMedia
+        ? `Your ${tvApp.name} and ${partnerApp.name} continue drawing idle adapter watts even when playback stops or charging reaches 100%.`
+        : `Your ${tvApp.name} and ${partnerApp.name} stay in active standby even when sleeping or turned off with a remote.`,
       actionableStep: `Plug entertainment and desk gear into a switched extension strip and flip it off before sleep.`,
       impactBadge: `Saves ~${formatPhp(tvYearlyStandbyCost * 1.5)}/yr sleep draw`,
       involvedAppliances: [tvApp.name, partnerApp.name]

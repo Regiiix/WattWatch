@@ -83,7 +83,10 @@ export const formatCurrency = (value: number): string =>
 export const getCorrectedCalibrationWatts = (
   averageWatts: number,
   baselineWatts = 0
-): number => Math.max(0, (Number(averageWatts) || 0) - (Number(baselineWatts) || 0));
+): number => {
+  const net = Math.max(0, (Number(averageWatts) || 0) - (Number(baselineWatts) || 0));
+  return parseFloat(net.toFixed(2));
+};
 
 export const getCalibrationQuality = (
   sampleCount: number,

@@ -1,3 +1,12 @@
+function sanitizeSameOriginPath(rawUrl) {
+  if (typeof rawUrl !== "string") return "/";
+  const trimmed = rawUrl.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return "/";
+  }
+  return trimmed;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
 });
@@ -21,7 +30,7 @@ self.addEventListener("push", (event) => {
         payload = {
           title: parsed.title || payload.title,
           body: parsed.body || payload.body,
-          url: parsed.url || payload.url,
+          url: sanitizeSameOriginPath(parsed.url),
           sessionId: parsed.sessionId || payload.sessionId
         };
       }
@@ -40,14 +49,16 @@ self.addEventListener("push", (event) => {
       renotify: true,
       requireInteraction: true,
       vibrate: [180, 90, 180],
-      data: { url: payload.url, sessionId: payload.sessionId }
+      data: { url: sanitizeSameOriginPath(payload.url), sessionId: payload.sessionId }
     })
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/";
+  const targetUrl = sanitizeSameOriginPath(
+    event.notification.data && event.notification.data.url
+  );
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {

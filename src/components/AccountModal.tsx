@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import type { User } from "@supabase/supabase-js";
+import type { OfflineLogEntry } from "@/types";
+import { OfflineLogsCard } from "@/components/OfflineLogsCard";
 import { createBrowserSupabaseClient, disablePairedAuthPersistence } from "@/lib/supabase";
 import {
   sanitizeEmail,
@@ -28,6 +30,8 @@ interface AccountModalProps {
   onAuthChange: (user: User | null) => void;
   showInstallApp?: boolean;
   onInstallApp?: () => void;
+  offlineLogs?: OfflineLogEntry[];
+  onClearOfflineLogs?: () => void;
 }
 
 export const AccountModal: React.FC<AccountModalProps> = ({
@@ -36,7 +40,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   user,
   onAuthChange,
   showInstallApp = false,
-  onInstallApp
+  onInstallApp,
+  offlineLogs = [],
+  onClearOfflineLogs
 }) => {
   const { success: toastSuccess, error: toastError } = useToast();
   const [authMode, setAuthMode] = useState<"signin" | "register" | "forgot">("signin");
@@ -94,7 +100,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       setError("Please fill in both email and password.");
       return;
     }
-    if (password.length < 6) {
+    if (isRegister && password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
+    if (!isRegister && password.length < 6) {
       setError("Password must be at least 6 characters long.");
       return;
     }
@@ -170,31 +180,68 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   };
 
   const handleSignOut = async () => {
-    // 1. Optimistic UI: Clear persisted paired auth immediately and dismiss modal (0ms user wait)
-    disablePairedAuthPersistence();
-    onClose();
-    onAuthChange(null);
+    const signingOutUserId = user?.id ?? null;
+    setLoading(true);
+    setError("");
 
-    // 2. Perform background unpair and Supabase session termination concurrently
+    // 1. Unpair the device BEFORE revoking the Supabase session or clearing auth persistence,
+    // otherwise DELETE /api/device/pair receives an invalidated/missing bearer token.
     try {
-      const supabase = createBrowserSupabaseClient();
-      const {
-        data: { session }
-      } = await supabase.auth.getSession();
+      if (signingOutUserId && signingOutUserId !== "demo-user-1") {
+        const supabase = createBrowserSupabaseClient();
+        let {
+          data: { session }
+        } = await supabase.auth.getSession();
 
-      const unpairPromise = session?.access_token
-        ? fetch("/api/device/pair?deviceId=smart-wire-01", {
+        if (!session?.access_token) {
+          const refreshed = await supabase.auth.refreshSession().catch(() => null);
+          session = refreshed?.data?.session ?? null;
+        }
+
+        if (session?.access_token) {
+          let res = await fetch("/api/device/pair?deviceId=smart-wire-01", {
             method: "DELETE",
             headers: {
               Authorization: `Bearer ${session.access_token}`
             }
-          }).catch(() => {})
-        : Promise.resolve();
+          }).catch(() => null);
 
-      const signOutPromise = supabase.auth.signOut().catch(() => {});
+          if (res?.status === 401) {
+            const refreshed = await supabase.auth.refreshSession().catch(() => null);
+            const nextToken = refreshed?.data?.session?.access_token;
+            if (nextToken) {
+              res = await fetch("/api/device/pair?deviceId=smart-wire-01", {
+                method: "DELETE",
+                headers: {
+                  Authorization: `Bearer ${nextToken}`
+                }
+              }).catch(() => null);
+            }
+          }
 
-      await Promise.allSettled([unpairPromise, signOutPromise]);
-    } catch (_) {}
+          if (!res || !res.ok) {
+            try {
+              await supabase.rpc("unpair_device", { p_device_id: "smart-wire-01" });
+            } catch (_) {}
+          }
+        }
+
+        try {
+          localStorage.setItem(`wattwatch-is-paired-${signingOutUserId}`, "false");
+          localStorage.removeItem(`wattwatch-manual-lock-${signingOutUserId}`);
+          localStorage.removeItem(`wattwatch-manual-lock-meta-${signingOutUserId}`);
+        } catch (_) {}
+
+        await supabase.auth.signOut().catch(() => {});
+      }
+    } catch (_) {
+      // Proceed with local session cleanup even if network unpair failed
+    } finally {
+      disablePairedAuthPersistence();
+      setLoading(false);
+      onClose();
+      onAuthChange(null);
+    }
   };
 
   return (
@@ -260,6 +307,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               Your calibrated appliances, electricity tariff rates, and monthly budget protection are saved securely to your private cloud profile.
             </p>
 
+            <OfflineLogsCard
+              logs={offlineLogs}
+              onClearLogs={onClearOfflineLogs}
+              variant="profile"
+            />
+
             {showInstallApp && onInstallApp && (
               <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -268,7 +321,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     alt="WattWatch App Icon"
                     width={40}
                     height={40}
-                    className="w-10 h-10 rounded-xl shadow-sm border border-emerald-500/30 shrink-0"
+                    loading="eager"
+                    decoding="sync"
+                    className="w-10 h-10 rounded-xl shadow-sm border border-emerald-500/30 shrink-0 object-cover bg-slate-900"
                   />
                   <div className="min-w-0">
                     <span className="text-xs sm:text-sm font-bold text-[var(--text-heading)] block truncate">

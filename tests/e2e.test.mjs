@@ -441,7 +441,10 @@ async function runE2ETests() {
   passedCount++;
 
   // Test 5.5: Frontend Background Keep-Alive & Cloud Sync Hooks
-  const pageSource = fs.readFileSync("src/app/page.tsx", "utf8");
+  const pageSource =
+    fs.readFileSync("src/app/page.tsx", "utf8") +
+    "\n" +
+    fs.readFileSync("src/components/WattWatchAuthenticatedWorkspace.tsx", "utf8");
   assert.match(pageSource, /user_devices/, "page.tsx must integrate user_devices for cloud persistence");
   assert.match(pageSource, /user_settings/, "page.tsx must integrate user_settings for settings sync");
   assert.match(pageSource, /15 \* 60 \* 1000/, "page.tsx must include 15-minute background lease heartbeat");

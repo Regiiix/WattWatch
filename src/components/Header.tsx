@@ -169,10 +169,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             </div>
           </button>
 
-          {/* Desktop Luminora Seamless Typography Navigation (Only when authenticated) */}
+          {/* Desktop Luminora Seamless Typography Navigation (Only when authenticated and header has >=960px width) */}
           {user ? (
             <nav
-              className="segmented-nav tabs-switcher hidden md:inline-flex"
+              className="segmented-nav tabs-switcher"
               role="tablist"
               aria-label="Dashboard views"
               onKeyDown={handleTabKeyDown}
@@ -230,7 +230,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         </div>
 
         {/* Right: Luminora Minimalist Action Bar */}
-        <div className="flex items-center gap-2 sm:gap-2.5 md:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3 shrink-0">
           {/* Subtle Tariff Rate Pill */}
           {user && (
             <div className="relative shrink-0" ref={tariffPopoverRef}>

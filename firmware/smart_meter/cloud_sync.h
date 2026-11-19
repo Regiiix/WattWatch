@@ -40,13 +40,13 @@ class CloudSyncClient {
 #else
     tlsClient_.setInsecure();
 #endif
-    tlsClient_.setHandshakeTimeout(8);      // Seconds: override 120s default so WDT never trips
-    tlsClient_.setConnectionTimeout(4000);  // Milliseconds
-    tlsClient_.setTimeout(4000);            // Milliseconds stream read timeout
+    tlsClient_.setHandshakeTimeout(5);      // Seconds: override 120s default so WDT never trips
+    tlsClient_.setConnectionTimeout(2500);  // Milliseconds
+    tlsClient_.setTimeout(2500);            // Milliseconds stream read timeout
 
     https_.setReuse(true);
-    https_.setConnectTimeout(4000);
-    https_.setTimeout(4000);
+    https_.setConnectTimeout(2500);
+    https_.setTimeout(2500);
   }
 
   void resetSocket() {
@@ -105,13 +105,13 @@ class CloudSyncClient {
       return;
     }
 
-    // Only after live sync succeeds, flush at most 1 queued historical sample per cycle
+    // Only after live sync succeeds, burst-flush up to OFFLINE_FLUSH_BATCH_MAX queued samples
     TelemetryFrame buffered;
-    if (queue.peek(buffered)) {
+    for (uint8_t flushed = 0; flushed < OFFLINE_FLUSH_BATCH_MAX && WiFi.status() == WL_CONNECTED; flushed++) {
+      if (!queue.peek(buffered)) break;
       esp_task_wdt_reset();
-      if (sendFrame(buffered)) {
-        queue.commitDequeue();
-      }
+      if (!sendFrame(buffered)) break;
+      queue.commitDequeue();
       esp_task_wdt_reset();
     }
   }
@@ -147,9 +147,7 @@ class CloudSyncClient {
       nextPaired = true;
     } else {
       unpairStreak_++;
-      if (!cachedPaired_ || unpairStreak_ >= 2) {
-        nextPaired = false;
-      }
+      nextPaired = false;
     }
 
     portENTER_CRITICAL(&stateMux);
@@ -158,10 +156,36 @@ class CloudSyncClient {
     persistPairedStateIfChanged(nextPaired);
   }
 
+  static void escapeJsonString(const char *src, char *dst, size_t dstLen) {
+    if (dst == nullptr || dstLen == 0) return;
+    if (src == nullptr) {
+      dst[0] = '\0';
+      return;
+    }
+    size_t j = 0;
+    for (size_t i = 0; src[i] != '\0' && j + 2 < dstLen; i++) {
+      const char c = src[i];
+      if (c == '"' || c == '\\') {
+        dst[j++] = '\\';
+        dst[j++] = c;
+      } else if (static_cast<unsigned char>(c) >= 0x20) {
+        dst[j++] = c;
+      }
+    }
+    dst[j] = '\0';
+  }
+
   bool sendFrameOnce(const TelemetryFrame &frame, bool reuseSocket, int &outHttpCode) {
+#ifdef WATTWATCH_ROOT_CA_PEM
+    if (time(nullptr) > 1000000000) {
+      tlsClient_.setCACert(WATTWATCH_ROOT_CA_PEM);
+    } else {
+      tlsClient_.setInsecure();
+    }
+#endif
     https_.setReuse(reuseSocket);
-    https_.setConnectTimeout(4000);
-    https_.setTimeout(4000);
+    https_.setConnectTimeout(2500);
+    https_.setTimeout(2500);
 
     if (!https_.begin(tlsClient_, endpointUrl_)) {
       outHttpCode = -1;
@@ -179,13 +203,18 @@ class CloudSyncClient {
       https_.addHeader("Connection", "close");
     }
 
+    char safeDeviceId[64];
+    char safeDeviceKey[128];
+    escapeJsonString(deviceId_, safeDeviceId, sizeof(safeDeviceId));
+    escapeJsonString(deviceApiKey_, safeDeviceKey, sizeof(safeDeviceKey));
+
     char payload[512];
     snprintf(
       payload,
       sizeof(payload),
       "{\"p_device_id\":\"%s\",\"p_device_key\":\"%s\",\"p_voltage\":%.2f,\"p_current\":%.3f,\"p_power\":%.2f,\"p_energy\":%.4f,\"p_frequency\":%.1f,\"p_pf\":%.2f,\"p_pairing_code\":null,\"p_updated_at_ms\":%llu,\"p_timestamp_source\":\"%s\"}",
-      deviceId_,
-      deviceApiKey_,
+      safeDeviceId,
+      safeDeviceKey,
       isnan(frame.voltage) ? 0.0f : frame.voltage,
       isnan(frame.current) ? 0.0f : frame.current,
       isnan(frame.power) ? 0.0f : frame.power,
@@ -197,6 +226,8 @@ class CloudSyncClient {
     );
 
     const int httpCode = https_.POST(reinterpret_cast<uint8_t *>(payload), strlen(payload));
+    zeroizeBuffer(safeDeviceKey, sizeof(safeDeviceKey));
+    zeroizeBuffer(payload, sizeof(payload));
     outHttpCode = httpCode;
     if (httpCode >= 200 && httpCode < 300) {
       // getString() cleanly drains chunked / Content-Length responses so reused TLS sockets stay synced

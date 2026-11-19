@@ -123,13 +123,12 @@ class LcdUi {
   }
 
   void renderTelemetry(
-    uint8_t page,
     const SharedRuntimeState &state,
     const TelemetryFrame &frame,
     const char *deviceId
   ) {
     if (millis() < state.ipDisplayUntilMs) {
-      showStatus("Wi-Fi Connected!", state.ipStr, "Live sync active", "Tap BOOT for details");
+      showStatus("Wi-Fi Connected!", state.ipStr, "Live sync active", deviceId);
       return;
     }
 
@@ -140,6 +139,7 @@ class LcdUi {
     }
 
     uint8_t buf[LCD_COLS];
+    char left[24];
     char value[24];
     char text[32];
 
@@ -150,7 +150,7 @@ class LcdUi {
       const unsigned int remSec = static_cast<unsigned int>(
         (OFFLINE_GRACE_PERIOD_MS - (millis() - state.offlineStartMs)) / 1000
       );
-      composeHeader(buf, "Reconnecting", page, state);
+      composeHeader(buf, "Reconnecting", state);
       commitRow(0, buf);
       formatWattsHero(frame.power, value, sizeof(value));
       labelValue(buf, "Power", value);
@@ -168,7 +168,7 @@ class LcdUi {
     const bool isCritical = !frame.pzemInvalid && frame.power >= LOAD_CRITICAL_WATTS;
     const bool isCaution  = !frame.pzemInvalid && frame.power >= LOAD_CAUTION_WATTS;
 
-    // ---- Row 0: header ----
+    // ---- Row 0: Unified Status & Wi-Fi Signal Header (All-in-One Screen) ----
     if (isCritical) {
       leftText(buf, "! UNPLUG NOW >2200W!");
       wake();
@@ -186,79 +186,55 @@ class LcdUi {
       } else {
         status = "LIVE Synced";
       }
-      composeHeader(buf, status, page, state);
+      composeHeader(buf, status, state);
     }
     commitRow(0, buf);
 
-    if (page == 0) {
-      // ---- Page 1/3: power, load bar, summary ----
-      if (frame.pzemInvalid) {
-        labelValue(buf, "Power", "0.0 W");
-        commitRow(1, buf);
-        drawLoadBar(buf, 0.0f);
-        commitRow(2, buf);
-        if (state.isPaired) {
-          leftText(buf, "Connect wall outlet");
-        } else {
-          snprintf(text, sizeof(text), "Pair: %s", deviceId);
-          leftText(buf, text);
-        }
-        commitRow(3, buf);
-        return;
-      }
-
-      formatWattsHero(frame.power, value, sizeof(value));
-      labelValue(buf, "Power", value);
+    // ---- All-in-One 4-Row Screen (Power, Voltage, Current, Energy, PF, Hz) ----
+    if (frame.pzemInvalid) {
+      labelValue(buf, "Power", "0.0 W");
       commitRow(1, buf);
-
-      drawLoadBar(buf, frame.power / LOAD_CRITICAL_WATTS);
+      labelValue(buf, "0.0 V", "0.000 A");
       commitRow(2, buf);
-
-      if (!state.isOnline && state.offlineCount > 0) {
-        snprintf(text, sizeof(text), "Saved offline %u/%u",
-                 static_cast<unsigned>(state.offlineCount),
-                 static_cast<unsigned>(OFFLINE_QUEUE_CAP));
-      } else if (!state.isPaired && state.isOnline) {
+      if (state.isPaired) {
+        leftText(buf, "Connect wall outlet");
+      } else {
         snprintf(text, sizeof(text), "Pair: %s", deviceId);
-      } else if (frame.energy >= 100.0f) {
-        snprintf(text, sizeof(text), "%.0fV %.2fA %.2fkWh",
-                 frame.voltage, frame.current, frame.energy);
-      } else {
-        snprintf(text, sizeof(text), "%.0fV %.2fA %.3fkWh",
-                 frame.voltage, frame.current, frame.energy);
+        leftText(buf, text);
       }
-      leftText(buf, text);
       commitRow(3, buf);
-
-    } else if (page == 1) {
-      // ---- Page 2/3: electrical detail ----
-      snprintf(value, sizeof(value), "%.1f V", frame.voltage);
-      labelValue(buf, "Voltage", value);
-      commitRow(1, buf);
-      snprintf(value, sizeof(value), "%.3f A", frame.current);
-      labelValue(buf, "Current", value);
-      commitRow(2, buf);
-      snprintf(text, sizeof(text), "PF %.2f    %.0f Hz", frame.pf, frame.frequency);
-      leftText(buf, text);
-      commitRow(3, buf);
-
-    } else {
-      // ---- Page 3/3: device + network ----
-      snprintf(text, sizeof(text), "ID %s", deviceId);
-      leftText(buf, text);
-      commitRow(1, buf);
-      if (state.isOnline) {
-        snprintf(text, sizeof(text), "IP %s", state.ipStr);
-      } else {
-        snprintf(text, sizeof(text), "Offline buf %u/%u",
-                 static_cast<unsigned>(state.offlineCount),
-                 static_cast<unsigned>(OFFLINE_QUEUE_CAP));
-      }
-      leftText(buf, text);
-      commitRow(2, buf);
-      leftText(buf, "Hold BOOT 4s=WiFiRst");
-      commitRow(3, buf);
+      return;
     }
+
+    // Row 1: Hero Active Power (Watts)
+    formatWattsHero(frame.power, value, sizeof(value));
+    labelValue(buf, "Power", value);
+    commitRow(1, buf);
+
+    // Row 2: Mains Voltage (V) flush left + Load Current (A) flush right
+    snprintf(left, sizeof(left), "%.1f V", frame.voltage);
+    snprintf(value, sizeof(value), "%.3f A", frame.current);
+    labelValue(buf, left, value);
+    commitRow(2, buf);
+
+    // Row 3: Accumulated Energy (kWh) + Power Factor (PF) + Frequency (Hz)
+    if (!state.isOnline && state.offlineCount > 0) {
+      snprintf(text, sizeof(text), "%.2fkWh Buf:%u/%u",
+               frame.energy,
+               static_cast<unsigned>(state.offlineCount),
+               static_cast<unsigned>(OFFLINE_QUEUE_CAP));
+    } else if (frame.energy >= 100.0f) {
+      snprintf(text, sizeof(text), "%.1fkWh PF%.2f %.0fHz",
+               frame.energy, frame.pf, frame.frequency);
+    } else if (frame.energy >= 10.0f) {
+      snprintf(text, sizeof(text), "%.2fkWh PF%.2f %.0fHz",
+               frame.energy, frame.pf, frame.frequency);
+    } else {
+      snprintf(text, sizeof(text), "%.3fkWh PF%.2f %.0fHz",
+               frame.energy, frame.pf, frame.frequency);
+    }
+    leftText(buf, text);
+    commitRow(3, buf);
   }
 
  private:
@@ -315,15 +291,15 @@ class LcdUi {
       buf[i] = static_cast<uint8_t>(label[i]);
   }
 
-  // Header: status text (cols 0-13), page "n/3" (cols 15-17), Wi-Fi (col 19)
-  void composeHeader(uint8_t *buf, const char *status, uint8_t page,
+  // Header: status text (cols 0-13), network tag (cols 14-17), Wi-Fi glyph (col 19)
+  void composeHeader(uint8_t *buf, const char *status,
                      const SharedRuntimeState &state) {
     fillSpaces(buf);
     for (uint8_t i = 0; i < 14 && status[i] != '\0'; i++)
       buf[i] = static_cast<uint8_t>(status[i]);
-    buf[15] = static_cast<uint8_t>('1' + (page % 3));
-    buf[16] = '/';
-    buf[17] = '3';
+    const char *tag = state.isOnline ? "WiFi" : "LOC ";
+    for (uint8_t i = 0; i < 4 && tag[i] != '\0'; i++)
+      buf[14 + i] = static_cast<uint8_t>(tag[i]);
     // Wi-Fi icon: col 19.  Offline → 'x', weak/mid → slot 6, strong → slot 7
     if (!state.isOnline) {
       buf[19] = 'x';
