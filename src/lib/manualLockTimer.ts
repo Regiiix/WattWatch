@@ -211,6 +211,14 @@ export function computeTimerProgressPct(
   return Math.round((elapsedMs / totalMs) * 1000) / 10;
 }
 
+function formatNotificationEnergy(usageKwh: number): string {
+  const kwh = Number(usageKwh || 0);
+  if (kwh > 0 && kwh < 0.01) {
+    return `${(kwh * 1000).toFixed(1)} Wh`;
+  }
+  return `${kwh.toFixed(3)} kWh`;
+}
+
 export function buildCompletionNotificationCopy(params: {
   applianceName: string;
   usageKwh: number;
@@ -219,20 +227,20 @@ export function buildCompletionNotificationCopy(params: {
   completionReason?: string | null;
 }): { title: string; body: string } {
   const name = params.applianceName?.trim() || "Locked Appliance";
-  const kwhText = `${Number(params.usageKwh || 0).toFixed(3)} kWh`;
+  const energyText = formatNotificationEnergy(params.usageKwh);
   const costText = `\u20B1${Number(params.cost || 0).toFixed(2)}`;
-  const durLabel = params.targetDurationSec ? `${formatLockDurationLabel(params.targetDurationSec)} ` : "";
+  const durLabel = params.targetDurationSec ? formatLockDurationLabel(params.targetDurationSec) : "";
 
   if (params.completionReason === "unplugged") {
     return {
-      title: `Manual Lock Stopped: ${name}`,
-      body: `Device went idle/off. Recorded ${kwhText} (${costText}).`
+      title: "Manual Lock Stopped",
+      body: `${name} went idle/off \u00B7 ${energyText} (${costText}).`
     };
   }
 
   return {
-    title: `${durLabel}Test Complete: ${name}`,
-    body: `Total consumption: ${kwhText} (${costText}). Cloud lock switched back to Auto Detect.`
+    title: durLabel ? `${durLabel} Test Complete` : "Test Complete",
+    body: `${name} \u00B7 ${energyText} (${costText})\nAuto Detect restored.`
   };
 }
 

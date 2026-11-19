@@ -44,11 +44,14 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: "/icons/wattwatch-plug-192.png",
-      badge: "/icons/wattwatch-plug-192.png",
+      badge: "/icons/wattwatch-badge-96.png",
       tag: `wattwatch-lock-${payload.sessionId}`,
-      renotify: true,
-      requireInteraction: true,
-      vibrate: [180, 90, 180],
+      requireInteraction: false,
+      vibrate: [140, 60, 140],
+      actions: [
+        { action: "view", title: "View Details" },
+        { action: "dismiss", title: "Dismiss" }
+      ],
       data: { url: sanitizeSameOriginPath(payload.url), sessionId: payload.sessionId }
     })
   );
@@ -56,6 +59,9 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  if (event.action === "dismiss") {
+    return;
+  }
   const targetUrl = sanitizeSameOriginPath(
     event.notification.data && event.notification.data.url
   );

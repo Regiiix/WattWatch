@@ -155,17 +155,20 @@ Deno.serve(async (req: Request) => {
     webpush.setVapidDetails(subject, publicKey, privateKey);
 
     const appliance = payload.applianceName?.trim() || "Locked Appliance";
-    const durPrefix = formatDurationLabel(payload.targetDurationSec);
+    const durPrefix = formatDurationLabel(payload.targetDurationSec).trim();
     const isTimer = payload.completionReason !== "unplugged";
     const title = isTimer
-      ? `${durPrefix}Test Complete: ${appliance}`
-      : `Manual Lock Stopped: ${appliance}`;
+      ? (durPrefix ? `${durPrefix} Test Complete` : "Test Complete")
+      : "Manual Lock Stopped";
 
-    const kwhText = Number(payload.usageKwh ?? 0).toFixed(3);
+    const rawKwh = Number(payload.usageKwh ?? 0);
+    const energyText = rawKwh > 0 && rawKwh < 0.01
+      ? `${(rawKwh * 1000).toFixed(1)} Wh`
+      : `${rawKwh.toFixed(3)} kWh`;
     const costText = Number(payload.cost ?? 0).toFixed(2);
     const body = isTimer
-      ? `Used ${kwhText} kWh (₱${costText}) — Tap to inspect breakdown.`
-      : `Device powered off or idle. Recorded ${kwhText} kWh (₱${costText}).`;
+      ? `${appliance} · ${energyText} (₱${costText})\nAuto Detect restored.`
+      : `${appliance} went idle/off · ${energyText} (₱${costText}).`;
 
     const notificationJson = JSON.stringify({
       title,

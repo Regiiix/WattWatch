@@ -212,14 +212,21 @@ export async function showCompletionSystemNotification(params: {
         (await navigator.serviceWorker.getRegistration("/")) ??
         (await registerServiceWorker());
       if (reg && typeof reg.showNotification === "function") {
-        await reg.showNotification(params.title, {
+        const options: NotificationOptions & {
+          actions?: Array<{ action: string; title: string }>;
+        } = {
           body: params.body,
-          icon: "/icon.svg",
-          badge: "/icon.svg",
+          icon: "/icons/wattwatch-plug-192.png",
+          badge: "/icons/wattwatch-badge-96.png",
           tag: `wattwatch-lock-${params.sessionId}`,
-          requireInteraction: true,
+          requireInteraction: false,
+          actions: [
+            { action: "view", title: "View Details" },
+            { action: "dismiss", title: "Dismiss" }
+          ],
           data: { url: "/", sessionId: params.sessionId }
-        });
+        };
+        await reg.showNotification(params.title, options);
         return;
       }
     }
@@ -227,7 +234,7 @@ export async function showCompletionSystemNotification(params: {
     if (typeof Notification === "function") {
       new Notification(params.title, {
         body: params.body,
-        icon: "/icon.svg",
+        icon: "/icons/wattwatch-plug-192.png",
         tag: `wattwatch-lock-${params.sessionId}`
       });
     }

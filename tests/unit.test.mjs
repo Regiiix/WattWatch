@@ -782,9 +782,20 @@ const fanDoneCopy = buildCompletionNotificationCopy({
   completionReason: "timer_completed"
 });
 assert.ok(fanDoneCopy.title.includes("8 hrs Test Complete"));
-assert.ok(fanDoneCopy.title.includes("Electric Fan"));
+assert.ok(fanDoneCopy.body.includes("Electric Fan"));
 assert.ok(fanDoneCopy.body.includes("0.351 kWh"));
 assert.ok(fanDoneCopy.body.includes("\u20B15.21"));
+
+const smallDoneCopy = buildCompletionNotificationCopy({
+  applianceName: "Vivo Phone Charger",
+  usageKwh: 0.0008,
+  cost: 0.01,
+  targetDurationSec: 60,
+  completionReason: "timer_completed"
+});
+assert.equal(smallDoneCopy.title, "1 min Test Complete");
+assert.ok(smallDoneCopy.body.includes("Vivo Phone Charger"));
+assert.ok(smallDoneCopy.body.includes("0.8 Wh"));
 
 const makeMemStore = () => {
   const map = new Map();
