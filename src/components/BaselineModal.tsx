@@ -216,7 +216,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             {/* Live Reading Preview */}
             <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] flex justify-between items-center text-xs font-mono">
               <span className="text-[var(--text-muted)]">Plug Idle Power Draw:</span>
-              <span className="text-sm font-bold text-sky-400">
+              <span className="text-sm font-bold text-sky-700 dark:text-sky-400">
                 {formatWatts(currentLiveWatt)}
               </span>
             </div>
@@ -262,7 +262,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             <div className="space-y-2 max-w-xs mx-auto">
               <div className="flex justify-between text-xs font-mono text-[var(--text-muted)]">
                 <span>Checking... ({samples.length}/10s)</span>
-                <span className="text-sky-400 font-bold">{progressPct}%</span>
+                <span className="text-sky-700 dark:text-sky-400 font-bold">{progressPct}%</span>
               </div>
               <div className="progress-track">
                 <div
@@ -276,7 +276,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] font-mono text-xs shadow-sm">
               <span className="pulse-dot" aria-hidden="true" />
               <span className="text-[var(--text-muted)]">Plug Idle Draw:</span>
-              <span className="text-sky-400 font-bold text-sm">
+              <span className="text-sky-700 dark:text-sky-400 font-bold text-sm">
                 {formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower) : 1.0)}
               </span>
             </div>
@@ -287,14 +287,18 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
         {step === "complete" && (
           <div className="space-y-4">
             <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-center space-y-2">
-              <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 mx-auto flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 mx-auto flex items-center justify-center">
                 <CheckIcon size={20} />
               </div>
-              <h3 className="text-base font-semibold text-emerald-400">
+              <h3 className="text-base font-semibold text-emerald-800 dark:text-emerald-300">
                 Self-Check Complete!
               </h3>
               <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto leading-relaxed">
-                Your plug uses <strong className="text-emerald-300 font-mono text-sm">{formatWatts(measuredResult)}</strong> of background power. WattWatch will now subtract this automatically from all your appliances!
+                Your plug uses{" "}
+                <strong className="inline-block px-1.5 py-0.5 mx-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200 font-mono text-sm font-bold">
+                  {formatWatts(measuredResult)}
+                </strong>{" "}
+                of background power. WattWatch will now subtract this automatically from all your appliances!
               </p>
             </div>
 
@@ -302,7 +306,9 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2 text-xs font-mono">
               <div className="flex justify-between text-[var(--text-muted)]">
                 <span>Plug Background Power:</span>
-                <span className="text-sky-400 font-semibold">-{formatWatts(measuredResult)}</span>
+                <span className="text-sky-700 dark:text-sky-400 font-semibold">
+                  {measuredResult > 0 ? `-${formatWatts(measuredResult)}` : "0.0 W"}
+                </span>
               </div>
               <div className="pt-2 border-t border-[var(--border)] text-[var(--text-dim)] leading-relaxed">
                 Now when you plug in a fan, TV, or ref, you see only what that appliance actually uses.
