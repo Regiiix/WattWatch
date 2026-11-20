@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { checkRateLimit, extractClientIp } from "@/lib/rateLimit";
 
-const PAIRING_PRESENCE_GATE_WINDOW_MS = 30000; // 30s presence window aligned with dashboard OFFLINE_TIMEOUT_MS
+const PAIRING_PRESENCE_GATE_WINDOW_MS = 45000; // 45s presence window aligned with dashboard OFFLINE_TIMEOUT_MS
 
 function computeOwnerToken(userId: string, deviceId: string): string {
   return createHash("sha256").update(`${userId}:${deviceId}`).digest("hex");

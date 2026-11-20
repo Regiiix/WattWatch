@@ -105,7 +105,8 @@ export const PairModal: React.FC<PairModalProps> = ({
         const res = await fetch(`/api/device/pair?deviceId=${encodeURIComponent(deviceId)}`, {
           headers: {
             Authorization: `Bearer ${session.access_token}`
-          }
+          },
+          cache: "no-store"
         });
 
         if (res.ok && isMounted) {
@@ -303,7 +304,7 @@ export const PairModal: React.FC<PairModalProps> = ({
                 Plugged in but still offline? Reset or update Wi-Fi
               </summary>
               <ol className="mt-1.5 pl-4 space-y-1 text-xs text-[var(--text-muted)] list-decimal leading-relaxed">
-                <li>Unplug the plug and plug it back in. If the saved Wi-Fi is not found within <strong className="text-[var(--text-heading)]">15 seconds</strong>, the screen automatically opens Wi-Fi setup mode for <strong className="text-[var(--text-heading)]">5 minutes</strong> (and stays open as long as your phone is connected).</li>
+                <li>Unplug the plug and plug it back in. If the saved Wi-Fi is not found within <strong className="text-[var(--text-heading)]">30 seconds</strong>, the screen automatically opens Wi-Fi setup mode for <strong className="text-[var(--text-heading)]">5 minutes</strong> (and stays open as long as your phone is connected).</li>
                 <li>On your phone or laptop, tap the <strong className="font-mono text-[var(--text-heading)]">WattWatch-Setup</strong> Wi-Fi network (no password needed — the setup page opens automatically).</li>
                 <li>If the setup page does not pop up on its own, open <strong className="font-mono text-[var(--text-heading)]">http://192.168.4.1</strong> in your browser and select your Wi-Fi.</li>
               </ol>

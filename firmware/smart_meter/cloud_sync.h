@@ -40,13 +40,13 @@ class CloudSyncClient {
 #else
     tlsClient_.setInsecure();
 #endif
-    tlsClient_.setHandshakeTimeout(5);      // Seconds: override 120s default so WDT never trips
-    tlsClient_.setConnectionTimeout(2500);  // Milliseconds
-    tlsClient_.setTimeout(2500);            // Milliseconds stream read timeout
+    tlsClient_.setHandshakeTimeout(3);      // Seconds: fail fast on stalled TLS handshakes
+    tlsClient_.setConnectionTimeout(2000);  // Milliseconds
+    tlsClient_.setTimeout(2000);            // Milliseconds stream read timeout
 
     https_.setReuse(true);
-    https_.setConnectTimeout(2500);
-    https_.setTimeout(2500);
+    https_.setConnectTimeout(2000);
+    https_.setTimeout(2000);
   }
 
   void resetSocket() {
@@ -105,13 +105,13 @@ class CloudSyncClient {
       return;
     }
 
-    // Only after live sync succeeds, burst-flush up to OFFLINE_FLUSH_BATCH_MAX queued samples
+    // Flush at most 1 queued offline sample per live send cycle so backlog draining never starves live 1Hz telemetry
     TelemetryFrame buffered;
-    for (uint8_t flushed = 0; flushed < OFFLINE_FLUSH_BATCH_MAX && WiFi.status() == WL_CONNECTED; flushed++) {
-      if (!queue.peek(buffered)) break;
+    if (WiFi.status() == WL_CONNECTED && queue.peek(buffered)) {
       esp_task_wdt_reset();
-      if (!sendFrame(buffered)) break;
-      queue.commitDequeue();
+      if (sendFrame(buffered)) {
+        queue.commitDequeue();
+      }
       esp_task_wdt_reset();
     }
   }
@@ -183,9 +183,13 @@ class CloudSyncClient {
       tlsClient_.setInsecure();
     }
 #endif
+    if (reuseSocket && !tlsClient_.connected()) {
+      https_.end();
+      tlsClient_.stop();
+    }
     https_.setReuse(reuseSocket);
-    https_.setConnectTimeout(2500);
-    https_.setTimeout(2500);
+    https_.setConnectTimeout(2000);
+    https_.setTimeout(2000);
 
     if (!https_.begin(tlsClient_, endpointUrl_)) {
       outHttpCode = -1;

@@ -22,14 +22,14 @@ interface UseDeviceTelemetryOptions {
   enabled?: boolean;
 }
 
-// Timing constants — preserve 25s offline tolerance while tightening watchdog & reconnect responsiveness
-const ONLINE_WINDOW_MS  = 12000; // <= 12 s since last packet => ONLINE
-const DELAYED_WINDOW_MS = 20000; // 12–20 s since last packet => DELAYED
-const OFFLINE_TIMEOUT_MS = 25000; // > 25 s sustained silence => OFFLINE
+// Timing constants — aligned with backend 45s window to tolerate real-world ESP32 TLS reconnects
+const ONLINE_WINDOW_MS  = 18000; // <= 18 s since last packet => ONLINE
+const DELAYED_WINDOW_MS = 35000; // 18–35 s since last packet => DELAYED
+const OFFLINE_TIMEOUT_MS = 45000; // > 45 s sustained silence => OFFLINE
 
 // How often the adaptive fallback poll runs (ms)
 const FAST_POLL_INTERVAL_MS = 2000; // when Realtime is disconnected or device is silent
-const SLOW_POLL_INTERVAL_MS = 15000; // lightweight safety net when Realtime is live and fresh
+const SLOW_POLL_INTERVAL_MS = 12000; // start probing after 12 s of Realtime silence before offline triggers
 
 export function useDeviceTelemetry({
   deviceId = "smart-wire-01",
@@ -53,6 +53,8 @@ export function useDeviceTelemetry({
   const lastFullTelemetryAtRef = useRef<number>(0);
   const isOwnerPairedRef = useRef<boolean | null>(null);
   isOwnerPairedRef.current = isOwnerPaired;
+  const readingRef = useRef<TelemetryReading | null>(initialReading);
+  readingRef.current = reading;
 
   // Allow developer and test harness mock telemetry events regardless of network state
   useEffect(() => {
@@ -181,7 +183,14 @@ export function useDeviceTelemetry({
         const newE = Number(row.energy || 0);
         const newF = Number(row.frequency ?? 60);
         const newPf = Number(row.pf ?? 0);
-        const packetTimestamp = fromRealtime || rowAdvanced ? localReceiptMs : serverRowTime || localReceiptMs;
+        const packetTimestamp =
+          fromRealtime || rowAdvanced
+            ? localReceiptMs
+            : typeof serverAgeMs === "number" && Number.isFinite(serverAgeMs)
+            ? localReceiptMs - Math.max(0, serverAgeMs)
+            : serverRowTime > 0 && hasCalibratedOffsetRef.current
+            ? serverRowTime + clockOffsetMsRef.current
+            : localReceiptMs;
 
         setReading((prev) => {
           if (
@@ -208,7 +217,7 @@ export function useDeviceTelemetry({
             timestamp: packetTimestamp
           };
         });
-      } else if (lastHeartbeatRef.current === 0) {
+      } else if (lastHeartbeatRef.current === 0 && (!serverRowTime || hasCalibratedOffsetRef.current)) {
         setPresenceState("OFFLINE");
         setReading(null);
         setIsLive(false);
@@ -296,9 +305,11 @@ export function useDeviceTelemetry({
               false,
               typeof pairData.ageMs === "number" ? pairData.ageMs : 0
             );
-          } else if (lastHeartbeatRef.current === 0) {
+          } else {
+            lastHeartbeatRef.current = 0;
             setPresenceState("OFFLINE");
             setIsLive(false);
+            setReading(null);
           }
         }
       } catch (_) {
@@ -405,19 +416,26 @@ export function useDeviceTelemetry({
               ownership.isOwnerPaired === true &&
               now - lastFullTelemetryAtRef.current < 3000;
             if (!hasRecentFullTelemetry && pRow.last_seen_at) {
+              // Only mask load to 0 when paired by another account or ownership is still unverified;
+              // preserve probed watts for unpaired users so live detection never flashes back to 0.0 W.
+              const shouldMaskLoad = ownership.isPairedByOtherUser !== false;
+              const prevReading = shouldMaskLoad ? null : readingRef.current;
               applyFreshReading(
                 {
                   updated_at: pRow.last_seen_at,
                   voltage: Number(pRow.voltage_v ?? 0),
-                  current: 0,
-                  power: 0,
-                  energy: 0,
-                  frequency: 60,
-                  pf: 0
+                  current: prevReading ? prevReading.current : 0,
+                  power: prevReading ? prevReading.power : 0,
+                  energy: prevReading ? prevReading.energy : 0,
+                  frequency: prevReading ? prevReading.frequency : 60,
+                  pf: prevReading ? prevReading.pf : 0
                 },
                 now,
                 true
               );
+              if (!shouldMaskLoad && !ownership.isOwnerPaired && now - lastProbeTime >= 6000) {
+                void probeApiForPresence(false);
+              }
             }
           }
         )
@@ -490,9 +508,9 @@ export function useDeviceTelemetry({
     window.addEventListener("online", handleResumeSync);
     window.addEventListener("pageshow", handleResumeSync);
 
-    // Hysteresis watchdog: ONLINE (<=12s) -> DELAYED (12-25s) -> OFFLINE (>25s)
-    // Runs every 1 s so transitions fire promptly at threshold without extra polling overhead.
-    let wasOffline = false;
+    // Hysteresis watchdog: ONLINE (<=18s) -> DELAYED (18-45s) -> OFFLINE (>45s, confirmed with server)
+    // Runs every 1 s so transitions fire promptly without prematurely wiping live readings on brief TLS jitter.
+    let wasOfflineProbeSent = false;
     const watchdog = setInterval(() => {
       if (!isMounted) return;
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
@@ -500,22 +518,28 @@ export function useDeviceTelemetry({
 
       const elapsed = Date.now() - lastHeartbeatRef.current;
       if (elapsed > OFFLINE_TIMEOUT_MS) {
-        setPresenceState("OFFLINE");
-        setIsLive(false);
-        setReading(null);
-        // Force a probe the first time we cross into OFFLINE so API can confirm
-        if (!wasOffline) {
-          wasOffline = true;
+        if (!wasOfflineProbeSent) {
+          wasOfflineProbeSent = true;
           probeApiForPresence(true);
         }
+        // Only force OFFLINE after server probe confirms or 4s network grace passes
+        if (elapsed > OFFLINE_TIMEOUT_MS + 4000) {
+          setPresenceState("OFFLINE");
+          setIsLive(false);
+          setReading(null);
+        } else {
+          setPresenceState("DELAYED");
+        }
       } else if (elapsed > DELAYED_WINDOW_MS) {
-        wasOffline = false;
+        wasOfflineProbeSent = false;
         setPresenceState("DELAYED");
+        probeApiForPresence(false);
       } else if (elapsed > ONLINE_WINDOW_MS) {
-        wasOffline = false;
+        wasOfflineProbeSent = false;
         setPresenceState("DELAYED");
+        probeApiForPresence(false);
       } else {
-        wasOffline = false;
+        wasOfflineProbeSent = false;
         setPresenceState("ONLINE");
       }
     }, 1000);
