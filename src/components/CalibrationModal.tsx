@@ -891,35 +891,66 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <div
                 role="status"
                 aria-live="polite"
-                className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/[0.1] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+                className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 ${
+                  isPairedByOtherUser || isLive
+                    ? "border-amber-500/40 bg-amber-500/[0.1]"
+                    : "border-[var(--border)] bg-[var(--surface-sunken)]"
+                }`}
               >
                 <div className="flex items-start gap-2.5 min-w-0">
-                  <ZapIcon size={16} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <ZapIcon
+                    size={16}
+                    className={`shrink-0 mt-0.5 ${
+                      isPairedByOtherUser || isLive
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-[var(--text-muted)]"
+                    }`}
+                  />
                   <div className="min-w-0 text-xs leading-relaxed text-[var(--text-heading)]">
-                    <strong className="font-bold block text-amber-800 dark:text-amber-200">
+                    <strong
+                      className={`font-bold block ${
+                        isPairedByOtherUser || isLive
+                          ? "text-amber-800 dark:text-amber-200"
+                          : "text-[var(--text-heading)]"
+                      }`}
+                    >
                       {isPairedByOtherUser
                         ? "Smart Plug Paired to Another Account"
                         : isLive
                         ? `Smart Plug Detected (${formatWatts(livePower)}) — Not Connected Yet`
-                        : "Smart Plug Not Connected"}
+                        : "Smart Plug Unplugged (Offline)"}
                     </strong>
                     <span className="text-[var(--text-muted)]">
                       {isPairedByOtherUser
                         ? "Unpair the plug from the other account before pairing and testing live."
-                        : "Live dashboard tracking & costs stay at 0.0 W until you connect the plug to this account."}
+                        : isLive
+                        ? "Live dashboard tracking & costs stay at 0.0 W until you connect the plug to this account."
+                        : "Plug your smart plug into a wall outlet to pair it, or continue below with estimated nameplate watts."}
                     </span>
                   </div>
                 </div>
                 {!isPairedByOtherUser && onQuickPair && (
-                  <button
-                    type="button"
-                    onClick={() => void onQuickPair()}
-                    disabled={isQuickPairing}
-                    className="btn-vercel-primary ww-touch-btn shrink-0 w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5"
-                  >
-                    <ZapIcon size={13} />
-                    <span>{isQuickPairing ? "Connecting..." : "Connect Smart Plug Now"}</span>
-                  </button>
+                  isLive ? (
+                    <button
+                      type="button"
+                      onClick={() => void onQuickPair()}
+                      disabled={isQuickPairing}
+                      className="btn-vercel-primary ww-touch-btn shrink-0 w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                    >
+                      <ZapIcon size={13} />
+                      <span>{isQuickPairing ? "Connecting..." : "Connect Smart Plug Now"}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className="btn-vercel-secondary opacity-75 cursor-not-allowed ww-touch-btn shrink-0 w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                      title="Plug your smart plug into a wall outlet first so it comes online"
+                    >
+                      <ZapIcon size={13} />
+                      <span>Plug In Smart Plug First</span>
+                    </button>
+                  )
                 )}
               </div>
             )}
@@ -1076,18 +1107,20 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </div>
             </div>
 
-            {/* Sensor Status Bar */}
-            <div className="px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text-muted)] flex flex-wrap items-center justify-between gap-2 min-w-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className={isLive ? "pulse-dot shrink-0" : "offline-dot shrink-0"} aria-hidden="true" />
-                <span className="font-mono text-xs break-words">
-                  {isLive
-                    ? `Sensor: ${formatWatts(livePower)} (plug background: ${baselineWatts > 0 ? `-${formatWatts(baselineWatts)}` : "0.0 W"})`
-                    : "Sensor offline · Using rated nameplate values"}
-                </span>
+            {/* Sensor Status Bar (hidden when top offline/unpaired banner already covers it) */}
+            {(isPaired || isLive) && (
+              <div className="px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text-muted)] flex flex-wrap items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className={isLive ? "pulse-dot shrink-0" : "offline-dot shrink-0"} aria-hidden="true" />
+                  <span className="font-mono text-xs break-words">
+                    {isLive
+                      ? `Sensor: ${formatWatts(livePower)} (plug background: ${baselineWatts > 0 ? `-${formatWatts(baselineWatts)}` : "0.0 W"})`
+                      : "Sensor offline · Using rated nameplate values"}
+                  </span>
+                </div>
+                <span className="font-mono text-xs text-sky-500 font-semibold shrink-0">10s Quick Check</span>
               </div>
-              <span className="font-mono text-xs text-sky-500 font-semibold shrink-0">10s Quick Check</span>
-            </div>
+            )}
 
             {isLive && livePower < 2 && (
               <div role="status" className="px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
@@ -2534,22 +2567,22 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
         {(step === 1 || step === 3) && (
           <div className="ww-modal-footer shrink-0 px-4 sm:px-6 py-3 border-t border-[var(--border)] bg-[var(--surface-card)]">
             {step === 1 ? (
-              <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2">
+              <div className="flex items-center sm:justify-end gap-2">
                 <button
                   type="button"
-                  className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[38px] flex items-center justify-center"
+                  className="btn-vercel-ghost flex-1 sm:flex-initial sm:w-auto min-h-[44px] sm:min-h-[38px] !px-3 sm:!px-4 flex items-center justify-center"
                   onClick={onClose}
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] flex items-center justify-center gap-1.5"
+                  className="btn-vercel-primary flex-[1.6] sm:flex-initial sm:w-auto min-h-[44px] sm:min-h-[38px] !px-3 sm:!px-4 flex items-center justify-center gap-1.5"
                   disabled={!applianceName.trim() || (safetyRisk.tier === "prohibited" && !hasSafetyAcknowledged)}
                   onClick={() => handleStartCalibration(parsedTargetWatts)}
                 >
                   <ClockIcon size={14} className="shrink-0" />
-                  <span className="sm:hidden truncate">
+                  <span className="sm:hidden whitespace-nowrap">
                     {!isLive ? "Review Cost →" : "Next: Test →"}
                   </span>
                   <span className="hidden sm:inline">

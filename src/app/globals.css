@@ -4357,6 +4357,9 @@ html[data-theme="dark"] .dark\:to-emerald-500\/12 { --ww-grad-to: rgba(16, 185, 
   .sm\:flex { display: flex !important; }
   .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sm\:col-span-1 { grid-column: span 1 / span 1; }
+  .sm\:col-span-2 { grid-column: span 2 / span 2; }
+  .sm\:col-span-3 { grid-column: span 3 / span 3; }
   .sm\:text-lg { font-size: 19px; }
   .sm\:text-2xl { font-size: 26px; }
   .sm\:text-4xl { font-size: 38px; }
