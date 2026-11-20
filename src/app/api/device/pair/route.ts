@@ -440,6 +440,36 @@ export async function DELETE(req: NextRequest) {
       }
     }
 
+    // Close any lingering Auto Detect sessions at their last recorded timestamp so they don't keep counting while unpaired
+    try {
+      const { data: openAutoSessions } = await supabase
+        .from("user_sessions")
+        .select("session_id, last_seen_at, started_at")
+        .eq("user_id", user.id)
+        .eq("device_id", deviceId)
+        .in("status", ["active", "grace_hold"])
+        .neq("disaggregation_method", "manual_lock");
+
+      if (openAutoSessions && openAutoSessions.length > 0) {
+        const nowIso = new Date().toISOString();
+        await Promise.allSettled(
+          openAutoSessions.map((row) =>
+            supabase
+              .from("user_sessions")
+              .update({
+                status: "completed",
+                ended_at: row.last_seen_at || row.started_at || nowIso,
+                updated_at: nowIso
+              })
+              .eq("user_id", user.id)
+              .eq("session_id", row.session_id)
+          )
+        );
+      }
+    } catch {
+      // Non-fatal; client tracker also finalizes stale sessions on hydrate
+    }
+
     return NextResponse.json({
       ok: true,
       uncoupled: true,

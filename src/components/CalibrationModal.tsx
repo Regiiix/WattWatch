@@ -49,6 +49,10 @@ interface CalibrationModalProps {
   baselineWatts: number;
   livePower?: number;
   isLive?: boolean;
+  isPaired?: boolean;
+  isPairedByOtherUser?: boolean;
+  isQuickPairing?: boolean;
+  onQuickPair?: () => Promise<boolean> | void;
   rate?: number;
   onSaveAppliance: (appliance: ApplianceRecord) => void;
   initialAppliance?: ApplianceRecord | null;
@@ -207,6 +211,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   baselineWatts,
   livePower = 0,
   isLive = false,
+  isPaired = true,
+  isPairedByOtherUser = false,
+  isQuickPairing = false,
+  onQuickPair,
   rate = 14.83,
   onSaveAppliance,
   initialAppliance = null
@@ -788,8 +796,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 </h2>
                 {/* Accessible title match for automated test suite */}
                 <span className="sr-only">Calibrate Appliance Profile</span>
-                <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] mt-0.5 truncate">
-                  {isLive
+                <p className={`ww-modal-subtitle text-xs mt-0.5 truncate ${!isPaired ? "text-amber-700 dark:text-amber-300 font-medium" : "text-[var(--text-muted)]"}`}>
+                  {!isPaired
+                    ? isPairedByOtherUser
+                      ? "Smart plug in use by another account"
+                      : isLive
+                      ? `Plug online (${formatWatts(livePower)}) · Not connected yet`
+                      : "Smart plug not connected · Connect to track live usage"
+                    : isLive
                     ? `Smart plug reading ${formatWatts(livePower)} · Plug background deducted (-${formatWatts(baselineWatts)})`
                     : "Smart plug offline · Estimate from nameplate label"}
                 </p>
@@ -873,6 +887,43 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
         {/* STEP 1: Details & Test Duration Selection */}
         {step === 1 && (
           <div className="space-y-3.5">
+            {!isPaired && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/[0.1] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+              >
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <ZapIcon size={16} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0 text-xs leading-relaxed text-[var(--text-heading)]">
+                    <strong className="font-bold block text-amber-800 dark:text-amber-200">
+                      {isPairedByOtherUser
+                        ? "Smart Plug Paired to Another Account"
+                        : isLive
+                        ? `Smart Plug Detected (${formatWatts(livePower)}) — Not Connected Yet`
+                        : "Smart Plug Not Connected"}
+                    </strong>
+                    <span className="text-[var(--text-muted)]">
+                      {isPairedByOtherUser
+                        ? "Unpair the plug from the other account before pairing and testing live."
+                        : "Live dashboard tracking & costs stay at 0.0 W until you connect the plug to this account."}
+                    </span>
+                  </div>
+                </div>
+                {!isPairedByOtherUser && onQuickPair && (
+                  <button
+                    type="button"
+                    onClick={() => void onQuickPair()}
+                    disabled={isQuickPairing}
+                    className="btn-vercel-primary ww-touch-btn shrink-0 w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <ZapIcon size={13} />
+                    <span>{isQuickPairing ? "Connecting..." : "Connect Smart Plug Now"}</span>
+                  </button>
+                )}
+              </div>
+            )}
+
             {isRetestMode && initialAppliance && (
               <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-800 dark:text-sky-300">
                 <div className="flex items-center gap-2 min-w-0">
@@ -2350,8 +2401,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               </div>
 
               {/* 3 Prominent Cost Metric Tiles */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-2.5 font-mono">
-                <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col justify-between">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 font-mono">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col justify-between min-w-0">
                   <span className="text-xs font-mono font-bold tracking-wider uppercase text-slate-700 dark:text-slate-300 block">
                     Per Day
                   </span>
@@ -2359,7 +2410,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     {formatPhp(dailyCost)}
                   </strong>
                 </div>
-                <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col justify-between">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col justify-between min-w-0">
                   <span className="text-xs font-mono font-bold tracking-wider uppercase text-slate-700 dark:text-slate-300 block">
                     Per Week
                   </span>
@@ -2367,12 +2418,12 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     {formatPhp(weeklyCost)}
                   </strong>
                 </div>
-                <div className={`p-2.5 sm:p-3 rounded-xl border flex flex-col justify-between transition-colors ${costSeverity.boxClass}`}>
-                  <div className="flex items-center justify-between">
+                <div className={`col-span-2 sm:col-span-1 p-2.5 sm:p-3 rounded-xl border flex flex-col justify-between min-w-0 transition-colors ${costSeverity.boxClass}`}>
+                  <div className="flex items-center justify-between gap-1.5 flex-wrap">
                     <span className={`text-xs font-mono font-bold tracking-wider uppercase block ${costSeverity.textClass}`}>
                       Per Month
                     </span>
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shrink-0">
                       Projected
                     </span>
                   </div>
@@ -2463,7 +2514,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   id="monthly-cap-input"
                   type="number"
                   inputMode="decimal"
-                  placeholder="e.g. 500 (leave empty for no limit)"
+                  placeholder="e.g. 500 (optional)"
                   className="form-input text-xs sm:text-sm font-mono w-full"
                   value={monthlyCap || ""}
                   onChange={(e) => setMonthlyCap(parseFloat(e.target.value) || 0)}

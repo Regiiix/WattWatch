@@ -144,6 +144,7 @@ export function WattWatchAuthenticatedWorkspace({
   const [isBaselineMeasured, setIsBaselineMeasured] = useState(false);
   const [isPaired, setIsPaired] = useState(false);
   const [isPairedByOtherUser, setIsPairedByOtherUser] = useState(false);
+  const [isQuickPairing, setIsQuickPairing] = useState(false);
   const [user, setUser] = useState<User | null>(initialUser);
   const [cloudStateReady, setCloudStateReady] = useState(false);
   const [userInitialEnergy, setUserInitialEnergy] = useState<number>(0);
@@ -1838,7 +1839,9 @@ export function WattWatchAuthenticatedWorkspace({
     success("Smart plug connected! Step 2 complete. Proceed to Step 3 to calibrate an appliance.", "Smart Plug Paired");
     // Direct focus to next step (Step 3: Calibrate)
     setHighlightStep(3);
-    setActiveTab("dashboard");
+    if (!isCalibrationOpen) {
+      setActiveTab("dashboard");
+    }
     if (user) {
       enablePairedAuthPersistence(user.id);
       try {
@@ -1872,6 +1875,52 @@ export function WattWatchAuthenticatedWorkspace({
       } catch (_) {}
     }
   };
+
+  const handleQuickPairDevice = useCallback(async (): Promise<boolean> => {
+    if (!user || isDemoUser || isQuickPairing) return false;
+    setIsQuickPairing(true);
+    try {
+      const supabase = await getBrowserSupabaseClientAsync();
+      const {
+        data: { session }
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        toastError("Please sign in with your account to connect the smart plug.", "Sign In Required");
+        return false;
+      }
+
+      const res = await fetch("/api/device/pair", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({ deviceId: "smart-wire-01" })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 409 || data.isPairedByOtherUser) {
+          setIsPairedByOtherUser(true);
+        }
+        toastError(data.error || "Could not connect smart plug right now.", "Pairing Failed");
+        return false;
+      }
+
+      await handlePairSuccess({
+        initialEnergy: typeof data.initialEnergy === "number" ? data.initialEnergy : undefined,
+        accumulatedKwh: typeof data.accumulatedKwh === "number" ? data.accumulatedKwh : undefined,
+        activeUntil: typeof data.activeUntil === "string" ? data.activeUntil : undefined
+      });
+      return true;
+    } catch {
+      toastError("Network error while pairing smart plug. Please try again.", "Pairing Failed");
+      return false;
+    } finally {
+      setIsQuickPairing(false);
+    }
+  }, [user, isDemoUser, isQuickPairing, toastError]);
 
   const handleUnpairDevice = useCallback(async () => {
     // 1. Optimistic UI update: instantly revert persistence to session-only & clear lock state
@@ -2330,6 +2379,8 @@ export function WattWatchAuthenticatedWorkspace({
                 isBaselineMeasured={isBaselineMeasured}
                 isPaired={isPaired}
                 isPairedByOtherUser={isPairedByOtherUser}
+                isQuickPairing={isQuickPairing}
+                onQuickPair={handleQuickPairDevice}
                 appliancesCount={appliances.length}
                 appliances={appliances}
                 activeSessions={activeSessions}
@@ -2480,6 +2531,10 @@ export function WattWatchAuthenticatedWorkspace({
           baselineWatts={baselineWatts}
           livePower={liveReading?.power ?? 0}
           isLive={hardwareIsLive}
+          isPaired={isPaired}
+          isPairedByOtherUser={isPairedByOtherUser}
+          isQuickPairing={isQuickPairing}
+          onQuickPair={handleQuickPairDevice}
           rate={rate}
           onSaveAppliance={handleSaveAppliance}
           initialAppliance={retestingAppliance}

@@ -365,8 +365,13 @@ export function useApplianceSessions({
           }
         }
 
-        trackerRef.current = new ApplianceSessionTracker(autoRows);
+        const hydratedTracker = new ApplianceSessionTracker(autoRows);
+        const staleUpdate = hydratedTracker.finalizeStaleEntries(Date.now(), !ctx.isPaired);
+        trackerRef.current = hydratedTracker;
         publishCombinedState(uid);
+        if (staleUpdate.changedSessions.length > 0) {
+          void upsertAutoSessionsToCloud(uid, staleUpdate.changedSessions, true);
+        }
       } catch (_) {
       } finally {
         isReconcilingRef.current = false;
@@ -396,7 +401,9 @@ export function useApplianceSessions({
           const map = new Map<string, UsageSession>();
           for (const m of manualRows) map.set(m.sessionId, m);
           serverManualMapRef.current = map;
-          trackerRef.current = new ApplianceSessionTracker(autoRows);
+          const localTracker = new ApplianceSessionTracker(autoRows);
+          localTracker.finalizeStaleEntries(Date.now(), !isPaired);
+          trackerRef.current = localTracker;
           publishCombinedState(null);
         }
       }
@@ -521,6 +528,20 @@ export function useApplianceSessions({
       window.removeEventListener("pageshow", handlePageShow);
     };
   }, [userId, isPaired, hydrateAndReconcileFromCloud]);
+
+  // Close open Auto Detect sessions immediately when the user unpairs the smart plug
+  const prevIsPairedForCloseRef = useRef<boolean>(isPaired);
+  useEffect(() => {
+    const wasPaired = prevIsPairedForCloseRef.current;
+    prevIsPairedForCloseRef.current = isPaired;
+    if (wasPaired && !isPaired && userId) {
+      const closedUpdate = trackerRef.current.finalizeStaleEntries(Date.now(), true);
+      if (closedUpdate.changedSessions.length > 0) {
+        publishCombinedState(userId);
+        void upsertAutoSessionsToCloud(userId, closedUpdate.changedSessions, true);
+      }
+    }
+  }, [isPaired, userId, publishCombinedState, upsertAutoSessionsToCloud]);
 
   // Step Auto Detect client tracker on incoming live readings (Manual Lock is tracked 24/7 by Postgres)
   useEffect(() => {

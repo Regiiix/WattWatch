@@ -85,6 +85,8 @@ interface DashboardViewProps {
   isBaselineMeasured?: boolean;
   isPaired?: boolean;
   isPairedByOtherUser?: boolean;
+  isQuickPairing?: boolean;
+  onQuickPair?: () => Promise<boolean> | void;
   appliancesCount?: number;
   appliances?: ApplianceRecord[];
   activeSessions?: UsageSession[];
@@ -258,6 +260,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   isBaselineMeasured = false,
   isPaired = false,
   isPairedByOtherUser = false,
+  isQuickPairing = false,
+  onQuickPair,
   appliancesCount = 0,
   appliances = [],
   activeSessions = [],
@@ -802,6 +806,38 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 </button>
               )}
             </div>
+          </div>
+        )}
+
+        {/* Prominent 1-Tap Connect Banner whenever live hardware is online nearby while account is unpaired */}
+        {!isPaired && isLive && !isPairedByOtherUser && (
+          <div
+            className="p-3 sm:p-3.5 rounded-2xl border border-amber-500/45 bg-amber-500/[0.1] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 animate-fade-in"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/35 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                <ZapIcon size={17} />
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-100 block leading-snug">
+                  Smart Plug Online ({formatWatts(reading?.power ?? 0)}) — Not Connected Yet
+                </span>
+                <span className="text-xs text-[var(--text-muted)] block leading-snug">
+                  Live watts and bill calculations stay at 0.0 W until you connect this plug to your dashboard.
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => (onQuickPair ? void onQuickPair() : onOpenPairModal?.())}
+              disabled={isQuickPairing}
+              className="btn-vercel-primary ww-touch-btn w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
+            >
+              <ZapIcon size={14} />
+              <span>{isQuickPairing ? "Connecting..." : "Connect Smart Plug Now"}</span>
+            </button>
           </div>
         )}
 
@@ -1486,7 +1522,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                     <h3 className="ww-section-heading text-base font-bold text-[var(--text-heading)] tracking-tight truncate">
-                      Live Appliance Detection
+                      <span className="sm:hidden">Live Appliance</span>
+                      <span className="hidden sm:inline">Live Appliance Detection</span>
                     </h3>
                   </div>
                   {/* Compact Live Status Badge on mobile header */}
@@ -1978,7 +2015,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <div className="mb-2 pb-2.5 sm:pb-3 border-b border-[var(--border)] flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2 min-w-0">
                   <h3 className="ww-section-heading text-base font-bold text-[var(--text-heading)] tracking-tight truncate">
-                    Live Power Usage Graph
+                    <span className="sm:hidden">Live Power</span>
+                    <span className="hidden sm:inline">Live Power Usage Graph</span>
                   </h3>
                   {isLive ? (
                     <LiveFreshnessBadge lastPacketTime={lastPacketTime} presenceState={effectivePresence} />

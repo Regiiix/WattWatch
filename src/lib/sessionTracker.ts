@@ -311,6 +311,29 @@ export class ApplianceSessionTracker {
     };
   }
 
+  /**
+   * Finalizes stale active/grace_hold sessions whose last live sample exceeded SESSION_GRACE_HOLD_MS
+   * (or closes all open sessions immediately when forceCloseAll is true on unpair/sign-out),
+   * stamping `endedAt` at `lastTickMs` rather than inflating duration to `nowMs`.
+   */
+  public finalizeStaleEntries(nowMs: number, forceCloseAll = false): SessionTrackerUpdate {
+    const changed: UsageSession[] = [];
+    for (const [appId, entry] of Array.from(this.activeEntries.entries())) {
+      const idleMs = nowMs - entry.lastTickMs;
+      if (forceCloseAll || idleMs >= SESSION_GRACE_HOLD_MS) {
+        const finalized = this.finalizeEntry(appId, entry, entry.lastTickMs);
+        changed.push(finalized);
+      }
+    }
+    if (changed.length > 0) {
+      this.candidateStreaks.clear();
+    }
+    return {
+      ...this.getSnapshot(),
+      changedSessions: changed
+    };
+  }
+
   private finalizeEntry(key: string, entry: InternalSessionEntry, endMs: number): UsageSession {
     this.activeEntries.delete(key);
     const endIso = new Date(endMs).toISOString();

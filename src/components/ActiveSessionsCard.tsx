@@ -175,11 +175,14 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3">
           {activeSessions.map((session) => {
             const isGrace = session.status === "grace_hold";
+            const lastSeenMs = session.lastSeenAt ? Date.parse(session.lastSeenAt) : NaN;
+            const isPausedOrOffline =
+              isGrace || !isPaired || (Number.isFinite(lastSeenMs) && nowMs - lastSeenMs >= 120_000);
             return (
               <div
                 key={session.sessionId}
                 className={`p-3 sm:p-3.5 rounded-xl border flex flex-col justify-between gap-2.5 sm:gap-3 transition-colors ${
-                  isGrace
+                  isPausedOrOffline
                     ? "bg-amber-500/[0.06] border-amber-500/35"
                     : "bg-[var(--surface)] border-emerald-500/35"
                 }`}
@@ -188,7 +191,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
-                        isGrace
+                        isPausedOrOffline
                           ? "bg-amber-500/15 border-amber-500/30 text-amber-600 dark:text-amber-400"
                           : "bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
                       }`}
@@ -208,12 +211,12 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
 
                   <span
                     className={`inline-flex items-center gap-1 text-xs font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border shrink-0 ${
-                      isGrace
+                      isPausedOrOffline
                         ? "bg-gradient-to-r from-amber-500/20 to-amber-500/10 text-amber-800 dark:text-amber-200 border-amber-500/45"
                         : "bg-gradient-to-r from-emerald-500/20 to-emerald-500/10 text-emerald-800 dark:text-emerald-200 border-emerald-500/45"
                     }`}
                   >
-                    {isGrace ? (
+                    {isPausedOrOffline ? (
                       <>
                         <AlertTriangleIcon size={11} />
                         <span>PAUSED</span>
@@ -233,8 +236,8 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                     <strong className="text-[var(--text-heading)] font-bold">
                       {formatDurationClock(
                         session.startedAt,
-                        isGrace && session.lastSeenAt
-                          ? Date.parse(session.lastSeenAt) || nowMs
+                        isPausedOrOffline && Number.isFinite(lastSeenMs)
+                          ? lastSeenMs
                           : nowMs
                       )}
                     </strong>

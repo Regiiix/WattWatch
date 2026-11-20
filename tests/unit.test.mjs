@@ -1077,4 +1077,52 @@ assert.equal(sentEvent?.event, "force_signout");
 assert.equal(sentEvent?.payload?.userId, "u123");
 assert.equal(sentEvent?.payload?.originClientId, tabId1);
 
+// Stale Session Auto-Finalization & Unpair Cleanup Tests
+const { ApplianceSessionTracker } = await import("../src/lib/sessionTracker.ts");
+const staleStartIso = new Date(1_700_000_000_000).toISOString();
+const staleLastSeenIso = new Date(1_700_000_300_000).toISOString(); // 5 mins after start
+const restoredTracker = new ApplianceSessionTracker([
+  {
+    sessionId: "sess_fan_stale",
+    deviceId: "smart-wire-01",
+    applianceId: "fan-1",
+    applianceName: "Tough Mama Electric Fan",
+    status: "active",
+    usageKwh: 0.0309,
+    cost: 0.49,
+    avgWatts: 45.1,
+    peakWatts: 45.2,
+    startedAt: staleStartIso,
+    lastSeenAt: staleLastSeenIso
+  }
+]);
+// 11.5 hours later, stale entry must close with endedAt clamped to lastSeenAt (not inflated by 11h)
+const staleClosed = restoredTracker.finalizeStaleEntries(1_700_041_700_000, false);
+assert.equal(staleClosed.activeSessions.length, 0);
+assert.equal(staleClosed.changedSessions.length, 1);
+assert.equal(staleClosed.changedSessions[0].status, "completed");
+assert.equal(staleClosed.changedSessions[0].endedAt, staleLastSeenIso);
+
+// Unpairing while an active session was just updated (10s ago) must force-close immediately
+const recentUnpairTracker = new ApplianceSessionTracker([
+  {
+    sessionId: "sess_fan_live",
+    deviceId: "smart-wire-01",
+    applianceId: "fan-1",
+    applianceName: "Tough Mama Electric Fan",
+    status: "active",
+    usageKwh: 0.012,
+    cost: 0.19,
+    avgWatts: 45.0,
+    peakWatts: 45.2,
+    startedAt: staleStartIso,
+    lastSeenAt: staleLastSeenIso
+  }
+]);
+const forcedClose = recentUnpairTracker.finalizeStaleEntries(1_700_000_310_000, true);
+assert.equal(forcedClose.activeSessions.length, 0);
+assert.equal(forcedClose.changedSessions.length, 1);
+assert.equal(forcedClose.changedSessions[0].status, "completed");
+assert.equal(forcedClose.changedSessions[0].endedAt, staleLastSeenIso);
+
 console.log("Unit tests passed: 100+ assertions");
