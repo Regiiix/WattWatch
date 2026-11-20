@@ -84,7 +84,7 @@ void enforceStaRadioStability() {
   WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
   WiFi.STA.bandwidth(WIFI_BW_HT20);  // 20MHz channel improves 2.4GHz SNR and stability inside enclosure
   WiFi.STA.setInactiveTime(WIFI_INACTIVE_TIMEOUT_SEC);  // 15s beacon timeout instead of 6s default
-  WiFi.setTxPower(WIFI_POWER_19_5dBm);  // Full TX power preserves 2.4GHz SNR & DHCP reliability inside enclosure
+  WiFi.setTxPower(WIFI_POWER_15dBm);  // 15dBm avoids PA non-linearity and 3.3V LDO droop bursts while preserving strong SNR
 }
 
 bool beginStaWithSafeConfig(const char *ssid, const char *pass, bool pmfCapable = false) {
@@ -156,47 +156,50 @@ void ensureRedundantDns() {
   }
 }
 
+bool tcpReachableProbe(IPAddress ip, uint16_t port, uint32_t timeoutMs = 1500UL) {
+  if (ip == IPAddress(0, 0, 0, 0)) return false;
+  const int sock = lwip_socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+  if (sock < 0) return false;
+  fcntl(sock, F_SETFL, fcntl(sock, F_GETFL, 0) | O_NONBLOCK);
+
+  struct sockaddr_in addr;
+  memset(&addr, 0, sizeof(addr));
+  addr.sin_family = AF_INET;
+  addr.sin_addr.s_addr = static_cast<uint32_t>(ip);
+  addr.sin_port = htons(port);
+
+  const int rc = lwip_connect(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr));
+  if (rc == 0 || errno == ECONNREFUSED) {
+    lwip_close(sock);
+    return true;
+  }
+  if (errno == EINPROGRESS) {
+    fd_set wfds;
+    FD_ZERO(&wfds);
+    FD_SET(sock, &wfds);
+    struct timeval tv;
+    tv.tv_sec = timeoutMs / 1000UL;
+    tv.tv_usec = (timeoutMs % 1000UL) * 1000UL;
+    const int sel = select(sock + 1, nullptr, &wfds, nullptr, &tv);
+    if (sel > 0) {
+      int sockerr = 0;
+      socklen_t len = sizeof(sockerr);
+      if (getsockopt(sock, SOL_SOCKET, SO_ERROR, &sockerr, &len) == 0 &&
+          (sockerr == 0 || sockerr == ECONNREFUSED)) {
+        lwip_close(sock);
+        return true;
+      }
+    }
+  }
+  lwip_close(sock);
+  return false;
+}
+
 // Fast non-blocking LAN liveness probe: connected OR TCP RST (ECONNREFUSED) proves L2 Wi-Fi + router ARP work
 bool isLocalGatewayReachable() {
   const IPAddress gw = WiFi.gatewayIP();
   if (gw == IPAddress(0, 0, 0, 0)) return false;
-
-  static const uint16_t kPorts[2] = {53, 80};
-  for (size_t i = 0; i < 2; i++) {
-    const int sock = lwip_socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (sock < 0) continue;
-    fcntl(sock, F_SETFL, fcntl(sock, F_GETFL, 0) | O_NONBLOCK);
-
-    struct sockaddr_in addr;
-    memset(&addr, 0, sizeof(addr));
-    addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = static_cast<uint32_t>(gw);
-    addr.sin_port = htons(kPorts[i]);
-
-    const int rc = lwip_connect(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr));
-    if (rc == 0 || errno == ECONNREFUSED) {
-      lwip_close(sock);
-      return true;
-    }
-    if (errno == EINPROGRESS) {
-      fd_set wfds;
-      FD_ZERO(&wfds);
-      FD_SET(sock, &wfds);
-      struct timeval tv = {0, 800000};  // 800ms
-      const int sel = select(sock + 1, nullptr, &wfds, nullptr, &tv);
-      if (sel > 0) {
-        int sockerr = 0;
-        socklen_t len = sizeof(sockerr);
-        if (getsockopt(sock, SOL_SOCKET, SO_ERROR, &sockerr, &len) == 0 &&
-            (sockerr == 0 || sockerr == ECONNREFUSED)) {
-          lwip_close(sock);
-          return true;
-        }
-      }
-    }
-    lwip_close(sock);
-  }
-  return false;
+  return tcpReachableProbe(gw, 53, 800UL) || tcpReachableProbe(gw, 80, 800UL);
 }
 
 bool isSavedSsidVisible(const char *targetSsid) {
@@ -304,6 +307,7 @@ void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
   if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
     consecutiveWifiRetries = 0;
     lastWifiDisconnectReason = 0;
+    wifiDisconnectLogPending = false;
     if (cloudSyncTaskHandle != nullptr) {
       xTaskNotifyGive(cloudSyncTaskHandle);
     }
@@ -656,7 +660,7 @@ void cloudSyncTask(void *pvParameters) {
       cloudSync.invalidateDnsCache();
       WiFi.setSleep(false);
       WiFi.STA.setInactiveTime(WIFI_INACTIVE_TIMEOUT_SEC);
-      WiFi.setTxPower(WIFI_POWER_19_5dBm);
+      WiFi.setTxPower(WIFI_POWER_15dBm);
       ensureRedundantDns();
       persistConnectedWifiCredentials();
       serialLock();
@@ -699,18 +703,24 @@ void cloudSyncTask(void *pvParameters) {
           vTaskDelay(pdMS_TO_TICKS(200));
           gwAlive = isLocalGatewayReachable();
         }
+        const bool extDnsOk = CloudSyncClient::probeDnsServer(IPAddress(8, 8, 4, 4), cloudSync.endpointHost(), 1000UL);
+        const bool tcp8888Ok = tcpReachableProbe(IPAddress(8, 8, 8, 8), 443, 1800UL);
+        const bool tcp1111Ok = tcpReachableProbe(IPAddress(1, 1, 1, 1), 443, 1800UL);
         esp_task_wdt_reset();
 
         cloudSync.resetSocket();
         cloudSync.rotateEndpointIp();
         cloudSync.invalidateDnsCache();
 
-        if (!gwAlive || failCount >= CLOUD_SELF_HEAL_HARD_WIFI_THRESHOLD) {
+        if (!gwAlive || (!extDnsOk && !tcp8888Ok) || failCount >= CLOUD_SELF_HEAL_HARD_WIFI_THRESHOLD) {
           serialLock();
           Serial.printf(
-            "L4 self-heal: %u cloud failures (gwAlive=%d, RSSI=%d dBm, heap=%u); cycling Wi-Fi STA...\n",
+            "L4 self-heal: %u failures (gw=%d extDns=%d tcp8888=%d tcp1111=%d RSSI=%d dBm heap=%u); cycling Wi-Fi STA...\n",
             static_cast<unsigned>(failCount),
             gwAlive ? 1 : 0,
+            extDnsOk ? 1 : 0,
+            tcp8888Ok ? 1 : 0,
+            tcp1111Ok ? 1 : 0,
             static_cast<int>(WiFi.RSSI()),
             static_cast<unsigned>(ESP.getFreeHeap())
           );
@@ -724,8 +734,12 @@ void cloudSyncTask(void *pvParameters) {
         } else {
           serialLock();
           Serial.printf(
-            "L4 self-heal: %u cloud failures but local gateway reachable (RSSI=%d dBm); keeping Wi-Fi up, rotating endpoint IP & DNS.\n",
+            "L4 self-heal: %u failures (gw=%d extDns=%d tcp8888=%d tcp1111=%d RSSI=%d dBm); keeping Wi-Fi up, rotating endpoint IP & DNS.\n",
             static_cast<unsigned>(failCount),
+            gwAlive ? 1 : 0,
+            extDnsOk ? 1 : 0,
+            tcp8888Ok ? 1 : 0,
+            tcp1111Ok ? 1 : 0,
             static_cast<int>(WiFi.RSSI())
           );
           serialUnlock();

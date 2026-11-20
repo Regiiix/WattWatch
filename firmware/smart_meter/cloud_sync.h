@@ -391,6 +391,11 @@ class CloudSyncClient {
   }
 
   bool resolveEndpointIp(IPAddress &outIp, bool allowForceRefresh) {
+    if (!allowForceRefresh && cachedIpCount_ > 0) {
+      outIp = cachedIps_[activeIpIndex_ % cachedIpCount_];
+      return true;
+    }
+
     const unsigned long nowMs = millis();
     const bool cacheFresh =
       cachedIpCount_ > 0 &&
@@ -437,8 +442,8 @@ class CloudSyncClient {
       queryDnsARecords(servers[s], endpointHost_, resolvedIps, kMaxCachedIps, resolvedCount, CLOUD_DNS_UDP_TIMEOUT_MS);
     }
 
-    // Fallback to lwIP hostByName if direct UDP returned no A records (e.g., CNAME-only or mDNS)
-    if (resolvedCount == 0) {
+    // Only fall back to blocking lwIP hostByName when we have zero cached endpoint IPs
+    if (resolvedCount == 0 && cachedIpCount_ == 0) {
       if (allowForceRefresh) {
 #if CONFIG_LWIP_TCPIP_CORE_LOCKING
         bool locked = false;
@@ -619,12 +624,12 @@ class CloudSyncClient {
       "{\"p_device_id\":\"%s\",\"p_device_key\":\"%s\",\"p_voltage\":%.2f,\"p_current\":%.3f,\"p_power\":%.2f,\"p_energy\":%.4f,\"p_frequency\":%.1f,\"p_pf\":%.2f,\"p_pairing_code\":null,\"p_updated_at_ms\":%llu,\"p_timestamp_source\":\"%s\"}",
       safeDeviceId,
       safeDeviceKey,
-      isnan(frame.voltage) ? 0.0f : frame.voltage,
-      isnan(frame.current) ? 0.0f : frame.current,
-      isnan(frame.power) ? 0.0f : frame.power,
-      isnan(frame.energy) ? 0.0f : frame.energy,
-      isnan(frame.frequency) ? 60.0f : frame.frequency,
-      isnan(frame.pf) ? 0.0f : frame.pf,
+      isfinite(frame.voltage) ? frame.voltage : 0.0f,
+      isfinite(frame.current) ? frame.current : 0.0f,
+      isfinite(frame.power) ? frame.power : 0.0f,
+      isfinite(frame.energy) ? frame.energy : 0.0f,
+      isfinite(frame.frequency) ? frame.frequency : 60.0f,
+      isfinite(frame.pf) ? frame.pf : 0.0f,
       static_cast<unsigned long long>(frame.tsMs),
       frame.isNtp ? "ntp" : "uptime"
     );
