@@ -218,7 +218,16 @@ class LcdUi {
     commitRow(2, buf);
 
     // Row 3: Accumulated Energy (kWh) + Power Factor (PF) + Frequency (Hz)
-    if (!state.isOnline && state.offlineCount > 0) {
+    if (!state.isOnline && state.staAssociated) {
+      snprintf(text, sizeof(text), "DHCP wait Buf:%2u/%u",
+               static_cast<unsigned>(state.offlineCount),
+               static_cast<unsigned>(OFFLINE_QUEUE_CAP));
+    } else if (!state.isOnline && state.wifiDiagCode > 0 && state.offlineCount > 0) {
+      snprintf(text, sizeof(text), "Buf:%2u/%u  WiFiR:%u",
+               static_cast<unsigned>(state.offlineCount),
+               static_cast<unsigned>(OFFLINE_QUEUE_CAP),
+               static_cast<unsigned>(state.wifiDiagCode));
+    } else if (!state.isOnline && state.offlineCount > 0) {
       snprintf(text, sizeof(text), "%.2fkWh Buf:%u/%u",
                frame.energy,
                static_cast<unsigned>(state.offlineCount),

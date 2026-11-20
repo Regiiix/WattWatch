@@ -228,10 +228,10 @@ export function useDeviceTelemetry({
     let lastProbeTime = 0;
     let isProbing = false;
     let resumeGraceUntilMs = 0;
-    const probeApiForPresence = async (force = false) => {
+    const probeApiForPresence = async (force = false, minIntervalMs = 2000) => {
       const now = Date.now();
       if (isProbing) return;
-      if (!force && now - lastProbeTime < 2000) return;
+      if (!force && now - lastProbeTime < minIntervalMs) return;
       isProbing = true;
       lastProbeTime = now;
       try {
@@ -355,8 +355,10 @@ export function useDeviceTelemetry({
           lastFullTelemetryAtRef.current = Date.now();
           // Calibrate clock offset on first fetch via /api/device/pair once, then track row advances directly
           applyFreshReading(data as DeviceRow, Date.now(), false);
-          if (!hasCalibratedOffsetRef.current || Date.now() - lastHeartbeatRef.current > ONLINE_WINDOW_MS) {
-            probeApiForPresence(false);
+          if (!hasCalibratedOffsetRef.current) {
+            probeApiForPresence(false, 2000);
+          } else if (Date.now() - lastHeartbeatRef.current > ONLINE_WINDOW_MS) {
+            probeApiForPresence(false, 5000);
           }
         });
     };
@@ -560,11 +562,11 @@ export function useDeviceTelemetry({
       } else if (elapsed > DELAYED_WINDOW_MS) {
         wasOfflineProbeSent = false;
         setPresenceState("DELAYED");
-        probeApiForPresence(false);
+        probeApiForPresence(false, 5000);
       } else if (elapsed > ONLINE_WINDOW_MS) {
         wasOfflineProbeSent = false;
         setPresenceState("DELAYED");
-        probeApiForPresence(false);
+        probeApiForPresence(false, 5000);
       } else {
         wasOfflineProbeSent = false;
         setPresenceState("ONLINE");

@@ -1,12 +1,15 @@
 #include <WiFi.h>
 #include <WiFiManager.h>
 #include <Preferences.h>
+#include <errno.h>
 #include <esp_wifi.h>
 #include <esp_system.h>
+#include <fcntl.h>
+#include <lwip/sockets.h>
 #include <PZEM004Tv30.h>
 #include <freertos/task.h>
 #include <esp_task_wdt.h>
-#if __has_include(<esp_idf_version.h>)
+#if __has_include(<esp_idf_version.h>)  
 #include <esp_idf_version.h>
 #endif
 
@@ -44,15 +47,21 @@ OfflineQueue offlineQueue;
 
 portMUX_TYPE stateMux = portMUX_INITIALIZER_UNLOCKED;
 SemaphoreHandle_t serialMutex = nullptr;
-SharedRuntimeState sharedState = {false, false, 0, 0, 0, -100, "0.0.0.0"};
+SharedRuntimeState sharedState = {false, false, false, 0, 0, 0, 0, -100, "0.0.0.0"};
 QueueHandle_t telemetryMailbox = nullptr;
 TaskHandle_t cloudSyncTaskHandle = nullptr;
+
+// Survives soft ESP.restart() so auto-recovery never traps the device in the 5-min setup portal
+RTC_NOINIT_ATTR uint32_t rtcAutoRecoveryMagic;
+static constexpr uint32_t RTC_AUTO_RECOVERY_MAGIC = 0x57575243UL;  // "WWRC"
+bool isAutoRecoveryBoot = false;
 
 // Telemetry cadence (default 1Hz; legacy reference: const unsigned long sendInterval = 2000)
 const unsigned long sendInterval = TELEMETRY_SEND_INTERVAL_MS;
 unsigned long lastSendTime = 0;
 unsigned long lastSampleTime = 0;
 unsigned long lastWifiRetry = 0;
+unsigned long l2WaitStartMs = 0;
 float lastValidEnergy = 0.0f;
 
 // Cached NVS Wi-Fi SSID (password is wiped from RAM immediately after association)
@@ -70,6 +79,138 @@ void enforceStaRadioStability() {
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);  // Disable modem sleep so TLS keep-alive packets don't stall on DTIM wakeups
   WiFi.setAutoReconnect(true);
+  WiFi.setMinSecurity(WIFI_AUTH_WPA_PSK);
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+  WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
+  WiFi.STA.bandwidth(WIFI_BW_HT20);  // 20MHz channel improves 2.4GHz SNR and stability inside enclosure
+  WiFi.STA.setInactiveTime(WIFI_INACTIVE_TIMEOUT_SEC);  // 15s beacon timeout instead of 6s default
+  WiFi.setTxPower(WIFI_POWER_19_5dBm);  // Full TX power preserves 2.4GHz SNR & DHCP reliability inside enclosure
+}
+
+bool beginStaWithSafeConfig(const char *ssid, const char *pass, bool pmfCapable = false) {
+  if (ssid == nullptr || ssid[0] == '\0') return false;
+  if (!WiFi.STA.begin(false)) return false;
+
+  wifi_config_t conf;
+  memset(&conf, 0, sizeof(conf));
+  strncpy(reinterpret_cast<char *>(conf.sta.ssid), ssid, sizeof(conf.sta.ssid));
+  if (pass != nullptr && pass[0] != '\0') {
+    strncpy(reinterpret_cast<char *>(conf.sta.password), pass, sizeof(conf.sta.password));
+    conf.sta.threshold.authmode = WIFI_AUTH_WPA_PSK;
+  } else {
+    conf.sta.threshold.authmode = WIFI_AUTH_OPEN;
+  }
+  conf.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+  conf.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
+  conf.sta.threshold.rssi = -127;
+  conf.sta.pmf_cfg.capable = pmfCapable;
+  conf.sta.pmf_cfg.required = false;
+  conf.sta.listen_interval = 1;
+
+  const esp_err_t setErr = esp_wifi_set_config(WIFI_IF_STA, &conf);
+  zeroizeBuffer(&conf, sizeof(conf));
+  if (setErr != ESP_OK) return false;
+
+  // Cleanly restart DHCP client unless static IP is configured (mirrors STA.cpp)
+  if ((WiFi.STA.getStatusBits() & ESP_NETIF_HAS_STATIC_IP_BIT) == 0 && !WiFi.STA.config()) {
+    return false;
+  }
+
+  esp_wifi_set_ps(WIFI_PS_NONE);
+  return esp_wifi_connect() == ESP_OK;
+}
+
+// Prefer local router DNS when reachable (0% loss, ~5ms on multi-WAN routers) + 8.8.4.4 / 1.1.1.1 backups
+void ensureRedundantDns() {
+  const IPAddress zeroIp(0, 0, 0, 0);
+  const IPAddress googleBackupDns(8, 8, 4, 4);
+  const IPAddress cfDns(1, 1, 1, 1);
+  const IPAddress gw = WiFi.gatewayIP();
+  const IPAddress dhcpDns0 = WiFi.dnsIP(0);
+
+  const char *probeHost = cloudSync.endpointHost();
+  const bool gwServesDns =
+    (gw != zeroIp) &&
+    (probeHost != nullptr && probeHost[0] != '\0') &&
+    CloudSyncClient::probeDnsServer(gw, probeHost, 400UL);
+
+  if (gwServesDns) {
+    WiFi.STA.dnsIP(0, gw);
+    WiFi.STA.dnsIP(1, googleBackupDns);
+    const IPAddress slot2 =
+      (dhcpDns0 != zeroIp && dhcpDns0 != gw && dhcpDns0 != googleBackupDns) ? dhcpDns0 : cfDns;
+    WiFi.STA.dnsIP(2, slot2);
+    return;
+  }
+
+  const IPAddress dns0 = WiFi.dnsIP(0);
+  const IPAddress dns1 = WiFi.dnsIP(1);
+  const IPAddress dns2 = WiFi.dnsIP(2);
+  if (dns1 == zeroIp || dns1 == dns0) {
+    WiFi.STA.dnsIP(1, (dns0 == googleBackupDns) ? cfDns : googleBackupDns);
+  }
+  const IPAddress curDns1 = WiFi.dnsIP(1);
+  if (dns2 == zeroIp || dns2 == dns0 || dns2 == curDns1) {
+    const IPAddress fallback = (dns0 != cfDns && curDns1 != cfDns) ? cfDns : googleBackupDns;
+    WiFi.STA.dnsIP(2, fallback);
+  }
+}
+
+// Fast non-blocking LAN liveness probe: connected OR TCP RST (ECONNREFUSED) proves L2 Wi-Fi + router ARP work
+bool isLocalGatewayReachable() {
+  const IPAddress gw = WiFi.gatewayIP();
+  if (gw == IPAddress(0, 0, 0, 0)) return false;
+
+  static const uint16_t kPorts[2] = {53, 80};
+  for (size_t i = 0; i < 2; i++) {
+    const int sock = lwip_socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (sock < 0) continue;
+    fcntl(sock, F_SETFL, fcntl(sock, F_GETFL, 0) | O_NONBLOCK);
+
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = static_cast<uint32_t>(gw);
+    addr.sin_port = htons(kPorts[i]);
+
+    const int rc = lwip_connect(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr));
+    if (rc == 0 || errno == ECONNREFUSED) {
+      lwip_close(sock);
+      return true;
+    }
+    if (errno == EINPROGRESS) {
+      fd_set wfds;
+      FD_ZERO(&wfds);
+      FD_SET(sock, &wfds);
+      struct timeval tv = {0, 800000};  // 800ms
+      const int sel = select(sock + 1, nullptr, &wfds, nullptr, &tv);
+      if (sel > 0) {
+        int sockerr = 0;
+        socklen_t len = sizeof(sockerr);
+        if (getsockopt(sock, SOL_SOCKET, SO_ERROR, &sockerr, &len) == 0 &&
+            (sockerr == 0 || sockerr == ECONNREFUSED)) {
+          lwip_close(sock);
+          return true;
+        }
+      }
+    }
+    lwip_close(sock);
+  }
+  return false;
+}
+
+bool isSavedSsidVisible(const char *targetSsid) {
+  if (targetSsid == nullptr || targetSsid[0] == '\0') return false;
+  const int16_t count = WiFi.scanNetworks(false, false, false, 150);
+  bool found = false;
+  for (int16_t i = 0; i < count; i++) {
+    if (WiFi.SSID(i).equals(targetSsid)) {
+      found = true;
+      break;
+    }
+  }
+  WiFi.scanDelete();
+  return found;
 }
 
 void saveWifiCredentials(const char *ssid, const char *pass) {
@@ -173,34 +314,99 @@ void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
 }
 
 bool connectWiFi(bool allowPortal = false) {
-  if (WiFi.status() == WL_CONNECTED) return true;
+  // Use WiFi.isConnected() (STA.connected() && STA.hasIP()) instead of WiFi.status() == WL_CONNECTED
+  // to avoid the Arduino-ESP32 3.3.13 STA.cpp zombie WL_CONNECTED bug on WIFI_REASON_AUTH_EXPIRE.
+  if (WiFi.isConnected()) {
+    l2WaitStartMs = 0;
+    return true;
+  }
 
   if (!allowPortal) {
-    if (millis() - lastWifiRetry >= WIFI_RETRY_INTERVAL_MS) {
-      lastWifiRetry = millis();
-      // Do not interrupt an active L2 association while DHCP handshake is in flight
-      if (WiFi.STA.connected()) {
+    const unsigned long nowMs = millis();
+
+    // Wait up to 8s if L2 is associated and DHCP is in flight; if DHCP stalls longer than 8s,
+    // break the deadlock and force a clean disconnect + fresh DHCP handshake.
+    bool dhcpStalled = false;
+    if (WiFi.STA.connected()) {
+      if (l2WaitStartMs == 0) {
+        l2WaitStartMs = nowMs;
         return false;
       }
+      if (nowMs - l2WaitStartMs < WIFI_DHCP_WAIT_TIMEOUT_MS) {
+        return false;
+      }
+      dhcpStalled = true;
+      l2WaitStartMs = 0;
+      lastWifiRetry = 0;
+      serialLock();
+      Serial.println("Wi-Fi L2 associated but DHCP stalled (>8s); forcing clean disconnect & fresh DHCP...");
+      serialUnlock();
+    } else {
+      l2WaitStartMs = 0;
+    }
+
+    if (lastWifiRetry == 0 || nowMs - lastWifiRetry >= WIFI_RETRY_INTERVAL_MS) {
+      lastWifiRetry = nowMs;
       consecutiveWifiRetries++;
       serialLock();
       Serial.printf(
-        "Wi-Fi offline; background reconnect #%u (last reason=%u)...\n",
+        "Wi-Fi offline; background reconnect #%u (last reason=%u, dhcpStalled=%d)...\n",
         static_cast<unsigned>(consecutiveWifiRetries),
-        static_cast<unsigned>(lastWifiDisconnectReason)
+        static_cast<unsigned>(lastWifiDisconnectReason),
+        dhcpStalled ? 1 : 0
       );
       serialUnlock();
 
-      if (WiFi.SSID().length() > 0 && (consecutiveWifiRetries % 3 != 0)) {
-        WiFi.reconnect();
-      } else if (loadSavedWifiCredentials()) {
-        // Force a fresh full-channel scan every 3rd retry to recover from stale BSSID/channel steering
-        WiFi.disconnect(false, false);
-        WiFi.begin(cachedWifiSsid, cachedWifiPass[0] != '\0' ? cachedWifiPass : nullptr);
-        zeroizeBuffer(cachedWifiPass, sizeof(cachedWifiPass));
+      const bool hasCreds = loadSavedWifiCredentials();
+
+      // Tier 4: After ~2 minutes of continuous failed retries while the saved SSID is STILL on air,
+      // perform a clean soft restart with an RTC marker (skips setup portal) to reset RF PHY + lwIP.
+      if (consecutiveWifiRetries >= WIFI_RECOVERY_RESTART_RETRIES && hasCreds) {
+        WiFi.disconnect(false, false, 300);
+        esp_task_wdt_reset();
+        const bool apOnAir = isSavedSsidVisible(cachedWifiSsid);
+        esp_task_wdt_reset();
+        if (apOnAir) {
+          zeroizeBuffer(cachedWifiPass, sizeof(cachedWifiPass));
+          serialLock();
+          Serial.printf("Wi-Fi wedged after %u retries while '%s' is on air; clean auto-recovery restart...\n",
+                        static_cast<unsigned>(consecutiveWifiRetries), cachedWifiSsid);
+          Serial.flush();
+          serialUnlock();
+          rtcAutoRecoveryMagic = RTC_AUTO_RECOVERY_MAGIC;
+          delay(100);
+          ESP.restart();
+        } else {
+          serialLock();
+          Serial.printf("Saved Wi-Fi '%s' not on air (blackout/router off); staying in Local Offline mode.\n", cachedWifiSsid);
+          serialUnlock();
+          consecutiveWifiRetries = 1;
+        }
+      }
+
+      if (hasCreds && (consecutiveWifiRetries % 4 == 0)) {
+        // Tier 3: Full RF PHY + esp_netif reset (recovers wedged ESP32 2.4GHz STA driver without reboot)
+        serialLock();
+        Serial.println("Wi-Fi Tier-3 recovery: cycling RF PHY (WIFI_OFF -> WIFI_STA)...");
+        serialUnlock();
+        WiFi.disconnect(false, false, 400);
+        WiFi.mode(WIFI_OFF);
+        esp_task_wdt_reset();
+        vTaskDelay(pdMS_TO_TICKS(600));
+        esp_task_wdt_reset();
+        enforceStaRadioStability();
+        beginStaWithSafeConfig(cachedWifiSsid, cachedWifiPass, false);
+      } else if (hasCreds && (dhcpStalled || (consecutiveWifiRetries % 2 == 0) || WiFi.SSID().length() == 0)) {
+        // Tier 2: Clean disconnect + fresh DHCP + all-channel scan (alternating PMF off/on for ISP routers vs WPA3)
+        const bool tryPmf = (consecutiveWifiRetries % 6 == 0);
+        WiFi.disconnect(false, false, 400);
+        enforceStaRadioStability();
+        beginStaWithSafeConfig(cachedWifiSsid, cachedWifiPass, tryPmf);
       } else {
+        // Tier 1: Fast reconnect using existing driver config
         WiFi.reconnect();
       }
+      zeroizeBuffer(cachedWifiPass, sizeof(cachedWifiPass));
     }
     return false;
   }
@@ -219,27 +425,46 @@ bool connectWiFi(bool allowPortal = false) {
     serialUnlock();
     lcdUi.showStatus("Connecting Wi-Fi...", displaySsid, timeoutMsg, "Auto-setup if miss");
     lastWifiRetry = millis();
-    if (hasNvsSsid) {
+    if (hasNvsSsid && !isAutoRecoveryBoot) {
       WiFi.begin();
     } else {
-      WiFi.begin(cachedWifiSsid, cachedWifiPass[0] != '\0' ? cachedWifiPass : nullptr);
+      beginStaWithSafeConfig(cachedWifiSsid, cachedWifiPass, false);
     }
     zeroizeBuffer(cachedWifiPass, sizeof(cachedWifiPass));
 
+    bool bootFallbackTried = false;
     const unsigned long startAttempt = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - startAttempt < WIFI_BOOT_TIMEOUT_MS) {
+    while (!WiFi.isConnected() && millis() - startAttempt < WIFI_BOOT_TIMEOUT_MS) {
+      if (!bootFallbackTried && !WiFi.STA.connected() && (millis() - startAttempt >= 12000UL)) {
+        bootFallbackTried = true;
+        if (loadSavedWifiCredentials()) {
+          WiFi.disconnect(false, false, 300);
+          enforceStaRadioStability();
+          beginStaWithSafeConfig(cachedWifiSsid, cachedWifiPass, false);
+          zeroizeBuffer(cachedWifiPass, sizeof(cachedWifiPass));
+        }
+      }
       delay(250);
       Serial.print(".");
     }
     Serial.println();
 
-    if (WiFi.status() == WL_CONNECTED) {
+    if (WiFi.isConnected()) {
+      ensureRedundantDns();
       persistConnectedWifiCredentials();
       char ipBuf[20];
       LcdUi::formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
       const int rssi = WiFi.RSSI();
       serialLock();
-      Serial.printf("Wi-Fi connected: %s (RSSI: %d dBm)\n", ipBuf, rssi);
+      Serial.printf(
+        "Wi-Fi connected: %s (CH:%ld RSSI:%d dBm DNS:%s/%s/%s)\n",
+        ipBuf,
+        static_cast<long>(WiFi.channel()),
+        rssi,
+        WiFi.dnsIP(0).toString().c_str(),
+        WiFi.dnsIP(1).toString().c_str(),
+        WiFi.dnsIP(2).toString().c_str()
+      );
       serialUnlock();
       lcdUi.showStatus("Wi-Fi Connected!", ipBuf, "Syncing with Cloud", DEVICE_ID);
       portENTER_CRITICAL(&stateMux);
@@ -249,11 +474,12 @@ bool connectWiFi(bool allowPortal = false) {
       portEXIT_CRITICAL(&stateMux);
       wasConnectedBefore = true;
       consecutiveWifiRetries = 0;
+      l2WaitStartMs = 0;
       lastWifiRetry = millis();
       return true;
     }
 
-    // Never trap the device in a 5-minute AP setup portal after an unexpected WDT/brownout reset
+    // Never trap the device in a 5-minute AP setup portal after a crash/auto-recovery reset OR when saved SSID is still on air
     const esp_reset_reason_t rst = esp_reset_reason();
     const bool isCrashReset = (
       rst == ESP_RST_TASK_WDT ||
@@ -262,12 +488,15 @@ bool connectWiFi(bool allowPortal = false) {
       rst == ESP_RST_PANIC ||
       rst == ESP_RST_BROWNOUT
     );
-    if (isCrashReset) {
+    const bool ssidStillInRange = (!isCrashReset && !isAutoRecoveryBoot) && isSavedSsidVisible(displaySsid);
+    if (isCrashReset || isAutoRecoveryBoot || ssidStillInRange) {
       enforceStaRadioStability();
-      lastWifiRetry = millis();
+      lastWifiRetry = 0;  // Trigger immediate background reconnect in cloudSyncTask
       Serial.printf(
-        "Crash/WDT reset recovery (reason=%d); skipping setup portal so live monitoring and background Wi-Fi retry resume immediately.\n",
-        static_cast<int>(rst)
+        "Skipping 5-min setup portal (reset=%d, autoRec=%d, ssidVisible=%d); resuming live monitoring and background Wi-Fi retry.\n",
+        static_cast<int>(rst),
+        isAutoRecoveryBoot ? 1 : 0,
+        ssidStillInRange ? 1 : 0
       );
       lcdUi.showStatus("Local Mode [Offline]", "Reconnecting Wi-Fi", "Live watts active", DEVICE_ID);
       delay(900);
@@ -275,7 +504,7 @@ bool connectWiFi(bool allowPortal = false) {
     }
 
     Serial.printf(
-      "Saved Wi-Fi '%s' not found within %lus. Auto-opening '%s' setup portal for %us...\n",
+      "Saved Wi-Fi '%s' not found on air within %lus. Auto-opening '%s' setup portal for %us...\n",
       displaySsid,
       WIFI_BOOT_TIMEOUT_MS / 1000UL,
       WIFI_AP_SSID,
@@ -297,7 +526,7 @@ bool connectWiFi(bool allowPortal = false) {
     unsigned long lastActivityMs = portalStartedMs;
     bool clientWasConnected = false;
 
-    while (WiFi.status() != WL_CONNECTED) {
+    while (!WiFi.isConnected()) {
       esp_task_wdt_reset();
       if (wifiManager.process()) {
         break;
@@ -334,7 +563,7 @@ bool connectWiFi(bool allowPortal = false) {
     }
   }
 
-  if (WiFi.status() != WL_CONNECTED) {
+  if (!WiFi.isConnected()) {
     enforceStaRadioStability();
     lastWifiRetry = millis();
     if (hasSaved) {
@@ -353,12 +582,13 @@ bool connectWiFi(bool allowPortal = false) {
   }
 
   enforceStaRadioStability();
+  ensureRedundantDns();
   persistConnectedWifiCredentials();
 
   char ipBuf[20];
   LcdUi::formatIp(WiFi.localIP(), ipBuf, sizeof(ipBuf));
   const int rssi = WiFi.RSSI();
-  Serial.printf("Wi-Fi connected: %s (RSSI: %d dBm)\n", ipBuf, rssi);
+  Serial.printf("Wi-Fi connected: %s (CH:%ld RSSI:%d dBm)\n", ipBuf, static_cast<long>(WiFi.channel()), rssi);
   lcdUi.showStatus("Wi-Fi Connected!", ipBuf, "Syncing with Cloud", DEVICE_ID);
   portENTER_CRITICAL(&stateMux);
   sharedState.ipDisplayUntilMs = millis() + 4000;
@@ -378,6 +608,7 @@ void cloudSyncTask(void *pvParameters) {
   (void)pvParameters;
   esp_task_wdt_add(nullptr);
   TelemetryFrame frame;
+  unsigned long lastSelfHealMs = 0;
 
   for (;;) {
     esp_task_wdt_reset();
@@ -389,7 +620,8 @@ void cloudSyncTask(void *pvParameters) {
       serialUnlock();
     }
 
-    const bool isOnline = (WiFi.status() == WL_CONNECTED);
+    const bool isOnline = WiFi.isConnected();
+    const bool staAssoc = WiFi.STA.connected();
 
     char ipBuf[20] = "0.0.0.0";
     int rssi = -100;
@@ -400,6 +632,8 @@ void cloudSyncTask(void *pvParameters) {
 
     portENTER_CRITICAL(&stateMux);
     sharedState.isOnline = isOnline;
+    sharedState.staAssociated = staAssoc;
+    sharedState.wifiDiagCode = isOnline ? 0 : lastWifiDisconnectReason;
     sharedState.offlineStartMs = isOnline ? 0 : (sharedState.offlineStartMs == 0 ? millis() : sharedState.offlineStartMs);
     if (isOnline) {
       sharedState.rssiDbm = rssi;
@@ -410,17 +644,31 @@ void cloudSyncTask(void *pvParameters) {
     if (!isOnline) {
       if (wasConnectedBefore) {
         cloudSync.resetSocket();
+        cloudSync.invalidateDnsCache();
         wasConnectedBefore = false;
       }
       connectWiFi(false);
     } else if (!wasConnectedBefore) {
       wasConnectedBefore = true;
       consecutiveWifiRetries = 0;
-      if (cachedWifiSsid[0] == '\0') {
-        persistConnectedWifiCredentials();
-      }
+      l2WaitStartMs = 0;
+      cloudSync.resetTransportFailures();
+      cloudSync.invalidateDnsCache();
+      WiFi.setSleep(false);
+      WiFi.STA.setInactiveTime(WIFI_INACTIVE_TIMEOUT_SEC);
+      WiFi.setTxPower(WIFI_POWER_19_5dBm);
+      ensureRedundantDns();
+      persistConnectedWifiCredentials();
       serialLock();
-      Serial.printf("Wi-Fi connection restored! IP: %s (RSSI: %d dBm)\n", ipBuf, rssi);
+      Serial.printf(
+        "Wi-Fi connection restored! IP: %s (CH:%ld RSSI:%d dBm DNS:%s/%s/%s)\n",
+        ipBuf,
+        static_cast<long>(WiFi.channel()),
+        rssi,
+        WiFi.dnsIP(0).toString().c_str(),
+        WiFi.dnsIP(1).toString().c_str(),
+        WiFi.dnsIP(2).toString().c_str()
+      );
       serialUnlock();
       if (time(nullptr) < 1000000000) {
         configTime(0, 0, "pool.ntp.org", "time.nist.gov");
@@ -434,6 +682,56 @@ void cloudSyncTask(void *pvParameters) {
       esp_task_wdt_reset();
       cloudSync.processFrame(frame, isOnline, offlineQueue);
       esp_task_wdt_reset();
+
+      // Smart L4 self-healing watchdog: probe the local gateway FIRST so we NEVER tear down a healthy
+      // Wi-Fi association during an upstream multi-WAN or Cloudflare blip. Only cycle Wi-Fi STA when
+      // the local gateway is unreachable (wedged L2/ARP) or after prolonged total cloud failure (>=18x).
+      const uint8_t failCount = cloudSync.consecutiveTransportFailures();
+      if (
+        isOnline &&
+        failCount >= CLOUD_SELF_HEAL_FAILURE_THRESHOLD &&
+        (lastSelfHealMs == 0 || millis() - lastSelfHealMs >= CLOUD_SELF_HEAL_COOLDOWN_MS)
+      ) {
+        lastSelfHealMs = millis();
+        esp_task_wdt_reset();
+        bool gwAlive = isLocalGatewayReachable();
+        if (!gwAlive) {
+          vTaskDelay(pdMS_TO_TICKS(200));
+          gwAlive = isLocalGatewayReachable();
+        }
+        esp_task_wdt_reset();
+
+        cloudSync.resetSocket();
+        cloudSync.rotateEndpointIp();
+        cloudSync.invalidateDnsCache();
+
+        if (!gwAlive || failCount >= CLOUD_SELF_HEAL_HARD_WIFI_THRESHOLD) {
+          serialLock();
+          Serial.printf(
+            "L4 self-heal: %u cloud failures (gwAlive=%d, RSSI=%d dBm, heap=%u); cycling Wi-Fi STA...\n",
+            static_cast<unsigned>(failCount),
+            gwAlive ? 1 : 0,
+            static_cast<int>(WiFi.RSSI()),
+            static_cast<unsigned>(ESP.getFreeHeap())
+          );
+          serialUnlock();
+          cloudSync.resetTransportFailures();
+          wasConnectedBefore = false;
+          l2WaitStartMs = 0;
+          consecutiveWifiRetries = 1;  // Next connectWiFi(false) increments to 2 -> Tier 2 clean reconnect
+          lastWifiRetry = 0;
+          WiFi.disconnect(false, false, 400);
+        } else {
+          serialLock();
+          Serial.printf(
+            "L4 self-heal: %u cloud failures but local gateway reachable (RSSI=%d dBm); keeping Wi-Fi up, rotating endpoint IP & DNS.\n",
+            static_cast<unsigned>(failCount),
+            static_cast<int>(WiFi.RSSI())
+          );
+          serialUnlock();
+          ensureRedundantDns();
+        }
+      }
     }
   }
 }
@@ -462,9 +760,17 @@ void setup() {
   delay(200);
   serialMutex = xSemaphoreCreateMutex();
 
+  const esp_reset_reason_t bootResetReason = esp_reset_reason();
+  isAutoRecoveryBoot = (bootResetReason == ESP_RST_SW && rtcAutoRecoveryMagic == RTC_AUTO_RECOVERY_MAGIC);
+  rtcAutoRecoveryMagic = 0;
+
   Serial.println();
   Serial.println("=== WattWatch ESP32 boot (Supabase Edition) ===");
-  Serial.printf("Device ID: %s\n", DEVICE_ID);
+  Serial.printf("Device ID: %s | Reset reason: %d (autoRec=%d) | Free heap: %u\n",
+                DEVICE_ID,
+                static_cast<int>(bootResetReason),
+                isAutoRecoveryBoot ? 1 : 0,
+                static_cast<unsigned>(ESP.getFreeHeap()));
   // Serial diagnostic format: Code: %06u (pairing code display removed per user preference)
   Serial.println("Continuous 20x4 I2C LCD Live Telemetry (0x27): Active");
   Serial.println("Serial Monitor baud: 115200");
