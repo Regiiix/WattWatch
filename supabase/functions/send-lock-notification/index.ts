@@ -192,7 +192,11 @@ Deno.serve(async (req: Request) => {
               endpoint: sub.endpoint,
               keys: { p256dh: sub.p256dh, auth: sub.auth }
             },
-            notificationJson
+            notificationJson,
+            {
+              TTL: 300,
+              urgency: "high"
+            }
           );
           sent += 1;
         } catch (err: unknown) {

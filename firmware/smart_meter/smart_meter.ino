@@ -2,6 +2,7 @@
 #include <WiFiManager.h>
 #include <Preferences.h>
 #include <esp_wifi.h>
+#include <esp_system.h>
 #include <PZEM004Tv30.h>
 #include <freertos/task.h>
 #include <esp_task_wdt.h>
@@ -190,11 +191,15 @@ bool connectWiFi(bool allowPortal = false) {
       );
       serialUnlock();
 
-      if (WiFi.SSID().length() > 0) {
+      if (WiFi.SSID().length() > 0 && (consecutiveWifiRetries % 3 != 0)) {
         WiFi.reconnect();
       } else if (loadSavedWifiCredentials()) {
+        // Force a fresh full-channel scan every 3rd retry to recover from stale BSSID/channel steering
+        WiFi.disconnect(false, false);
         WiFi.begin(cachedWifiSsid, cachedWifiPass[0] != '\0' ? cachedWifiPass : nullptr);
         zeroizeBuffer(cachedWifiPass, sizeof(cachedWifiPass));
+      } else {
+        WiFi.reconnect();
       }
     }
     return false;
@@ -246,6 +251,27 @@ bool connectWiFi(bool allowPortal = false) {
       consecutiveWifiRetries = 0;
       lastWifiRetry = millis();
       return true;
+    }
+
+    // Never trap the device in a 5-minute AP setup portal after an unexpected WDT/brownout reset
+    const esp_reset_reason_t rst = esp_reset_reason();
+    const bool isCrashReset = (
+      rst == ESP_RST_TASK_WDT ||
+      rst == ESP_RST_WDT ||
+      rst == ESP_RST_INT_WDT ||
+      rst == ESP_RST_PANIC ||
+      rst == ESP_RST_BROWNOUT
+    );
+    if (isCrashReset) {
+      enforceStaRadioStability();
+      lastWifiRetry = millis();
+      Serial.printf(
+        "Crash/WDT reset recovery (reason=%d); skipping setup portal so live monitoring and background Wi-Fi retry resume immediately.\n",
+        static_cast<int>(rst)
+      );
+      lcdUi.showStatus("Local Mode [Offline]", "Reconnecting Wi-Fi", "Live watts active", DEVICE_ID);
+      delay(900);
+      return false;
     }
 
     Serial.printf(

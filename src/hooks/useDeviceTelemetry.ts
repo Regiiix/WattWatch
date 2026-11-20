@@ -227,6 +227,7 @@ export function useDeviceTelemetry({
     // Safe pre-pairing / RLS-fallback probe via /api/device/pair (server-side age eliminates clock skew)
     let lastProbeTime = 0;
     let isProbing = false;
+    let resumeGraceUntilMs = 0;
     const probeApiForPresence = async (force = false) => {
       const now = Date.now();
       if (isProbing) return;
@@ -240,15 +241,31 @@ export function useDeviceTelemetry({
         const {
           data: { session }
         } = await client.auth.getSession();
-        if (!session?.access_token || !isMounted) return;
+        let accessToken = session?.access_token || "";
+        if (!accessToken || !isMounted) return;
 
-        const res = await fetch(
+        let res = await fetch(
           `/api/device/pair?deviceId=${encodeURIComponent(deviceId)}`,
           {
-            headers: { Authorization: `Bearer ${session.access_token}` },
+            headers: { Authorization: `Bearer ${accessToken}` },
             cache: "no-store"
           }
         );
+
+        // Mobile tabs waking from background sleep can hold an expiring JWT briefly before auto-refresh completes
+        if (res.status === 401 && isMounted) {
+          const { data: refreshed } = await client.auth.refreshSession().catch(() => ({ data: { session: null } }));
+          if (refreshed?.session?.access_token && isMounted) {
+            accessToken = refreshed.session.access_token;
+            res = await fetch(
+              `/api/device/pair?deviceId=${encodeURIComponent(deviceId)}`,
+              {
+                headers: { Authorization: `Bearer ${accessToken}` },
+                cache: "no-store"
+              }
+            );
+          }
+        }
 
         if (res.ok && isMounted) {
           const pairData = await res.json();
@@ -494,7 +511,15 @@ export function useDeviceTelemetry({
       const isPersistedPageShow = Boolean(e && "persisted" in e && (e as PageTransitionEvent).persisted);
       const isOnlineRecovery = e?.type === "online";
       const now = Date.now();
-      if (!isOnlineRecovery && !shouldRunResumeFetch(lastResumeAtMs, now, isPersistedPageShow)) {
+      const heartbeatStaleOnResume =
+        lastHeartbeatRef.current > 0 && now - lastHeartbeatRef.current > ONLINE_WINDOW_MS;
+      // Grant 6s server-probe grace so watchdog never flashes false OFFLINE before resume fetches settle
+      resumeGraceUntilMs = Math.max(resumeGraceUntilMs, now + 6000);
+      if (
+        !isOnlineRecovery &&
+        !heartbeatStaleOnResume &&
+        !shouldRunResumeFetch(lastResumeAtMs, now, isPersistedPageShow)
+      ) {
         return;
       }
       lastResumeAtMs = now;
@@ -505,25 +530,27 @@ export function useDeviceTelemetry({
       probeApiForPresence(true);
     };
     document.addEventListener("visibilitychange", handleResumeSync);
+    window.addEventListener("focus", handleResumeSync);
     window.addEventListener("online", handleResumeSync);
     window.addEventListener("pageshow", handleResumeSync);
 
     // Hysteresis watchdog: ONLINE (<=18s) -> DELAYED (18-45s) -> OFFLINE (>45s, confirmed with server)
-    // Runs every 1 s so transitions fire promptly without prematurely wiping live readings on brief TLS jitter.
+    // Runs every 1 s so transitions fire promptly without prematurely wiping live readings on brief TLS jitter or tab resume.
     let wasOfflineProbeSent = false;
     const watchdog = setInterval(() => {
       if (!isMounted) return;
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       if (lastHeartbeatRef.current === 0) return;
 
-      const elapsed = Date.now() - lastHeartbeatRef.current;
+      const now = Date.now();
+      const elapsed = now - lastHeartbeatRef.current;
       if (elapsed > OFFLINE_TIMEOUT_MS) {
         if (!wasOfflineProbeSent) {
           wasOfflineProbeSent = true;
           probeApiForPresence(true);
         }
-        // Only force OFFLINE after server probe confirms or 4s network grace passes
-        if (elapsed > OFFLINE_TIMEOUT_MS + 4000) {
+        // Only force OFFLINE after server probe completes AND resume/network grace expires
+        if (now >= resumeGraceUntilMs && !isProbing && elapsed > OFFLINE_TIMEOUT_MS + 4000) {
           setPresenceState("OFFLINE");
           setIsLive(false);
           setReading(null);
@@ -550,6 +577,7 @@ export function useDeviceTelemetry({
       clearInterval(pollInterval);
       clearInterval(watchdog);
       document.removeEventListener("visibilitychange", handleResumeSync);
+      window.removeEventListener("focus", handleResumeSync);
       window.removeEventListener("online", handleResumeSync);
       window.removeEventListener("pageshow", handleResumeSync);
       if (activeChannel && supabaseClient) supabaseClient.removeChannel(activeChannel);

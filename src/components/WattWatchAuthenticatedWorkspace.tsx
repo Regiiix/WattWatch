@@ -349,17 +349,35 @@ export function WattWatchAuthenticatedWorkspace({
     }
   }, []);
 
-  // Enforce strict paired-account-only token persistence and read existing notification status on mount
+  // Enforce strict paired-account-only token persistence and auto-sync granted push subscriptions
   useEffect(() => {
     if (!user) {
       disablePairedAuthPersistence();
+      setCompletionNotificationsArmed(false);
       return;
     }
-    void import("@/lib/pushNotifications")
-      .then((m) => m.getActivePushSubscriptionState())
-      .then((state) => {
-        setCompletionNotificationsArmed(state.permission === "granted");
-      });
+    let active = true;
+    void import("@/lib/pushNotifications").then(async (m) => {
+      const state = await m.getActivePushSubscriptionState();
+      if (!active) return;
+      if (state.permission !== "granted") {
+        setCompletionNotificationsArmed(false);
+        return;
+      }
+      if (user.id === "demo-user-1" || !m.isWebPushSupported()) {
+        setCompletionNotificationsArmed(true);
+        return;
+      }
+      const synced = await m.enableManualLockNotifications(user.id);
+      if (active) {
+        setCompletionNotificationsArmed(
+          synced.status === "subscribed_push" || state.hasPushSubscription
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [user]);
 
   // Apply a single `user_settings` row during initial hydration OR live Realtime updates
@@ -805,10 +823,14 @@ export function WattWatchAuthenticatedWorkspace({
       }
     }
 
-    void getBrowserSupabaseClientAsync().then((supabase) => {
+    let userSyncReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let userSyncReconnectAttempt = 0;
+
+    const subscribeUserSync = (supabase: BrowserSupabaseClient) => {
       if (isCancelled) return;
-      supabaseClient = supabase;
-      void syncUserData(supabase);
+      if (userSyncChannel) {
+        supabase.removeChannel(userSyncChannel);
+      }
 
       // Multiplexed per-user sync channel: appliances, settings, pairing/lock, and instant cross-device sign-out
       userSyncChannel = supabase
@@ -940,11 +962,35 @@ export function WattWatchAuthenticatedWorkspace({
             info("Signed out from another device.", "Signed Out");
           }
         )
-        .subscribe();
+        .subscribe((status) => {
+          if (isCancelled) return;
+          if (status === "SUBSCRIBED") {
+            if (userSyncReconnectAttempt > 0) {
+              void syncUserData(supabase);
+              refreshSessionsRef.current?.(true);
+            }
+            userSyncReconnectAttempt = 0;
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            const delayMs = Math.min(30_000, 2000 * Math.pow(2, userSyncReconnectAttempt));
+            userSyncReconnectAttempt += 1;
+            if (userSyncReconnectTimer) clearTimeout(userSyncReconnectTimer);
+            userSyncReconnectTimer = setTimeout(() => {
+              if (!isCancelled) subscribeUserSync(supabase);
+            }, delayMs);
+          }
+        });
+    };
+
+    void getBrowserSupabaseClientAsync().then((supabase) => {
+      if (isCancelled) return;
+      supabaseClient = supabase;
+      void syncUserData(supabase);
+      subscribeUserSync(supabase);
     });
 
     return () => {
       isCancelled = true;
+      if (userSyncReconnectTimer) clearTimeout(userSyncReconnectTimer);
       if (userSyncChannel && supabaseClient) {
         supabaseClient.removeChannel(userSyncChannel);
       }
@@ -1454,9 +1500,11 @@ export function WattWatchAuthenticatedWorkspace({
   // Exact expiry wake-up check: sweeps timed lock in cloud right after manualLockExpiresAtMs without waiting for next cron tick
   useEffect(() => {
     if (!manualLockedId || !manualLockExpiresAtMs) return;
-    const waitMs = Math.max(0, manualLockExpiresAtMs - Date.now()) + 1500;
-    const cappedWaitMs = Math.min(waitMs, 24 * 3600 * 1000);
-    const timer = window.setTimeout(async () => {
+    let isCancelled = false;
+    let retryTimer: number | null = null;
+
+    const sweepExpiredLock = async (attempt = 0) => {
+      if (isCancelled) return;
       if (isDemoUser) {
         const lockedApp = latestAppliancesRef.current.find((a) => a.id === manualLockedIdRef.current);
         void handleManualLockChange(null);
@@ -1470,14 +1518,30 @@ export function WattWatchAuthenticatedWorkspace({
       try {
         const supabase = await getBrowserSupabaseClientAsync();
         const { data } = await supabase.rpc("check_device_lease", { p_device_id: "smart-wire-01" });
+        if (isCancelled) return;
         if (data && typeof data === "object") {
           const res = data as { isPaired?: boolean; manualLock?: ManualLockState | null };
           applyManualLockSnapshot(res.manualLock ?? null, user.id);
+          if (res.manualLock?.applianceId && attempt < 4) {
+            const serverExp = res.manualLock.expiresAt ? Date.parse(res.manualLock.expiresAt) : NaN;
+            const retryMs = Number.isFinite(serverExp)
+              ? Math.max(1200, Math.min(10_000, serverExp - Date.now() + 1500))
+              : 2000;
+            retryTimer = window.setTimeout(() => void sweepExpiredLock(attempt + 1), retryMs);
+          }
         }
         refreshSessionsFromCloud(true);
       } catch (_) {}
-    }, cappedWaitMs);
-    return () => window.clearTimeout(timer);
+    };
+
+    const waitMs = Math.max(0, manualLockExpiresAtMs - Date.now()) + 1500;
+    const cappedWaitMs = Math.min(waitMs, 24 * 3600 * 1000);
+    const timer = window.setTimeout(() => void sweepExpiredLock(0), cappedWaitMs);
+    return () => {
+      isCancelled = true;
+      window.clearTimeout(timer);
+      if (retryTimer) window.clearTimeout(retryTimer);
+    };
   }, [
     manualLockedId,
     manualLockExpiresAtMs,
@@ -1652,7 +1716,25 @@ export function WattWatchAuthenticatedWorkspace({
         hiddenAt = Date.now();
         return;
       }
-      if (document.visibilityState === "visible" && hiddenAt > 0 && Date.now() - hiddenAt >= 4000) {
+      const hasExpiredTimer = Boolean(
+        manualLockedIdRef.current &&
+        manualLockExpiresAtMsRef.current &&
+        Date.now() >= manualLockExpiresAtMsRef.current
+      );
+      if (
+        document.visibilityState === "visible" &&
+        (hasExpiredTimer || (hiddenAt > 0 && Date.now() - hiddenAt >= 4000))
+      ) {
+        void syncStateOnResume();
+      }
+    };
+
+    const handleFocus = () => {
+      if (
+        manualLockedIdRef.current &&
+        manualLockExpiresAtMsRef.current &&
+        Date.now() >= manualLockExpiresAtMsRef.current
+      ) {
         void syncStateOnResume();
       }
     };
@@ -1664,9 +1746,11 @@ export function WattWatchAuthenticatedWorkspace({
     };
 
     document.addEventListener("visibilitychange", handleVis);
+    window.addEventListener("focus", handleFocus);
     window.addEventListener("pageshow", handlePageShow);
     return () => {
       document.removeEventListener("visibilitychange", handleVis);
+      window.removeEventListener("focus", handleFocus);
       window.removeEventListener("pageshow", handlePageShow);
     };
   }, [user, isDemoUser, applyManualLockSnapshot, applyCloudSettingEntry, refreshSessionsFromCloud]);

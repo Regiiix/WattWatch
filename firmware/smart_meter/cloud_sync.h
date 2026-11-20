@@ -99,15 +99,28 @@ class CloudSyncClient {
     }
 
     // Send live telemetry FIRST so cloud presence and pairing state update immediately
+    const unsigned long sendStartMs = millis();
     esp_task_wdt_reset();
     if (!sendFrame(frame)) {
       queue.maybeEnqueue(frame);
       return;
     }
+    const unsigned long liveSendElapsedMs = millis() - sendStartMs;
 
-    // Flush at most 1 queued offline sample per live send cycle so backlog draining never starves live 1Hz telemetry
+    // Only flush 1 queued offline sample when the live upload completed briskly (<1500ms)
     TelemetryFrame buffered;
-    if (WiFi.status() == WL_CONNECTED && queue.peek(buffered)) {
+    if (liveSendElapsedMs < 1500UL && WiFi.status() == WL_CONNECTED && queue.peek(buffered)) {
+      // Convert pre-NTP uptime timestamps once NTP locks so Postgres backfill accepts them
+      const time_t nowSec = time(nullptr);
+      if (!buffered.isNtp && nowSec > 1000000000) {
+        const unsigned long nowUptimeMs = millis();
+        const uint64_t ageMs = nowUptimeMs >= buffered.tsMs
+          ? static_cast<uint64_t>(nowUptimeMs - buffered.tsMs)
+          : 0ULL;
+        const uint64_t nowEpochMs = static_cast<uint64_t>(nowSec) * 1000ULL;
+        buffered.tsMs = nowEpochMs > ageMs ? (nowEpochMs - ageMs) : nowEpochMs;
+        buffered.isNtp = true;
+      }
       esp_task_wdt_reset();
       if (sendFrame(buffered)) {
         queue.commitDequeue();
@@ -250,16 +263,17 @@ class CloudSyncClient {
     Serial.printf("Supabase telemetry sync failed (%d)\n", httpCode);
     serialUnlock();
     https_.end();
-    if (httpCode <= 0) {
-      tlsClient_.stop();
-    }
+    // Always drop the TLS socket on any non-2xx error so unread error bodies cannot poison keep-alive framing
+    tlsClient_.stop();
+    useKeepAlive_ = false;
+    nonKeepAliveSuccess_ = 0;
     return false;
   }
 
   WiFiClientSecure tlsClient_;
   HTTPClient https_;
-  char endpointUrl_[256] = {0};
-  char authHeader_[256] = {0};
+  char endpointUrl_[384] = {0};
+  char authHeader_[512] = {0};
   const char *anonKey_ = nullptr;
   const char *deviceId_ = nullptr;
   const char *deviceApiKey_ = nullptr;

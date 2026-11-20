@@ -431,11 +431,16 @@ export function useApplianceSessions({
     let isCancelled = false;
     let supabaseClient: BrowserSupabaseClient | null = null;
     let channel: ReturnType<BrowserSupabaseClient["channel"]> | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let reconnectAttempt = 0;
 
-    void getBrowserSupabaseClientAsync().then((supabase) => {
-      if (isCancelled) return;
-      supabaseClient = supabase;
-      channel = supabase
+    const subscribeSessionsChannel = () => {
+      if (isCancelled || !supabaseClient) return;
+      if (channel) {
+        supabaseClient.removeChannel(channel);
+      }
+
+      channel = supabaseClient
         .channel(`user-sessions-${userId}`)
         .on(
           "postgres_changes",
@@ -464,16 +469,38 @@ export function useApplianceSessions({
             }
           }
         )
-        .subscribe();
+        .subscribe((status) => {
+          if (isCancelled) return;
+          if (status === "SUBSCRIBED") {
+            if (reconnectAttempt > 0) {
+              void hydrateAndReconcileFromCloud(userId, true);
+            }
+            reconnectAttempt = 0;
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            const delayMs = Math.min(30_000, 2000 * Math.pow(2, reconnectAttempt));
+            reconnectAttempt += 1;
+            if (reconnectTimer) clearTimeout(reconnectTimer);
+            reconnectTimer = setTimeout(() => {
+              if (!isCancelled) subscribeSessionsChannel();
+            }, delayMs);
+          }
+        });
+    };
+
+    void getBrowserSupabaseClientAsync().then((supabase) => {
+      if (isCancelled) return;
+      supabaseClient = supabase;
+      subscribeSessionsChannel();
     });
 
     return () => {
       isCancelled = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       if (channel && supabaseClient) {
         supabaseClient.removeChannel(channel);
       }
     };
-  }, [userId, publishCombinedState]);
+  }, [userId, publishCombinedState, hydrateAndReconcileFromCloud]);
 
   // Poll `user_sessions` lightly ONLY as a Realtime fallback when actively in Manual Lock & online
   useEffect(() => {
