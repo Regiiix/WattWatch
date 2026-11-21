@@ -42,13 +42,15 @@ assert.match(popover, /analysis-popover-sheet/);
 assert.match(css, /\.analysis-popover-sheet/);
 assert.match(popover, /bg-black\/60/);
 
-// 3. 3-Step Manual Lock Wizard & custom duration ergonomics
+// 3. 3-Step Manual Lock Wizard & custom duration ergonomics + overflow containment
 const lockWizard = fs.readFileSync("src/components/ManualLockConfirmModal.tsx", "utf8");
 assert.match(popover, /topSlot/);
 assert.match(lockWizard, /Step 1 of 3/);
 assert.match(lockWizard, /Step 2 of 3/);
 assert.match(lockWizard, /Step 3 of 3/);
 assert.match(lockWizard, /inputMode="decimal"/);
+assert.match(lockWizard, /flex-1 min-w-0 overflow-hidden/);
+assert.match(css, /\.ww-modal-footer button,\s*\.ww-modal-footer a\s*\{[\s\S]*min-width:\s*0;[\s\S]*max-width:\s*100%;/);
 
 // 4. Mode button and detection card responsive containment
 assert.match(dashboard, /sm:max-w-xs shrink/);

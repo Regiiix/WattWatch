@@ -2567,25 +2567,25 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
         {(step === 1 || step === 3) && (
           <div className="ww-modal-footer shrink-0 px-4 sm:px-6 py-3 border-t border-[var(--border)] bg-[var(--surface-card)]">
             {step === 1 ? (
-              <div className="flex items-center sm:justify-end gap-2">
+              <div className="flex items-center sm:justify-end gap-2 min-w-0 max-w-full">
                 <button
                   type="button"
-                  className="btn-vercel-ghost flex-1 sm:flex-initial sm:w-auto min-h-[44px] sm:min-h-[38px] !px-3 sm:!px-4 flex items-center justify-center"
+                  className="btn-vercel-ghost flex-1 sm:flex-initial sm:w-auto min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] !px-3 sm:!px-4 flex items-center justify-center"
                   onClick={onClose}
                 >
-                  Cancel
+                  <span className="truncate">Cancel</span>
                 </button>
                 <button
                   type="button"
-                  className="btn-vercel-primary flex-[1.6] sm:flex-initial sm:w-auto min-h-[44px] sm:min-h-[38px] !px-3 sm:!px-4 flex items-center justify-center gap-1.5"
+                  className="btn-vercel-primary flex-[1.6] sm:flex-initial sm:w-auto min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] !px-3 sm:!px-4 flex items-center justify-center gap-1.5"
                   disabled={!applianceName.trim() || (safetyRisk.tier === "prohibited" && !hasSafetyAcknowledged)}
                   onClick={() => handleStartCalibration(parsedTargetWatts)}
                 >
                   <ClockIcon size={14} className="shrink-0" />
-                  <span className="sm:hidden whitespace-nowrap">
+                  <span className="sm:hidden truncate min-w-0">
                     {!isLive ? "Review Cost →" : "Next: Test →"}
                   </span>
-                  <span className="hidden sm:inline">
+                  <span className="hidden sm:inline truncate min-w-0">
                     {!isLive
                       ? "Save & Review Cost Breakdown →"
                       : "Next: Test Appliance Power →"}
@@ -2593,24 +2593,24 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 </button>
               </div>
             ) : isRetestMode && initialAppliance ? (
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 min-w-0">
                 {/* Left: Navigation & Utility Actions */}
-                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto min-w-0">
                   <button
                     type="button"
-                    className="btn-vercel-ghost flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors whitespace-nowrap"
+                    className="btn-vercel-ghost shrink-0 sm:flex-none min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm !px-3.5 py-2 flex items-center justify-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
                     onClick={() => setStep(1)}
                   >
-                    ← Back
+                    <span className="truncate">← Back</span>
                   </button>
                   <button
                     type="button"
-                    className="btn-vercel-secondary flex-1 sm:flex-none min-h-[44px] sm:min-h-[38px] text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
+                    className="btn-vercel-secondary flex-1 sm:flex-none min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-xs sm:text-sm !px-3 sm:!px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors"
                     onClick={() => handleStartCalibration(parsedTargetWatts)}
                     title="Retest Appliance: Run the 10-second test countdown again"
                   >
                     <RotateCwIcon size={14} className="text-sky-500 shrink-0" />
-                    <span>Retest Appliance</span>
+                    <span className="truncate min-w-0">Retest Appliance</span>
                   </button>
                 </div>
 

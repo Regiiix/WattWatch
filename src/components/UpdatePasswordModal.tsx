@@ -259,18 +259,18 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
           <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
             <button
               type="button"
-              className="btn-vercel-ghost w-full sm:w-auto min-h-[44px]"
+              className="btn-vercel-ghost w-full sm:w-auto min-w-0 overflow-hidden !px-2.5 sm:!px-4 min-h-[44px]"
               onClick={onClose}
               disabled={loading}
             >
-              Cancel
+              <span className="truncate">Cancel</span>
             </button>
             <button
               type="submit"
-              className="btn-vercel-primary w-full sm:w-auto min-h-[44px] px-4 sm:px-6 font-bold"
+              className="btn-vercel-primary w-full sm:w-auto min-w-0 overflow-hidden min-h-[44px] !px-2.5 sm:!px-6 font-bold"
               disabled={loading}
             >
-              {loading ? "Updating..." : "Update Password"}
+              <span className="truncate min-w-0">{loading ? "Updating..." : "Update Password"}</span>
             </button>
           </div>
         </form>

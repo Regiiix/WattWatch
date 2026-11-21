@@ -462,7 +462,7 @@ export const PairModal: React.FC<PairModalProps> = ({
               </button>
               <button
                 type="button"
-                className={`w-full sm:w-auto min-h-[44px] ${
+                className={`w-full sm:w-auto min-w-0 overflow-hidden min-h-[44px] !px-3 sm:!px-4 ${
                   !hardwareLive || (isPairedByOtherUser && !isPaired)
                     ? "btn-vercel-secondary opacity-80 cursor-not-allowed"
                     : "btn-vercel-primary"
@@ -477,15 +477,17 @@ export const PairModal: React.FC<PairModalProps> = ({
                     : undefined
                 }
               >
-                {loading
-                  ? "Connecting..."
-                  : success
-                  ? "Connected!"
-                  : !hardwareLive
-                  ? "Plug In Smart Plug to Connect"
-                  : isPairedByOtherUser && !isPaired
-                  ? "In Use by Another Account (Locked)"
-                  : "Connect Smart Plug →"}
+                <span className="truncate min-w-0">
+                  {loading
+                    ? "Connecting..."
+                    : success
+                    ? "Connected!"
+                    : !hardwareLive
+                    ? "Plug In Smart Plug to Connect"
+                    : isPairedByOtherUser && !isPaired
+                    ? "In Use by Another Account (Locked)"
+                    : "Connect Smart Plug →"}
+                </span>
               </button>
             </>
           )}

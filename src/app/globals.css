@@ -6259,6 +6259,22 @@ html:has(.modal-backdrop) {
 
 .ww-modal-footer {
   flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.ww-modal-footer > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.ww-modal-footer button,
+.ww-modal-footer a {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 @media (max-width: 767px) {

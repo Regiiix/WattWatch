@@ -83,7 +83,7 @@ function StepIndicator({
             onClick={() => {
               if (item.enabled) onSelectStep(item.num);
             }}
-            className={`px-2 py-1.5 rounded-lg text-[11px] font-mono font-bold transition-all flex items-center justify-center gap-1 border ${
+            className={`px-2 py-1.5 rounded-lg text-[11px] font-mono font-bold transition-all flex items-center justify-center gap-1 border min-w-0 overflow-hidden ${
               isCurrent
                 ? "bg-sky-600 text-white border-sky-600 shadow-xs"
                 : isDone
@@ -369,11 +369,11 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
               </button>
 
               {/* Divider */}
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="flex items-center justify-between gap-2 pt-1 min-w-0">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] min-w-0 truncate">
                   Or Lock to One Appliance ({appliances.length})
                 </span>
-                <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
                   Tap to select
                 </span>
               </div>
@@ -487,12 +487,12 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
-                  <ClockIcon size={13} className="text-sky-500" />
+              <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+                <label className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-1.5 shrink-0">
+                  <ClockIcon size={13} className="text-sky-500 shrink-0" />
                   <span>Tracking Duration</span>
                 </label>
-                <span className="text-xs font-mono text-sky-700 dark:text-sky-300 font-semibold">
+                <span className="text-xs font-mono text-sky-700 dark:text-sky-300 font-semibold min-w-0 truncate">
                   {estimatedEndClock}
                 </span>
               </div>
@@ -698,21 +698,27 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
         {/* ── Footer Navigation ── */}
         <div className="ww-modal-footer px-4 sm:px-5 py-3 border-t border-[var(--border)] bg-[var(--surface)] shrink-0">
           {step === 1 && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={onCancel}
-                className="btn-vercel-ghost flex-1 min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
+                className={`btn-vercel-ghost min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)] min-w-0 overflow-hidden ${
+                  selectedAppliance ? "shrink-0 !px-4 sm:!px-5" : "flex-1"
+                }`}
               >
-                Close
+                <span className="truncate">Close</span>
               </button>
               {selectedAppliance && (
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="btn-vercel-primary flex-[2] min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
+                  className="btn-vercel-primary flex-1 min-w-0 overflow-hidden min-h-[46px] !px-3.5 sm:!px-4 text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
                 >
-                  <span className="truncate">Next: Duration ({selectedAppliance.name})</span>
+                  <span className="inline-flex items-center min-w-0 max-w-full">
+                    <span className="shrink-0">Next: Duration (</span>
+                    <span className="truncate min-w-0">{selectedAppliance.name}</span>
+                    <span className="shrink-0">)</span>
+                  </span>
                   <ChevronRightIcon size={15} className="shrink-0" />
                 </button>
               )}
@@ -720,43 +726,43 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
           )}
 
           {step === 2 && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="btn-vercel-ghost flex-1 min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
+                className="btn-vercel-ghost shrink-0 !px-4 sm:!px-5 min-w-0 overflow-hidden min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
               >
-                Back
+                <span className="truncate">Back</span>
               </button>
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="btn-vercel-primary flex-[2] min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
+                className="btn-vercel-primary flex-1 min-w-0 overflow-hidden min-h-[46px] !px-3.5 sm:!px-4 text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
               >
-                <span>Next: Review & Confirm</span>
-                <ChevronRightIcon size={15} />
+                <span className="truncate min-w-0">Next: Review &amp; Confirm</span>
+                <ChevronRightIcon size={15} className="shrink-0" />
               </button>
             </div>
           )}
 
           {step === 3 && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={() => setStep(2)}
                 disabled={isSubmitting}
-                className="btn-vercel-ghost flex-1 min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
+                className="btn-vercel-ghost shrink-0 !px-4 sm:!px-5 min-w-0 overflow-hidden min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
               >
-                Back
+                <span className="truncate">Back</span>
               </button>
               <button
                 type="button"
                 onClick={handleConfirmClick}
                 disabled={isSubmitting || !selectedAppliance}
-                className="btn-vercel-primary flex-[2] min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
+                className="btn-vercel-primary flex-1 min-w-0 overflow-hidden min-h-[46px] !px-3.5 sm:!px-4 text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
               >
-                <LockIcon size={14} />
-                <span>
+                <LockIcon size={14} className="shrink-0" />
+                <span className="truncate min-w-0">
                   {isSubmitting
                     ? "Activating..."
                     : effectiveDurationSec

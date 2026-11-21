@@ -308,37 +308,37 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
               <>
                 <button
                   type="button"
-                  className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:ml-auto"
+                  className="btn-vercel-ghost w-full sm:w-auto min-w-0 overflow-hidden !px-2.5 sm:!px-3.5 min-h-[44px] sm:ml-auto"
                   onClick={onClose}
                 >
-                  Cancel
+                  <span className="truncate">Cancel</span>
                 </button>
                 <button
                   type="button"
-                  className="btn-vercel-primary w-full sm:w-auto min-h-[44px]"
+                  className="btn-vercel-primary w-full sm:w-auto min-w-0 overflow-hidden !px-2.5 sm:!px-3.5 min-h-[44px]"
                   onClick={handleStartMeasurement}
                 >
-                  <ClockIcon size={14} />
-                  <span>Start 10s Check</span>
+                  <ClockIcon size={14} className="shrink-0" />
+                  <span className="truncate min-w-0">Start 10s Check</span>
                 </button>
               </>
             ) : (
               <>
                 <button
                   type="button"
-                  className="btn-vercel-ghost text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto min-h-[44px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                  className="btn-vercel-ghost text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto min-w-0 overflow-hidden !px-2.5 sm:!px-3.5 min-h-[44px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   onClick={handleStartMeasurement}
                 >
-                  <RotateCwIcon size={14} className="text-sky-500" />
-                  <span>Test Again (10s)</span>
+                  <RotateCwIcon size={14} className="text-sky-500 shrink-0" />
+                  <span className="truncate min-w-0">Test Again (10s)</span>
                 </button>
                 <button
                   type="button"
-                  className="btn-vercel-primary w-full sm:w-auto min-h-[44px]"
+                  className="btn-vercel-primary w-full sm:w-auto min-w-0 overflow-hidden !px-2.5 sm:!px-3.5 min-h-[44px]"
                   onClick={handleApplyBaseline}
                 >
-                  <CheckIcon size={14} />
-                  <span>Save Baseline</span>
+                  <CheckIcon size={14} className="shrink-0" />
+                  <span className="truncate min-w-0">Save Baseline</span>
                 </button>
               </>
             )}

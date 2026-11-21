@@ -1073,24 +1073,24 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto min-w-0">
               <button
                 type="button"
                 onClick={() => {
                   const trackerEl = document.getElementById("appliance-usage-tracker");
                   trackerEl?.scrollIntoView({ behavior: "smooth", block: "center" });
                 }}
-                className="btn-vercel-primary text-xs font-mono font-bold px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl flex-1 sm:flex-none"
+                className="btn-vercel-primary text-xs font-mono font-bold px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl flex-1 sm:flex-none min-w-0 overflow-hidden"
               >
-                View Result
+                <span className="truncate">View Result</span>
               </button>
               {onDismissCompletedLockAlert && (
                 <button
                   type="button"
                   onClick={() => onDismissCompletedLockAlert(completedLockAlert.sessionId)}
-                  className="btn-vercel-ghost text-xs font-mono font-bold px-3 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--border)] flex-1 sm:flex-none"
+                  className="btn-vercel-ghost text-xs font-mono font-bold px-3 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--border)] flex-1 sm:flex-none min-w-0 overflow-hidden"
                 >
-                  Dismiss
+                  <span className="truncate">Dismiss</span>
                 </button>
               )}
             </div>
@@ -1895,7 +1895,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         </span>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto min-w-0">
                       {appliances.length > 0 && (
                         <button
                           type="button"
@@ -1903,10 +1903,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                             e.stopPropagation();
                             handleOpenLockWizard();
                           }}
-                          className="btn-vercel-ghost text-xs px-3.5 py-2 flex-1 sm:flex-none shrink-0 font-semibold border border-[var(--border)] inline-flex items-center justify-center gap-1"
+                          className="btn-vercel-ghost text-xs px-3.5 py-2 flex-1 sm:flex-none sm:shrink-0 min-w-0 overflow-hidden font-semibold border border-[var(--border)] inline-flex items-center justify-center gap-1"
                         >
-                          <span>Track Saved</span>
-                          <ChevronDownIcon size={12} />
+                          <span className="truncate">Track Saved</span>
+                          <ChevronDownIcon size={12} className="shrink-0" />
                         </button>
                       )}
                       <button
@@ -1915,9 +1915,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           e.stopPropagation();
                           onOpenCalibration();
                         }}
-                        className="btn-vercel-primary text-xs px-4 py-2 flex-1 sm:flex-none shrink-0 font-semibold"
+                        className="btn-vercel-primary text-xs px-4 py-2 flex-1 sm:flex-none sm:shrink-0 min-w-0 overflow-hidden font-semibold"
                       >
-                        Save Appliance →
+                        <span className="truncate">Save Appliance →</span>
                       </button>
                     </div>
                   </div>
