@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1550 720" width="1550" height="720">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1660 770" width="1660" height="770">
   <defs>
     <style>
       .title { font-family: 'Times New Roman', serif; font-size: 24px; font-weight: bold; fill: #111827; }
@@ -12,7 +12,7 @@
       .proc-sub { font-family: Arial, sans-serif; font-size: 11px; fill: #4b5563; text-anchor: middle; }
       .store-id-box { fill: #f3f4f6; stroke: #111827; stroke-width: 1.8; }
       .store-text { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #111827; }
-      .flow-line { stroke: #1f2937; stroke-width: 2.0; fill: none; }
+      .flow-line { stroke: #1f2937; stroke-width: 2.0; fill: none; stroke-linejoin: round; }
       .flow-badge { fill: #ffffff; stroke: #4b5563; stroke-width: 1.2; rx: 4px; ry: 4px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.06)); }
       .flow-label { font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; fill: #111827; text-anchor: middle; }
     </style>
@@ -21,65 +21,68 @@
     </marker>
   </defs>
   <rect width="100%" height="100%" fill="#ffffff" />
-  <text x="60" y="46" class="title">DFD Level 1: Process 1.0 - Measure Power &amp; Send to Cloud</text>
-  <text x="60" y="74" class="sub-title">Gane &amp; Sarson Notation: 1s PZEM Sampling, NVS Wi-Fi, 60-Slot Buffer, 10s/3W Downsampling, 24/7 Server Lock &amp; 3-Page OLED</text>
+  <text x="60" y="44" class="title">DFD Level 1: Process 1.0 - Measure Power &amp; Send to Cloud</text>
+  <text x="60" y="70" class="sub-title">Gane &amp; Sarson Notation: 1Hz PZEM, Captive Portal, DNS/L4 Heal, 60-Slot Buffer, Timed Lock (15s Cron + Push) &amp; 20x4 I2C LCD</text>
 
   <!-- External Entity E1: Electrical Appliance -->
-  <g transform="translate(60, 160)">
-    <rect x="0" y="0" width="240" height="100" class="entity-box" />
-    <text x="120" y="38" class="entity-hdr">ELECTRICAL APPLIANCE</text>
-    <text x="120" y="65" class="entity-sub">Plugged Into Wall Socket</text>
-    <text x="120" y="85" class="entity-sub">Draws 230V Home Electricity</text>
+  <g transform="translate(50, 155)">
+    <rect x="0" y="0" width="230" height="105" class="entity-box" />
+    <text x="115" y="38" class="entity-hdr">ELECTRICAL APPLIANCE</text>
+    <text x="115" y="64" class="entity-sub">Plugged Into Wall Socket</text>
+    <text x="115" y="84" class="entity-sub">Draws 230V Home Electricity</text>
   </g>
 
-  <!-- Process 1.1: Read Electric Power Signals -->
-  <g transform="translate(390, 150)">
-    <rect x="0" y="0" width="275" height="120" class="proc-box" />
-    <path d="M 0,28 L 275,28" stroke="#111827" stroke-width="1.6" />
-    <text x="137" y="20" class="proc-num">1.1</text>
-    <text x="137" y="53" class="proc-title">Sample PZEM &amp; Buffer Offline</text>
-    <text x="137" y="78" class="proc-sub">Samples V, A, W, kWh, Hz, PF Every 1s</text>
-    <text x="137" y="98" class="proc-sub">NVS Wi-Fi Auto-Reconnect &amp; 60-Slot Buffer</text>
+  <!-- Process 1.1: Sample PZEM & Resilience -->
+  <g transform="translate(380, 140)">
+    <rect x="0" y="0" width="290" height="135" class="proc-box" />
+    <path d="M 0,28 L 290,28" stroke="#111827" stroke-width="1.6" />
+    <text x="145" y="20" class="proc-num">1.1</text>
+    <text x="145" y="52" class="proc-title">Sample PZEM &amp; Resilience</text>
+    <text x="145" y="74" class="proc-sub">1Hz UART2 Sample + NAN Zero Heartbeat</text>
+    <text x="145" y="94" class="proc-sub">NVS Wi-Fi, Captive Portal &amp; Multi-IP DNS</text>
+    <text x="145" y="114" class="proc-sub">L4 Self-Heal, 60s WDT &amp; 60-Slot Buffer (10s)</text>
   </g>
 
-  <!-- Process 1.2: Send Measurements to Cloud -->
-  <g transform="translate(755, 150)">
-    <rect x="0" y="0" width="285" height="120" class="proc-box" />
-    <path d="M 0,28 L 285,28" stroke="#111827" stroke-width="1.6" />
-    <text x="142" y="20" class="proc-num">1.2</text>
-    <text x="142" y="53" class="proc-title">Telemetry, Buffer &amp; 24/7 Lock</text>
-    <text x="142" y="78" class="proc-sub">2s TLS RPC + NTP Guard + Logs D8 (10s/3W)</text>
-    <text x="142" y="98" class="proc-sub">Accumulates Server Lock (D2-&gt;D7, PZEM ΔkWh)</text>
+  <!-- Process 1.2: Telemetry, Timed Lock & Push -->
+  <g transform="translate(770, 140)">
+    <rect x="0" y="0" width="320" height="135" class="proc-box" />
+    <path d="M 0,28 L 320,28" stroke="#111827" stroke-width="1.6" />
+    <text x="160" y="20" class="proc-num">1.2</text>
+    <text x="160" y="52" class="proc-title">Telemetry, Timed Lock &amp; Push</text>
+    <text x="160" y="74" class="proc-sub">1Hz TLS RPC + Drain 5/Cycle + D8 (10s/3W)</text>
+    <text x="160" y="94" class="proc-sub">24/7 Lock (D2-&gt;D7, Proration, PZEM ΔkWh)</text>
+    <text x="160" y="114" class="proc-sub">15s pg_cron Sweep &amp; pg_net Web Push (D9)</text>
   </g>
 
-  <!-- Process 1.3: Show 3-Page OLED & Status -->
-  <g transform="translate(1135, 150)">
-    <rect x="0" y="0" width="275" height="120" class="proc-box" />
-    <path d="M 0,28 L 275,28" stroke="#111827" stroke-width="1.6" />
-    <text x="137" y="20" class="proc-num">1.3</text>
-    <text x="137" y="53" class="proc-title">Show 3-Page OLED &amp; Status</text>
-    <text x="137" y="78" class="proc-sub">BOOT Cycles 3 Pages on 128x64 OLED</text>
-    <text x="137" y="98" class="proc-sub">8s Offline Grace &amp; 4s Hold Wi-Fi Reset</text>
+  <!-- Process 1.3: Show 20x4 I2C LCD & Status -->
+  <g transform="translate(1235, 140)">
+    <rect x="0" y="0" width="295" height="135" class="proc-box" />
+    <path d="M 0,28 L 295,28" stroke="#111827" stroke-width="1.6" />
+    <text x="147" y="20" class="proc-num">1.3</text>
+    <text x="147" y="52" class="proc-title">Show 20x4 I2C LCD &amp; Status</text>
+    <text x="147" y="74" class="proc-sub">Button-Free All-in-One 20x4 LCD (0x27)</text>
+    <text x="147" y="94" class="proc-sub">Span-Diff Writes, Load Bar &amp; Wi-Fi Glyph</text>
+    <text x="147" y="114" class="proc-sub">12s Offline Grace, N/60 Buffer &amp; Portal Info</text>
   </g>
 
   <!-- Data Store D8: device_telemetry_samples -->
-  <g transform="translate(340, 430)">
+  <g transform="translate(240, 445)">
     <path d="M 275,0 L 0,0 L 0,48 L 275,48" fill="none" stroke="#111827" stroke-width="2.0" />
     <rect x="0" y="0" width="48" height="48" class="store-id-box" />
     <text x="24" y="30" class="proc-num">D8</text>
     <text x="56" y="30" class="store-text">device_telemetry_samples</text>
   </g>
 
-  <!-- Data Store D1: devices (Meter & Pair State) -->
-  <g transform="translate(735, 430)">
-    <path d="M 275,0 L 0,0 L 0,48 L 275,48" fill="none" stroke="#111827" stroke-width="2.0" />
+  <!-- Data Store D1: devices (aligned directly under Process 1.2: x=770..1050) -->
+  <g transform="translate(770, 445)">
+    <path d="M 280,0 L 0,0 L 0,48 L 280,48" fill="none" stroke="#111827" stroke-width="2.0" />
     <rect x="0" y="0" width="48" height="48" class="store-id-box" />
     <text x="24" y="30" class="proc-num">D1</text>
     <text x="60" y="30" class="store-text">devices (Meter &amp; Pair State)</text>
   </g>
 
   <!-- Data Store D2: device_owners (Lock State) -->
-  <g transform="translate(340, 585)">
+  <g transform="translate(240, 610)">
     <path d="M 275,0 L 0,0 L 0,48 L 275,48" fill="none" stroke="#111827" stroke-width="2.0" />
     <rect x="0" y="0" width="48" height="48" class="store-id-box" />
     <text x="24" y="30" class="proc-num">D2</text>
@@ -87,59 +90,75 @@
   </g>
 
   <!-- Data Store D7: user_sessions (Server Lock) -->
-  <g transform="translate(735, 585)">
-    <path d="M 275,0 L 0,0 L 0,48 L 275,48" fill="none" stroke="#111827" stroke-width="2.0" />
+  <g transform="translate(770, 610)">
+    <path d="M 280,0 L 0,0 L 0,48 L 280,48" fill="none" stroke="#111827" stroke-width="2.0" />
     <rect x="0" y="0" width="48" height="48" class="store-id-box" />
     <text x="24" y="30" class="proc-num">D7</text>
     <text x="58" y="30" class="store-text">user_sessions (Server Lock)</text>
   </g>
 
-  <!-- External Entity E2: Household Consumer -->
-  <g transform="translate(1135, 440)">
-    <rect x="0" y="0" width="275" height="100" class="entity-box" />
-    <text x="137" y="38" class="entity-hdr">HOUSEHOLD CONSUMER</text>
-    <text x="137" y="65" class="entity-sub">Cycles 3-Page OLED via BOOT Button</text>
-    <text x="137" y="85" class="entity-sub">Reads Live V/A/W, kWh, PF &amp; Sync Status</text>
+  <!-- Data Store D9: push_subscriptions (Web Push) -->
+  <g transform="translate(1235, 610)">
+    <path d="M 295,0 L 0,0 L 0,48 L 295,48" fill="none" stroke="#111827" stroke-width="2.0" />
+    <rect x="0" y="0" width="48" height="48" class="store-id-box" />
+    <text x="24" y="30" class="proc-num">D9</text>
+    <text x="58" y="30" class="store-text">push_subscriptions (Web Push)</text>
   </g>
 
-  <!-- Flow Lines (Zero Crossings) -->
+  <!-- External Entity E2: Household Consumer -->
+  <g transform="translate(1235, 440)">
+    <rect x="0" y="0" width="295" height="105" class="entity-box" />
+    <text x="147" y="35" class="entity-hdr">HOUSEHOLD CONSUMER</text>
+    <text x="147" y="60" class="entity-sub">Reads Continuous 20x4 I2C LCD</text>
+    <text x="147" y="80" class="entity-sub">Receives Closed-App Lock Completion Push</text>
+  </g>
+
+  <!-- Flow Lines (Strictly Attached, Zero Crossings / Badge Collisions) -->
   <!-- E1 -> P1.1 -->
-  <path d="M 300,210 L 390,210" class="flow-line" marker-end="url(#arr)" />
-  <rect x="298" y="197" width="92" height="26" class="flow-badge" /><text x="344" y="214" class="flow-label">Electricity Draw</text>
+  <path d="M 280,208 L 380,208" class="flow-line" marker-end="url(#arr)" />
+  <rect x="284" y="195" width="92" height="26" class="flow-badge" /><text x="330" y="212" class="flow-label">Electricity Draw</text>
 
   <!-- P1.1 -> P1.2 -->
-  <path d="M 665,210 L 755,210" class="flow-line" marker-end="url(#arr)" />
-  <rect x="668" y="197" width="84" height="26" class="flow-badge" /><text x="710" y="214" class="flow-label">Live &amp; Buffer</text>
+  <path d="M 670,208 L 770,208" class="flow-line" marker-end="url(#arr)" />
+  <rect x="676" y="195" width="88" height="26" class="flow-badge" /><text x="720" y="212" class="flow-label">Live &amp; Buffer</text>
 
   <!-- P1.2 -> D8 (Downsample 10s / 3W) -->
-  <path d="M 775,270 L 775,335 L 478,335 L 478,430" class="flow-line" marker-end="url(#arr)" />
-  <rect x="490" y="322" width="146" height="24" class="flow-badge" /><text x="563" y="338" class="flow-label">Downsample 10s / 3W</text>
+  <path d="M 785,275 L 785,335 L 378,335 L 378,445" class="flow-line" marker-end="url(#arr)" />
+  <rect x="430" y="322" width="146" height="24" class="flow-badge" /><text x="503" y="338" class="flow-label">Downsample 10s / 3W</text>
 
-  <!-- D2 -> P1.2 (Lock Config) -->
-  <path d="M 545,585 L 545,540 L 655,540 L 655,378 L 808,378 L 808,270" class="flow-line" marker-end="url(#arr)" />
-  <rect x="665" y="365" width="90" height="24" class="flow-badge" /><text x="710" y="381" class="flow-label">Lock Config</text>
+  <!-- D2 -> P1.2 (Lock Config & Timer) [Nested cleanly with Auto / Timer Unlock] -->
+  <path d="M 450,610 L 450,560 L 575,560 L 575,382 L 808,382 L 808,275" class="flow-line" marker-end="url(#arr)" />
+  <rect x="605" y="369" width="136" height="24" class="flow-badge" /><text x="673" y="385" class="flow-label">Lock Config &amp; Timer</text>
 
-  <!-- P1.2 -> D2 (Auto-Unlock) -->
-  <path d="M 835,270 L 835,405 L 695,405 L 695,608 L 615,608" class="flow-line" marker-end="url(#arr)" />
-  <rect x="715" y="393" width="100" height="24" class="flow-badge" /><text x="765" y="409" class="flow-label">Auto-Unlock</text>
+  <!-- P1.2 -> D2 (Auto / Timer Unlock) -->
+  <path d="M 832,275 L 832,415 L 615,415 L 615,634 L 515,634" class="flow-line" marker-end="url(#arr)" />
+  <rect x="640" y="403" width="134" height="24" class="flow-badge" /><text x="707" y="419" class="flow-label">Auto / Timer Unlock</text>
 
-  <!-- P1.2 -> D1 (Save Live Readings) -->
-  <path d="M 915,270 L 915,430" class="flow-line" marker-end="url(#arr)" />
-  <rect x="853" y="295" width="124" height="24" class="flow-badge" /><text x="915" y="311" class="flow-label">Save Live Readings</text>
+  <!-- P1.2 -> D1 (Save Live Readings) [Strictly inside D1 x=770..1050] -->
+  <path d="M 910,275 L 910,445" class="flow-line" marker-end="url(#arr)" />
+  <rect x="845" y="305" width="130" height="24" class="flow-badge" /><text x="910" y="321" class="flow-label">Save Live Readings</text>
 
-  <!-- D1 -> P1.2 (Sync Ack & Device State) -->
-  <path d="M 1000,430 L 1000,270" class="flow-line" marker-end="url(#arr)" />
-  <rect x="928" y="360" width="144" height="24" class="flow-badge" /><text x="1000" y="376" class="flow-label">Sync Ack &amp; Device State</text>
+  <!-- D1 -> P1.2 (Sync Ack & Device State) [Strictly inside D1 x=770..1050] -->
+  <path d="M 1015,445 L 1015,275" class="flow-line" marker-end="url(#arr)" />
+  <rect x="940" y="360" width="150" height="24" class="flow-badge" /><text x="1015" y="376" class="flow-label">Sync Ack &amp; Device State</text>
 
-  <!-- P1.2 -> D7 (Save 24/7 Lock) -->
-  <path d="M 1040,255 L 1085,255 L 1085,540 L 872,540 L 872,585" class="flow-line" marker-end="url(#arr)" />
-  <rect x="890" y="528" width="140" height="24" class="flow-badge" /><text x="960" y="544" class="flow-label">Save 24/7 Lock</text>
+  <!-- P1.2 -> D7 (Save 24/7 Timed Lock) -->
+  <path d="M 1090,265 L 1102,265 L 1102,555 L 910,555 L 910,610" class="flow-line" marker-end="url(#arr)" />
+  <rect x="915" y="543" width="150" height="24" class="flow-badge" /><text x="990" y="559" class="flow-label">Save 24/7 Timed Lock</text>
+
+  <!-- P1.2 -> E2 (Closed-App Lock Push) -->
+  <path d="M 1090,245 L 1182,245 L 1182,492 L 1235,492" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1109" y="405" width="146" height="24" class="flow-badge" /><text x="1182" y="421" class="flow-label">Closed-App Lock Push</text>
+
+  <!-- D9 -> P1.2 (Push Endpoints) -->
+  <path d="M 1382,610 L 1382,575 L 1595,575 L 1595,105 L 930,105 L 930,140" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1180" y="93" width="130" height="24" class="flow-badge" /><text x="1245" y="109" class="flow-label">Push Endpoints</text>
 
   <!-- P1.2 -> P1.3 -->
-  <path d="M 1040,210 L 1135,210" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1041" y="197" width="92" height="26" class="flow-badge" /><text x="1087" y="214" class="flow-label">V/W &amp; State</text>
+  <path d="M 1090,208 L 1235,208" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1115" y="195" width="94" height="26" class="flow-badge" /><text x="1162" y="212" class="flow-label">V/W &amp; State</text>
 
   <!-- P1.3 -> E2 -->
-  <path d="M 1272,270 L 1272,440" class="flow-line" marker-end="url(#arr)" />
-  <rect x="1182" y="340" width="180" height="26" class="flow-badge" /><text x="1272" y="357" class="flow-label">3-Page OLED V/A/W &amp; Status</text>
+  <path d="M 1382,275 L 1382,440" class="flow-line" marker-end="url(#arr)" />
+  <rect x="1290" y="345" width="184" height="26" class="flow-badge" /><text x="1382" y="362" class="flow-label">20x4 LCD V/A/W &amp; Status</text>
 </svg>
