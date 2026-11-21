@@ -29,6 +29,7 @@ import {
 } from "../src/lib/applianceTestingGuide.ts";
 import {
   detectOfflineEnergyLog,
+  detectOfflineEnergyLogsFromSamples,
   formatOfflineDuration
 } from "../src/lib/offlineLogs.ts";
 import {
@@ -891,6 +892,74 @@ assert.equal(outageEntry.deltaKwh, 0.125);
 assert.equal(outageEntry.estimatedCost, 1.85);
 assert.equal(formatOfflineDuration(135), "2m 15s");
 assert.equal(formatOfflineDuration(3720), "1h 2m");
+
+// Server-sample Wi-Fi outage verification (prevents false outage alerts on tab minimize/close)
+const continuousSamples = Array.from({ length: 61 }, (_, idx) => ({
+  recorded_at: new Date(t0 + idx * 10_000).toISOString(),
+  voltage_v: 230.2,
+  energy_kwh: 12.5 + idx * 0.002
+}));
+const continuousResult = detectOfflineEnergyLogsFromSamples({
+  samples: continuousSamples,
+  rate: 14.83,
+  pairedAtMs: t0
+});
+assert.equal(
+  continuousResult.entries.length,
+  0,
+  "Continuous 10s server samples while tab is minimized/closed must NOT produce a false Wi-Fi outage"
+);
+assert.equal(continuousResult.latestSampleMs, t0 + 600_000);
+
+// Real >=45s hardware Wi-Fi outage while AC mains stayed powered MUST be detected
+const mixedSamples = [
+  { recorded_at: new Date(t0).toISOString(), voltage_v: 230.1, energy_kwh: 10.0 },
+  { recorded_at: new Date(t0 + 10_000).toISOString(), voltage_v: 230.0, energy_kwh: 10.002 },
+  // 2m30s (150s) Wi-Fi outage while Manual Lock appliance consumed +0.075 kWh
+  { recorded_at: new Date(t0 + 160_000).toISOString(), voltage_v: 229.8, energy_kwh: 10.077 },
+  { recorded_at: new Date(t0 + 170_000).toISOString(), voltage_v: 229.9, energy_kwh: 10.079 }
+];
+const realOutageResult = detectOfflineEnergyLogsFromSamples({
+  samples: mixedSamples,
+  rate: 14.83,
+  pairedAtMs: t0
+});
+assert.equal(realOutageResult.entries.length, 1, "Should detect genuine >=45s hardware Wi-Fi gap");
+assert.equal(realOutageResult.entries[0].durationSec, 150);
+assert.equal(realOutageResult.entries[0].deltaKwh, 0.075);
+assert.equal(realOutageResult.entries[0].estimatedCost, 1.11);
+
+// Blackout / 0V unplugged gap must NOT be logged as a Wi-Fi outage
+const outageBlackoutSamples = [
+  { recorded_at: new Date(t0).toISOString(), voltage_v: 0, energy_kwh: 10.0 },
+  { recorded_at: new Date(t0 + 180_000).toISOString(), voltage_v: 230.0, energy_kwh: 10.05 }
+];
+assert.equal(
+  detectOfflineEnergyLogsFromSamples({ samples: outageBlackoutSamples, rate: 14.83 }).entries.length,
+  0,
+  "Unpowered/0V blackout gap must not be mislabeled as a Wi-Fi outage"
+);
+
+// Pre-pairing and previously cleared outages must be ignored
+assert.equal(
+  detectOfflineEnergyLogsFromSamples({
+    samples: mixedSamples,
+    rate: 14.83,
+    pairedAtMs: t0 + 165_000
+  }).entries.length,
+  0,
+  "Must not leak Wi-Fi outages from before the user paired the smart plug"
+);
+assert.equal(
+  detectOfflineEnergyLogsFromSamples({
+    samples: mixedSamples,
+    rate: 14.83,
+    pairedAtMs: t0,
+    minReconnectedAtMs: t0 + 160_000
+  }).entries.length,
+  0,
+  "Must not resurrect Wi-Fi outages that were already cleared or scanned"
+);
 
 // Sanitized Device Presence Ownership Resolution
 const tokenA = await computeClientOwnerToken("user-a-uuid", "smart-wire-01");

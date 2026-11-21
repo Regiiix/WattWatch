@@ -40,7 +40,11 @@ import {
   buildCompletionNotificationCopy,
   type CompletedLockAlert
 } from "@/lib/manualLockTimer";
-import { detectOfflineEnergyLog, MAX_OFFLINE_LOGS } from "@/lib/offlineLogs";
+import {
+  detectOfflineEnergyLogsFromSamples,
+  MAX_OFFLINE_LOGS,
+  type TelemetryOutageSample
+} from "@/lib/offlineLogs";
 import type { ApplianceRecord, DeviceOwnerRow, ManualLockState, OfflineLogEntry } from "@/types";
 
 const DashboardView = dynamic(
@@ -174,8 +178,20 @@ export function WattWatchAuthenticatedWorkspace({
   const notifiedAlertSessionIdsRef = useRef<Set<string>>(new Set());
   const refreshSessionsRef = useRef<((force?: boolean) => void) | null>(null);
   const [offlineLogs, setOfflineLogs] = useState<OfflineLogEntry[]>([]);
-  const lastOnlineEnergyRef = useRef<{ energy: number; timestampMs: number } | null>(null);
-  const lastOnlineEnergyPersistMsRef = useRef<number>(0);
+  const knownOfflineLogsRef = useRef<OfflineLogEntry[]>([]);
+  const pairedAtMsRef = useRef<number>(0);
+  const offlineLogsClearedAtMsRef = useRef<number>(0);
+  const lastOutageScanMsRef = useRef<number>(0);
+  const isScanningOfflineLogsRef = useRef<boolean>(false);
+  const lastOfflineScanRunAtRef = useRef<number>(0);
+  const cloudHydratedForUserRef = useRef<string | null>(null);
+  const scanRealOfflineLogsRef = useRef<((targetUserId: string, force?: boolean) => Promise<void>) | null>(null);
+  const latestRateRef = useRef<number>(rate);
+  latestRateRef.current = rate;
+  const latestPairedRef = useRef<boolean>(isPaired);
+  latestPairedRef.current = isPaired;
+  const wasLiveForOutageRef = useRef<boolean>(false);
+  const sawDisconnectForOutageRef = useRef<boolean>(false);
 
   const applyManualLockSnapshot = useCallback(
     (
@@ -439,22 +455,52 @@ export function WattWatchAuthenticatedWorkspace({
           return merged;
         });
       } else if (settingKey === "offline_logs" && Array.isArray(settingValue)) {
-        const cloudLogs = settingValue as OfflineLogEntry[];
-        setOfflineLogs((prev) => {
-          const byId = new Map<string, OfflineLogEntry>();
-          for (const item of [...prev, ...cloudLogs]) {
-            if (item && typeof item.id === "string" && !byId.has(item.id)) {
-              byId.set(item.id, item);
-            }
-          }
-          const merged = Array.from(byId.values())
-            .sort((a, b) => Date.parse(b.reconnectedAt) - Date.parse(a.reconnectedAt))
-            .slice(0, MAX_OFFLINE_LOGS);
-          try {
-            localStorage.setItem(getUserStorageKey("offline-logs", userId), JSON.stringify(merged));
-          } catch (_) {}
-          return merged;
+        const cloudLogs = (settingValue as OfflineLogEntry[]).filter((item) => {
+          if (!item || typeof item.id !== "string") return false;
+          const reconnectedMs = Date.parse(item.reconnectedAt);
+          return (
+            offlineLogsClearedAtMsRef.current <= 0 ||
+            !Number.isFinite(reconnectedMs) ||
+            reconnectedMs > offlineLogsClearedAtMsRef.current
+          );
         });
+        const byId = new Map<string, OfflineLogEntry>();
+        for (const item of [...knownOfflineLogsRef.current, ...cloudLogs]) {
+          if (!item || typeof item.id !== "string" || byId.has(item.id)) continue;
+          const reconnectedMs = Date.parse(item.reconnectedAt);
+          if (
+            offlineLogsClearedAtMsRef.current > 0 &&
+            Number.isFinite(reconnectedMs) &&
+            reconnectedMs <= offlineLogsClearedAtMsRef.current
+          ) {
+            continue;
+          }
+          byId.set(item.id, item);
+        }
+        const merged = Array.from(byId.values())
+          .sort((a, b) => Date.parse(b.reconnectedAt) - Date.parse(a.reconnectedAt))
+          .slice(0, MAX_OFFLINE_LOGS);
+        knownOfflineLogsRef.current = merged;
+        setOfflineLogs(merged);
+        try {
+          localStorage.setItem(getUserStorageKey("offline-logs", userId), JSON.stringify(merged));
+        } catch (_) {}
+      } else if (settingKey === "offline_logs_cleared_at" && typeof settingValue === "number" && Number.isFinite(settingValue)) {
+        if (settingValue > offlineLogsClearedAtMsRef.current) {
+          offlineLogsClearedAtMsRef.current = settingValue;
+          try {
+            localStorage.setItem(getUserStorageKey("offline-logs-cleared-at", userId), String(settingValue));
+          } catch (_) {}
+          const filtered = knownOfflineLogsRef.current.filter((item) => {
+            const reconnectedMs = Date.parse(item.reconnectedAt);
+            return !Number.isFinite(reconnectedMs) || reconnectedMs > settingValue;
+          });
+          knownOfflineLogsRef.current = filtered;
+          setOfflineLogs(filtered);
+          try {
+            localStorage.setItem(getUserStorageKey("offline-logs", userId), JSON.stringify(filtered));
+          } catch (_) {}
+        }
       } else if (settingKey === "theme_preference") {
         applySyncedThemePreference(settingValue);
       } else if (settingKey === "sessions_cleared_at" && typeof settingValue === "number") {
@@ -522,8 +568,15 @@ export function WattWatchAuthenticatedWorkspace({
       setManualLockExpiresAtMs(null);
       setAcknowledgedLockAlertIds([]);
       setOfflineLogs([]);
-      lastOnlineEnergyRef.current = null;
-      lastOnlineEnergyPersistMsRef.current = 0;
+      knownOfflineLogsRef.current = [];
+      pairedAtMsRef.current = 0;
+      offlineLogsClearedAtMsRef.current = 0;
+      lastOutageScanMsRef.current = 0;
+      isScanningOfflineLogsRef.current = false;
+      lastOfflineScanRunAtRef.current = 0;
+      cloudHydratedForUserRef.current = null;
+      wasLiveForOutageRef.current = false;
+      sawDisconnectForOutageRef.current = false;
       setAlertPrefs(DEFAULT_ALERT_PREFS);
       setCloudStateReady(false);
       highLoadSustainedSinceRef.current = null;
@@ -532,6 +585,13 @@ export function WattWatchAuthenticatedWorkspace({
     }
 
     const userId = user.id;
+    knownOfflineLogsRef.current = [];
+    pairedAtMsRef.current = 0;
+    offlineLogsClearedAtMsRef.current = 0;
+    lastOutageScanMsRef.current = 0;
+    cloudHydratedForUserRef.current = null;
+    wasLiveForOutageRef.current = false;
+    sawDisconnectForOutageRef.current = false;
     if (userId === "demo-user-1") {
       setCloudStateReady(true);
       return;
@@ -627,29 +687,40 @@ export function WattWatchAuthenticatedWorkspace({
           setAcknowledgedLockAlertIds(parsedAck.filter((v): v is string => typeof v === "string").slice(0, 40));
         }
       }
+      const cachedClearedAt = Number(
+        localStorage.getItem(getUserStorageKey("offline-logs-cleared-at", userId)) || 0
+      );
+      if (Number.isFinite(cachedClearedAt) && cachedClearedAt > 0) {
+        offlineLogsClearedAtMsRef.current = cachedClearedAt;
+      }
+      const cachedScanCursor = Number(
+        localStorage.getItem(getUserStorageKey("offline-scan-cursor", userId)) || 0
+      );
+      if (Number.isFinite(cachedScanCursor) && cachedScanCursor > 0) {
+        lastOutageScanMsRef.current = cachedScanCursor;
+      }
       const cachedOfflineLogs = localStorage.getItem(getUserStorageKey("offline-logs", userId));
       if (cachedOfflineLogs) {
         const parsedLogs = JSON.parse(cachedOfflineLogs);
         if (Array.isArray(parsedLogs)) {
-          setOfflineLogs(parsedLogs.slice(0, MAX_OFFLINE_LOGS));
+          const filteredCached = (parsedLogs as OfflineLogEntry[])
+            .filter((item) => {
+              if (!item || typeof item.id !== "string") return false;
+              const reconnectedMs = Date.parse(item.reconnectedAt);
+              return (
+                offlineLogsClearedAtMsRef.current <= 0 ||
+                !Number.isFinite(reconnectedMs) ||
+                reconnectedMs > offlineLogsClearedAtMsRef.current
+              );
+            })
+            .slice(0, MAX_OFFLINE_LOGS);
+          knownOfflineLogsRef.current = filteredCached;
+          setOfflineLogs(filteredCached);
         }
       }
-      const cachedLastEnergy = localStorage.getItem(getUserStorageKey("last-online-energy", userId));
-      if (cachedLastEnergy) {
-        const parsedLast = JSON.parse(cachedLastEnergy) as { energy?: number; timestampMs?: number };
-        if (
-          parsedLast &&
-          typeof parsedLast.energy === "number" &&
-          typeof parsedLast.timestampMs === "number" &&
-          parsedLast.energy > 0 &&
-          parsedLast.timestampMs > 0
-        ) {
-          lastOnlineEnergyRef.current = {
-            energy: parsedLast.energy,
-            timestampMs: parsedLast.timestampMs
-          };
-        }
-      }
+      try {
+        localStorage.removeItem(getUserStorageKey("last-online-energy", userId));
+      } catch (_) {}
     } catch (_) {}
 
     if (hasCachedUserSnapshot) {
@@ -658,12 +729,13 @@ export function WattWatchAuthenticatedWorkspace({
 
     // Step B: Fetch authoritative cloud state from Supabase for this user
     async function syncUserData(supabase: BrowserSupabaseClient) {
+      let hydratedLeaseActive = false;
       try {
         // 1. Fetch hardware pairing lease, server-evaluated device presence/conflict RPC, settings & devices concurrently
         const [leaseRes, leaseCheckRes, settingsRes, devicesRes] = await Promise.all([
           supabase
             .from("device_owners")
-            .select("paired, active_until, initial_energy, accumulated_kwh")
+            .select("paired, paired_at, active_until, initial_energy, accumulated_kwh")
             .eq("device_id", "smart-wire-01")
             .eq("user_id", userId)
             .maybeSingle(),
@@ -705,8 +777,12 @@ export function WattWatchAuthenticatedWorkspace({
         // A confirmed paired lease has valid remaining time inside its 24-hour window.
         // If the plug is momentarily offline/unplugged, we preserve pairing so moving outlets or Wi-Fi blips don't purge ownership.
         const isLeaseActive = Boolean(leaseCheck?.isPaired || (leaseData?.paired && remainingMs > 0));
+        hydratedLeaseActive = isLeaseActive;
 
         if (isLeaseActive) {
+          latestPairedRef.current = true;
+          const parsedPairedAt = leaseData?.paired_at ? Date.parse(leaseData.paired_at) : NaN;
+          pairedAtMsRef.current = Number.isFinite(parsedPairedAt) && parsedPairedAt > 0 ? parsedPairedAt : 0;
           enablePairedAuthPersistence(userId);
           setIsPaired(true);
           setIsReturningUser(true);
@@ -729,6 +805,8 @@ export function WattWatchAuthenticatedWorkspace({
             supabase.rpc("renew_device_lease", { p_device_id: "smart-wire-01" }).then(() => {});
           }
         } else {
+          latestPairedRef.current = false;
+          pairedAtMsRef.current = 0;
           // Only paired accounts persist browser login across tab/device closes
           disablePairedAuthPersistence();
           // New or expired user: requires explicit Step 2 pairing via Connect Device / PairModal
@@ -818,7 +896,11 @@ export function WattWatchAuthenticatedWorkspace({
         // Handled gracefully
       } finally {
         if (!isCancelled) {
+          cloudHydratedForUserRef.current = userId;
           setCloudStateReady(true);
+          if (hydratedLeaseActive) {
+            void scanRealOfflineLogsRef.current?.(userId, true);
+          }
         }
       }
     }
@@ -1677,6 +1759,8 @@ export function WattWatchAuthenticatedWorkspace({
         if (!data || typeof data !== "object") return;
         const res = data as { isPaired?: boolean; manualLock?: ManualLockState | null };
         if (res.isPaired === false) {
+          latestPairedRef.current = false;
+          pairedAtMsRef.current = 0;
           disablePairedAuthPersistence();
           setIsPaired(false);
           try {
@@ -1686,6 +1770,7 @@ export function WattWatchAuthenticatedWorkspace({
           return;
         }
         if (res.isPaired === true) {
+          latestPairedRef.current = true;
           enablePairedAuthPersistence(user.id);
           setIsPaired(true);
           try {
@@ -1708,6 +1793,9 @@ export function WattWatchAuthenticatedWorkspace({
           applyManualLockSnapshot(res.manualLock ?? null, user.id);
         }
         refreshSessionsFromCloud(true);
+        if (res.isPaired === true) {
+          void scanRealOfflineLogsRef.current?.(user.id);
+        }
       } catch (_) {}
     };
 
@@ -1917,6 +2005,12 @@ export function WattWatchAuthenticatedWorkspace({
     accumulatedKwh?: number;
     activeUntil?: string;
   }) => {
+    const pairedNowMs = Date.now();
+    latestPairedRef.current = true;
+    pairedAtMsRef.current = pairedNowMs;
+    lastOutageScanMsRef.current = pairedNowMs;
+    wasLiveForOutageRef.current = false;
+    sawDisconnectForOutageRef.current = false;
     setIsPaired(true);
     setIsPairedByOtherUser(false);
     setIsReturningUser(true);
@@ -1931,6 +2025,7 @@ export function WattWatchAuthenticatedWorkspace({
       try {
         localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
         localStorage.setItem(getUserStorageKey("is-paired", user.id), "true");
+        localStorage.setItem(getUserStorageKey("offline-scan-cursor", user.id), String(pairedNowMs));
         if (typeof pairData?.initialEnergy === "number" && Number.isFinite(pairData.initialEnergy)) {
           setUserInitialEnergy(pairData.initialEnergy);
           if (typeof pairData.accumulatedKwh === "number" && Number.isFinite(pairData.accumulatedKwh)) {
@@ -2009,6 +2104,11 @@ export function WattWatchAuthenticatedWorkspace({
   const handleUnpairDevice = useCallback(async () => {
     // 1. Optimistic UI update: instantly revert persistence to session-only & clear lock state
     disablePairedAuthPersistence();
+    latestPairedRef.current = false;
+    pairedAtMsRef.current = 0;
+    lastOutageScanMsRef.current = 0;
+    wasLiveForOutageRef.current = false;
+    sawDisconnectForOutageRef.current = false;
     setIsPaired(false);
     setUserInitialEnergy(0);
     applyManualLockSnapshot(null, user && !isDemoUser ? user.id : null);
@@ -2018,6 +2118,7 @@ export function WattWatchAuthenticatedWorkspace({
     try {
       if (user && !isDemoUser) {
         localStorage.setItem(getUserStorageKey("is-paired", user.id), "false");
+        localStorage.removeItem(getUserStorageKey("offline-scan-cursor", user.id));
       }
       const supabase = await getBrowserSupabaseClientAsync();
       const {
@@ -2309,6 +2410,7 @@ export function WattWatchAuthenticatedWorkspace({
 
   const persistOfflineLogs = useCallback(
     async (userId: string, nextLogs: OfflineLogEntry[]) => {
+      knownOfflineLogsRef.current = nextLogs;
       try {
         localStorage.setItem(getUserStorageKey("offline-logs", userId), JSON.stringify(nextLogs));
       } catch (_) {}
@@ -2330,59 +2432,188 @@ export function WattWatchAuthenticatedWorkspace({
   );
 
   const handleClearOfflineLogs = useCallback(() => {
+    const clearedTs = Date.now();
+    offlineLogsClearedAtMsRef.current = clearedTs;
+    lastOutageScanMsRef.current = Math.max(lastOutageScanMsRef.current, clearedTs);
+    knownOfflineLogsRef.current = [];
     setOfflineLogs([]);
     if (!user) return;
+    try {
+      localStorage.setItem(getUserStorageKey("offline-logs-cleared-at", user.id), String(clearedTs));
+      localStorage.setItem(
+        getUserStorageKey("offline-scan-cursor", user.id),
+        String(lastOutageScanMsRef.current)
+      );
+    } catch (_) {}
     void persistOfflineLogs(user.id, []);
+    if (user.id !== "demo-user-1") {
+      void getBrowserSupabaseClientAsync().then((supabase) => {
+        supabase
+          .from("user_settings")
+          .upsert(
+            {
+              user_id: user.id,
+              setting_key: "offline_logs_cleared_at",
+              setting_value: clearedTs,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,setting_key" }
+          )
+          .then(() => {});
+      });
+    }
   }, [user, persistOfflineLogs]);
 
-  // Detect & log energy accumulated during Wi-Fi/internet outages on reconnect
-  useEffect(() => {
-    if (!user || !isPaired || !hardwareIsLive || !liveReading) return;
-    const currentEnergy = Number(liveReading.energy);
-    if (!Number.isFinite(currentEnergy) || currentEnergy <= 0) return;
-    const currentTs =
-      typeof liveReading.timestamp === "number" && liveReading.timestamp > 0
-        ? liveReading.timestamp
-        : Date.now();
+  // Detect genuine hardware Wi-Fi outages from server-recorded `device_telemetry_samples`
+  // so minimizing/closing a browser tab never triggers false Wi-Fi outage notifications.
+  const scanRealOfflineLogsFromCloud = useCallback(
+    async (targetUserId: string, force = false) => {
+      if (!targetUserId || targetUserId === "demo-user-1" || !latestPairedRef.current) return;
+      if (cloudHydratedForUserRef.current !== targetUserId) return;
+      if (isScanningOfflineLogsRef.current) return;
 
-    const prev = lastOnlineEnergyRef.current;
-    if (prev) {
-      const entry = detectOfflineEnergyLog({
-        prevEnergy: prev.energy,
-        prevTimestampMs: prev.timestampMs,
-        currentEnergy,
-        currentTimestampMs: currentTs,
-        rate
-      });
-      if (entry) {
-        setOfflineLogs((currentLogs) => {
-          if (currentLogs.some((item) => item.id === entry.id)) return currentLogs;
-          const nextLogs = [entry, ...currentLogs].slice(0, MAX_OFFLINE_LOGS);
-          void persistOfflineLogs(user.id, nextLogs);
-          return nextLogs;
-        });
-        info(
-          `+${entry.deltaKwh.toFixed(3)} kWh accumulated during Wi-Fi outage logged to Offline Logs.`,
-          "Offline Energy Synced"
-        );
-      }
-    }
+      const nowMs = Date.now();
+      if (!force && nowMs - lastOfflineScanRunAtRef.current < 8_000) return;
 
-    lastOnlineEnergyRef.current = { energy: currentEnergy, timestampMs: currentTs };
-    if (
-      !prev ||
-      currentEnergy !== prev.energy ||
-      currentTs - lastOnlineEnergyPersistMsRef.current >= 10_000
-    ) {
-      lastOnlineEnergyPersistMsRef.current = currentTs;
+      isScanningOfflineLogsRef.current = true;
+      lastOfflineScanRunAtRef.current = nowMs;
       try {
-        localStorage.setItem(
-          getUserStorageKey("last-online-energy", user.id),
-          JSON.stringify({ energy: currentEnergy, timestampMs: currentTs })
+        const supabase = await getBrowserSupabaseClientAsync();
+        const defaultLookbackMs = nowMs - 12 * 3_600_000;
+        const pairedFloorMs =
+          pairedAtMsRef.current > 0 ? pairedAtMsRef.current - 15_000 : defaultLookbackMs;
+        const cursorFloorMs =
+          lastOutageScanMsRef.current > 0 ? lastOutageScanMsRef.current - 1_000 : 0;
+        const queryStartMs = Math.max(
+          defaultLookbackMs,
+          pairedFloorMs,
+          offlineLogsClearedAtMsRef.current,
+          cursorFloorMs
         );
-      } catch (_) {}
+        const queryStartIso = new Date(queryStartMs).toISOString();
+
+        const PAGE_SIZE = 1000;
+        const MAX_PAGES = 6;
+        const collectedDesc: TelemetryOutageSample[] = [];
+        for (let page = 0; page < MAX_PAGES; page++) {
+          const from = page * PAGE_SIZE;
+          const to = from + PAGE_SIZE - 1;
+          const { data: samplePage, error: sampleErr } = await supabase
+            .from("device_telemetry_samples")
+            .select("recorded_at, voltage_v, energy_kwh")
+            .eq("device_id", "smart-wire-01")
+            .gte("recorded_at", queryStartIso)
+            .order("recorded_at", { ascending: false })
+            .range(from, to);
+
+          if (sampleErr || !samplePage || samplePage.length === 0) break;
+          collectedDesc.push(...(samplePage as TelemetryOutageSample[]));
+          if (samplePage.length < PAGE_SIZE) break;
+        }
+
+        if (collectedDesc.length === 0) return;
+
+        const minReconnectedAtMs = Math.max(
+          offlineLogsClearedAtMsRef.current,
+          lastOutageScanMsRef.current
+        );
+
+        const { entries, latestSampleMs } = detectOfflineEnergyLogsFromSamples({
+          samples: collectedDesc.reverse(),
+          rate: latestRateRef.current,
+          pairedAtMs: pairedAtMsRef.current,
+          minReconnectedAtMs
+        });
+
+        if (latestSampleMs > lastOutageScanMsRef.current) {
+          lastOutageScanMsRef.current = latestSampleMs;
+          try {
+            localStorage.setItem(
+              getUserStorageKey("offline-scan-cursor", targetUserId),
+              String(latestSampleMs)
+            );
+          } catch (_) {}
+        }
+
+        if (entries.length === 0) return;
+
+        const existing = knownOfflineLogsRef.current;
+        const existingIds = new Set(existing.map((item) => item.id));
+        const oldestKeptMs =
+          existing.length >= MAX_OFFLINE_LOGS
+            ? Math.min(
+                ...existing
+                  .map((item) => Date.parse(item.reconnectedAt))
+                  .filter((ms) => Number.isFinite(ms))
+              )
+            : 0;
+
+        const newlyAdded = entries.filter((entry) => {
+          if (existingIds.has(entry.id)) return false;
+          const reconnectedMs = Date.parse(entry.reconnectedAt);
+          if (
+            oldestKeptMs > 0 &&
+            Number.isFinite(reconnectedMs) &&
+            reconnectedMs <= oldestKeptMs
+          ) {
+            return false;
+          }
+          return true;
+        });
+
+        if (newlyAdded.length === 0) return;
+
+        const merged = [...newlyAdded, ...existing]
+          .sort((a, b) => Date.parse(b.reconnectedAt) - Date.parse(a.reconnectedAt))
+          .slice(0, MAX_OFFLINE_LOGS);
+
+        knownOfflineLogsRef.current = merged;
+        setOfflineLogs(merged);
+        void persistOfflineLogs(targetUserId, merged);
+
+        if (newlyAdded.length === 1) {
+          const entry = newlyAdded[0];
+          info(
+            `+${entry.deltaKwh.toFixed(3)} kWh accumulated during Wi-Fi outage logged to Offline Logs.`,
+            "Offline Energy Synced"
+          );
+        } else {
+          const totalDelta = newlyAdded.reduce((sum, item) => sum + item.deltaKwh, 0);
+          info(
+            `+${totalDelta.toFixed(3)} kWh across ${newlyAdded.length} Wi-Fi outages logged to Offline Logs.`,
+            "Offline Energy Synced"
+          );
+        }
+      } catch (_) {
+        // Non-fatal: retry on next resume or hardware reconnect
+      } finally {
+        isScanningOfflineLogsRef.current = false;
+      }
+    },
+    [persistOfflineLogs, info]
+  );
+  scanRealOfflineLogsRef.current = scanRealOfflineLogsFromCloud;
+
+  // Trigger a hardware-verified outage scan only when an active tab sees a real plug disconnect -> reconnect
+  useEffect(() => {
+    if (!user || isDemoUser || !isPaired) {
+      wasLiveForOutageRef.current = false;
+      sawDisconnectForOutageRef.current = false;
+      return;
     }
-  }, [user, isPaired, hardwareIsLive, liveReading, rate, persistOfflineLogs, info]);
+
+    if (presenceState === "OFFLINE" || (!hardwareIsLive && wasLiveForOutageRef.current)) {
+      sawDisconnectForOutageRef.current = true;
+    }
+
+    if (hardwareIsLive) {
+      if (sawDisconnectForOutageRef.current && cloudHydratedForUserRef.current === user.id) {
+        sawDisconnectForOutageRef.current = false;
+        void scanRealOfflineLogsFromCloud(user.id, true);
+      }
+      wasLiveForOutageRef.current = true;
+    }
+  }, [user, isDemoUser, isPaired, hardwareIsLive, presenceState, scanRealOfflineLogsFromCloud]);
 
   const pwaInstall = usePwaInstall();
 

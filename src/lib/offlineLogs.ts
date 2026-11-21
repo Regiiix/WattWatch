@@ -1,7 +1,9 @@
 import type { OfflineLogEntry } from "@/types";
 
 export const OFFLINE_LOG_MIN_GAP_MS = 30_000;
+export const OFFLINE_SAMPLE_OUTAGE_MIN_GAP_MS = 45_000;
 export const OFFLINE_LOG_MIN_DELTA_KWH = 0.0005;
+export const OFFLINE_MIN_AC_VOLTAGE_V = 10;
 export const MAX_OFFLINE_LOGS = 30;
 
 interface DetectOfflineLogInput {
@@ -10,6 +12,26 @@ interface DetectOfflineLogInput {
   currentEnergy: number;
   currentTimestampMs: number;
   rate: number;
+  minGapMs?: number;
+}
+
+export interface TelemetryOutageSample {
+  recorded_at: string;
+  voltage_v?: number | null;
+  energy_kwh: number;
+}
+
+export interface DetectOfflineLogsFromSamplesInput {
+  samples: TelemetryOutageSample[];
+  rate: number;
+  minGapMs?: number;
+  pairedAtMs?: number;
+  minReconnectedAtMs?: number;
+}
+
+export interface DetectOfflineLogsFromSamplesResult {
+  entries: OfflineLogEntry[];
+  latestSampleMs: number;
 }
 
 /**
@@ -21,7 +43,8 @@ export function detectOfflineEnergyLog({
   prevTimestampMs,
   currentEnergy,
   currentTimestampMs,
-  rate
+  rate,
+  minGapMs = OFFLINE_LOG_MIN_GAP_MS
 }: DetectOfflineLogInput): OfflineLogEntry | null {
   if (
     !Number.isFinite(prevEnergy) ||
@@ -36,8 +59,9 @@ export function detectOfflineEnergyLog({
     return null;
   }
 
+  const safeMinGapMs = Number.isFinite(minGapMs) && minGapMs > 0 ? minGapMs : OFFLINE_LOG_MIN_GAP_MS;
   const gapMs = currentTimestampMs - prevTimestampMs;
-  if (gapMs < OFFLINE_LOG_MIN_GAP_MS) {
+  if (gapMs < safeMinGapMs) {
     return null;
   }
 
@@ -58,6 +82,82 @@ export function detectOfflineEnergyLog({
     estimatedCost: Math.round(roundedDelta * safeRate * 100) / 100,
     startEnergy: Math.round(prevEnergy * 1000) / 1000,
     endEnergy: Math.round(currentEnergy * 1000) / 1000
+  };
+}
+
+/**
+ * Detects genuine hardware Wi-Fi/internet outages from server-recorded
+ * `device_telemetry_samples` rows. Unlike browser-side timers, continuous
+ * ~10s server samples prove the smart plug remained online while a browser tab
+ * was minimized or closed, preventing false Wi-Fi outage notifications.
+ */
+export function detectOfflineEnergyLogsFromSamples({
+  samples,
+  rate,
+  minGapMs = OFFLINE_SAMPLE_OUTAGE_MIN_GAP_MS,
+  pairedAtMs = 0,
+  minReconnectedAtMs = 0
+}: DetectOfflineLogsFromSamplesInput): DetectOfflineLogsFromSamplesResult {
+  if (!Array.isArray(samples) || samples.length === 0) {
+    return { entries: [], latestSampleMs: 0 };
+  }
+
+  const normalized = samples
+    .map((sample) => ({
+      ms: Date.parse(sample.recorded_at),
+      voltage: Number(sample.voltage_v ?? 0),
+      energy: Number(sample.energy_kwh)
+    }))
+    .filter(
+      (item) =>
+        Number.isFinite(item.ms) &&
+        item.ms > 0 &&
+        Number.isFinite(item.energy) &&
+        item.energy > 0
+    )
+    .sort((a, b) => a.ms - b.ms);
+
+  if (normalized.length === 0) {
+    return { entries: [], latestSampleMs: 0 };
+  }
+
+  const safeMinGapMs =
+    Number.isFinite(minGapMs) && minGapMs > 0 ? minGapMs : OFFLINE_SAMPLE_OUTAGE_MIN_GAP_MS;
+  const safePairedAtMs = Number.isFinite(pairedAtMs) && pairedAtMs > 0 ? pairedAtMs : 0;
+  const safeMinReconnectedAtMs =
+    Number.isFinite(minReconnectedAtMs) && minReconnectedAtMs > 0 ? minReconnectedAtMs : 0;
+
+  const entries: OfflineLogEntry[] = [];
+  for (let i = 1; i < normalized.length; i += 1) {
+    const prev = normalized[i - 1];
+    const curr = normalized[i];
+
+    if (prev.voltage < OFFLINE_MIN_AC_VOLTAGE_V || curr.voltage < OFFLINE_MIN_AC_VOLTAGE_V) {
+      continue;
+    }
+    if (safePairedAtMs > 0 && (prev.ms < safePairedAtMs - 15_000 || curr.ms <= safePairedAtMs)) {
+      continue;
+    }
+    if (safeMinReconnectedAtMs > 0 && curr.ms <= safeMinReconnectedAtMs) {
+      continue;
+    }
+
+    const entry = detectOfflineEnergyLog({
+      prevEnergy: prev.energy,
+      prevTimestampMs: prev.ms,
+      currentEnergy: curr.energy,
+      currentTimestampMs: curr.ms,
+      rate,
+      minGapMs: safeMinGapMs
+    });
+    if (entry) {
+      entries.push(entry);
+    }
+  }
+
+  return {
+    entries: entries.reverse().slice(0, MAX_OFFLINE_LOGS),
+    latestSampleMs: normalized[normalized.length - 1].ms
   };
 }
 
