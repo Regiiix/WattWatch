@@ -707,7 +707,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             </div>
           ) : (
             <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-2.5 sm:gap-6">
-              <div className="max-w-3xl">
+              <div className="max-w-4xl min-w-0">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-sans font-bold bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1 sm:mb-3 backdrop-blur-sm">
                   <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>Welcome to WattWatch<span className="hidden sm:inline"> · Smart IoT Energy Monitor</span></span>
@@ -717,13 +717,13 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     <>
                       <span className="sm:hidden">Smart Energy Monitor</span>
                       <span className="hidden sm:inline">
-                        Appliance-Level Energy &amp;<br />{" "}
+                        Appliance-Level Electricity Monitoring &amp;<br className="hidden lg:inline" />{" "}
                         Consumption Awareness
                       </span>
                     </>
                   ) : (
                     <>
-                      Appliance-Level Energy &amp;<br className="hidden sm:inline" />{" "}
+                      Appliance-Level Electricity Monitoring &amp;<br className="hidden lg:inline" />{" "}
                       Consumption Awareness
                     </>
                   )}
