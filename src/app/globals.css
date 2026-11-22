@@ -5497,6 +5497,48 @@ html[data-theme="dark"] .daily-bar-fill.is-active {
   background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
 }
 
+.daily-bar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 92px;
+  padding: 4px 2px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.daily-bar-btn:hover,
+.daily-bar-btn:focus-visible {
+  background: rgba(14, 165, 233, 0.08);
+  outline: none;
+}
+
+.daily-bar-btn:focus-visible {
+  border-color: rgba(14, 165, 233, 0.6);
+}
+
+.daily-bar-btn.is-selected {
+  background: rgba(16, 185, 129, 0.11);
+  border-color: rgba(16, 185, 129, 0.38);
+}
+
+html[data-theme="dark"] .daily-bar-btn.is-selected {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.42);
+}
+
+.daily-bar-btn.is-selected .daily-bar-fill.is-active {
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28);
+}
+
 .analysis-tip-item {
   padding: 10px 12px;
   border-left: 2.5px solid #0ea5e9;
@@ -5978,6 +6020,7 @@ html[data-theme="dark"] .calibrated-mobile-card-band {
 }
 
 /* Modal viewport containment & touch-device ergonomic targets (< 1024px) */
+.dialog-box.max-w-md { max-width: min(448px, calc(100vw - 16px)); }
 .dialog-box.max-w-lg { max-width: min(512px, calc(100vw - 16px)); }
 .dialog-box.max-w-xl { max-width: min(576px, calc(100vw - 16px)); }
 .dialog-box.max-w-2xl { max-width: min(672px, calc(100vw - 16px)); }

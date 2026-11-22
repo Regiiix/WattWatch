@@ -101,6 +101,13 @@ interface DashboardViewProps {
   onManualLockChange?: (id: string | null, durationSec?: number | null) => Promise<void> | void;
   completedLockAlert?: CompletedLockAlert | null;
   onDismissCompletedLockAlert?: (sessionId: string) => void;
+  onOpenLockResult?: (sessionId: string) => void;
+  expandHistorySignal?: number;
+  lockWizardRequest?: {
+    appliance: ApplianceRecord;
+    durationSec: number | null;
+    nonce: number;
+  } | null;
   completionNotificationsArmed?: boolean;
   onEnableCompletionNotifications?: () => Promise<void> | void;
   onExpandApplianceRange?: (applianceId: string, observedMinW: number, observedMaxW: number) => void;
@@ -276,6 +283,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   onManualLockChange,
   completedLockAlert = null,
   onDismissCompletedLockAlert,
+  onOpenLockResult,
+  expandHistorySignal = 0,
+  lockWizardRequest = null,
   completionNotificationsArmed = false,
   onEnableCompletionNotifications,
   onExpandApplianceRange,
@@ -503,6 +513,17 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
       isUpdatingExistingLock
     });
   };
+
+  useEffect(() => {
+    if (!lockWizardRequest) return;
+    setIsTrackModeMenuOpen(false);
+    setPendingConfirmLock({
+      appliance: lockWizardRequest.appliance,
+      initialStep: 2,
+      initialDurationSec: sanitizeDurationSeconds(lockWizardRequest.durationSec),
+      isUpdatingExistingLock: false
+    });
+  }, [lockWizardRequest]);
 
   // Close Manual Tracking popover on outside click or Escape key
   useEffect(() => {
@@ -1077,8 +1098,12 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <button
                 type="button"
                 onClick={() => {
-                  const trackerEl = document.getElementById("appliance-usage-tracker");
-                  trackerEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  if (onOpenLockResult) {
+                    onOpenLockResult(completedLockAlert.sessionId);
+                  } else {
+                    const trackerEl = document.getElementById("appliance-usage-tracker");
+                    trackerEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }
                 }}
                 className="btn-vercel-primary text-xs font-mono font-bold px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl flex-1 sm:flex-none min-w-0 overflow-hidden"
               >
@@ -2086,6 +2111,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
         manualLockedId={effectiveManualLockedId}
         manualLockDurationSec={effectiveLockDurationSec}
         manualLockExpiresAtMs={effectiveLockExpiresAtMs}
+        expandHistorySignal={expandHistorySignal}
       />
 
       {/* Offline Outage Energy Logs */}

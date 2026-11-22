@@ -107,6 +107,10 @@ const UpdatePasswordModal = dynamic(
   () => import("@/components/UpdatePasswordModal").then((m) => m.UpdatePasswordModal),
   { ssr: false }
 );
+const ManualLockResultModal = dynamic(
+  () => import("@/components/ManualLockResultModal").then((m) => m.ManualLockResultModal),
+  { ssr: false }
+);
 
 function getUserStorageKey(key: string, userId?: string | null): string {
   if (!userId) return `wattwatch-guest-${key}`;
@@ -174,6 +178,13 @@ export function WattWatchAuthenticatedWorkspace({
   const manualLockExpiresAtMsRef = useRef<number | null>(null);
   manualLockExpiresAtMsRef.current = manualLockExpiresAtMs;
   const [acknowledgedLockAlertIds, setAcknowledgedLockAlertIds] = useState<string[]>([]);
+  const [resultModalSessionId, setResultModalSessionId] = useState<string | null>(null);
+  const [expandHistorySignal, setExpandHistorySignal] = useState(0);
+  const [lockWizardRequest, setLockWizardRequest] = useState<{
+    appliance: ApplianceRecord;
+    durationSec: number | null;
+    nonce: number;
+  } | null>(null);
   const [completionNotificationsArmed, setCompletionNotificationsArmed] = useState<boolean>(false);
   const notifiedAlertSessionIdsRef = useRef<Set<string>>(new Set());
   const refreshSessionsRef = useRef<((force?: boolean) => void) | null>(null);
@@ -264,6 +275,22 @@ export function WattWatchAuthenticatedWorkspace({
       setIsUpdatePasswordOpen(true);
     }
   }, [initialPasswordRecovery]);
+
+  // Open the isolated Test Result modal when launched from a Web Push notification (?completedSession=...)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const url = new URL(window.location.href);
+      const completedParam = url.searchParams.get("completedSession")?.trim();
+      if (!completedParam) return;
+      setActiveTab("dashboard");
+      setResultModalSessionId(completedParam);
+      url.searchParams.delete("completedSession");
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore malformed URL errors
+    }
+  }, []);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" && initialUser?.id === "demo-user-1") {
@@ -1725,8 +1752,8 @@ export function WattWatchAuthenticatedWorkspace({
     success(completedLockAlert.body, completedLockAlert.title, 9000, {
       label: "View Result",
       onClick: () => {
-        const el = document.getElementById("appliance-usage-tracker");
-        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        setActiveTab("dashboard");
+        setResultModalSessionId(completedLockAlert.sessionId);
       }
     });
 
@@ -2710,6 +2737,9 @@ export function WattWatchAuthenticatedWorkspace({
                 onManualLockChange={handleManualLockChange}
                 completedLockAlert={completedLockAlert}
                 onDismissCompletedLockAlert={handleAcknowledgeLockAlert}
+                onOpenLockResult={setResultModalSessionId}
+                expandHistorySignal={expandHistorySignal}
+                lockWizardRequest={lockWizardRequest}
                 completionNotificationsArmed={completionNotificationsArmed}
                 onEnableCompletionNotifications={handleEnableCompletionNotifications}
                 onExpandApplianceRange={handleExpandApplianceRange}
@@ -2877,6 +2907,54 @@ export function WattWatchAuthenticatedWorkspace({
           onTriggerNativeInstall={handleInstallClick}
         />
       )}
+
+      {resultModalSessionId && (() => {
+        const inspectedSession =
+          recentSessions.find((s) => s.sessionId === resultModalSessionId) ?? null;
+        const inspectedAlert =
+          completedLockAlert?.sessionId === resultModalSessionId ? completedLockAlert : null;
+        if (!inspectedSession && !inspectedAlert) return null;
+        const targetAppId = inspectedSession?.applianceId ?? inspectedAlert?.applianceId ?? null;
+        const targetAppName = (
+          inspectedSession?.applianceName ?? inspectedAlert?.applianceName ?? ""
+        ).toLowerCase();
+        const inspectedAppliance =
+          (targetAppId ? appliances.find((a) => a.id === targetAppId) : undefined) ??
+          (targetAppName ? appliances.find((a) => a.name.toLowerCase() === targetAppName) : undefined) ??
+          null;
+
+        return (
+          <ManualLockResultModal
+            isOpen
+            session={inspectedSession}
+            alert={inspectedAlert}
+            matchedAppliance={inspectedAppliance}
+            defaultRate={rate}
+            onClose={() => setResultModalSessionId(null)}
+            onDoneAndDismiss={(sessionId) => {
+              if (sessionId) handleAcknowledgeLockAlert(sessionId);
+              setResultModalSessionId(null);
+            }}
+            onTestAgain={(app, durSec) => {
+              if (resultModalSessionId) handleAcknowledgeLockAlert(resultModalSessionId);
+              setResultModalSessionId(null);
+              handleNavigateTab("dashboard");
+              setLockWizardRequest({ appliance: app, durationSec: durSec, nonce: Date.now() });
+            }}
+            onViewHistory={() => {
+              setResultModalSessionId(null);
+              handleNavigateTab("dashboard");
+              setExpandHistorySignal((n) => n + 1);
+              window.setTimeout(() => {
+                document.getElementById("appliance-usage-tracker")?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "center"
+                });
+              }, 120);
+            }}
+          />
+        );
+      })()}
       <MobileModalViewportSync />
     </div>
   );

@@ -315,10 +315,14 @@ const forgotSwitchIdx = authViewSource.indexOf('switchAuthMode("forgot")');
 assert.ok(pwdInputIdx > 0 && forgotSwitchIdx > pwdInputIdx, "Password input must precede Forgot password button in DOM order for natural Tab navigation");
 console.log("✔ Test 21: AuthView keyboard Tab focus order verified (Email -> Password -> Forgot password)");
 
-// 22. Measured Session Analytics Spacing & 7-Day Daily Usage Bar Rendering
+// 22. Measured Session Analytics Spacing & 7-Day Daily Usage Bar Rendering + Touch Inspector
 assert.ok(!analysisSource.includes("lg:col-span-5 flex flex-col justify-between gap-3"), "Measured Session Analytics left column must not stretch an empty void between KPI cards and 7-day bar chart");
 assert.match(analysisSource, /daily-bar-track/);
 assert.match(analysisSource, /daily-bar-fill/);
+assert.match(analysisSource, /daily-bar-btn/);
+assert.match(analysisSource, /selectedBarDateKey/);
+assert.match(analysisSource, /isMeasuredExpanded/);
+assert.match(analysisSource, /collapsedMeasuredLimit/);
 console.log("✔ Test 22: Measured Session Analytics vertical layout & 7-day bar chart classes verified");
 
 // 23. Plain-Language Help Function on Measured by Appliance

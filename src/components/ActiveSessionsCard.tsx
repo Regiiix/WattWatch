@@ -27,6 +27,7 @@ interface ActiveSessionsCardProps {
   manualLockedId?: string | null;
   manualLockDurationSec?: number | null;
   manualLockExpiresAtMs?: number | null;
+  expandHistorySignal?: number;
 }
 
 function formatDurationClock(startIso: string, endMs: number): string {
@@ -77,13 +78,20 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   isLive,
   manualLockedId = null,
   manualLockDurationSec = null,
-  manualLockExpiresAtMs = null
+  manualLockExpiresAtMs = null,
+  expandHistorySignal = 0
 }) => {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [showHistory, setShowHistory] = useState<boolean>(false);
   const [showAllHistory, setShowAllHistory] = useState<boolean>(false);
   const [showMicroBlips, setShowMicroBlips] = useState<boolean>(false);
   const [confirmClear, setConfirmClear] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (expandHistorySignal > 0) {
+      setShowHistory(true);
+    }
+  }, [expandHistorySignal]);
 
   const meaningfulHistory = useMemo(
     () => recentSessions.filter((s) => !isMicroBlipSession(s)),

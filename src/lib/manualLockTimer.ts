@@ -211,7 +211,7 @@ export function computeTimerProgressPct(
   return Math.round((elapsedMs / totalMs) * 1000) / 10;
 }
 
-function formatNotificationEnergy(usageKwh: number): string {
+export function formatNotificationEnergy(usageKwh: number): string {
   const kwh = Number(usageKwh || 0);
   if (kwh > 0 && kwh < 0.01) {
     return `${(kwh * 1000).toFixed(1)} Wh`;
