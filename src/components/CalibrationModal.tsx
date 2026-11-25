@@ -764,9 +764,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   };
 
   const parsedTargetWatts = Math.max(1, parseFloat(customWattsInput) || 65);
+  const liveNetWatts = isLive ? Math.max(0, (livePower || 0) - (baselineWatts || 0)) : 0;
   const effectiveTargetWatts = isMultiMode
-    ? Math.max(Number(mode1Watts) || 0, Number(mode2Watts) || 0)
-    : (parseFloat(customWattsInput) || (isLive && livePower > 0 ? livePower : 65));
+    ? isLive
+      ? Math.max(livePower || 0, Number(mode1Watts) || 0, Number(mode2Watts) || 0)
+      : Math.max(Number(mode1Watts) || 0, Number(mode2Watts) || 0)
+    : isLive
+    ? Math.max(0, livePower || 0)
+    : (parseFloat(customWattsInput) || 65);
   const safetyRisk = getApplianceSafetyRisk(effectiveTargetWatts, applianceName);
   const elapsedSec = totalDuration - countdown;
   const progressPct = Math.min(100, Math.round((elapsedSec / totalDuration) * 100));
@@ -1142,32 +1147,55 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
             {!isMultiMode && (
               <div className="space-y-3 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                    <label htmlFor="custom-watts-input" className="text-xs font-semibold text-[var(--text-heading)] block mb-1.5 flex flex-wrap items-center justify-between gap-1">
-                      <span>{isLive && livePower > 0 ? "Live Measured Power" : "Rated Power Draw"}{" "}</span>
-                      <span className="text-xs font-mono text-sky-600 dark:text-sky-400 font-bold">Watts (W)</span>
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="custom-watts-input"
-                        type="text"
-                        inputMode="decimal"
-                        placeholder="65"
-                        className="form-input text-sm font-mono w-full"
-                        value={customWattsInput}
-                        onChange={(e) => setCustomWattsInput(e.target.value)}
-                      />
-                      <span className="text-xs font-mono font-bold text-[var(--text-muted)]">W</span>
-                    </div>
-                    {isLive && livePower > 0 && (
-                      <div className="mt-1.5 text-xs font-mono text-[var(--text-muted)] flex items-center justify-between">
-                        <span>Net Average Draw:</span>
-                        <span className="font-bold text-sky-600 dark:text-sky-400">
-                          ~{formatWatts(Math.max(0, (parseFloat(customWattsInput) || livePower) - baselineWatts))}
+                  {isLive ? (
+                    <div className="p-3 rounded-xl bg-[var(--surface)] border border-sky-500/30 flex flex-col justify-between gap-2 min-w-0">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-xs font-semibold text-[var(--text-heading)] flex items-center gap-1.5">
+                          <span className="pulse-dot shrink-0" aria-hidden="true" />
+                          <span>Live Measured Power</span>
+                        </span>
+                        <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
+                          LIVE
                         </span>
                       </div>
-                    )}
-                  </div>
+                      <div className="py-1.5 px-3 rounded-lg bg-[var(--surface-sunken)] border border-[var(--border)] flex items-baseline justify-between gap-2">
+                        <span className="text-xl font-mono tabular-nums font-bold text-sky-700 dark:text-sky-400 whitespace-nowrap">
+                          {formatWatts(Math.max(0, livePower || 0))}
+                        </span>
+                        <span className="text-[11px] font-mono text-[var(--text-muted)] whitespace-nowrap">
+                          Raw plug
+                        </span>
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)] flex items-center justify-between gap-2">
+                        <span>Net Appliance Draw:</span>
+                        <span className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                          ~{formatWatts(liveNetWatts)}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                      <label htmlFor="custom-watts-input" className="text-xs font-semibold text-[var(--text-heading)] block mb-1.5 flex flex-wrap items-center justify-between gap-1">
+                        <span>Rated Power Draw</span>
+                        <span className="text-xs font-mono text-sky-600 dark:text-sky-400 font-bold">Watts (W)</span>
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="custom-watts-input"
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="65"
+                          className="form-input text-sm font-mono w-full"
+                          value={customWattsInput}
+                          onChange={(e) => setCustomWattsInput(e.target.value)}
+                        />
+                        <span className="text-xs font-mono font-bold text-[var(--text-muted)]">W</span>
+                      </div>
+                      <p className="mt-1.5 text-[11px] text-[var(--text-muted)] leading-snug">
+                        Smart plug offline — enter nameplate watts from the appliance label.
+                      </p>
+                    </div>
+                  )}
 
                   <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] min-w-0">
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
