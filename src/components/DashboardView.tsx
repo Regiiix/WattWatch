@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
 import type { TelemetryReading, ApplianceRecord, UsageSession, OfflineLogEntry } from "@/types";
 import type { PresenceState } from "@/hooks/useDeviceTelemetry";
@@ -330,6 +330,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
   // Step 1: In-Place Tariff Rate Dialog State
   const [isTariffModalOpen, setIsTariffModalOpen] = useState<boolean>(false);
+  const handleCloseTariffModal = useCallback(() => setIsTariffModalOpen(false), []);
+  const handleConfirmTariffRate = useCallback(
+    (newRate: number) => {
+      onRateChange?.(newRate);
+      setIsTariffModalOpen(false);
+    },
+    [onRateChange]
+  );
 
   // Inline monthly budget editing state
   const [isEditingBudget, setIsEditingBudget] = useState<boolean>(false);
@@ -2125,13 +2133,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
       {isTariffModalOpen && onRateChange && (
         <TariffModal
           isOpen={isTariffModalOpen}
-          onClose={() => setIsTariffModalOpen(false)}
+          onClose={handleCloseTariffModal}
           rate={rate}
           isRateConfirmed={isRateConfirmed}
-          onRateChange={(newRate) => {
-            onRateChange(newRate);
-            setIsTariffModalOpen(false);
-          }}
+          onRateChange={handleConfirmTariffRate}
         />
       )}
 

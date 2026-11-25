@@ -29,35 +29,47 @@ export const TariffModal: React.FC<TariffModalProps> = ({
   const [error, setError] = useState<string>("");
   const inputRef = useRef<HTMLInputElement | null>(null);
   const backdropMouseDownRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const rateRef = useRef(rate);
 
   useEffect(() => {
-    if (isOpen) {
-      setRateDraft(String(rate));
-      setError("");
-      const timer = setTimeout(() => {
-        if (inputRef.current && !isTouchOrNarrowViewport()) {
-          inputRef.current.focus();
-          inputRef.current.select();
-        }
-      }, 80);
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === "Escape") {
-          onClose();
-        }
-      };
+  useEffect(() => {
+    rateRef.current = rate;
+  }, [rate]);
 
-      document.body.classList.add("modal-open");
-      window.addEventListener("keydown", handleKeyDown);
+  // Initialize draft & focus ONLY when modal opens (never reset on 1Hz telemetry parent re-renders)
+  useEffect(() => {
+    if (!isOpen) return;
 
-      return () => {
-        clearTimeout(timer);
-        document.body.classList.remove("modal-open");
-        document.body.style.overflow = "";
-        window.removeEventListener("keydown", handleKeyDown);
-      };
-    }
-  }, [isOpen, rate, onClose]);
+    setRateDraft(String(rateRef.current));
+    setError("");
+
+    const timer = setTimeout(() => {
+      if (inputRef.current && !isTouchOrNarrowViewport()) {
+        inputRef.current.focus();
+        inputRef.current.select();
+      }
+    }, 80);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onCloseRef.current();
+      }
+    };
+
+    document.body.classList.add("modal-open");
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      clearTimeout(timer);
+      document.body.classList.remove("modal-open");
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
