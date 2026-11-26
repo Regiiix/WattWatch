@@ -9,7 +9,7 @@ import { WifiOffIcon, ClockIcon, TrashIcon } from "@/components/ui/icons";
 interface OfflineLogsCardProps {
   logs: OfflineLogEntry[];
   onClearLogs?: () => void;
-  variant?: "dashboard" | "profile";
+  variant?: "dashboard" | "profile" | "embedded";
 }
 
 export const OfflineLogsCard: React.FC<OfflineLogsCardProps> = React.memo(({
@@ -30,14 +30,17 @@ export const OfflineLogsCard: React.FC<OfflineLogsCardProps> = React.memo(({
   }, [logs]);
 
   const isProfile = variant === "profile";
+  const isEmbedded = variant === "embedded";
 
   return (
     <section
       aria-label="Offline Logs"
       className={
-        isProfile
+        isEmbedded
+          ? "pt-3 border-t border-[var(--border)] space-y-2.5"
+          : isProfile
           ? "p-3.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border)] space-y-2.5"
-          : "bento-card perf-contain-section p-3.5 sm:p-5 space-y-3"
+          : "ww-sheet-band border-t border-[var(--border)] space-y-3"
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -137,6 +137,7 @@ export function WattWatchAuthenticatedWorkspace({
     appliances: boolean;
   }>({ dashboard: true, analysis: false, appliances: false });
   const [focusTarget, setFocusTarget] = useState<"tariff" | "simulator" | "calibrate" | "baseline" | null>(null);
+  const [focusedApplianceId, setFocusedApplianceId] = useState<string | null>(null);
   const [highlightStep, setHighlightStep] = useState<number | null>(null);
   const [isPairOpen, setIsPairOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
@@ -2432,6 +2433,14 @@ export function WattWatchAuthenticatedWorkspace({
 
   const handleClearHighlightStep = useCallback(() => setHighlightStep(null), []);
   const handleClearFocusTarget = useCallback(() => setFocusTarget(null), []);
+  const handleClearSelectedApplianceId = useCallback(() => setFocusedApplianceId(null), []);
+  const handleAnalyzeAppliance = useCallback(
+    (applianceId?: string) => {
+      setFocusedApplianceId(applianceId ?? null);
+      handleNavigateTab("analysis", "simulator");
+    },
+    [handleNavigateTab]
+  );
   const handleOpenPairModal = useCallback(() => setIsPairOpen(true), []);
   const handleOpenAccountModal = useCallback(() => setIsAccountOpen(true), []);
 
@@ -2685,6 +2694,7 @@ export function WattWatchAuthenticatedWorkspace({
         rate={rate}
         isRateConfirmed={isRateConfirmed}
         onRateChange={handleRateChange}
+        appliancesCount={appliances.length}
         onOpenPairModal={handleOpenPairModal}
         onOpenAccountModal={handleOpenAccountModal}
         showInstallApp={pwaInstall.showInstallCta}
@@ -2749,6 +2759,7 @@ export function WattWatchAuthenticatedWorkspace({
                 onOpenPairModal={handleOpenPair}
                 onOpenCalibration={handleOpenCalibration}
                 onNavigateTab={handleNavigateTab}
+                onAnalyzeAppliance={handleAnalyzeAppliance}
                 highlightStep={highlightStep}
                 onClearHighlightStep={handleClearHighlightStep}
                 showInstallBanner={pwaInstall.showInstallCta && !pwaInstall.isBannerDismissed}
@@ -2777,6 +2788,8 @@ export function WattWatchAuthenticatedWorkspace({
                   onEditAppliance={handleEditAppliance}
                   focusTarget={activeTab === "analysis" ? focusTarget : null}
                   onClearFocusTarget={handleClearFocusTarget}
+                  selectedApplianceId={focusedApplianceId}
+                  onClearSelectedApplianceId={handleClearSelectedApplianceId}
                   isLive={activeTab === "analysis" && hardwareIsLive && isPaired}
                   activeSessions={activeSessions}
                   recentSessions={recentSessions}
@@ -2807,6 +2820,7 @@ export function WattWatchAuthenticatedWorkspace({
                   onUpdateApplianceHours={handleUpdateApplianceHours}
                   onRetestAppliance={handleRetestAppliance}
                   onEditAppliance={handleEditAppliance}
+                  onAnalyzeAppliance={handleAnalyzeAppliance}
                   focusTarget={activeTab === "appliances" ? focusTarget : null}
                   onClearFocusTarget={handleClearFocusTarget}
                 />

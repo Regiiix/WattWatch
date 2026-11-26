@@ -24,6 +24,7 @@ interface HeaderProps {
   rate?: number;
   isRateConfirmed?: boolean;
   onRateChange?: (newRate: number) => void;
+  appliancesCount?: number;
   onOpenPairModal: () => void;
   onOpenAccountModal: () => void;
   showInstallApp?: boolean;
@@ -45,6 +46,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   rate = 14.83,
   isRateConfirmed = false,
   onRateChange,
+  appliancesCount = 0,
   onOpenPairModal,
   onOpenAccountModal,
   showInstallApp = false,
@@ -224,11 +226,16 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 aria-controls="panel-appliances"
                 aria-selected={activeTab === "appliances"}
                 tabIndex={activeTab === "appliances" ? 0 : -1}
-                className={`segmented-tab tab-btn ${activeTab === "appliances" ? "is-active" : ""}`}
+                className={`segmented-tab tab-btn inline-flex items-center gap-1.5 ${activeTab === "appliances" ? "is-active" : ""}`}
                 onClick={() => onTabChange("appliances")}
                 title="My Appliances"
               >
-                My Appliances
+                <span>My Appliances</span>
+                {appliancesCount > 0 && (
+                  <span className="ww-nav-count-badge" aria-hidden="true">
+                    {appliancesCount}
+                  </span>
+                )}
               </button>
             </nav>
           ) : (
@@ -340,7 +347,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           {user && (
             <button
               type="button"
-              className={`header-plug-pill inline-flex items-center gap-1 sm:gap-1.5 font-mono font-semibold px-2.5 sm:px-3 py-1 sm:py-1.5 min-h-[44px] rounded-full border transition-colors shrink-0 ${
+              className={`header-plug-pill inline-flex items-center gap-1 sm:gap-1.5 font-sans font-semibold px-2.5 sm:px-3 py-1 sm:py-1.5 min-h-[44px] rounded-full border transition-colors shrink-0 ${
                 isPaired && isLive
                   ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/15"
                   : isPaired
@@ -460,11 +467,19 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             type="button"
             role="tab"
             aria-selected={activeTab === "appliances"}
+            aria-label={appliancesCount > 0 ? `Appliances (${appliancesCount})` : "Appliances"}
             className={`mobile-bottom-nav-item ${activeTab === "appliances" ? "active" : ""}`}
             onClick={() => onTabChange("appliances")}
           >
             <ZapIcon size={18} />
-            <span>Appliances</span>
+            <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+              <span>Appliances</span>
+              {appliancesCount > 0 && (
+                <span className="ww-nav-count-badge" aria-hidden="true">
+                  {appliancesCount}
+                </span>
+              )}
+            </span>
           </button>
         </nav>
       )}

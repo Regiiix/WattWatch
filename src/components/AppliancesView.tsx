@@ -33,6 +33,7 @@ import {
   SearchIcon,
   FileTextIcon,
   EditIcon,
+  TrendingDownIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
 import { EditApplianceModal } from "@/components/EditApplianceModal";
@@ -204,6 +205,7 @@ interface AppliancesViewProps {
   onUpdateApplianceHours?: (id: string, hours: number) => void;
   onRetestAppliance?: (appliance: ApplianceRecord) => void;
   onEditAppliance?: (appliance: ApplianceRecord) => void;
+  onAnalyzeAppliance?: (applianceId?: string) => void;
   onOpenPairModal?: () => void;
   focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline" | null;
   onClearFocusTarget?: () => void;
@@ -225,6 +227,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   onUpdateApplianceHours,
   onRetestAppliance,
   onEditAppliance,
+  onAnalyzeAppliance,
   onOpenPairModal,
   focusTarget = null,
   onClearFocusTarget
@@ -417,26 +420,26 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
   return (
     <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="ww-page-shell w-full px-3 sm:px-6 lg:px-10 xl:px-12 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
-      {/* Sleek Minimalist Page Header Bento Card */}
+      {/* Open Canvas Page Header (Matches Energy Analysis for cross-tab calm consistency) */}
       <section
-        className="bento-card p-3 sm:p-5 lg:p-6 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4 border border-emerald-500/25 dark:border-emerald-500/20 bg-gradient-to-br from-[var(--surface-card)] via-[var(--surface-card)] to-emerald-500/[0.04] shadow-md shadow-emerald-500/5 dark:shadow-emerald-500/5 relative z-10 min-w-0 max-w-full"
+        className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4 px-0.5 relative z-10 min-w-0 max-w-full"
         aria-label="Tracked appliances header"
       >
         <div className="max-w-2xl min-w-0">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold tracking-tight text-[var(--text-heading)]">
+            <h1 className="ww-analysis-page-title">
               My Tracked Appliances
             </h1>
             <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-semibold border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border transition-colors ${
                 appliances.length > 0
                   ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
                   : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)]"
               }`}
             >
               <span
-                className={`w-2 h-2 rounded-full ${
-                  appliances.length > 0 ? "bg-emerald-500 animate-pulse shadow-sm shadow-emerald-500/50" : "bg-slate-500"
+                className={`w-1.5 h-1.5 rounded-full ${
+                  appliances.length > 0 ? "bg-emerald-500 animate-pulse" : "bg-slate-500"
                 }`}
               />
               <span>
@@ -444,17 +447,53 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               </span>
             </span>
           </div>
-          <p className="hidden sm:block text-xs sm:text-sm lg:text-base text-[var(--text-muted)] mt-1.5 leading-relaxed">
-            See exactly what your appliances cost in real Pesos per day, week, and month with plug background power subtracted.
+          <p className="hidden sm:block text-xs sm:text-sm text-[var(--text-muted)] mt-1 leading-relaxed">
+            See what each appliance costs in Pesos per day, week, and month with plug idle power removed.
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-2.5 w-full lg:w-auto shrink-0 pt-0.5 lg:pt-0 min-w-0 max-w-full">
+        <div className="ww-appliances-header-actions pt-0.5 lg:pt-0">
+          <button
+            id="measure-baseline-btn"
+            type="button"
+            className={`btn-vercel-secondary text-xs sm:text-sm py-2 px-2.5 sm:px-3.5 rounded-[10px] transition-colors inline-flex items-center justify-center gap-1 font-semibold whitespace-normal sm:whitespace-nowrap text-center min-w-0 min-h-[44px] sm:min-h-[38px] ${
+              isBaselineMeasured
+                ? "text-[var(--text-heading)]"
+                : "border-sky-500/40 text-sky-700 dark:text-sky-300"
+            }`}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleBaselineClick();
+            }}
+            title="Empty Plug Check: Measure how much electricity the empty smart plug uses on its own"
+          >
+            <span>Empty Plug Check</span>
+            <span className={`text-xs font-semibold shrink-0 ${isBaselineMeasured ? "text-[var(--text-muted)]" : "text-sky-600 dark:text-sky-400"}`}>
+              ({isBaselineMeasured ? (
+                <span className="font-mono tabular-nums">{formatWatts(baselineWatts)}</span>
+              ) : (
+                "Pending"
+              )})
+            </span>
+          </button>
+
+          {appliances.length > 0 && (
+            <button
+              type="button"
+              className="btn-vercel-secondary text-xs sm:text-sm py-2 px-3 sm:px-3.5 rounded-[10px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap text-center min-w-0 min-h-[44px] sm:min-h-[38px]"
+              onClick={handleExportCsv}
+              title="Download CSV table of daily, weekly, and monthly appliance costs"
+            >
+              <FileTextIcon size={14} className="shrink-0" />
+              <span>Export CSV</span>
+            </button>
+          )}
+
           <button
             id="calibrate-appliance-btn"
             type="button"
             disabled={!canCalibrate}
-            className={`btn-vercel-primary sm:order-last text-xs sm:text-sm py-2.5 sm:py-2 px-3 sm:px-4.5 rounded-xl inline-flex items-center justify-center gap-1.5 sm:gap-2 font-bold shadow-md shadow-emerald-500/20 w-full sm:w-auto whitespace-normal sm:whitespace-nowrap text-center min-w-0 min-h-[44px] sm:min-h-[38px] ${
+            className={`btn-vercel-primary ww-appliances-primary-cta text-xs sm:text-sm py-2.5 sm:py-2 px-3.5 rounded-[10px] inline-flex items-center justify-center gap-1.5 sm:gap-2 font-bold shadow-md shadow-emerald-500/20 whitespace-nowrap text-center min-w-0 min-h-[44px] sm:min-h-[38px] ${
               !canCalibrate ? "opacity-40 cursor-not-allowed hover:opacity-40" : ""
             }`}
             onClick={(e) => {
@@ -472,34 +511,6 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             <PlusIcon size={15} className="shrink-0" />
             <span>Add Appliance</span>
           </button>
-
-          <button
-            id="measure-baseline-btn"
-            type="button"
-            className="btn-vercel-ghost w-full sm:w-auto sm:flex-none text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 transition-colors inline-flex flex-wrap items-center justify-center gap-x-1.5 font-semibold shadow-xs whitespace-normal sm:whitespace-nowrap text-center min-w-0 min-h-[44px] sm:min-h-[38px]"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleBaselineClick();
-            }}
-            title="Empty Plug Check: Measure how much electricity the empty smart plug uses on its own"
-          >
-            <span>Empty Plug Check</span>
-            <span className="text-sky-600 dark:text-sky-400 font-mono font-bold shrink-0">
-              ({isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "Pending"})
-            </span>
-          </button>
-
-          {appliances.length > 0 && (
-            <button
-              type="button"
-              className="btn-vercel-ghost w-full sm:w-auto sm:flex-none text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl border-emerald-500/30 hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors shadow-xs whitespace-normal sm:whitespace-nowrap text-center min-w-0 min-h-[44px] sm:min-h-[38px]"
-              onClick={handleExportCsv}
-              title="Download CSV table of daily, weekly, and monthly appliance costs"
-            >
-              <FileTextIcon size={15} className="shrink-0" />
-              <span>Export CSV</span>
-            </button>
-          )}
         </div>
       </section>
 
@@ -532,106 +543,57 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
         </div>
       )}
 
-      {/* Combined Daily, Weekly & Monthly Cost Awareness Summary Strip */}
+      {/* Unified Swiss Horizontal Metric Rail (Responsive across mobile, tablet & desktop — zero stacked cards) */}
       {appliances.length > 0 && (
-        <>
-          {/* Minimalist Mobile Summary Pill Bar (< 640px): Replaces 4 large stacked boxes to bring appliances into immediate view */}
-          <section
-            className="sm:hidden bento-card px-3 py-2.5 rounded-xl border border-[var(--border)] flex flex-col gap-1.5 shadow-xs"
-            aria-label="Mobile combined appliance cost summary"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                  Est. Total (30d)
-                </span>
-                <strong className={`text-sm font-mono font-bold block leading-tight tabular-nums ${totalMonthlySeverity.textClass}`}>
-                  {formatPhp(totalMonthlyCost)}/mo
-                </strong>
-              </div>
-              <div className="h-6 w-px bg-[var(--border)] shrink-0" />
-              <div className="min-w-0 text-right">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                  Daily
-                </span>
-                <strong className="text-xs font-mono font-bold text-[var(--text-heading)] block tabular-nums">
-                  {formatPhp(totalDailyCost)}/d
-                </strong>
-              </div>
-            </div>
-            <div className="pt-1.5 border-t border-[var(--border)] flex items-center justify-between gap-2 min-w-0">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] shrink-0">
-                Top Driver
+        <section className="ww-metric-rail" aria-label="Combined appliance cost summary">
+          <div className="ww-metric-rail-item">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 min-w-0">
+              <span className="ww-metric-rail-label">
+                Monthly Cost
               </span>
-              <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 text-right ww-wrap-anywhere">
-                {highestCostAppliance ? highestCostAppliance.name : "—"}
-              </span>
-            </div>
-          </section>
-
-          {/* Desktop / Tablet Full 4-Card Summary Grid (>= 640px) */}
-          <section className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5" aria-label="Combined appliance cost summary">
-          <div className="bento-card p-3 sm:p-4 xl:p-5 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs min-w-0">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
-              Daily Cost
-            </span>
-            <strong className="text-base sm:text-xl lg:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1.5 truncate">
-              {formatPhp(totalDailyCost)}
-            </strong>
-            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
-              Across {appliances.length} {appliances.length === 1 ? "appliance" : "appliances"}
-            </span>
-          </div>
-
-          <div className="bento-card p-3 sm:p-4 xl:p-5 border border-[var(--border)] hover:border-emerald-500/30 transition-all shadow-xs min-w-0">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
-              Weekly Cost (7d)
-            </span>
-            <strong className="text-base sm:text-xl lg:text-2xl font-mono font-bold text-[var(--text-heading)] block mt-0.5 sm:mt-1.5 truncate">
-              {formatPhp(totalWeeklyCost)}
-            </strong>
-            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
-              At ₱{rate.toFixed(2)}/kWh
-            </span>
-          </div>
-
-          <div className={`bento-card p-3 sm:p-4 xl:p-5 border ${totalMonthlySeverity.boxClass} shadow-xs min-w-0`}>
-            <div className="flex items-center justify-between gap-1 min-w-0">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Monthly Cost (30d)
-              </span>
-              <span className={`text-xs font-mono font-bold ${totalMonthlySeverity.textClass} hidden xl:inline shrink-0`}>
+              <span className={`text-xs font-semibold ${totalMonthlySeverity.textClass} shrink-0`}>
                 {totalMonthlySeverity.label}
               </span>
             </div>
-            <strong className={`text-base sm:text-xl lg:text-2xl font-mono font-bold block mt-0.5 sm:mt-1.5 truncate ${totalMonthlySeverity.textClass}`}>
+            <strong className={`text-xl sm:text-2xl font-mono font-extrabold block mt-0.5 sm:mt-1 truncate tabular-nums ${totalMonthlySeverity.textClass}`}>
               {formatPhp(totalMonthlyCost)}
             </strong>
-            <span className="text-xs sm:text-sm font-mono font-medium text-slate-600 dark:text-slate-300 truncate block mt-0.5 sm:mt-1.5">
-              Projected 30-day total
+            <span className="text-xs text-[var(--text-muted)] truncate block mt-0.5">
+              30-day est. · {appliances.length} saved · <span className="font-mono tabular-nums">₱{rate.toFixed(2)}/kWh</span>
             </span>
           </div>
 
-          <div className="bento-card p-3 sm:p-4 xl:p-5 border border-[var(--border)] hover:border-amber-500/30 transition-all shadow-xs min-w-0">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+          <div className="ww-metric-rail-item">
+            <span className="ww-metric-rail-label block">
+              Daily &amp; Weekly
+            </span>
+            <strong className="text-xl sm:text-2xl font-mono font-extrabold text-[var(--text-heading)] block mt-0.5 sm:mt-1 truncate tabular-nums">
+              {formatPhp(totalDailyCost)}/day
+            </strong>
+            <span className="text-xs text-[var(--text-muted)] truncate block mt-0.5">
+              ~<span className="font-mono tabular-nums">{formatPhp(totalWeeklyCost)}</span> per week
+            </span>
+          </div>
+
+          <div className="ww-metric-rail-item">
+            <span className="ww-metric-rail-label block">
               Top Cost Driver
             </span>
-            <strong className="text-sm sm:text-lg lg:text-xl font-sans font-bold text-[var(--text-heading)] break-words line-clamp-2 block mt-0.5 sm:mt-1.5">
+            <strong className="text-base sm:text-lg font-sans font-bold text-[var(--text-heading)] break-words line-clamp-1 block mt-0.5 sm:mt-1">
               {highestCostAppliance ? highestCostAppliance.name : "—"}
             </strong>
-            <span className="text-xs sm:text-sm font-mono font-bold text-amber-600 dark:text-amber-400 truncate block mt-0.5 sm:mt-1.5">
+            <span className="text-xs sm:text-sm font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400 truncate block mt-0.5">
               {highestCostAppliance
                 ? `${formatPhp(getEffectiveMonthlyCost(highestCostAppliance, rate))} / mo`
                 : ""}
             </span>
           </div>
-          </section>
-        </>
+        </section>
       )}
 
       {/* Tracked Appliances Data Table or Minimalist Empty State */}
       {appliances.length === 0 ? (
-        <div className="bento-card empty-state-card relative overflow-hidden text-center py-7 px-4 sm:py-14 sm:px-8">
+        <div className="ww-tonal-surface empty-state-card relative overflow-hidden text-center py-7 px-4 sm:py-14 sm:px-8">
           {/* Subtle background ambient glow */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-32 bg-gradient-to-b from-emerald-500/10 via-sky-500/5 to-transparent blur-3xl pointer-events-none" aria-hidden="true" />
 
@@ -699,7 +661,8 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           )}
         </div>
       ) : (
-        <div className="bento-card perf-contain-section min-w-0 w-full max-w-full overflow-hidden p-2.5 sm:p-6 space-y-4">
+        <div className="ww-workspace-sheet perf-contain-section min-w-0 w-full max-w-full">
+          <div className="ww-sheet-band space-y-3.5 sm:space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
@@ -710,18 +673,20 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className="text-xs font-mono uppercase px-3 py-1 rounded-full bg-[var(--surface-sunken)] text-[var(--text-heading)] border border-[var(--btn-secondary-border)] font-semibold"
-                title="Empty smart plug standby power subtracted from every reading"
-              >
-                Empty Plug Offset: -{formatWatts(baselineWatts)}
-              </span>
+              {isBaselineMeasured && (
+                <span
+                  className="text-xs px-3 py-1 rounded-full bg-[var(--surface-sunken)] text-[var(--text-muted)] border border-[var(--border)] font-medium"
+                  title="Empty smart plug standby power subtracted from every reading"
+                >
+                  Plug idle removed: <strong className="font-mono tabular-nums text-[var(--text-heading)]">{formatWatts(baselineWatts)}</strong>
+                </span>
+              )}
             </div>
           </div>
 
           {/* Scalable Search & Category Filtering Bar */}
           <div className="appliances-toolbar">
-            <div className="relative w-full sm:w-64">
+            <div className="ww-appliances-search-wrap">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
                 <SearchIcon size={14} />
               </span>
@@ -733,7 +698,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="form-input text-xs w-full min-h-[44px] sm:min-h-[36px] pl-9 pr-10 sm:pr-7 py-2 sm:py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--btn-secondary-border)] font-mono"
+                className="form-input text-base sm:text-sm w-full min-h-[44px] sm:min-h-[38px] pl-9 pr-10 sm:pr-7 py-2 sm:py-1.5 rounded-[10px] bg-[var(--surface-sunken)] border border-[var(--btn-secondary-border)]"
               />
               {searchQuery && (
                 <button
@@ -752,17 +717,17 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </div>
 
             {/* Quick Filter Tabs */}
-            <div className="flex items-center gap-1.5 text-xs font-mono flex-wrap">
+            <div className="flex items-center gap-1.5 text-xs flex-wrap">
               <button
                 type="button"
                 onClick={() => {
                   setCategoryFilter("all");
                   setCurrentPage(1);
                 }}
-                className={`inline-flex items-center min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:py-1.5 rounded-lg border transition-colors ${
+                className={`inline-flex items-center min-h-[44px] sm:min-h-[38px] px-3.5 py-2 sm:py-1.5 rounded-[10px] border transition-colors ${
                   categoryFilter === "all"
-                    ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40 font-bold shadow-xs"
-                    : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)]"
+                    ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40 font-semibold shadow-xs"
+                    : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)] font-medium"
                 }`}
               >
                 All ({appliances.length})
@@ -773,10 +738,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   setCategoryFilter("high_cost");
                   setCurrentPage(1);
                 }}
-                className={`inline-flex items-center min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:py-1.5 rounded-lg border transition-colors ${
+                className={`inline-flex items-center min-h-[44px] sm:min-h-[38px] px-3.5 py-2 sm:py-1.5 rounded-[10px] border transition-colors ${
                   categoryFilter === "high_cost"
-                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 font-bold shadow-xs"
-                    : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)]"
+                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 font-semibold shadow-xs"
+                    : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)] font-medium"
                 }`}
               >
                 ₱250+/mo ({highCostCount})
@@ -788,10 +753,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                     setCategoryFilter("active");
                     setCurrentPage(1);
                   }}
-                  className={`inline-flex items-center min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:py-1.5 rounded-lg border transition-colors ${
+                  className={`inline-flex items-center min-h-[44px] sm:min-h-[38px] px-3.5 py-2 sm:py-1.5 rounded-[10px] border transition-colors ${
                     categoryFilter === "active"
-                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 font-bold shadow-xs"
-                      : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)]"
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 font-semibold shadow-xs"
+                      : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)] font-medium"
                   }`}
                 >
                   Active ({activeCount})
@@ -805,10 +770,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl bg-sky-500/10 border border-sky-500/25 animate-fade-in">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
-                <span className="text-xs font-mono font-semibold text-sky-400">
+                <span className="text-xs font-semibold text-sky-700 dark:text-sky-400">
                   {selectedIds.size} {selectedIds.size === 1 ? "appliance" : "appliances"} selected
                 </span>
-                <span className="text-[var(--text-dim)] text-xs font-mono">·</span>
+                <span className="text-[var(--text-dim)] text-xs">·</span>
                 {filteredAppliances.some((a) => !selectedIds.has(a.id)) ? (
                   <button
                     type="button"
@@ -817,7 +782,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                       filteredAppliances.forEach((a) => next.add(a.id));
                       setSelectedIds(next);
                     }}
-                    className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-1 text-xs font-mono text-sky-400 hover:underline"
+                    className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-1 text-xs font-medium text-sky-700 dark:text-sky-400 hover:underline"
                   >
                     Select all {filteredAppliances.length}
                   </button>
@@ -825,7 +790,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   <button
                     type="button"
                     onClick={() => setSelectedIds(new Set())}
-                    className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-1 text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:underline"
+                    className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:underline"
                   >
                     Deselect all
                   </button>
@@ -836,14 +801,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 <button
                   type="button"
                   onClick={() => setSelectedIds(new Set())}
-                  className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[32px] px-3 py-1.5 sm:py-1 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
+                  className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[32px] px-3 py-1.5 sm:py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
                 >
                   Clear
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowBulkDeleteModal(true)}
-                  className="btn-danger text-xs font-mono min-h-[44px] sm:min-h-[32px] py-1.5 sm:py-1 px-3 rounded-lg flex items-center gap-1.5 shadow-sm"
+                  className="btn-danger text-xs min-h-[44px] sm:min-h-[32px] py-1.5 sm:py-1 px-3 rounded-lg flex items-center gap-1.5 shadow-sm"
                   title="Delete selected appliances"
                 >
                   <TrashIcon size={13} />
@@ -853,10 +818,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </div>
           )}
 
-          {/* Mobile Compact Expandable List (< 768px): Minimal vertical height, full name wrapping */}
-          <div className="calibrated-mobile-cards w-full max-w-full min-w-0 space-y-2">
+          {/* Mobile Compact Hairline List (< 768px): Single clean framed list instead of stacked individual cards */}
+          <div className="calibrated-mobile-cards w-full max-w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)] overflow-hidden">
             {paginatedAppliances.length === 0 ? (
-              <div className="py-10 text-center text-xs font-mono text-[var(--text-muted)] bg-[var(--surface)] rounded-xl border border-[var(--border)] p-4">
+              <div className="py-10 text-center text-xs font-mono text-[var(--text-muted)] p-4">
                 {searchQuery ? (
                   <div className="space-y-2">
                     <p>No appliances matching "{searchQuery}"</p>
@@ -899,11 +864,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 return (
                   <div
                     key={`mobile-${app.id}`}
-                    className={`calibrated-mobile-card w-full max-w-full min-w-0 p-2.5 rounded-xl transition-colors ${
+                    className={`calibrated-mobile-card calibrated-mobile-card--flat w-full max-w-full min-w-0 p-3 transition-colors ${
                       isSelected
-                        ? "bg-sky-500/10 border-sky-500/50 shadow-sm"
+                        ? "bg-sky-500/10"
                         : isApplianceActive
-                        ? "bg-emerald-500/10 border-emerald-500/50 shadow-sm"
+                        ? "bg-emerald-500/[0.08]"
                         : ""
                     }`}
                   >
@@ -1063,7 +1028,17 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                           </div>
                         )}
 
-                        <div>
+                        <div className="space-y-2">
+                          {onAnalyzeAppliance && confirmDeleteId !== app.id && (
+                            <button
+                              type="button"
+                              onClick={() => onAnalyzeAppliance(app.id)}
+                              className="w-full min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/30 inline-flex items-center justify-center gap-1.5 transition-colors"
+                            >
+                              <TrendingDownIcon size={13} className="shrink-0" />
+                              <span>See Ways to Save on {app.name} →</span>
+                            </button>
+                          )}
                           {confirmDeleteId === app.id ? (
                             <div className="flex items-center justify-end gap-2">
                               <button
@@ -1073,7 +1048,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                   setConfirmDeleteId(null);
                                   setExpandedMobileCardId(null);
                                 }}
-                                className="btn-danger text-xs font-mono !min-h-[44px] !py-1.5 !px-3.5 rounded-lg shadow-sm font-semibold"
+                                className="btn-danger text-xs !min-h-[44px] !py-1.5 !px-3.5 rounded-lg shadow-sm font-semibold"
                                 aria-label={`Confirm delete ${app.name}`}
                               >
                                 Confirm Delete
@@ -1081,7 +1056,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="btn-vercel-ghost text-xs font-mono !min-h-[44px] !py-1.5 !px-3 rounded-lg"
+                                className="btn-vercel-ghost text-xs !min-h-[44px] !py-1.5 !px-3 rounded-lg"
                                 aria-label="Cancel delete"
                               >
                                 Cancel
@@ -1148,10 +1123,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 <col style={{ width: "9%" }} />
                 <col style={{ width: "9%" }} />
                 <col style={{ width: "14%" }} />
-                <col style={{ width: "118px" }} />
+                <col style={{ width: "152px" }} />
               </colgroup>
               <thead>
-                <tr className="text-xs font-mono uppercase tracking-wider font-bold">
+                <tr className="text-xs font-semibold">
                   <th className="py-2 px-2 text-center">
                     <label
                       className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] lg:min-w-[32px] lg:min-h-[32px] cursor-pointer"
@@ -1189,10 +1164,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   <th className="py-3 px-4 col-zone-start text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="text-sm font-mono">
+              <tbody className="text-sm">
                 {paginatedAppliances.length === 0 ? (
                   <tr style={{ height: 340 }}>
-                    <td colSpan={8} className="py-20 text-center text-xs font-mono text-[var(--text-muted)]">
+                    <td colSpan={8} className="py-20 text-center text-xs text-[var(--text-muted)]">
                       {searchQuery
                         ? `No appliances matching "${searchQuery}"`
                         : "No appliances found in this category filter."}
@@ -1381,6 +1356,17 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               </div>
                             ) : (
                               <div className="inline-flex items-center gap-1.5">
+                                {onAnalyzeAppliance && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onAnalyzeAppliance(app.id)}
+                                    className="appliance-action-btn text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/20 hover:border-emerald-500/50"
+                                    title={`See ways to save on ${app.name}`}
+                                    aria-label={`See ways to save on ${app.name}`}
+                                  >
+                                    <TrendingDownIcon size={14} />
+                                  </button>
+                                )}
                                 {onEditAppliance && (
                                   <button
                                     type="button"
@@ -1512,11 +1498,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           </div>
 
           {/* Stable Locked-Height Pagination Bar (Symmetrical Mobile & Desktop) */}
-          <div className="flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-3 pt-3 border-t border-[var(--border)] text-xs font-mono">
+          <div className="flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-3 pt-3 border-t border-[var(--border)] text-xs">
             <div className="ww-gradient-badge flex items-center justify-center gap-2 flex-wrap px-3 py-1.5 rounded-lg font-medium text-center">
               <span>
-                Showing {filteredAppliances.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–
-                {Math.min(safePage * pageSize, filteredAppliances.length)} of {filteredAppliances.length} {filteredAppliances.length === 1 ? "appliance" : "appliances"}
+                Showing <span className="font-mono tabular-nums font-semibold">{filteredAppliances.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filteredAppliances.length)}</span> of <span className="font-mono tabular-nums font-semibold">{filteredAppliances.length}</span> {filteredAppliances.length === 1 ? "appliance" : "appliances"}
               </span>
               {categoryFilter !== "all" && (
                 <span className="text-[var(--text-dim)] font-semibold">
@@ -1524,7 +1509,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 </span>
               )}
               {selectedIds.size > 0 && (
-                <span className="text-sky-600 dark:text-sky-400 font-bold">
+                <span className="text-sky-600 dark:text-sky-400 font-semibold">
                   · {selectedIds.size} selected
                 </span>
               )}
@@ -1543,8 +1528,8 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 <span className="hidden xs:inline">Previous</span>
               </button>
               <span className="px-1.5 sm:px-2 py-1 text-[var(--text-muted)] font-medium text-center shrink-0">
-                <span className="xs:hidden">{safePage}/{totalPages}</span>
-                <span className="hidden xs:inline">Page {safePage} of {totalPages}</span>
+                <span className="xs:hidden font-mono tabular-nums">{safePage}/{totalPages}</span>
+                <span className="hidden xs:inline">Page <span className="font-mono tabular-nums font-semibold text-[var(--text-heading)]">{safePage}</span> of <span className="font-mono tabular-nums font-semibold text-[var(--text-heading)]">{totalPages}</span></span>
               </span>
               <button
                 type="button"
@@ -1557,6 +1542,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 <ChevronRightIcon size={13} className="shrink-0" />
               </button>
             </div>
+          </div>
           </div>
         </div>
       )}

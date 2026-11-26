@@ -10,7 +10,6 @@ import {
   formatLockEndClock
 } from "@/lib/manualLockTimer";
 import {
-  ActivityIcon,
   ClockIcon,
   CheckIcon,
   AlertTriangleIcon,
@@ -132,32 +131,46 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
     return null;
   }
 
+  const isQuietIdleState = activeSessions.length === 0 && !latestCompletedManualTest;
+
   return (
     <section
       id="appliance-usage-tracker"
-      className="bento-card perf-contain-section p-3 sm:p-5 lg:p-6 flex flex-col gap-2.5 sm:gap-4"
+      className={`ww-sheet-band border-t border-[var(--border)] perf-contain-section flex flex-col ${
+        isQuietIdleState && !showHistory ? "gap-0" : "gap-3 sm:gap-4"
+      }`}
       aria-label="Real-time appliance runtimes and usage tracker"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 sm:pb-2.5 border-b border-[var(--border)]">
-        <div className="flex items-center gap-2 min-w-0">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 ${
+          isQuietIdleState && !showHistory ? "" : "pb-2 sm:pb-2.5 border-b border-[var(--border)]"
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <ClockIcon size={15} />
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight truncate">
-              Appliance Usage Tracker
+              {isQuietIdleState ? "Usage History" : "Appliance Usage Tracker"}
             </h3>
-            <p className="hidden sm:block text-xs font-mono text-[var(--text-muted)]">
-              Automatic runtime, energy, and cost tracking for running appliances
+            <p className="hidden sm:block text-xs text-[var(--text-muted)]">
+              {isQuietIdleState
+                ? isLive
+                  ? "Ready — turn on a saved appliance to log runtime and cost automatically."
+                  : "Smart plug is on standby. Past runs are saved below."
+                : "Automatic runtime, energy, and cost tracking for running appliances"}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <span className="text-xs font-mono px-2.5 py-0.5 sm:py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] font-bold text-[var(--text-heading)]">
-            {activeSessions.length} Active
-          </span>
-          {(meaningfulHistory.length > 0 || recentSessions.length > 0) && (
+          {!isQuietIdleState && (
+            <span className="text-xs px-2.5 py-0.5 sm:py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] font-semibold text-[var(--text-heading)]">
+              <span className="font-mono tabular-nums">{activeSessions.length}</span> Active
+            </span>
+          )}
+          {(meaningfulHistory.length > 0 || recentSessions.length > 0) ? (
             <button
               type="button"
               onClick={() =>
@@ -166,14 +179,17 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   return !prev;
                 })
               }
-              className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline px-2.5 py-1 min-h-[44px] sm:min-h-[34px] rounded-lg hover:bg-sky-500/10 transition-colors"
+              aria-expanded={showHistory}
+              className="text-xs font-semibold text-sky-700 dark:text-sky-300 hover:underline px-2.5 py-1 min-h-[44px] sm:min-h-[34px] rounded-lg hover:bg-sky-500/10 transition-colors"
             >
               {showHistory
-                ? "Hide"
+                ? "Hide History"
                 : meaningfulHistory.length > 0
-                ? `History (${meaningfulHistory.length})`
-                : "History"}
+                ? `View History (${meaningfulHistory.length})`
+                : "View History"}
             </button>
+          ) : (
+            <span className="text-xs text-[var(--text-muted)]">No runs yet</span>
           )}
         </div>
       </div>
@@ -338,31 +354,13 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
             </div>
           </div>
         </div>
-      ) : (
-        <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center gap-2.5 sm:gap-3 text-xs text-[var(--text-muted)]">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-500 flex items-center justify-center shrink-0">
-            <ActivityIcon size={15} />
-          </div>
-          <span className="leading-tight sm:leading-normal">
-            <span className="sm:hidden">
-              {isLive
-                ? "Auto-tracking ready. Turn on a saved appliance."
-                : "Plug offline. Timers pause and resume when back."}
-            </span>
-            <span className="hidden sm:inline">
-              {isLive
-                ? "Ready to track usage. Turn on any saved appliance to start recording runtime and electricity cost."
-                : "Smart plug is offline. Active timers pause safely and resume automatically when plugged back in."}
-            </span>
-          </span>
-        </div>
-      )}
+      ) : null}
 
       {/* Completed Sessions History */}
       {showHistory && recentSessions.length > 0 && (
         <div className="pt-2.5 border-t border-[var(--border)] space-y-2 animate-fade-in">
           <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl ww-gradient-strip">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)]">
+            <span className="text-xs font-semibold text-[var(--text-heading)]">
               <span className="sm:hidden">Recent Sessions</span>
               <span className="hidden sm:inline">Recent Completed Sessions</span>
             </span>
@@ -371,7 +369,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                 <button
                   type="button"
                   onClick={() => setShowMicroBlips((prev) => !prev)}
-                  className="ww-touch-btn text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2 py-1 rounded-lg hover:bg-sky-500/20 transition-colors"
+                  className="ww-touch-btn text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2 py-1 rounded-lg hover:bg-sky-500/20 transition-colors"
                 >
                   {showMicroBlips ? "Hide brief" : `+${hiddenBlipCount} brief (<45s)`}
                 </button>
@@ -379,7 +377,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
               {onClearHistory && (
                 confirmClear ? (
                   <div className="inline-flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30">
-                    <span className="text-xs font-mono text-rose-600 dark:text-rose-300 font-semibold">
+                    <span className="text-xs text-rose-600 dark:text-rose-300 font-semibold">
                       Delete all?
                     </span>
                     <button
@@ -390,14 +388,14 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                         setShowAllHistory(false);
                         setShowHistory(false);
                       }}
-                      className="btn-danger ww-touch-btn text-xs font-mono font-bold px-2.5 py-1 rounded"
+                      className="btn-danger ww-touch-btn text-xs font-semibold px-2.5 py-1 rounded"
                     >
                       Confirm
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmClear(false)}
-                      className="btn-vercel-ghost ww-touch-btn text-xs font-mono font-semibold px-2.5 py-1 rounded"
+                      className="btn-vercel-ghost ww-touch-btn text-xs font-semibold px-2.5 py-1 rounded"
                     >
                       Cancel
                     </button>
@@ -406,7 +404,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   <button
                     type="button"
                     onClick={() => setConfirmClear(true)}
-                    className="ww-danger-btn ww-touch-btn inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2.5 py-1 min-h-[34px] rounded-lg"
+                    className="ww-danger-btn ww-touch-btn inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 min-h-[34px] rounded-lg"
                     title="Delete saved session history"
                   >
                     <TrashIcon size={13} className="shrink-0" />

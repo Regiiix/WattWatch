@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/icons";
 import { findTestingGuide, type ApplianceTestingGuide } from "@/lib/applianceTestingGuide";
 import { getApplianceCategory } from "@/lib/applianceCategory";
+import { getSingleApplianceSavingTips } from "@/lib/applianceCombos";
 
 interface CalibrationModalProps {
   isOpen: boolean;
@@ -2713,6 +2714,44 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   </div>
                 </div>
               )}
+
+              {/* Instant #1 Saving Tip Preview right inside Step 3 (0 extra hops after calibrating) */}
+              {(() => {
+                const previewWatts = isMultiMode ? effectiveWeightedWatts : correctedWatts;
+                const previewHours = isMultiMode ? totalModeHours : parsedDailyHours;
+                if (!applianceName.trim() || previewWatts <= 0) return null;
+                const previewRecord: ApplianceRecord = {
+                  id: "preview-cal",
+                  name: applianceName.trim(),
+                  category: getApplianceCategory(applianceName.trim()),
+                  signatureWatts: previewWatts,
+                  baselineWatts,
+                  minWatts: Math.max(0, lowWatts - baselineWatts),
+                  maxWatts: Math.max(0, peakWatts - baselineWatts),
+                  monthlyCap: 0,
+                  dailyHours: previewHours,
+                  tolerancePct: 0.2,
+                  calibratedAt: new Date().toISOString()
+                };
+                const topTip = getSingleApplianceSavingTips(previewRecord, rate)[0];
+                if (!topTip) return null;
+                return (
+                  <div className="p-3 rounded-xl bg-emerald-500/[0.08] border border-emerald-500/25 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-heading)]">
+                        <LightbulbIcon size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span>Way to Save: {topTip.title}</span>
+                      </span>
+                      <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                        {topTip.impactBadge}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                      {topTip.actionableStep}
+                    </p>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}
