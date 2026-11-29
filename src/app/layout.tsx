@@ -65,16 +65,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${dmSans.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
-        {/* LCP preload: moves the auth background SVG into the browser's
-            critical discovery path so it starts fetching in parallel with
-            HTML parsing rather than waiting for CSS to be parsed first.
-            This eliminates the ~1,400 ms discovery gap identified in Lighthouse. */}
-        <link
-          rel="preload"
-          as="image"
-          href="/images/smart-home-energy-bg.svg"
-          fetchPriority="high"
-        />
         {supabaseOrigin && (
           <>
             <link rel="preconnect" href={supabaseOrigin} crossOrigin="anonymous" />
