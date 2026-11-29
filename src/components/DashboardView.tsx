@@ -3,12 +3,15 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
 import type { TelemetryReading, ApplianceRecord, UsageSession, OfflineLogEntry } from "@/types";
+import type { NilmMatchResult } from "@/lib/nilmEngine";
 import type { PresenceState } from "@/hooks/useDeviceTelemetry";
 import {
   formatPhp,
   formatWatts,
+  formatVolts,
   formatAmperes,
-  getLoadSeverity
+  getLoadSeverity,
+  getMonthlyCostSeverity
 } from "@/lib/formatters";
 import {
   HARDWARE_CAUTION_LIMIT_WATTS,
@@ -81,6 +84,7 @@ interface DashboardViewProps {
   isLive: boolean;
   presenceState?: PresenceState;
   lastPacketAt?: number | null;
+  nilmResult?: NilmMatchResult | null;
   rate: number;
   isRateConfirmed?: boolean;
   onRateChange?: (newRate: number) => void;
@@ -216,7 +220,7 @@ const ManualLockButtonLabel = React.memo(function ManualLockButtonLabel({
     <span className="inline-flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden text-left">
       <span className="min-w-0 truncate flex-1 font-semibold">Locked: {lockedName}</span>
       {expiresAtMs ? (
-        <span className="shrink-0 tabular-nums text-sky-700 dark:text-sky-300 font-bold text-[11px] sm:text-xs">
+        <span className="shrink-0 tabular-nums text-emerald-700 dark:text-emerald-300 font-bold text-[11px] sm:text-xs">
           · {formatRemainingCountdown(expiresAtMs, tickMs)}
         </span>
       ) : null}
@@ -252,9 +256,9 @@ const ManualLockProgressBar = React.memo(function ManualLockProgressBar({
 }) {
   const tickMs = useLockSecondTick(true);
   return (
-    <div className="w-full h-1.5 rounded-full bg-sky-500/20 overflow-hidden">
+    <div className="w-full h-1.5 rounded-full bg-emerald-500/20 overflow-hidden">
       <div
-        className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-700"
+        className="h-full bg-emerald-600 transition-all duration-700"
         style={{
           width: `${computeTimerProgressPct(startedAtMs, expiresAtMs, tickMs, durationSec)}%`
         }}
@@ -268,6 +272,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   isLive,
   presenceState,
   lastPacketAt = null,
+  nilmResult: nilmResultProp,
   rate,
   isRateConfirmed = false,
   onRateChange,
@@ -345,8 +350,15 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   });
   const hasUserToggledGuideRef = useRef<boolean>(false);
 
+  const showTechDetailsRef = useRef<boolean>(showTechDetails);
+  showTechDetailsRef.current = showTechDetails;
+
   const handleToggleTechDetails = (visible: boolean) => {
     setShowTechDetails(visible);
+    showTechDetailsRef.current = visible;
+    if (visible) {
+      setHistory([...historyRef.current]);
+    }
     try {
       localStorage.setItem(showTechDetailsStorageKey, String(visible));
     } catch (_) {
@@ -354,8 +366,23 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     }
   };
 
-  // Telemetry freshness & heartbeat signal
-  const [lastPacketTime, setLastPacketTime] = useState<number>(() => lastPacketAt || Date.now());
+  // Derived telemetry freshness & heartbeat timestamp (avoids redundant 1 Hz setState commit pass)
+  const lastPacketFallbackRef = useRef<number>(lastPacketAt || reading?.timestamp || 0);
+  if (isLive && reading) {
+    const incomingTs = lastPacketAt || reading.timestamp || 0;
+    if (incomingTs > 0) {
+      lastPacketFallbackRef.current = incomingTs;
+    }
+  }
+  useEffect(() => {
+    if (lastPacketFallbackRef.current === 0) {
+      lastPacketFallbackRef.current = Date.now();
+    }
+  }, []);
+  const lastPacketTime =
+    (isLive && reading ? lastPacketAt || reading.timestamp || 0 : 0) ||
+    lastPacketAt ||
+    lastPacketFallbackRef.current;
   const [showTroubleshoot, setShowTroubleshoot] = useState<boolean>(false);
 
   // Step 1: In-Place Tariff Rate Dialog State
@@ -377,20 +404,19 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     setBudgetInput(String(monthlyBudget));
   }, [monthlyBudget]);
 
-  // Keep track of data packet arrival
-  useEffect(() => {
-    if (isLive && reading) {
-      setLastPacketTime(lastPacketAt || reading.timestamp || Date.now());
-    }
-  }, [reading, reading?.timestamp, isLive, lastPacketAt]);
-
   useEffect(() => {
     hasUserToggledGuideRef.current = false;
     try {
       const savedTech = localStorage.getItem(showTechDetailsStorageKey);
-      setShowTechDetails(savedTech === "true");
+      const nextTech = savedTech === "true";
+      setShowTechDetails(nextTech);
+      showTechDetailsRef.current = nextTech;
+      if (nextTech) {
+        setHistory([...historyRef.current]);
+      }
     } catch (_) {
       setShowTechDetails(false);
+      showTechDetailsRef.current = false;
     }
   }, [showGuideStorageKey, showTechDetailsStorageKey]);
 
@@ -462,25 +488,43 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const current = isLive && reading ? reading.current : 0;
   const frequency = isLive && reading ? reading.frequency ?? 60 : 0;
 
-  // Real-time telemetry history for the main IoT area chart & 3-sample median NILM smoothing
-  const [history, setHistory] = useState<number[]>([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  // Real-time telemetry history ring buffer (only triggers UI re-renders while Technical Details is open)
+  const historyRef = useRef<number[]>([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const historyResetRef = useRef<boolean>(true);
+  const [history, setHistory] = useState<number[]>(() => historyRef.current);
   const [nilmWindow, setNilmWindow] = useState<number[]>([]);
   const lastSparkTimestampRef = useRef<number>(0);
 
   useEffect(() => {
     if (!isLive && effectivePresence !== "DELAYED") {
       lastSparkTimestampRef.current = 0;
-      setHistory([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-      setNilmWindow([]);
+      if (!historyResetRef.current) {
+        const zeroed = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        historyRef.current = zeroed;
+        historyResetRef.current = true;
+        if (showTechDetailsRef.current) {
+          setHistory(zeroed);
+        }
+      }
+      if (nilmResultProp === undefined) {
+        setNilmWindow((prev) => (prev.length === 0 ? prev : []));
+      }
       return;
     }
     if (!isLive || !reading) return;
     const pktTs = reading.timestamp || Date.now();
     if (pktTs === lastSparkTimestampRef.current) return;
     lastSparkTimestampRef.current = pktTs;
-    setHistory((prev) => [...prev.slice(-11), power]);
-    setNilmWindow((prev) => [...prev.slice(-11), power]);
-  }, [power, isLive, effectivePresence, reading, reading?.timestamp]);
+    const nextHistory = [...historyRef.current.slice(-11), power];
+    historyRef.current = nextHistory;
+    historyResetRef.current = false;
+    if (showTechDetailsRef.current) {
+      setHistory(nextHistory);
+    }
+    if (nilmResultProp === undefined) {
+      setNilmWindow((prev) => [...prev.slice(-11), power]);
+    }
+  }, [power, isLive, effectivePresence, reading, reading?.timestamp, nilmResultProp]);
 
   // User-assisted session disambiguation override for same-wattage appliances
   const [localDisambiguatedId, setLocalDisambiguatedId] = useState<string | null>(null);
@@ -620,34 +664,53 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const loadSeverity = getLoadSeverity(power);
   const costPerMonth = (power * rate * 8 * 30) / 1000;
 
-  const peakWatts = Math.max(...history, power);
-  const avgWatts =
-    history.length > 0 ? history.reduce((sum, val) => sum + val, 0) / history.length : 0;
+  const peakWatts = showTechDetails ? Math.max(...history, power) : 0;
+  const avgWatts = showTechDetails && history.length > 0
+    ? history.reduce((sum, val) => sum + val, 0) / history.length
+    : 0;
 
-  // Active Appliance NILM Disaggregation with Multi-Feature & Subset-Sum Collision Resolution
+  // Active Appliance NILM Disaggregation (reuse parent computation when provided; compute locally only for standalone use)
   const previousActiveIds = useMemo(
-    () => activeSessions.map((s) => s.applianceId).filter((id): id is string => Boolean(id)),
-    [activeSessions]
+    () =>
+      nilmResultProp === undefined
+        ? activeSessions.map((s) => s.applianceId).filter((id): id is string => Boolean(id))
+        : [],
+    [nilmResultProp, activeSessions]
   );
 
   const smoothedNilmPower = useMemo(() => {
-    if (nilmWindow.length < 3) return power;
+    if (nilmResultProp !== undefined || nilmWindow.length < 3) return power;
     const w3 = [...nilmWindow.slice(-3)].sort((a, b) => a - b);
     return w3[1];
-  }, [nilmWindow, power]);
+  }, [nilmResultProp, nilmWindow, power]);
 
-  const nilmResult = useMemo(() => {
-    if (!isLive) return null;
+  const localNilmResult = useMemo(() => {
+    if (nilmResultProp !== undefined || !isLive) return null;
     return disaggregateActiveLoad(smoothedNilmPower, appliances, userDisambiguatedId, {
       voltage,
       current,
       pf: reading?.pf,
       frequency,
       previousActiveIds,
-      powerHistory: nilmWindow.length > 0 ? nilmWindow : history,
+      powerHistory: nilmWindow.length > 0 ? nilmWindow : historyRef.current,
       manualLockApplianceId: effectiveManualLockedId
     });
-  }, [isLive, smoothedNilmPower, appliances, userDisambiguatedId, voltage, current, reading?.pf, frequency, previousActiveIds, nilmWindow, history, effectiveManualLockedId]);
+  }, [
+    nilmResultProp,
+    isLive,
+    smoothedNilmPower,
+    appliances,
+    userDisambiguatedId,
+    voltage,
+    current,
+    reading?.pf,
+    frequency,
+    previousActiveIds,
+    nilmWindow,
+    effectiveManualLockedId
+  ]);
+
+  const nilmResult = nilmResultProp !== undefined ? nilmResultProp : localNilmResult;
 
   const matchedAppliance = nilmResult?.primaryMatch ?? null;
   const isAmbiguous = nilmResult?.isAmbiguous ?? false;
@@ -665,9 +728,17 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   // Highest-cost saved appliance & immediate saving tips right on Dashboard (0 extra hops)
   const topCostAppliance = useMemo(() => {
     if (!appliances || appliances.length === 0) return null;
-    return [...appliances].sort(
-      (a, b) => getEffectiveMonthlyCost(b, rate) - getEffectiveMonthlyCost(a, rate)
-    )[0] ?? null;
+    let best = appliances[0];
+    let bestCost = getEffectiveMonthlyCost(best, rate);
+    for (let i = 1; i < appliances.length; i++) {
+      const candidate = appliances[i];
+      const cost = getEffectiveMonthlyCost(candidate, rate);
+      if (cost > bestCost) {
+        best = candidate;
+        bestCost = cost;
+      }
+    }
+    return best;
   }, [appliances, rate]);
 
   const dashboardSavingTips = useMemo(() => {
@@ -679,9 +750,31 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   }, [appliances, rate]);
 
   const effectiveMonthlyForecast = totalCalibratedMonthlyCost > 0 ? totalCalibratedMonthlyCost : costPerMonth;
+  const monthlyBillSeverity = getMonthlyCostSeverity(effectiveMonthlyForecast);
   const budgetPercent = monthlyBudget > 0 ? Math.round((effectiveMonthlyForecast / monthlyBudget) * 100) : 0;
   const isOverBudget = effectiveMonthlyForecast > monthlyBudget;
   const budgetDifference = Math.abs(effectiveMonthlyForecast - monthlyBudget);
+
+  const costMixSegments = useMemo(() => {
+    if (!appliances || appliances.length === 0 || totalCalibratedMonthlyCost <= 0) return [];
+    const items = appliances
+      .map((a) => ({
+        id: a.id,
+        name: a.name,
+        cost: getEffectiveMonthlyCost(a, rate)
+      }))
+      .filter((x) => x.cost > 0)
+      .sort((a, b) => b.cost - a.cost);
+    const palette = ["#0d6e52", "#1f8a68", "#c25e1a", "#8f887b"];
+    const top = items.slice(0, 3);
+    const restCost = items.slice(3).reduce((sum, x) => sum + x.cost, 0);
+    const combined = restCost > 0 ? [...top, { id: "__other", name: "Other appliances", cost: restCost }] : top;
+    return combined.map((item, idx) => ({
+      ...item,
+      pct: Math.round((item.cost / totalCalibratedMonthlyCost) * 100),
+      color: palette[idx % palette.length]
+    }));
+  }, [appliances, rate, totalCalibratedMonthlyCost]);
 
   const isStep1Done = isRateConfirmed;
   const isStep2Done = isPaired && isLive;
@@ -793,17 +886,20 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
         {/* Top Hero Masthead & Segmented Meter (Auto-compacts once plug + appliances are configured) */}
         <section className="luminora-hero" aria-label="Appliance energy masthead">
           {isConfiguredHousehold && !showGuide ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 py-0.5 sm:py-1">
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-sans font-bold bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 backdrop-blur-sm shrink-0">
-                  <span className={`w-1.5 h-1.5 rounded-full ${isLive ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
-                  <h1 className="text-xs sm:text-sm font-bold tracking-tight text-inherit m-0">
-                    Welcome to WattWatch
-                  </h1>
+            <div className="flex flex-wrap items-start sm:items-center justify-between gap-2.5 sm:gap-4 py-0.5 sm:py-1">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="ww-analysis-page-title">Home Overview</h1>
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      isLive ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
+                    }`}
+                    title={isLive ? "Smart plug live" : "Smart plug standby"}
+                  />
                 </div>
-                <span className="text-xs font-sans font-medium text-[var(--text-muted)] truncate hidden sm:inline">
-                  {appliancesCount} {appliancesCount === 1 ? "appliance" : "appliances"} tracked · {isLive ? "Plug online" : "Plug on standby"}
-                </span>
+                <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
+                  Welcome to WattWatch · {appliancesCount} {appliancesCount === 1 ? "appliance" : "appliances"} tracked · {isLive ? "Plug online" : "Plug on standby"}
+                </p>
               </div>
 
               <button
@@ -818,17 +914,17 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 <span className="w-5 h-5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <CheckIcon size={12} className="stroke-[2.5]" />
                 </span>
-                <span className="font-semibold text-slate-800 dark:text-slate-100">Setup Guide</span>
-                <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[var(--border)]">
+                <span className="font-semibold text-[var(--text-heading)]">Setup Guide</span>
+                <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-[var(--bg-subtle)] text-[var(--text-muted)] border border-[var(--border)]">
                   {completedSteps}/4
                 </span>
-                <ChevronDownIcon size={13} className="text-sky-600 dark:text-sky-400" />
+                <ChevronDownIcon size={13} className="text-emerald-700 dark:text-emerald-400" />
               </button>
             </div>
           ) : (
             <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-2.5 sm:gap-6">
               <div className="max-w-4xl min-w-0">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-sans font-bold bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1 sm:mb-3 backdrop-blur-sm">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-sans font-bold bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1.5 sm:mb-3">
                   <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>Welcome to WattWatch<span className="hidden sm:inline"> · Smart IoT Energy Monitor</span></span>
                 </div>
@@ -865,12 +961,12 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <span className="w-5 h-5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                     <CheckIcon size={12} className="stroke-[2.5]" />
                   </span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-100">Setup Checklist</span>
-                  <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-[var(--border)]">
+                  <span className="font-semibold text-[var(--text-heading)]">Setup Checklist</span>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-[var(--bg-subtle)] text-[var(--text-muted)] border border-[var(--border)]">
                     {completedSteps}/4<span className="hidden sm:inline"> Ready</span>
                   </span>
                   <span className="w-px h-3.5 bg-[var(--border)] shrink-0 mx-0.5" />
-                  <span className="flex items-center gap-1 text-xs font-mono font-bold text-sky-600 dark:text-sky-400 group-hover:text-sky-500 transition-colors">
+                  <span className="flex items-center gap-1 text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 group-hover:text-emerald-600 transition-colors">
                     <span>{showGuide ? "Hide" : "Show"}</span>
                     {showGuide ? <ChevronUpIcon size={13} /> : <ChevronDownIcon size={13} />}
                   </span>
@@ -967,9 +1063,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             aria-label="Setup guide checklist"
           >
             {/* Visual Step Progress Bar */}
-            <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+            <div className="w-full bg-[var(--border)] h-1.5 rounded-full overflow-hidden">
               <div
-                className="h-full bg-emerald-500 rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                className="h-full bg-emerald-600 rounded-full transition-all duration-500"
                 style={{ width: `${Math.max(6, (completedSteps / 4) * 100)}%` }}
               />
             </div>
@@ -1019,14 +1115,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep1Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 1 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
+                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep1Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 1 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-[var(--text-muted)]"}`}>
                     {isStep1Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" /> : null}
                     <span className="truncate">Step 1 · Rate</span>
                   </span>
                   {(activeStep === 1 && !isStep1Done) || highlightStep === 1 ? (
                     <span className="step-card-beacon animate-pulse shrink-0">NEXT ACTION</span>
                   ) : (
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white shrink-0">₱{rate.toFixed(2)}/kWh</span>
+                    <span className="text-xs font-mono font-bold text-[var(--text-heading)] shrink-0">₱{rate.toFixed(2)}/kWh</span>
                   )}
                 </div>
                 <p className="setup-step-desc">Confirm electricity tariff rate for accurate costs.</p>
@@ -1050,7 +1146,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep2Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 2 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
+                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep2Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 2 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-[var(--text-muted)]"}`}>
                     {isStep2Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" /> : null}
                     <span className="truncate"><span className="sm:hidden">Step 2 · Plug</span><span className="hidden sm:inline">Step 2 · Smart Plug</span></span>
                   </span>
@@ -1059,7 +1155,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       {isPaired && !isLive ? "PLUG IN DEVICE" : isPairedByOtherUser && !isPaired ? "IN USE" : "NEXT ACTION"}
                     </span>
                   ) : (
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white shrink-0">
+                    <span className="text-xs font-mono font-bold text-[var(--text-heading)] shrink-0">
                       {isStep2Done ? "Paired" : isPaired && !isLive ? "Unplugged" : isPairedByOtherUser && !isPaired ? "In Use" : isLive ? "Online" : "Plug In"}
                     </span>
                   )}
@@ -1095,7 +1191,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep3Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 3 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
+                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep3Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 3 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-[var(--text-muted)]"}`}>
                     {isStep3Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" /> : null}
                     <span className="truncate"><span className="sm:hidden">Step 3 · Device</span><span className="hidden sm:inline">{step3Title}</span></span>
                   </span>
@@ -1106,7 +1202,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   ) : (activeStep === 3 && !isStep3Done) || highlightStep === 3 ? (
                     <span className="step-card-beacon animate-pulse shrink-0">{!isNewUser ? "TURN ON DEVICE" : "NEXT ACTION"}</span>
                   ) : (
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white shrink-0">{appliancesCount} Saved</span>
+                    <span className="text-xs font-mono font-bold text-[var(--text-heading)] shrink-0">{appliancesCount} Saved</span>
                   )}
                 </div>
                 <p className="setup-step-desc">{step3Desc}</p>
@@ -1130,7 +1226,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep4Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 4 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-300"}`}>
+                  <span className={`text-xs font-mono font-bold flex items-center gap-1.5 min-w-0 ${isStep4Done ? "text-emerald-700 dark:text-emerald-300" : activeStep === 4 ? "text-emerald-800 dark:text-emerald-300 font-extrabold" : "text-[var(--text-muted)]"}`}>
                     {isStep4Done ? <CheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" /> : <TrendingDownIcon size={13} className="shrink-0" />}
                     <span className="truncate"><span className="sm:hidden">Step 4 · Save</span><span className="hidden sm:inline">Step 4 · Lower Bill</span></span>
                   </span>
@@ -1139,7 +1235,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   ) : isStep4Done ? (
                     <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 shrink-0">Ready</span>
                   ) : (
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white shrink-0">Simulate</span>
+                    <span className="text-xs font-mono font-bold text-[var(--text-heading)] shrink-0">Simulate</span>
                   )}
                 </div>
                 <p className="setup-step-desc">Simulate bill savings by trimming daily usage hours.</p>
@@ -1173,7 +1269,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       ? "CRITICAL OVERLOAD ALERT (≥2200W)"
                       : "HIGH LOAD CAUTION (≥1800W)"}
                   </span>
-                  <span className="text-xs px-2 py-0.5 rounded-full font-mono font-semibold bg-black/10 dark:bg-black/40 border border-current">
+                  <span className="text-xs px-2 py-0.5 rounded-full font-mono font-semibold bg-[var(--surface-sunken)] border border-current">
                     {formatWatts(power)} · {formatAmperes(current)}
                   </span>
                 </div>
@@ -1185,7 +1281,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               </div>
             </div>
             <div className="shrink-0 text-right w-full sm:w-auto">
-              <span className="text-xs font-mono font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-lg bg-black/10 dark:bg-black/30 border border-current/40 inline-block">
+              <span className="text-xs font-mono font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-lg bg-[var(--surface-sunken)] border border-current/40 inline-block">
                 {power >= HARDWARE_CRITICAL_LIMIT_WATTS ? "UNPLUG LOAD" : "KEEP TESTING BRIEF"}
               </span>
             </div>
@@ -1197,7 +1293,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           <div
             role="status"
             aria-live="polite"
-            className="p-3.5 sm:p-4 rounded-2xl border border-emerald-500/45 bg-gradient-to-r from-emerald-500/15 via-sky-500/10 to-emerald-500/10 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in"
+            className="p-3.5 sm:p-4 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in"
           >
             <div className="flex items-start gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
@@ -1249,52 +1345,71 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
         <section className="luminora-bento-grid luminora-bento-grid--simple" aria-label="Household energy overview cards">
           {/* Card 1: Monthly Bill & Budget */}
           <div className="luminora-card" role="region" aria-label="Estimated monthly bill and budget">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
-                <h2 className="luminora-card-title shrink-0">Monthly Bill</h2>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => (onAnalyzeAppliance ? onAnalyzeAppliance() : onNavigateTab?.("analysis"))}
-                    className="overview-action-btn luminora-card-badge text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline inline-flex items-center justify-center gap-0.5 z-10 px-2.5 py-1 min-h-[44px] lg:min-h-[30px] rounded-md hover:bg-emerald-500/10 transition-colors"
-                    title="Open savings calculator and monthly breakdown"
-                  >
-                    <span>Ways to Save →</span>
-                  </button>
+            <div className="ww-card-body-fill space-y-3">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+                  <h2 className="luminora-card-title shrink-0">Monthly Bill</h2>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => (onAnalyzeAppliance ? onAnalyzeAppliance() : onNavigateTab?.("analysis"))}
+                      className="overview-action-btn luminora-card-badge text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline inline-flex items-center justify-center gap-0.5 z-10 px-2.5 py-1 min-h-[44px] lg:min-h-[30px] rounded-md hover:bg-emerald-500/10 transition-colors"
+                      title="Open savings calculator and monthly breakdown"
+                    >
+                      <span>Ways to Save →</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <span className="text-2xl sm:text-3xl font-mono font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums block">
-                  {formatPhp(effectiveMonthlyForecast)}
-                </span>
-                <span className="luminora-metric-sub block mt-0.5">
-                  Estimated 30-day bill at <span className="font-mono tabular-nums">₱{rate.toFixed(2)}/kWh</span>
-                </span>
-              </div>
-
-              {/* Simple Budget Progress & Inline Editors */}
-              <div className="pt-2 border-t border-[var(--border)] space-y-2">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className={`font-semibold ${isOverBudget ? "text-red-600 dark:text-red-400" : "text-[var(--text-heading)]"}`}>
-                    {isOverBudget
-                      ? `₱${budgetDifference.toFixed(0)} over ₱${monthlyBudget.toFixed(0)} budget`
-                      : `Within ₱${monthlyBudget.toFixed(0)} budget (${budgetPercent}%)`}
+                <div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-2xl sm:text-3xl font-mono font-extrabold tracking-tight text-[var(--text-heading)] tabular-nums">
+                      {formatPhp(effectiveMonthlyForecast)}
+                    </span>
+                    <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border shrink-0 ${monthlyBillSeverity.badgeClass}`}>
+                      {monthlyBillSeverity.label}
+                    </span>
+                  </div>
+                  <span className="luminora-metric-sub block mt-0.5">
+                    Estimated 30-day bill at <span className="font-mono tabular-nums">₱{rate.toFixed(2)}/kWh</span>
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-[var(--surface-sunken)] overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      isOverBudget ? "bg-red-500" : budgetPercent > 80 ? "bg-amber-500" : "bg-emerald-500"
-                    }`}
-                    style={{ width: `${Math.min(100, Math.max(4, budgetPercent))}%` }}
-                  />
-                </div>
 
+                {/* Monthly Budget Pacing Ribbon */}
+                <div className="ww-budget-ribbon pt-2 border-t border-[var(--border-subtle)]">
+                  <div className="ww-budget-ribbon-head">
+                    <span className={`ww-budget-ribbon-status ${isOverBudget ? "is-over" : ""}`}>
+                      {isOverBudget
+                        ? `Over ₱${monthlyBudget.toFixed(0)} budget (${budgetPercent}%)`
+                        : `Within ₱${monthlyBudget.toFixed(0)} budget (${budgetPercent}%)`}
+                    </span>
+                    <span
+                      className={`ww-budget-headroom-badge font-mono tabular-nums ${
+                        isOverBudget ? "is-over" : budgetPercent > 80 ? "is-warn" : "is-safe"
+                      }`}
+                    >
+                      {isOverBudget
+                        ? `+₱${budgetDifference.toFixed(0)} over`
+                        : `₱${Math.max(0, monthlyBudget - effectiveMonthlyForecast).toFixed(0)} left`}
+                    </span>
+                  </div>
+                  <div className="ww-budget-ribbon-track" aria-hidden="true">
+                    <div
+                      className={`ww-budget-ribbon-fill ${
+                        isOverBudget ? "is-over" : budgetPercent > 80 ? "is-warn" : "is-safe"
+                      }`}
+                      style={{ width: `${Math.min(100, Math.max(4, budgetPercent))}%` }}
+                    />
+                    <div className="ww-budget-ribbon-threshold" style={{ left: "80%" }} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-[var(--border)]">
                 {isEditingBudget ? (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     <div className="flex items-center gap-1 min-w-0 flex-1">
-                      <span className="font-mono text-xs font-bold text-sky-600 shrink-0">₱</span>
+                      <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400 shrink-0">₱</span>
                       <input
                         type="number"
                         min="100"
@@ -1306,7 +1421,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           if (e.key === "Escape") setIsEditingBudget(false);
                         }}
                         aria-label="Monthly electricity budget in Pesos"
-                        className="w-20 min-w-0 flex-1 px-2 py-1 min-h-[44px] sm:min-h-[34px] rounded-lg bg-white dark:bg-slate-900 border border-sky-400 text-xs font-bold font-mono text-[var(--text-heading)] shadow-inner"
+                        className="w-20 min-w-0 flex-1 px-2 py-1 min-h-[44px] sm:min-h-[34px] rounded-lg bg-[var(--surface)] border border-emerald-500 text-xs font-bold font-mono text-[var(--text-heading)]"
                         autoFocus
                       />
                     </div>
@@ -1326,11 +1441,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     </button>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                  <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setIsEditingBudget(true)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:underline min-h-[44px] sm:min-h-[28px]"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline min-h-[44px] sm:min-h-[28px]"
                       title="Change monthly electricity budget goal"
                     >
                       <EditIcon size={11} />
@@ -1349,7 +1464,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 )}
               </div>
             </div>
-            <span className="luminora-watermark" aria-hidden="true">₱</span>
           </div>
 
           {/* Card 2: Live Smart Plug */}
@@ -1369,41 +1483,82 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             }}
             title={isPaired ? (isLive ? "Smart plug connected and live. Click to manage." : "Smart plug paired on standby. Click to manage.") : "Click to connect smart plug"}
           >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-1.5 min-w-0">
-                <h2 className="luminora-card-title truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
-                  Smart Plug
-                </h2>
-                <span className={`luminora-card-badge text-xs px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1 shrink-0 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"}`}>
-                  {isLive ? (
-                    <>
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                      <span>LIVE</span>
-                    </>
-                  ) : (
-                    <span>{isPaired ? "STANDBY" : "NOT PAIRED"}</span>
-                  )}
-                </span>
+            <div className="ww-card-body-fill space-y-3">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                  <h2 className="luminora-card-title truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                    Smart Plug
+                  </h2>
+                  <span className={`luminora-card-badge text-xs px-2.5 py-0.5 rounded-full border font-bold tracking-wide inline-flex items-center gap-1 shrink-0 ${isLive ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35" : "bg-[var(--bg-subtle)] text-[var(--text-muted)] border-[var(--border)]"}`}>
+                    {isLive ? (
+                      <>
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                        <span>LIVE</span>
+                      </>
+                    ) : (
+                      <span>{isPaired ? "STANDBY" : "NOT PAIRED"}</span>
+                    )}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-2xl sm:text-3xl font-mono font-extrabold tracking-tight text-[var(--text-heading)] tabular-nums block">
+                    {formatWatts(power)}
+                  </span>
+                  <span className="luminora-metric-sub block mt-0.5">
+                    {matchedAppliance
+                      ? `Running: ${matchedAppliance.name}`
+                      : isLive && power > 5
+                      ? "New unsaved appliance detected"
+                      : isLive
+                      ? "Socket ready — plug in an appliance"
+                      : isPaired
+                      ? "Plug into wall outlet to see live power"
+                      : "Tap to connect your WattWatch plug"}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="ww-card-micro-row">
+                    {isLive ? (
+                      <>
+                        <span className="text-[var(--text-muted)] font-medium">Mains</span>
+                        <span className="font-mono tabular-nums font-semibold text-[var(--text-heading)]">
+                          {formatVolts(voltage)} · {formatAmperes(current)}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-[var(--text-muted)] font-medium">Idle offset</span>
+                        <span className="font-mono tabular-nums font-semibold text-[var(--text-heading)]">
+                          {baselineWatts > 0 ? formatWatts(baselineWatts) : "Not set"}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {isLive && history.length >= 2 && (() => {
+                    const pts = history.slice(-24);
+                    const minV = Math.min(...pts);
+                    const maxV = Math.max(...pts);
+                    const span = Math.max(1, maxV - minV);
+                    const coords = pts
+                      .map((v, i) => {
+                        const x = (i / Math.max(1, pts.length - 1)) * 100;
+                        const y = 18 - ((v - minV) / span) * 14;
+                        return `${x.toFixed(1)},${y.toFixed(1)}`;
+                      })
+                      .join(" ");
+                    return (
+                      <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="ww-mini-sparkline" aria-hidden="true">
+                        <polyline fill="none" stroke="var(--accent-live)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={coords} />
+                      </svg>
+                    );
+                  })()}
+                </div>
               </div>
 
-              <div>
-                <span className="text-2xl sm:text-3xl font-mono font-extrabold tracking-tight text-[var(--text-heading)] tabular-nums block">
-                  {formatWatts(power)}
-                </span>
-                <span className="luminora-metric-sub block mt-0.5">
-                  {matchedAppliance
-                    ? `Running: ${matchedAppliance.name}`
-                    : isLive && power > 5
-                    ? "New unsaved appliance detected"
-                    : isLive
-                    ? "Socket ready — plug in an appliance"
-                    : isPaired
-                    ? "Plug into wall outlet to see live power"
-                    : "Tap to connect your WattWatch plug"}
-                </span>
-              </div>
-
-              <div className="pt-2 border-t border-[var(--border)] ww-tablet-only-pr flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-muted)] relative z-10">
+              <div className="pt-2 border-t border-[var(--border)] flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-muted)] min-h-[28px]">
                 <span>
                   {isLive && power > 2
                     ? <span className="font-mono tabular-nums">~{formatPhp((power * rate) / 1000)}/hr</span>
@@ -1416,18 +1571,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   Manage →
                 </span>
               </div>
-            </div>
-            <div className="luminora-card-art" aria-hidden="true">
-              <img
-                src="/images/3d-smart-plug.svg"
-                alt=""
-                width={96}
-                height={96}
-                loading="lazy"
-                decoding="async"
-                fetchPriority="low"
-                className="w-full h-full max-w-full max-h-full object-contain sm:drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform duration-300"
-              />
             </div>
           </div>
 
@@ -1449,28 +1592,63 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             }}
             title="Click to manage your saved appliances"
           >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-1.5 min-w-0">
-                <h2 className="luminora-card-title truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                  Appliances
-                </h2>
-                <span className="luminora-card-badge text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-semibold group-hover:bg-emerald-500 group-hover:text-white transition-colors shrink-0">
-                  {appliancesCount} Saved
-                </span>
+            <div className="ww-card-body-fill space-y-3">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                  <h2 className="luminora-card-title truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                    Appliances
+                  </h2>
+                  <span className="luminora-card-badge text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-semibold group-hover:bg-emerald-500 group-hover:text-white transition-colors shrink-0">
+                    {appliancesCount} Saved
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-lg sm:text-xl font-sans font-extrabold tracking-tight text-[var(--text-heading)] line-clamp-1 block">
+                    {topCostAppliance ? topCostAppliance.name : "No appliances yet"}
+                  </span>
+                  <span className="luminora-metric-sub block mt-0.5">
+                    {topCostAppliance
+                      ? <>Biggest cost: <span className="font-mono tabular-nums font-semibold">{formatPhp(getEffectiveMonthlyCost(topCostAppliance, rate))}</span>/month</>
+                      : "Add an appliance to see its monthly Peso cost"}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="ww-card-micro-row">
+                    {topCostAppliance && totalCalibratedMonthlyCost > 0 ? (
+                      <>
+                        <span className="text-[var(--text-muted)] font-medium">Top driver share</span>
+                        <span className="font-mono tabular-nums font-semibold text-[var(--text-heading)]">
+                          {Math.round((getEffectiveMonthlyCost(topCostAppliance, rate) / totalCalibratedMonthlyCost) * 100)}% of monthly bill
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-[var(--text-muted)] font-medium">Profiles</span>
+                        <span className="font-mono tabular-nums font-semibold text-[var(--text-heading)]">
+                          Ready to calibrate
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {costMixSegments.length >= 2 && (
+                    <div className="ww-cost-mix-bar" aria-label="Appliance monthly cost mix">
+                      {costMixSegments.map((seg) => (
+                        <div
+                          key={seg.id}
+                          className="ww-cost-mix-seg"
+                          style={{ width: `${Math.max(3, seg.pct)}%`, backgroundColor: seg.color }}
+                          title={`${seg.name}: ${formatPhp(seg.cost)}/mo (${seg.pct}%)`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div>
-                <span className="text-lg sm:text-xl font-sans font-extrabold tracking-tight text-[var(--text-heading)] line-clamp-1 block">
-                  {topCostAppliance ? topCostAppliance.name : "No appliances yet"}
-                </span>
-                <span className="luminora-metric-sub block mt-0.5">
-                  {topCostAppliance
-                    ? <>Biggest cost: <span className="font-mono tabular-nums font-semibold">{formatPhp(getEffectiveMonthlyCost(topCostAppliance, rate))}</span>/month</>
-                    : "Add an appliance to see its monthly Peso cost"}
-                </span>
-              </div>
-
-              <div className="pt-2 border-t border-[var(--border)] ww-tablet-only-pr flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-muted)] relative z-10">
+              <div className="pt-2 border-t border-[var(--border)] flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-muted)] min-h-[28px]">
                 <span>
                   {appliancesCount > 0
                     ? `${appliancesCount} ${appliancesCount === 1 ? "profile" : "profiles"}`
@@ -1481,18 +1659,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   {appliancesCount > 0 ? "View All →" : "Add First →"}
                 </span>
               </div>
-            </div>
-            <div className="luminora-card-art" aria-hidden="true">
-              <img
-                src="/images/3d-appliance-fan.svg"
-                alt=""
-                width={96}
-                height={96}
-                loading="lazy"
-                decoding="async"
-                fetchPriority="low"
-                className="w-full h-full max-w-full max-h-full object-contain sm:drop-shadow-md select-none pointer-events-none group-hover:scale-105 transition-transform"
-              />
             </div>
           </div>
         </section>
@@ -1523,15 +1689,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             </div>
 
             <div className="ww-ways-to-save-actions">
-              {topCostAppliance && (
-                <button
-                  type="button"
-                  onClick={() => (onAnalyzeAppliance ? onAnalyzeAppliance(topCostAppliance.id) : onNavigateTab?.("analysis", "simulator"))}
-                  className="btn-vercel-secondary ww-touch-btn text-xs font-semibold px-3 py-2 min-h-[44px] sm:min-h-[38px] w-full sm:w-auto rounded-[10px] inline-flex items-center justify-center gap-1.5"
-                >
-                  <span className="truncate sm:max-w-[180px]">Check {topCostAppliance.name}</span>
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => (onAnalyzeAppliance ? onAnalyzeAppliance() : onNavigateTab?.("analysis", "simulator"))}
@@ -1582,12 +1739,27 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
       >
         <div className="min-w-0 max-w-full">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3.5 border-b border-[var(--border)] min-w-0 max-w-full">
-            <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0 w-full sm:w-auto">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isLive ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
-                <h2 className="ww-section-heading text-base font-bold text-[var(--text-heading)] tracking-tight truncate">
-                  Currently Running
-                </h2>
+            <div className="flex items-start justify-between sm:justify-start gap-2.5 min-w-0 w-full sm:w-auto">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div
+                  className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${
+                    isLive
+                      ? "bg-emerald-500/12 border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
+                      : "bg-[var(--bg-subtle)] border-[var(--border)] text-[var(--text-muted)]"
+                  }`}
+                >
+                  <ActivityIcon size={16} />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="ww-section-heading text-base font-bold text-[var(--text-heading)] tracking-tight truncate">
+                    Currently Running
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    {isLive
+                      ? "Live circuit detection and automatic power matching"
+                      : "Waiting for load draw above 2 W on your smart plug"}
+                  </p>
+                </div>
               </div>
               {/* Compact Live Status Badge on mobile header */}
               <span className={`text-[11px] px-2.5 py-0.5 rounded-full border font-semibold shrink-0 sm:hidden ${
@@ -1607,10 +1779,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <span className={`hidden sm:inline-flex text-xs px-2.5 py-1 rounded-full border font-semibold max-w-full truncate ${
                 isLive
                   ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                    ? "bg-gradient-to-r from-red-500/20 to-rose-500/10 text-red-700 dark:text-red-300 border-red-500/45"
+                    ? "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/35"
                     : power >= HARDWARE_CAUTION_LIMIT_WATTS
-                      ? "bg-gradient-to-r from-amber-500/20 to-yellow-500/10 text-amber-800 dark:text-amber-200 border-amber-500/45"
-                      : "bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-800 dark:text-emerald-200 border-emerald-500/45"
+                      ? "bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/35"
+                      : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/35"
                   : "ww-gradient-badge"
               }`}>
                 {isLive
@@ -1630,15 +1802,15 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     onClick={handleOpenLockWizard}
                     aria-expanded={Boolean(pendingConfirmLock)}
                     aria-haspopup="dialog"
-                    className={`inline-flex items-center justify-between sm:justify-start gap-1.5 text-xs px-3 py-1.5 min-h-[44px] sm:min-h-[38px] w-full sm:w-auto max-w-full min-w-0 rounded-full border font-semibold transition-all shadow-xs overflow-hidden ${
+                    className={`inline-flex items-center justify-between sm:justify-start gap-1.5 text-xs px-3 py-1.5 min-h-[44px] sm:min-h-[38px] w-full sm:w-auto max-w-full min-w-0 rounded-full border font-semibold transition-all overflow-hidden ${
                       lockedAppliance || Boolean(pendingConfirmLock)
-                        ? "bg-gradient-to-r from-sky-500/20 to-cyan-500/15 text-sky-900 dark:text-sky-100 border-sky-600 ring-2 ring-sky-500/25"
-                        : "bg-gradient-to-r from-slate-100 to-white dark:from-slate-800/95 dark:to-slate-900/90 text-[var(--text-heading)] border-slate-300 dark:border-slate-600 hover:border-sky-500/60"
+                        ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/45"
+                        : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-[var(--border-hover)]"
                     }`}
                     title="Choose Auto Detect or lock tracking to one specific saved appliance"
                   >
                     <span className="inline-flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-                      {lockedAppliance ? <LockIcon size={13} className="shrink-0 text-sky-600 dark:text-sky-400" /> : <SlidersIcon size={13} className="shrink-0 text-[var(--text-muted)]" />}
+                      {lockedAppliance ? <LockIcon size={13} className="shrink-0 text-emerald-700 dark:text-emerald-300" /> : <SlidersIcon size={13} className="shrink-0 text-[var(--text-muted)]" />}
                       <ManualLockButtonLabel
                         lockedName={lockedAppliance?.name ?? null}
                         expiresAtMs={effectiveLockExpiresAtMs}
@@ -1687,7 +1859,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <div>
                     {/* Top Section: Appliance Identity & Setting Badges */}
                     <div className="flex items-start gap-3 min-w-0 w-full">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                         {getApplianceIcon(matchedAppliance.name, 22, "", matchedAppliance.category)}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -1697,11 +1869,11 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           </span>
                           <span className={`inline-flex items-center self-start sm:self-auto whitespace-nowrap text-xs font-mono px-2.5 py-0.5 rounded-full font-bold border shrink-0 ${
                             nilmResult?.method === "manual_lock"
-                              ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40"
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
                               : isAmbiguous
                                 ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
                                 : nilmResult?.isMultiLoad
-                                  ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40"
+                                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
                                   : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
                           }`}>
                             {nilmResult?.method === "manual_lock"
@@ -1753,7 +1925,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                             {nilmResult.activeAppliances.map((item) => (
                               <span
                                 key={item.appliance.id}
-                                className="inline-flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25 font-semibold"
+                                className="inline-flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-semibold"
                               >
                                 {getApplianceIcon(item.appliance.name, 11, "", item.appliance.category)}
                                 <span>{item.appliance.name}</span>
@@ -1775,7 +1947,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       <div className="min-w-0">
                         <span className={`text-xs sm:text-sm font-mono font-bold block ${
                           nilmResult?.method === "manual_lock"
-                            ? "text-sky-600 dark:text-sky-400"
+                            ? "text-emerald-700 dark:text-emerald-400"
                             : isAmbiguous ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
                         }`}>
                           {nilmResult?.method === "manual_lock"
@@ -1809,10 +1981,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     {/* Manual Single-Appliance Tracking Banner, Countdown Timer, Contamination Caution & Range Learning */}
                     {nilmResult?.method === "manual_lock" && (
                       <div className="mt-3 pt-2.5 border-t border-[var(--border)] space-y-2">
-                        <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 space-y-2 text-xs">
+                        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2 text-xs">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                            <span className="flex items-start gap-2 text-sky-800 dark:text-sky-200 font-medium leading-relaxed">
-                              <ShieldCheckIcon size={16} className="shrink-0 text-sky-500 mt-0.5" />
+                            <span className="flex items-start gap-2 text-emerald-800 dark:text-emerald-200 font-medium leading-relaxed">
+                              <ShieldCheckIcon size={16} className="shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
                               <span>
                                 Single-Appliance Mode: Keep <strong>only {matchedAppliance.name}</strong> plugged in · Cloud tracks 24/7 even if you close browser tabs or shut down.
                               </span>
@@ -1821,23 +1993,23 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                               <button
                                 type="button"
                                 onClick={() => handleRequestLockConfirm(matchedAppliance, true)}
-                                className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 px-3 py-2 min-h-[44px] sm:min-h-[32px] rounded-lg bg-[var(--surface)] border border-sky-500/35 hover:border-sky-500 transition-colors text-center justify-center flex items-center"
+                                className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 px-3 py-2 min-h-[44px] sm:min-h-[32px] rounded-lg bg-[var(--surface)] border border-emerald-500/35 hover:border-emerald-500 transition-colors text-center justify-center flex items-center"
                               >
                                 {effectiveLockDurationSec ? "Change Timer" : "Set Timer"}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void setEffectiveManualLockedId(null, null)}
-                                className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline px-3 py-2 min-h-[44px] sm:min-h-[32px] rounded-lg bg-sky-500/15 text-center justify-center flex items-center"
+                                className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-3 py-2 min-h-[44px] sm:min-h-[32px] rounded-lg bg-emerald-500/15 text-center justify-center flex items-center"
                               >
                                 Switch to Auto
                               </button>
                             </div>
                           </div>
 
-                          <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-2 pt-2 border-t border-sky-500/20 font-mono text-xs">
-                            <div className="flex items-center gap-1.5 text-sky-800 dark:text-sky-200 min-w-0">
-                              <ClockIcon size={13} className="text-sky-500 shrink-0" />
+                          <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-2 pt-2 border-t border-emerald-500/20 font-mono text-xs">
+                            <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-200 min-w-0">
+                              <ClockIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                               <span className="font-bold truncate">
                                 <ManualLockCountdownText
                                   expiresAtMs={effectiveLockExpiresAtMs}
@@ -1855,7 +2027,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                                 <button
                                   type="button"
                                   onClick={() => void onEnableCompletionNotifications()}
-                                  className="ww-touch-btn inline-flex items-center gap-1.5 font-bold text-sky-700 dark:text-sky-300 hover:underline px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg shrink-0"
+                                  className="ww-touch-btn inline-flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg shrink-0"
                                 >
                                   <BellIcon size={12} />
                                   <span>Notify When Done</span>
@@ -1992,7 +2164,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <div className="space-y-2.5 py-1">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-500 flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
                           {getApplianceIcon(lockedAppliance.name, 20, "", lockedAppliance.category)}
                         </div>
                         <div className="min-w-0">
@@ -2008,22 +2180,22 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                         <button
                           type="button"
                           onClick={() => handleRequestLockConfirm(lockedAppliance, true)}
-                          className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 px-3 py-2 min-h-[44px] sm:min-h-[34px] rounded-lg bg-[var(--surface)] border border-sky-500/35 hover:border-sky-500 shrink-0 text-center justify-center flex items-center"
+                          className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 px-3 py-2 min-h-[44px] sm:min-h-[34px] rounded-lg bg-[var(--surface)] border border-emerald-500/35 hover:border-[var(--border-hover)] shrink-0 text-center justify-center flex items-center"
                         >
                           {effectiveLockDurationSec ? "Change Timer" : "Set Timer"}
                         </button>
                         <button
                           type="button"
                           onClick={() => void setEffectiveManualLockedId(null, null)}
-                          className="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 px-3 py-2 min-h-[44px] sm:min-h-[34px] rounded-lg bg-sky-500/15 border border-sky-500/30 hover:bg-sky-500/20 shrink-0 text-center justify-center flex items-center"
+                          className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 px-3 py-2 min-h-[44px] sm:min-h-[34px] rounded-lg bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/20 shrink-0 text-center justify-center flex items-center"
                         >
                           Switch to Auto
                         </button>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs font-mono text-sky-800 dark:text-sky-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs font-mono text-emerald-800 dark:text-emerald-200">
                       <span className="inline-flex items-center gap-1.5 font-bold">
-                        <ClockIcon size={13} className="text-sky-500" />
+                        <ClockIcon size={13} className="text-emerald-700 dark:text-emerald-400" />
                         <ManualLockCountdownText
                           expiresAtMs={effectiveLockExpiresAtMs}
                           fallbackText="No Timer Limit · Armed until turned on & completed"
@@ -2039,7 +2211,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           <button
                             type="button"
                             onClick={() => void onEnableCompletionNotifications()}
-                            className="ww-touch-btn inline-flex items-center gap-1.5 font-bold text-sky-700 dark:text-sky-300 hover:underline px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg"
+                            className="ww-touch-btn inline-flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg"
                           >
                             <BellIcon size={12} />
                             <span>Notify When Done</span>
@@ -2049,19 +2221,32 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-3 py-1">
-                    <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-500 flex items-center justify-center shrink-0">
-                      <ActivityIcon size={20} />
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-1">
+                    <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] text-[var(--text-muted)] flex items-center justify-center shrink-0">
+                        <ActivityIcon size={16} />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="font-semibold text-sm text-[var(--text-heading)] block">
+                          Standby / Empty Socket
+                        </span>
+                        <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
+                          <span className="sm:hidden">Below 2 W · Plug in an appliance to auto-detect.</span>
+                          <span className="hidden sm:inline">Power draw is below 2 W. Turn on any appliance to identify it automatically.</span>
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <span className="font-semibold text-sm text-[var(--text-heading)] block">
-                        Standby / Empty Socket
-                      </span>
-                      <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                        <span className="sm:hidden">Below 2 W · Plug in an appliance to auto-detect.</span>
-                        <span className="hidden sm:inline">Power draw is below 2 W. Turn on any appliance to identify it automatically.</span>
-                      </span>
-                    </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isPaired && onOpenPairModal) onOpenPairModal();
+                          else if (onNavigateTab) onNavigateTab("appliances");
+                          else onOpenCalibration();
+                        }}
+                        className="btn-vercel-secondary text-xs font-semibold px-3 py-1.5 min-h-[44px] sm:min-h-[36px] w-full sm:w-auto rounded-[10px] shrink-0"
+                      >
+                        {!isPaired ? "Connect Smart Plug" : appliancesCount === 0 ? "Add First Appliance" : "View Saved Appliances →"}
+                      </button>
                   </div>
                 )}
           </div>
@@ -2103,10 +2288,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           onClick={() => handleToggleTechDetails(!showTechDetails)}
           aria-expanded={showTechDetails}
           aria-controls="dashboard-technical-details"
-          className="ww-tech-drawer-trigger w-full px-4 sm:px-6 py-3.5 min-h-[48px] flex flex-wrap items-center justify-between gap-2 text-left transition-colors hover:bg-slate-950/[0.02] dark:hover:bg-white/[0.02]"
+          className="ww-tech-drawer-trigger w-full px-4 sm:px-6 py-3.5 min-h-[48px] flex flex-wrap items-center justify-between gap-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-lg bg-sky-500/12 border border-sky-500/25 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <ActivityIcon size={15} />
             </span>
             <div className="min-w-0">
@@ -2118,7 +2303,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               </span>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300 shrink-0">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
             <span>{showTechDetails ? "Hide Details" : "Show Details"}</span>
             {showTechDetails ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />}
           </span>
@@ -2136,7 +2321,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   Wall Voltage
                   <span className="sr-only">Mains Voltage</span>
                 </span>
-                <strong className="text-base font-mono font-bold text-sky-600 dark:text-sky-400 block mt-0.5">
+                <strong className="text-base font-mono font-bold text-[var(--text-heading)] block mt-0.5">
                   {voltage > 0 ? `${voltage.toFixed(1)} V` : "0.0 V"}
                 </strong>
                 <span className="text-xs text-[var(--text-muted)] block">
@@ -2199,14 +2384,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <LiveFreshnessBadge lastPacketTime={lastPacketTime} presenceState={effectivePresence} />
                 ) : (
                   <div className="inline-flex items-center gap-1.5 shrink-0">
-                    <span className="inline-flex items-center gap-1 text-xs font-mono whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[var(--surface-card)] text-slate-700 dark:text-slate-300 border border-[var(--border)] font-bold">
+                    <span className="inline-flex items-center gap-1 text-xs font-mono whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[var(--surface-card)] text-[var(--text-heading)] border border-[var(--border)] font-bold">
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                       Standby
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowTroubleshoot(!showTroubleshoot)}
-                      className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-md hover:bg-sky-500/10 transition-colors"
+                      className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-md hover:bg-emerald-500/10 transition-colors"
                     >
                       Help?
                     </button>
@@ -2224,9 +2409,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               </div>
 
               {showTroubleshoot && !isLive && (
-                <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-sky-500/30 text-xs space-y-1.5">
+                <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-emerald-500/30 text-xs space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <strong className="text-sky-600 dark:text-sky-400 flex items-center gap-1.5 font-mono text-xs font-bold">
+                    <strong className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 font-mono text-xs font-bold">
                       <ActivityIcon size={13} />
                       <span>Quick Connection Help</span>
                     </strong>
@@ -2239,7 +2424,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                       <XIcon size={14} />
                     </button>
                   </div>
-                  <ol className="list-decimal list-inside text-slate-700 dark:text-slate-300 space-y-1 text-xs leading-relaxed">
+                  <ol className="list-decimal list-inside text-[var(--text-muted)] space-y-1 text-xs leading-relaxed">
                     <li>Confirm the smart plug is firmly plugged into a working wall outlet.</li>
                     <li>Check the smart plug screen: it should show <strong className="text-[var(--text-heading)]">WiFi: Connected</strong>.</li>
                     <li>Ensure your 2.4 GHz Wi-Fi network has an active internet connection.</li>
@@ -2248,7 +2433,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               )}
 
               <div className="pt-1">
-                <LiveSparkline data={history} height={58} color={isLive ? loadSeverity.color : "#38BDF8"} />
+                <LiveSparkline data={history} height={58} color={isLive ? loadSeverity.color : "#10b981"} />
               </div>
             </div>
 

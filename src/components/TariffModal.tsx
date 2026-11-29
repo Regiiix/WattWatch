@@ -118,16 +118,16 @@ export const TariffModal: React.FC<TariffModalProps> = ({
         aria-labelledby="tariff-modal-title"
       >
         {/* Sticky Header */}
-        <div className="ww-modal-header flex items-center justify-between px-4 py-3.5 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-[var(--bg-subtle)]">
+        <div className="ww-modal-header flex items-center justify-between px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/10">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/10">
               <ZapIcon size={18} />
             </div>
             <div className="min-w-0">
-              <h2 id="tariff-modal-title" className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-snug">
+              <h2 id="tariff-modal-title" className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-heading)] leading-snug">
                 Confirm Electricity Rate
               </h2>
-              <span className="ww-modal-subtitle text-xs text-slate-600 dark:text-slate-300 font-semibold block">
+              <span className="ww-modal-subtitle text-xs text-[var(--text-muted)] font-semibold block">
                 Step 1 of 4 · Getting Started
               </span>
             </div>
@@ -141,7 +141,7 @@ export const TariffModal: React.FC<TariffModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
               aria-label="Close dialog"
             >
               <XIcon size={16} />
@@ -153,29 +153,29 @@ export const TariffModal: React.FC<TariffModalProps> = ({
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <div className="ww-modal-body p-4 sm:p-5 space-y-4">
             {/* Guidance Notice */}
-            <div className="p-3.5 rounded-xl bg-emerald-500/[0.08] dark:bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-[13px] text-slate-800 dark:text-slate-100 font-medium leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-emerald-500/[0.08] border border-emerald-500/30 text-xs sm:text-[13px] text-[var(--text-heading)] font-medium leading-relaxed">
               Every Peso (₱) calculation across live power draw, appliance cost breakdowns, and monthly bill forecasts multiplies kilowatt-hours (kWh) by this tariff rate.
             </div>
 
             <div>
-              <label htmlFor="tariff-modal-input" className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-white mb-1.5">
+              <label htmlFor="tariff-modal-input" className="block text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)] mb-1.5">
                 Tariff Rate (₱ per kWh)
               </label>
             <div
               className="flex items-center w-full rounded-xl overflow-hidden transition-all"
               style={{
-                border: "2px solid var(--border-hover)",
+                border: "1.5px solid var(--border-hover)",
                 background: "var(--surface)",
                 height: "46px",
               }}
             >
               <span
-                className="font-mono font-bold select-none shrink-0 flex items-center justify-center text-emerald-600 dark:text-emerald-400"
+                className="font-mono font-bold select-none shrink-0 flex items-center justify-center text-emerald-700 dark:text-emerald-400"
                 style={{
                   padding: "0 14px",
                   height: "100%",
                   fontSize: "16px",
-                  background: "rgba(16, 185, 129, 0.08)",
+                  background: "rgba(13, 110, 82, 0.08)",
                   borderRight: "1px solid var(--border)",
                 }}
               >
@@ -192,7 +192,7 @@ export const TariffModal: React.FC<TariffModalProps> = ({
                   if (error) setError("");
                 }}
                 placeholder="14.83"
-                className="w-full font-mono font-bold text-slate-900 dark:text-white"
+                className="w-full font-mono font-bold text-[var(--text-heading)]"
                 style={{
                   border: "none",
                   outline: "none",
@@ -207,7 +207,7 @@ export const TariffModal: React.FC<TariffModalProps> = ({
                 autoComplete="off"
               />
               <span
-                className="font-mono font-bold select-none shrink-0 flex items-center justify-center text-slate-600 dark:text-slate-300"
+                className="font-mono font-bold select-none shrink-0 flex items-center justify-center text-[var(--text-muted)]"
                 style={{
                   padding: "0 14px",
                   height: "100%",
@@ -224,7 +224,7 @@ export const TariffModal: React.FC<TariffModalProps> = ({
                 <span>{error}</span>
               </p>
             ) : (
-              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 font-mono font-semibold">
+              <p className="text-xs text-[var(--text-muted)] mt-1.5 font-mono font-semibold">
                 Found on your monthly electric bill (Total Bill Amount ÷ Total kWh).
               </p>
             )}
@@ -232,7 +232,7 @@ export const TariffModal: React.FC<TariffModalProps> = ({
 
           {/* Quick Regional Presets */}
           <div>
-            <span className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-2">
+            <span className="block text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
               Or Choose Common Philippine Rate Preset:
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -243,18 +243,19 @@ export const TariffModal: React.FC<TariffModalProps> = ({
                     key={preset.label}
                     type="button"
                     onClick={() => handleSelectPreset(preset.rate)}
-                    className={`p-3 rounded-xl border-2 text-left transition-all font-mono flex flex-col justify-between min-h-[4.25rem] ${
+                    style={{ minHeight: "68px" }}
+                    className={`p-3 rounded-xl border text-left transition-all font-mono flex flex-col justify-between ${
                       isSelected
-                        ? "border-emerald-600 bg-emerald-500/[0.12] dark:bg-emerald-500/20 text-emerald-950 dark:text-emerald-100 ring-2 ring-emerald-500/30 shadow-xs"
-                        : "border-slate-300 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 hover:border-emerald-500/60 text-slate-900 dark:text-slate-100"
+                        ? "border-emerald-600 bg-emerald-500/15 text-[var(--text-heading)] ring-2 ring-emerald-500/30 shadow-xs"
+                        : "border-[var(--border)] bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] hover:border-emerald-500/50 text-[var(--text-heading)]"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-1.5 mb-1.5 w-full">
-                      <span className={`text-xs font-bold leading-snug break-words ${isSelected ? "text-emerald-950 dark:text-emerald-100" : "text-slate-900 dark:text-slate-100"}`}>
+                      <span className="text-xs font-bold leading-snug break-words text-[var(--text-heading)]">
                         {preset.label}
                       </span>
                       {isSelected && (
-                        <div className="w-4 h-4 rounded-full bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                        <div className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                           <CheckIcon size={10} />
                         </div>
                       )}
@@ -270,17 +271,17 @@ export const TariffModal: React.FC<TariffModalProps> = ({
           </div>
 
           {/* Sticky Footer Actions */}
-          <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-slate-200 dark:border-slate-800 bg-[var(--bg-subtle)] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
+          <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="btn-vercel-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl font-semibold text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-center"
+              className="btn-vercel-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm py-2 px-3 sm:px-4 rounded-xl font-semibold flex items-center justify-center"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm py-2 px-3 sm:px-5 rounded-xl font-bold inline-flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="btn-vercel-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm py-2 px-3 sm:px-5 rounded-xl font-bold inline-flex items-center justify-center gap-1.5 shadow-sm"
             >
               <CheckIcon size={14} />
               <span className="truncate">Confirm &amp; Save</span>

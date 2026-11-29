@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -154,17 +154,32 @@ export function usePwaInstall(): PwaInstallState {
   const openGuide = useCallback(() => setIsGuideOpen(true), []);
   const closeGuide = useCallback(() => setIsGuideOpen(false), []);
 
-  return {
-    isInstalled,
-    canNativeInstall,
-    showInstallCta,
-    platform,
-    isBannerDismissed,
-    promptInstall,
-    isGuideOpen,
-    openGuide,
-    closeGuide,
-    dismissBanner,
-    isInstalling
-  };
+  return useMemo(
+    () => ({
+      isInstalled,
+      canNativeInstall,
+      showInstallCta,
+      platform,
+      isBannerDismissed,
+      promptInstall,
+      isGuideOpen,
+      openGuide,
+      closeGuide,
+      dismissBanner,
+      isInstalling
+    }),
+    [
+      isInstalled,
+      canNativeInstall,
+      showInstallCta,
+      platform,
+      isBannerDismissed,
+      promptInstall,
+      isGuideOpen,
+      openGuide,
+      closeGuide,
+      dismissBanner,
+      isInstalling
+    ]
+  );
 }

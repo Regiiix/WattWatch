@@ -116,7 +116,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
               <ShieldCheckIcon size={18} />
             </div>
             <div className="min-w-0">
-              <h2 id="update-password-title" className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
+              <h2 id="update-password-title" className="text-base font-bold tracking-tight text-[var(--text-heading)]">
                 Choose a New Password
               </h2>
               <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] font-medium">
@@ -127,7 +127,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors shrink-0"
+            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors shrink-0"
             aria-label="Close dialog"
           >
             <XIcon size={18} />
@@ -259,7 +259,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
           <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
             <button
               type="button"
-              className="btn-vercel-ghost w-full sm:w-auto min-w-0 overflow-hidden !px-2.5 sm:!px-4 min-h-[44px]"
+              className="btn-vercel-ghost w-full sm:w-auto min-w-0 overflow-hidden px-3 sm:px-4 min-h-[44px]"
               onClick={onClose}
               disabled={loading}
             >
@@ -267,7 +267,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
             </button>
             <button
               type="submit"
-              className="btn-vercel-primary w-full sm:w-auto min-w-0 overflow-hidden min-h-[44px] !px-2.5 sm:!px-6 font-bold"
+              className="btn-vercel-primary w-full sm:w-auto min-w-0 overflow-hidden min-h-[44px] px-3 sm:px-5 font-bold"
               disabled={loading}
             >
               <span className="truncate min-w-0">{loading ? "Updating..." : "Update Password"}</span>

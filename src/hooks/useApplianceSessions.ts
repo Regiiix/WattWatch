@@ -29,6 +29,7 @@ interface UseApplianceSessionsOptions {
 }
 
 const PERSIST_THROTTLE_MS = 10_000;
+const LOCAL_PERSIST_THROTTLE_MS = 5_000;
 const RECONCILE_MIN_AWAY_MS = 8_000;
 const SAMPLES_PAGE_SIZE = 1000;
 const MAX_SAMPLE_PAGES = 6;
@@ -72,6 +73,42 @@ function sortDescByStart(list: UsageSession[]): UsageSession[] {
   return [...list].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
 }
 
+function areSessionListsEqual(a: UsageSession[], b: UsageSession[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    const y = b[i];
+    if (
+      x.sessionId !== y.sessionId ||
+      x.status !== y.status ||
+      x.usageKwh !== y.usageKwh ||
+      x.cost !== y.cost ||
+      x.lastSeenAt !== y.lastSeenAt ||
+      x.endedAt !== y.endedAt ||
+      x.avgWatts !== y.avgWatts ||
+      x.peakWatts !== y.peakWatts ||
+      x.applianceName !== y.applianceName ||
+      x.disaggregationMethod !== y.disaggregationMethod ||
+      x.tariffRate !== y.tariffRate ||
+      x.targetDurationSec !== y.targetDurationSec ||
+      x.completionReason !== y.completionReason
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function buildSnapshotShape(active: UsageSession[], completed: UsageSession[]): string {
+  const activeKey = active.map((s) => `${s.sessionId}:${s.status}`).join(",");
+  const completedKey = completed
+    .slice(0, 20)
+    .map((s) => s.sessionId)
+    .join(",");
+  return `${activeKey}|${completedKey}`;
+}
+
 export function useApplianceSessions({
   userId,
   deviceId,
@@ -99,6 +136,8 @@ export function useApplianceSessions({
   const lastHiddenAtRef = useRef<number>(0);
   const lastReconcileAtRef = useRef<number>(0);
   const lastRealtimeSessionPushRef = useRef<number>(0);
+  const lastLocalPersistAtRef = useRef<number>(0);
+  const lastLocalPersistShapeRef = useRef<string>("");
 
   // Latest metadata refs so async callbacks/Realtime never read stale props
   const latestContextRef = useRef({
@@ -125,7 +164,18 @@ export function useApplianceSessions({
   };
 
   const persistSnapshotToLocal = useCallback(
-    (uid: string, active: UsageSession[], completed: UsageSession[]) => {
+    (uid: string, active: UsageSession[], completed: UsageSession[], force = false) => {
+      const now = Date.now();
+      const shape = buildSnapshotShape(active, completed);
+      if (
+        !force &&
+        shape === lastLocalPersistShapeRef.current &&
+        now - lastLocalPersistAtRef.current < LOCAL_PERSIST_THROTTLE_MS
+      ) {
+        return;
+      }
+      lastLocalPersistAtRef.current = now;
+      lastLocalPersistShapeRef.current = shape;
       try {
         localStorage.setItem(
           getSessionStorageKey(uid),
@@ -137,7 +187,7 @@ export function useApplianceSessions({
   );
 
   const publishCombinedState = useCallback(
-    (uid?: string | null) => {
+    (uid?: string | null, forceLocalPersist = false) => {
       const autoSnap = trackerRef.current.getSnapshot();
       const manualAll = Array.from(serverManualMapRef.current.values());
       const manualActive = manualAll.filter((s) => s.status !== "completed");
@@ -154,10 +204,10 @@ export function useApplianceSessions({
         ...autoSnap.completedSessions.filter((s) => !manualIdSet.has(s.sessionId) && !isMicroBlipSession(s))
       ]).slice(0, 60);
 
-      setActiveSessions(mergedActive);
-      setRecentSessions(mergedCompleted);
+      setActiveSessions((prev) => (areSessionListsEqual(prev, mergedActive) ? prev : mergedActive));
+      setRecentSessions((prev) => (areSessionListsEqual(prev, mergedCompleted) ? prev : mergedCompleted));
       if (uid) {
-        persistSnapshotToLocal(uid, mergedActive, mergedCompleted);
+        persistSnapshotToLocal(uid, mergedActive, mergedCompleted, forceLocalPersist);
       }
       return { activeSessions: mergedActive, completedSessions: mergedCompleted };
     },
@@ -351,7 +401,7 @@ export function useApplianceSessions({
               ...reconciled.completedSessions.filter((s) => !isServerManagedLockSession(s))
             ];
             trackerRef.current = new ApplianceSessionTracker(autoReconciledAll);
-            publishCombinedState(uid);
+            publishCombinedState(uid, true);
 
             if (reconciled.changedSessions.length > 0 || reconciled.prunedSessionIds.length > 0) {
               void upsertAutoSessionsToCloud(
@@ -368,7 +418,7 @@ export function useApplianceSessions({
         const hydratedTracker = new ApplianceSessionTracker(autoRows);
         const staleUpdate = hydratedTracker.finalizeStaleEntries(Date.now(), !ctx.isPaired);
         trackerRef.current = hydratedTracker;
-        publishCombinedState(uid);
+        publishCombinedState(uid, true);
         if (staleUpdate.changedSessions.length > 0) {
           void upsertAutoSessionsToCloud(uid, staleUpdate.changedSessions, true);
         }
@@ -456,7 +506,7 @@ export function useApplianceSessions({
               const oldRow = payload.old as Partial<UserSessionRow>;
               if (oldRow?.session_id && serverManualMapRef.current.has(oldRow.session_id)) {
                 serverManualMapRef.current.delete(oldRow.session_id);
-                publishCombinedState(userId);
+                publishCombinedState(userId, true);
               }
               return;
             }
@@ -465,7 +515,7 @@ export function useApplianceSessions({
             const mapped = mapRowToUsageSession(nextRow);
             if (isServerManagedLockSession(mapped)) {
               serverManualMapRef.current.set(mapped.sessionId, mapped);
-              publishCombinedState(userId);
+              publishCombinedState(userId, true);
             }
           }
         )
@@ -564,7 +614,7 @@ export function useApplianceSessions({
     if (wasPaired && !isPaired && userId) {
       const closedUpdate = trackerRef.current.finalizeStaleEntries(Date.now(), true);
       if (closedUpdate.changedSessions.length > 0) {
-        publishCombinedState(userId);
+        publishCombinedState(userId, true);
         void upsertAutoSessionsToCloud(userId, closedUpdate.changedSessions, true);
       }
     }
@@ -588,9 +638,8 @@ export function useApplianceSessions({
       rate
     });
 
-    publishCombinedState(userId);
-
     if (update.changedSessions.length > 0) {
+      publishCombinedState(userId, false);
       void upsertAutoSessionsToCloud(userId, update.changedSessions);
     }
   }, [
@@ -628,7 +677,7 @@ export function useApplianceSessions({
       });
 
       if (update.changedSessions.length > 0) {
-        publishCombinedState(userId);
+        publishCombinedState(userId, true);
         void upsertAutoSessionsToCloud(userId, update.changedSessions, true);
       }
     }, 5000);
@@ -643,7 +692,7 @@ export function useApplianceSessions({
         serverManualMapRef.current.delete(sid);
       }
     }
-    publishCombinedState(userId);
+    publishCombinedState(userId, true);
     if (!userId) return;
     const clearedTs = Date.now();
     try {

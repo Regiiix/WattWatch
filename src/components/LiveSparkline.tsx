@@ -107,7 +107,7 @@ export const LiveSparkline: React.FC<LiveSparklineProps> = React.memo(({
     >
       {activePoint && (
         <div
-          className="absolute top-0.5 z-10 pointer-events-none px-1.5 py-0.5 rounded bg-slate-900/90 text-white text-xs font-mono font-bold whitespace-nowrap shadow-sm border border-white/15 -translate-x-1/2"
+          className="absolute top-0.5 z-10 pointer-events-none px-1.5 py-0.5 rounded bg-[var(--text-heading)] text-[var(--surface)] text-xs font-mono font-bold whitespace-nowrap shadow-sm border border-[var(--border)] -translate-x-1/2"
           style={{ left: `${Math.min(88, Math.max(12, activePctLeft))}%` }}
         >
           {activePoint.val.toFixed(1)}W · #{(scrubIndex ?? 0) + 1}

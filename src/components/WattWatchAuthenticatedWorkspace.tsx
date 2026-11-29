@@ -142,7 +142,11 @@ export function WattWatchAuthenticatedWorkspace({
   const [isPairOpen, setIsPairOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
+  const isCalibrationOpenRef = useRef(false);
+  isCalibrationOpenRef.current = isCalibrationOpen;
   const [retestingAppliance, setRetestingAppliance] = useState<ApplianceRecord | null>(null);
+  const retestingApplianceRef = useRef<ApplianceRecord | null>(null);
+  retestingApplianceRef.current = retestingAppliance;
   const [isBaselineOpen, setIsBaselineOpen] = useState(false);
   const [isUpdatePasswordOpen, setIsUpdatePasswordOpen] = useState(initialPasswordRecovery);
 
@@ -163,9 +167,11 @@ export function WattWatchAuthenticatedWorkspace({
   // Calibrated appliances list starts empty until user calibrates an appliance
   const [appliances, setAppliances] = useState<ApplianceRecord[]>([]);
   const [alertPrefs, setAlertPrefs] = useState<AlertPreferences>(DEFAULT_ALERT_PREFS);
-  const [alertTickMs, setAlertTickMs] = useState<number>(0);
   const highLoadSustainedSinceRef = useRef<number | null>(null);
   const alertCooldownRef = useRef<Record<string, number>>({});
+  const hoursPersistTimerRef = useRef<number | null>(null);
+  const pendingHoursUpdatesRef = useRef<Map<string, Record<string, unknown>>>(new Map());
+  const flushPendingHoursRef = useRef<() => void>(() => {});
 
   const [disambiguatedId, setDisambiguatedId] = useState<string | null>(null);
   const [manualLockedId, setManualLockedId] = useState<string | null>(null);
@@ -1268,14 +1274,18 @@ export function WattWatchAuthenticatedWorkspace({
   const latestAppliancesRef = useRef<ApplianceRecord[]>(appliances);
   latestAppliancesRef.current = appliances;
 
-  const persistAppliances = (nextList: ApplianceRecord[]) => {
-    setAppliances(nextList);
-    try {
-      localStorage.setItem(getUserStorageKey("appliances", user?.id), JSON.stringify(nextList));
-    } catch (_) {
-      // Ignore storage errors
-    }
-  };
+  const persistAppliances = useCallback(
+    (nextList: ApplianceRecord[]) => {
+      latestAppliancesRef.current = nextList;
+      setAppliances(nextList);
+      try {
+        localStorage.setItem(getUserStorageKey("appliances", user?.id), JSON.stringify(nextList));
+      } catch (_) {
+        // Ignore storage errors
+      }
+    },
+    [user?.id]
+  );
 
   // Real-time telemetry hook connecting to Supabase PostgreSQL table `devices`
   // Privacy & hardware exclusivity: only connect and stream live telemetry when signed in cleanly
@@ -1327,7 +1337,7 @@ export function WattWatchAuthenticatedWorkspace({
   useEffect(() => {
     if (!isPaired || !hardwareIsLive || !liveReading) {
       lastSessionTsRef.current = 0;
-      setSessionPowerHistory([]);
+      setSessionPowerHistory((prev) => (prev.length === 0 ? prev : []));
       return;
     }
     const pktTs = liveReading.timestamp || Date.now();
@@ -1460,22 +1470,48 @@ export function WattWatchAuthenticatedWorkspace({
       .filter((id): id is string => Boolean(id));
   }, [activeSessions]);
 
-  // Periodic 10s alert heartbeat so sustained high-load (>=30s) fires reliably even on steady readings
-  useEffect(() => {
-    if (!user || !isPaired || !hardwareIsLive) return;
-    const timer = setInterval(() => {
-      setAlertTickMs(Date.now());
-    }, 10_000);
-    return () => clearInterval(timer);
-  }, [user, isPaired, hardwareIsLive]);
+  const latestAlertCtxRef = useRef({
+    user,
+    isPaired,
+    hardwareIsLive,
+    liveReading,
+    pairedNetPower,
+    alertPrefs,
+    appliances,
+    rate,
+    monthlyBudget,
+    activeSessions,
+    toastError,
+    info
+  });
+  latestAlertCtxRef.current = {
+    user,
+    isPaired,
+    hardwareIsLive,
+    liveReading,
+    pairedNetPower,
+    alertPrefs,
+    appliances,
+    rate,
+    monthlyBudget,
+    activeSessions,
+    toastError,
+    info
+  };
 
-  // Proactive Energy Alerts (Sustained High-Load, Monthly Budget Warnings, & Left-On Reminders)
-  useEffect(() => {
-    if (!user) return;
+  const runUsageAlertCheck = useCallback(() => {
+    const ctx = latestAlertCtxRef.current;
+    if (!ctx.user) return;
     const nowMs = Date.now();
-    const livePowerWatts = isPaired && hardwareIsLive && liveReading ? pairedNetPower : 0;
+    const livePowerWatts =
+      ctx.isPaired && ctx.hardwareIsLive && ctx.liveReading ? ctx.pairedNetPower : 0;
 
-    if (isPaired && hardwareIsLive && alertPrefs.highLoadWatts > 0 && livePowerWatts >= alertPrefs.highLoadWatts) {
+    if (
+      ctx.isPaired &&
+      ctx.hardwareIsLive &&
+      ctx.alertPrefs.highLoadWatts > 0 &&
+      livePowerWatts >= ctx.alertPrefs.highLoadWatts
+    ) {
       if (highLoadSustainedSinceRef.current === null) {
         highLoadSustainedSinceRef.current = nowMs;
       }
@@ -1483,25 +1519,27 @@ export function WattWatchAuthenticatedWorkspace({
       highLoadSustainedSinceRef.current = null;
     }
 
-    const totalCalibratedMonthlyCost = appliances.reduce(
-      (sum, a) => sum + getEffectiveMonthlyCost(a, rate),
+    const totalCalibratedMonthlyCost = ctx.appliances.reduce(
+      (sum, a) => sum + getEffectiveMonthlyCost(a, ctx.rate),
       0
     );
-    const liveMonthlyProj = (livePowerWatts * rate * 8 * 30) / 1000;
-    const effectiveMonthlyForecast = totalCalibratedMonthlyCost > 0 ? totalCalibratedMonthlyCost : liveMonthlyProj;
-    const budgetPercent = monthlyBudget > 0 ? Math.round((effectiveMonthlyForecast / monthlyBudget) * 100) : 0;
+    const liveMonthlyProj = (livePowerWatts * ctx.rate * 8 * 30) / 1000;
+    const effectiveMonthlyForecast =
+      totalCalibratedMonthlyCost > 0 ? totalCalibratedMonthlyCost : liveMonthlyProj;
+    const budgetPercent =
+      ctx.monthlyBudget > 0 ? Math.round((effectiveMonthlyForecast / ctx.monthlyBudget) * 100) : 0;
 
     const triggered = evaluateUsageAlerts({
-      isLive: hardwareIsLive,
-      isPaired,
+      isLive: ctx.hardwareIsLive,
+      isPaired: ctx.isPaired,
       livePowerWatts,
       highLoadSustainedSinceMs: highLoadSustainedSinceRef.current,
       budgetPercent,
-      monthlyBudget,
+      monthlyBudget: ctx.monthlyBudget,
       effectiveMonthlyForecast,
-      activeSessions,
-      appliances,
-      prefs: alertPrefs,
+      activeSessions: ctx.activeSessions,
+      appliances: ctx.appliances,
+      prefs: ctx.alertPrefs,
       nowMs
     });
 
@@ -1512,13 +1550,13 @@ export function WattWatchAuthenticatedWorkspace({
       alertCooldownRef.current[alert.key] = nowMs;
 
       if (alert.severity === "danger") {
-        toastError(alert.message, alert.title, 7000);
+        ctx.toastError(alert.message, alert.title, 7000);
       } else {
-        info(alert.message, alert.title, 7000);
+        ctx.info(alert.message, alert.title, 7000);
       }
 
       if (
-        alertPrefs.browserNotifyEnabled &&
+        ctx.alertPrefs.browserNotifyEnabled &&
         typeof window !== "undefined" &&
         "Notification" in window &&
         Notification.permission === "granted" &&
@@ -1536,20 +1574,33 @@ export function WattWatchAuthenticatedWorkspace({
         }
       }
     }
+  }, []);
+
+  // Periodic 10s alert heartbeat so sustained high-load (>=30s) fires reliably without workspace re-renders
+  useEffect(() => {
+    if (!user || !isPaired || !hardwareIsLive) return;
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      runUsageAlertCheck();
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, [user, isPaired, hardwareIsLive, runUsageAlertCheck]);
+
+  // Proactive Energy Alerts (Sustained High-Load, Monthly Budget Warnings, & Left-On Reminders)
+  useEffect(() => {
+    runUsageAlertCheck();
   }, [
     user,
     isPaired,
     hardwareIsLive,
     liveReading,
     pairedNetPower,
-    alertTickMs,
     alertPrefs,
     appliances,
     rate,
     monthlyBudget,
     activeSessions,
-    toastError,
-    info
+    runUsageAlertCheck
   ]);
 
   // Option A Unplug Safety: reset manual target lock only when profile is deleted OR
@@ -1915,173 +1966,191 @@ export function WattWatchAuthenticatedWorkspace({
 
   const handleMeasureBaseline = handleOpenBaseline;
 
-  const handleSaveBaseline = (newBaseline: number) => {
-    setBaselineWatts(newBaseline);
-    setIsBaselineMeasured(true);
-    if (user) {
-      try {
-        localStorage.setItem(getUserStorageKey("baseline", user.id), String(newBaseline));
-        localStorage.setItem(getUserStorageKey("baseline-measured", user.id), "true");
-        void getBrowserSupabaseClientAsync().then((supabase) => {
-          supabase
-            .from("user_settings")
-            .upsert(
-              {
-                user_id: user.id,
-                setting_key: "baseline_watts",
-                setting_value: newBaseline,
-                updated_at: new Date().toISOString()
-              },
-              { onConflict: "user_id,setting_key" }
-            )
-            .then(() => {});
-          const activeLockId = manualLockedIdRef.current;
-          if (activeLockId && isPaired) {
-            const lockedApp = latestAppliancesRef.current.find((a) => a.id === activeLockId);
+  const handleSaveBaseline = useCallback(
+    (newBaseline: number) => {
+      setBaselineWatts(newBaseline);
+      setIsBaselineMeasured(true);
+      if (user) {
+        try {
+          localStorage.setItem(getUserStorageKey("baseline", user.id), String(newBaseline));
+          localStorage.setItem(getUserStorageKey("baseline-measured", user.id), "true");
+          void getBrowserSupabaseClientAsync().then((supabase) => {
             supabase
-              .rpc("configure_manual_tracking_lock", {
-                p_device_id: "smart-wire-01",
-                p_appliance_id: activeLockId,
-                p_appliance_name: lockedApp?.name ?? null,
-                p_category: lockedApp?.category ?? "Other",
-                p_baseline_w: newBaseline,
-                p_tariff_rate: rate,
-                p_duration_seconds: -1
-              })
+              .from("user_settings")
+              .upsert(
+                {
+                  user_id: user.id,
+                  setting_key: "baseline_watts",
+                  setting_value: newBaseline,
+                  updated_at: new Date().toISOString()
+                },
+                { onConflict: "user_id,setting_key" }
+              )
               .then(() => {});
-          }
-        });
-      } catch (_) {}
-    }
-    success(`ESP32 baseline recorded at ${newBaseline.toFixed(1)}W. Background power will be automatically subtracted.`, "Baseline Recorded");
-    setActiveTab("dashboard");
-  };
-
-  const handleSaveAppliance = (newApp: ApplianceRecord) => {
-    const isFirstAppliance = appliances.length === 0;
-    const isExplicitRetest = retestingAppliance !== null && retestingAppliance.id === newApp.id;
-    const existingIndex = appliances.findIndex((a) => a.id === newApp.id);
-    let updated: ApplianceRecord[];
-
-    if (isExplicitRetest && existingIndex >= 0) {
-      updated = [...appliances];
-      updated[existingIndex] = {
-        ...newApp,
-        dailyHours: newApp.dailyHours ?? appliances[existingIndex].dailyHours ?? 4
-      };
-      success(`Updated "${newApp.name}" profile (${newApp.signatureWatts.toFixed(0)}W).`, "Appliance Updated");
-    } else {
-      // Guarantee a fresh unique ID so saving a new calibration NEVER accidentally collides or overwrites existing ones
-      const safeId = existingIndex >= 0 || !newApp.id || (retestingAppliance && newApp.id === retestingAppliance.id)
-        ? `app_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
-        : newApp.id;
-
-      const safeApp: ApplianceRecord = {
-        ...newApp,
-        id: safeId,
-        dailyHours: newApp.dailyHours ?? 4
-      };
-
-      updated = [safeApp, ...appliances];
-      if (isFirstAppliance) {
-        success(`Calibrated "${safeApp.name}" (${safeApp.signatureWatts.toFixed(0)}W net signature). Step 3 complete! Check Step 4 to simulate bill savings.`, "Appliance Calibrated");
-      } else {
-        success(`Saved "${safeApp.name}" (${safeApp.signatureWatts.toFixed(0)}W net signature).`, "Appliance Added");
+            const activeLockId = manualLockedIdRef.current;
+            if (activeLockId && isPaired) {
+              const lockedApp = latestAppliancesRef.current.find((a) => a.id === activeLockId);
+              supabase
+                .rpc("configure_manual_tracking_lock", {
+                  p_device_id: "smart-wire-01",
+                  p_appliance_id: activeLockId,
+                  p_appliance_name: lockedApp?.name ?? null,
+                  p_category: lockedApp?.category ?? "Other",
+                  p_baseline_w: newBaseline,
+                  p_tariff_rate: latestRateRef.current,
+                  p_duration_seconds: -1
+                })
+                .then(() => {});
+            }
+          });
+        } catch (_) {}
       }
-      setHighlightStep(4);
+      success(
+        `ESP32 baseline recorded at ${newBaseline.toFixed(1)}W. Background power will be automatically subtracted.`,
+        "Baseline Recorded"
+      );
       setActiveTab("dashboard");
-      newApp = safeApp;
-    }
+    },
+    [user, isPaired, success]
+  );
 
-    persistAppliances(updated);
-    setRetestingAppliance(null);
+  const handleSaveAppliance = useCallback(
+    (newApp: ApplianceRecord) => {
+      const currentAppliances = latestAppliancesRef.current;
+      const currentRetesting = retestingApplianceRef.current;
+      const isFirstAppliance = currentAppliances.length === 0;
+      const isExplicitRetest = currentRetesting !== null && currentRetesting.id === newApp.id;
+      const existingIndex = currentAppliances.findIndex((a) => a.id === newApp.id);
+      let updated: ApplianceRecord[];
 
-    if (user) {
-      try {
-        localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
-        setIsReturningUser(true);
-        void getBrowserSupabaseClientAsync().then((supabase) => {
-          // 1. Batch-upsert updated appliance profiles into public.user_devices so older records stay in sync
-          supabase
-            .from("user_devices")
-            .upsert(
-              updated.map((app) => toCloudDeviceRow(user.id, app)),
-              { onConflict: "user_id,appliance_id" }
-            )
-            .then(() => {});
+      if (isExplicitRetest && existingIndex >= 0) {
+        updated = [...currentAppliances];
+        updated[existingIndex] = {
+          ...newApp,
+          dailyHours: newApp.dailyHours ?? currentAppliances[existingIndex].dailyHours ?? 4
+        };
+        success(`Updated "${newApp.name}" profile (${newApp.signatureWatts.toFixed(0)}W).`, "Appliance Updated");
+      } else {
+        // Guarantee a fresh unique ID so saving a new calibration NEVER accidentally collides or overwrites existing ones
+        const safeId =
+          existingIndex >= 0 || !newApp.id || (currentRetesting && newApp.id === currentRetesting.id)
+            ? `app_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+            : newApp.id;
 
-          // 2. Mirror full rich appliance record (including category, dailyHours, and modes) into public.user_settings
-          supabase
-            .from("user_settings")
-            .upsert(
-              {
-                user_id: user.id,
-                setting_key: "appliances",
-                setting_value: updated,
-                updated_at: new Date().toISOString()
-              },
-              { onConflict: "user_id,setting_key" }
-            )
-            .then(() => {});
-        });
-      } catch (_) {}
-    }
-  };
+        const safeApp: ApplianceRecord = {
+          ...newApp,
+          id: safeId,
+          dailyHours: newApp.dailyHours ?? 4
+        };
 
-  const handlePairSuccess = async (pairData?: {
-    initialEnergy?: number;
-    accumulatedKwh?: number;
-    activeUntil?: string;
-  }) => {
-    const pairedNowMs = Date.now();
-    latestPairedRef.current = true;
-    pairedAtMsRef.current = pairedNowMs;
-    lastOutageScanMsRef.current = pairedNowMs;
-    wasLiveForOutageRef.current = false;
-    sawDisconnectForOutageRef.current = false;
-    setIsPaired(true);
-    setIsPairedByOtherUser(false);
-    setIsReturningUser(true);
-    success("Smart plug connected! Step 2 complete. Proceed to Step 3 to calibrate an appliance.", "Smart Plug Paired");
-    // Direct focus to next step (Step 3: Calibrate)
-    setHighlightStep(3);
-    if (!isCalibrationOpen) {
-      setActiveTab("dashboard");
-    }
-    if (user) {
-      enablePairedAuthPersistence(user.id);
-      try {
-        localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
-        localStorage.setItem(getUserStorageKey("is-paired", user.id), "true");
-        localStorage.setItem(getUserStorageKey("offline-scan-cursor", user.id), String(pairedNowMs));
-        if (typeof pairData?.initialEnergy === "number" && Number.isFinite(pairData.initialEnergy)) {
-          setUserInitialEnergy(pairData.initialEnergy);
-          if (typeof pairData.accumulatedKwh === "number" && Number.isFinite(pairData.accumulatedKwh)) {
-            setUserAccumulatedKwh(pairData.accumulatedKwh);
-          }
-          return;
+        updated = [safeApp, ...currentAppliances];
+        if (isFirstAppliance) {
+          success(
+            `Calibrated "${safeApp.name}" (${safeApp.signatureWatts.toFixed(0)}W net signature). Step 3 complete! Check Step 4 to simulate bill savings.`,
+            "Appliance Calibrated"
+          );
+        } else {
+          success(`Saved "${safeApp.name}" (${safeApp.signatureWatts.toFixed(0)}W net signature).`, "Appliance Added");
         }
-        const supabase = await getBrowserSupabaseClientAsync();
-        const { data: leaseInfo } = await supabase.rpc("check_device_lease", { p_device_id: "smart-wire-01" });
-        if (leaseInfo && typeof leaseInfo === "object") {
-          const infoObj = leaseInfo as {
-            initialEnergy?: number;
-            accumulatedKwh?: number;
-            manualLock?: ManualLockState | null;
-          };
-          if (typeof infoObj.initialEnergy === "number" && Number.isFinite(infoObj.initialEnergy)) {
-            setUserInitialEnergy(infoObj.initialEnergy);
+        setHighlightStep(4);
+        setActiveTab("dashboard");
+        newApp = safeApp;
+      }
+
+      persistAppliances(updated);
+      setRetestingAppliance(null);
+
+      if (user) {
+        try {
+          localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
+          setIsReturningUser(true);
+          void getBrowserSupabaseClientAsync().then((supabase) => {
+            // 1. Batch-upsert updated appliance profiles into public.user_devices so older records stay in sync
+            supabase
+              .from("user_devices")
+              .upsert(
+                updated.map((app) => toCloudDeviceRow(user.id, app)),
+                { onConflict: "user_id,appliance_id" }
+              )
+              .then(() => {});
+
+            // 2. Mirror full rich appliance record (including category, dailyHours, and modes) into public.user_settings
+            supabase
+              .from("user_settings")
+              .upsert(
+                {
+                  user_id: user.id,
+                  setting_key: "appliances",
+                  setting_value: updated,
+                  updated_at: new Date().toISOString()
+                },
+                { onConflict: "user_id,setting_key" }
+              )
+              .then(() => {});
+          });
+        } catch (_) {}
+      }
+    },
+    [user, persistAppliances, success]
+  );
+
+  const handlePairSuccess = useCallback(
+    async (pairData?: {
+      initialEnergy?: number;
+      accumulatedKwh?: number;
+      activeUntil?: string;
+    }) => {
+      const pairedNowMs = Date.now();
+      latestPairedRef.current = true;
+      pairedAtMsRef.current = pairedNowMs;
+      lastOutageScanMsRef.current = pairedNowMs;
+      wasLiveForOutageRef.current = false;
+      sawDisconnectForOutageRef.current = false;
+      setIsPaired(true);
+      setIsPairedByOtherUser(false);
+      setIsReturningUser(true);
+      success("Smart plug connected! Step 2 complete. Proceed to Step 3 to calibrate an appliance.", "Smart Plug Paired");
+      // Direct focus to next step (Step 3: Calibrate)
+      setHighlightStep(3);
+      if (!isCalibrationOpenRef.current) {
+        setActiveTab("dashboard");
+      }
+      if (user) {
+        enablePairedAuthPersistence(user.id);
+        try {
+          localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
+          localStorage.setItem(getUserStorageKey("is-paired", user.id), "true");
+          localStorage.setItem(getUserStorageKey("offline-scan-cursor", user.id), String(pairedNowMs));
+          if (typeof pairData?.initialEnergy === "number" && Number.isFinite(pairData.initialEnergy)) {
+            setUserInitialEnergy(pairData.initialEnergy);
+            if (typeof pairData.accumulatedKwh === "number" && Number.isFinite(pairData.accumulatedKwh)) {
+              setUserAccumulatedKwh(pairData.accumulatedKwh);
+            }
+            return;
           }
-          if (typeof infoObj.accumulatedKwh === "number" && Number.isFinite(infoObj.accumulatedKwh)) {
-            setUserAccumulatedKwh(infoObj.accumulatedKwh);
+          const supabase = await getBrowserSupabaseClientAsync();
+          const { data: leaseInfo } = await supabase.rpc("check_device_lease", { p_device_id: "smart-wire-01" });
+          if (leaseInfo && typeof leaseInfo === "object") {
+            const infoObj = leaseInfo as {
+              initialEnergy?: number;
+              accumulatedKwh?: number;
+              manualLock?: ManualLockState | null;
+            };
+            if (typeof infoObj.initialEnergy === "number" && Number.isFinite(infoObj.initialEnergy)) {
+              setUserInitialEnergy(infoObj.initialEnergy);
+            }
+            if (typeof infoObj.accumulatedKwh === "number" && Number.isFinite(infoObj.accumulatedKwh)) {
+              setUserAccumulatedKwh(infoObj.accumulatedKwh);
+            }
+            if ("manualLock" in infoObj) {
+              applyManualLockSnapshot(infoObj.manualLock ?? null, user.id);
+            }
           }
-          if ("manualLock" in infoObj) {
-            applyManualLockSnapshot(infoObj.manualLock ?? null, user.id);
-          }
-        }
-      } catch (_) {}
-    }
-  };
+        } catch (_) {}
+      }
+    },
+    [user, applyManualLockSnapshot, success]
+  );
 
   const handleQuickPairDevice = useCallback(async (): Promise<boolean> => {
     if (!user || isDemoUser || isQuickPairing) return false;
@@ -2127,7 +2196,7 @@ export function WattWatchAuthenticatedWorkspace({
     } finally {
       setIsQuickPairing(false);
     }
-  }, [user, isDemoUser, isQuickPairing, toastError]);
+  }, [user, isDemoUser, isQuickPairing, handlePairSuccess, toastError]);
 
   const handleUnpairDevice = useCallback(async () => {
     // 1. Optimistic UI update: instantly revert persistence to session-only & clear lock state
@@ -2173,52 +2242,99 @@ export function WattWatchAuthenticatedWorkspace({
     } catch (_) {}
   }, [info, applyManualLockSnapshot, user, isDemoUser]);
 
-  const handleDeleteMultipleAppliances = useCallback((ids: string[]) => {
-    if (!ids || ids.length === 0) return;
-    const removedApps = appliances.filter((a) => ids.includes(a.id));
-    if (removedApps.length === 0) return;
-    const count = removedApps.length;
-    const target = count === 1 ? removedApps[0] : null;
-    const updated = appliances.filter((a) => !ids.includes(a.id));
-    persistAppliances(updated);
+  const handleDeleteMultipleAppliances = useCallback(
+    (ids: string[]) => {
+      if (!ids || ids.length === 0) return;
+      const currentAppliances = latestAppliancesRef.current;
+      const removedApps = currentAppliances.filter((a) => ids.includes(a.id));
+      if (removedApps.length === 0) return;
+      const count = removedApps.length;
+      const target = count === 1 ? removedApps[0] : null;
+      const updated = currentAppliances.filter((a) => !ids.includes(a.id));
+      persistAppliances(updated);
 
-    const restoreDeleted = () => {
-      const currentList = latestAppliancesRef.current;
-      const existingIds = new Set(currentList.map((item) => item.id));
-      const missingToRestore = removedApps.filter((item) => !existingIds.has(item.id));
-      if (missingToRestore.length === 0) return;
-      const restoredList = [...missingToRestore, ...currentList];
-      persistAppliances(restoredList);
+      const restoreDeleted = () => {
+        const currentList = latestAppliancesRef.current;
+        const existingIds = new Set(currentList.map((item) => item.id));
+        const missingToRestore = removedApps.filter((item) => !existingIds.has(item.id));
+        if (missingToRestore.length === 0) return;
+        const restoredList = [...missingToRestore, ...currentList];
+        persistAppliances(restoredList);
+        if (user) {
+          try {
+            const upsertRows = missingToRestore.map((app) => ({
+              user_id: user.id,
+              appliance_id: app.id,
+              name: app.name,
+              category: app.category || getApplianceCategory(app.name),
+              daily_hours: app.dailyHours ?? 4,
+              modes: app.modes || [],
+              signature_watts: app.signatureWatts,
+              baseline_watts: app.baselineWatts,
+              min_watts: app.minWatts || 0,
+              max_watts: app.maxWatts || 0,
+              monthly_cap: app.monthlyCap || 0,
+              tolerance_pct: app.tolerancePct || 0.2,
+              calibrated_at: app.calibratedAt || new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            }));
+            void getBrowserSupabaseClientAsync().then((supabase) => {
+              supabase
+                .from("user_devices")
+                .upsert(upsertRows, { onConflict: "user_id,appliance_id" })
+                .then(() => {});
+              supabase
+                .from("user_settings")
+                .upsert(
+                  {
+                    user_id: user.id,
+                    setting_key: "appliances",
+                    setting_value: restoredList,
+                    updated_at: new Date().toISOString()
+                  },
+                  { onConflict: "user_id,setting_key" }
+                )
+                .then(() => {});
+            });
+          } catch (_) {}
+        }
+        success(
+          count === 1 && target
+            ? `Restored "${target.name}" profile.`
+            : `Restored ${count} appliance profiles.`,
+          "Restored"
+        );
+      };
+
+      if (count === 1 && target) {
+        info(`Removed "${target.name}" profile`, "Appliance Removed", 7000, {
+          label: "Undo",
+          onClick: restoreDeleted
+        });
+      } else {
+        info(`Removed ${count} appliance profiles`, "Appliances Removed", 7000, {
+          label: "Undo",
+          onClick: restoreDeleted
+        });
+      }
+
       if (user) {
         try {
-          const upsertRows = missingToRestore.map((app) => ({
-            user_id: user.id,
-            appliance_id: app.id,
-            name: app.name,
-            category: app.category || getApplianceCategory(app.name),
-            daily_hours: app.dailyHours ?? 4,
-            modes: app.modes || [],
-            signature_watts: app.signatureWatts,
-            baseline_watts: app.baselineWatts,
-            min_watts: app.minWatts || 0,
-            max_watts: app.maxWatts || 0,
-            monthly_cap: app.monthlyCap || 0,
-            tolerance_pct: app.tolerancePct || 0.2,
-            calibrated_at: app.calibratedAt || new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          }));
           void getBrowserSupabaseClientAsync().then((supabase) => {
             supabase
               .from("user_devices")
-              .upsert(upsertRows, { onConflict: "user_id,appliance_id" })
+              .delete()
+              .eq("user_id", user.id)
+              .in("appliance_id", ids)
               .then(() => {});
+
             supabase
               .from("user_settings")
               .upsert(
                 {
                   user_id: user.id,
                   setting_key: "appliances",
-                  setting_value: restoredList,
+                  setting_value: updated,
                   updated_at: new Date().toISOString()
                 },
                 { onConflict: "user_id,setting_key" }
@@ -2227,35 +2343,39 @@ export function WattWatchAuthenticatedWorkspace({
           });
         } catch (_) {}
       }
-      success(
-        count === 1 && target
-          ? `Restored "${target.name}" profile.`
-          : `Restored ${count} appliance profiles.`,
-        "Restored"
-      );
-    };
+    },
+    [user, persistAppliances, info, success]
+  );
 
-    if (count === 1 && target) {
-      info(`Removed "${target.name}" profile`, "Appliance Removed", 7000, {
-        label: "Undo",
-        onClick: restoreDeleted
-      });
-    } else {
-      info(`Removed ${count} appliance profiles`, "Appliances Removed", 7000, {
-        label: "Undo",
-        onClick: restoreDeleted
-      });
+  const handleDeleteAppliance = useCallback((id: string) => {
+    handleDeleteMultipleAppliances([id]);
+  }, [handleDeleteMultipleAppliances]);
+
+  const flushPendingHoursPersist = useCallback(() => {
+    if (hoursPersistTimerRef.current !== null) {
+      window.clearTimeout(hoursPersistTimerRef.current);
+      hoursPersistTimerRef.current = null;
     }
+    const pendingEntries = Array.from(pendingHoursUpdatesRef.current.entries());
+    if (pendingEntries.length === 0) return;
+    pendingHoursUpdatesRef.current.clear();
 
-    if (user) {
+    const latestList = latestAppliancesRef.current;
+    try {
+      localStorage.setItem(getUserStorageKey("appliances", user?.id), JSON.stringify(latestList));
+    } catch (_) {}
+
+    if (user && !isDemoUser) {
       try {
         void getBrowserSupabaseClientAsync().then((supabase) => {
-          supabase
-            .from("user_devices")
-            .delete()
-            .eq("user_id", user.id)
-            .in("appliance_id", ids)
-            .then(() => {});
+          for (const [appId, updatePayload] of pendingEntries) {
+            supabase
+              .from("user_devices")
+              .update(updatePayload)
+              .eq("user_id", user.id)
+              .eq("appliance_id", appId)
+              .then(() => {});
+          }
 
           supabase
             .from("user_settings")
@@ -2263,7 +2383,7 @@ export function WattWatchAuthenticatedWorkspace({
               {
                 user_id: user.id,
                 setting_key: "appliances",
-                setting_value: updated,
+                setting_value: latestList,
                 updated_at: new Date().toISOString()
               },
               { onConflict: "user_id,setting_key" }
@@ -2272,17 +2392,24 @@ export function WattWatchAuthenticatedWorkspace({
         });
       } catch (_) {}
     }
-  }, [appliances, user, info, success]);
+  }, [user, isDemoUser]);
 
-  const handleDeleteAppliance = useCallback((id: string) => {
-    handleDeleteMultipleAppliances([id]);
-  }, [handleDeleteMultipleAppliances]);
+  flushPendingHoursRef.current = flushPendingHoursPersist;
+
+  useEffect(() => {
+    const handleFlush = () => flushPendingHoursRef.current();
+    window.addEventListener("beforeunload", handleFlush);
+    return () => {
+      window.removeEventListener("beforeunload", handleFlush);
+      handleFlush();
+    };
+  }, []);
 
   const handleUpdateApplianceHours = useCallback((id: string, hours: number) => {
     const safeHours = Math.min(24, Math.max(0.1, parseFloat(hours.toFixed(1))));
-    let updatedModesToPersist: any = undefined;
+    let updatedModesToPersist: unknown = undefined;
 
-    const updated = appliances.map((a) => {
+    const updated = latestAppliancesRef.current.map((a) => {
       if (a.id !== id) return a;
       let updatedModes = a.modes;
       if (a.modes && a.modes.length > 0) {
@@ -2297,48 +2424,31 @@ export function WattWatchAuthenticatedWorkspace({
       return { ...a, dailyHours: safeHours, modes: updatedModes };
     });
 
-    persistAppliances(updated);
+    latestAppliancesRef.current = updated;
+    setAppliances(updated);
 
-    if (user) {
-      try {
-        const updatePayload: Record<string, any> = {
-          daily_hours: safeHours,
-          updated_at: new Date().toISOString()
-        };
-        if (updatedModesToPersist) {
-          updatePayload.modes = updatedModesToPersist;
-        }
-
-        void getBrowserSupabaseClientAsync().then((supabase) => {
-          supabase
-            .from("user_devices")
-            .update(updatePayload)
-            .eq("user_id", user.id)
-            .eq("appliance_id", id)
-            .then(() => {});
-
-          supabase
-            .from("user_settings")
-            .upsert(
-              {
-                user_id: user.id,
-                setting_key: "appliances",
-                setting_value: updated,
-                updated_at: new Date().toISOString()
-              },
-              { onConflict: "user_id,setting_key" }
-            )
-            .then(() => {});
-        });
-      } catch (_) {}
+    const updatePayload: Record<string, unknown> = {
+      daily_hours: safeHours,
+      updated_at: new Date().toISOString()
+    };
+    if (updatedModesToPersist) {
+      updatePayload.modes = updatedModesToPersist;
     }
-  }, [appliances, user, persistAppliances]);
+    pendingHoursUpdatesRef.current.set(id, updatePayload);
+
+    if (hoursPersistTimerRef.current !== null) {
+      window.clearTimeout(hoursPersistTimerRef.current);
+    }
+    hoursPersistTimerRef.current = window.setTimeout(() => {
+      flushPendingHoursRef.current();
+    }, 400);
+  }, []);
 
   const handleEditAppliance = useCallback((updatedAppliance: ApplianceRecord) => {
     const cleanHours = Math.min(24, Math.max(0.1, Number(updatedAppliance.dailyHours) || 4));
     const cleanCategory = updatedAppliance.category || getApplianceCategory(updatedAppliance.name);
 
-    const updated = appliances.map((a) => {
+    const updated = latestAppliancesRef.current.map((a) => {
       if (a.id !== updatedAppliance.id) return a;
       return {
         ...a,
@@ -2382,10 +2492,11 @@ export function WattWatchAuthenticatedWorkspace({
       } catch (_) {}
     }
     success(`Updated "${updatedAppliance.name}" profile (${cleanHours} hrs/day · ${updatedAppliance.signatureWatts.toFixed(1)}W).`, "Appliance Saved");
-  }, [appliances, user, persistAppliances, success]);
+  }, [user, persistAppliances, success]);
 
   const handleExpandApplianceRange = useCallback((applianceId: string, observedMinW: number, observedMaxW: number) => {
-    const target = appliances.find((a) => a.id === applianceId);
+    const currentAppliances = latestAppliancesRef.current;
+    const target = currentAppliances.find((a) => a.id === applianceId);
     if (!target) return;
 
     const existingMin = target.minWatts > 0 ? target.minWatts : target.signatureWatts;
@@ -2393,7 +2504,7 @@ export function WattWatchAuthenticatedWorkspace({
     const nextMin = parseFloat(Math.max(1.5, Math.min(existingMin, observedMinW)).toFixed(1));
     const nextMax = parseFloat(Math.max(existingMax, observedMaxW).toFixed(1));
 
-    const updated = appliances.map((a) =>
+    const updated = currentAppliances.map((a) =>
       a.id === applianceId ? { ...a, minWatts: nextMin, maxWatts: nextMax } : a
     );
     persistAppliances(updated);
@@ -2429,7 +2540,7 @@ export function WattWatchAuthenticatedWorkspace({
     }
 
     success(`Widened "${target.name}" range to ${nextMin}–${nextMax} W for future Auto Detect matching.`, "Profile Range Updated");
-  }, [appliances, user, persistAppliances, success]);
+  }, [user, persistAppliances, success]);
 
   const handleClearHighlightStep = useCallback(() => setHighlightStep(null), []);
   const handleClearFocusTarget = useCallback(() => setFocusTarget(null), []);
@@ -2651,36 +2762,67 @@ export function WattWatchAuthenticatedWorkspace({
     }
   }, [user, isDemoUser, isPaired, hardwareIsLive, presenceState, scanRealOfflineLogsFromCloud]);
 
-  const pwaInstall = usePwaInstall();
-
-  // Ensure Service Worker is active on initial load so Android/Desktop PWA installability triggers early
-  useEffect(() => {
-    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
-  }, []);
+  const {
+    promptInstall,
+    showInstallCta,
+    isBannerDismissed,
+    dismissBanner,
+    isGuideOpen,
+    closeGuide,
+    platform,
+    canNativeInstall,
+    isInstalling
+  } = usePwaInstall();
 
   const handleInstallClick = useCallback(() => {
-    void pwaInstall.promptInstall().then((res) => {
+    void promptInstall().then((res) => {
       if (res === "installed") {
         success("WattWatch has been added to your device with the updated PlugPulse icon!", "App Installed");
       }
     });
-  }, [pwaInstall, success]);
+  }, [promptInstall, success]);
+
+  const handlePrefetchTab = useCallback((tab: "dashboard" | "analysis" | "appliances") => {
+    if (tab === "analysis") {
+      void import("@/components/AnalysisView");
+    } else if (tab === "appliances") {
+      void import("@/components/AppliancesView");
+    }
+  }, []);
 
   // Freeze inactive tab live telemetry props so hidden views never waste 1Hz React cycles
   const heldDashboardReadingRef = useRef(liveReading);
   const heldLastPacketAtRef = useRef(lastPacketAt);
+  const heldDashboardNilmRef = useRef(sessionNilmResult);
+  const heldDashboardActiveSessionsRef = useRef(activeSessions);
+  const heldDashboardRecentSessionsRef = useRef(recentSessions);
   if (activeTab === "dashboard") {
     heldDashboardReadingRef.current = liveReading;
     heldLastPacketAtRef.current = lastPacketAt;
+    heldDashboardNilmRef.current = sessionNilmResult;
+    heldDashboardActiveSessionsRef.current = activeSessions;
+    heldDashboardRecentSessionsRef.current = recentSessions;
   }
   const dashboardReading = isPaired ? heldDashboardReadingRef.current : null;
   const dashboardLastPacketAt = activeTab === "dashboard" ? lastPacketAt : heldLastPacketAtRef.current;
+  const dashboardNilmResult = isPaired ? heldDashboardNilmRef.current : null;
+  const dashboardActiveSessions = heldDashboardActiveSessionsRef.current;
+  const dashboardRecentSessions = heldDashboardRecentSessionsRef.current;
+
+  const heldAnalysisActiveSessionsRef = useRef(activeSessions);
+  const heldAnalysisRecentSessionsRef = useRef(recentSessions);
+  if (activeTab === "analysis") {
+    heldAnalysisActiveSessionsRef.current = activeSessions;
+    heldAnalysisRecentSessionsRef.current = recentSessions;
+  }
+  const analysisActiveSessions = heldAnalysisActiveSessionsRef.current;
+  const analysisRecentSessions = heldAnalysisRecentSessionsRef.current;
+
   const analysisAvgPower = activeTab === "analysis" && isPaired ? Math.round((liveReading?.power ?? 0) * 10) / 10 : 0;
   const appliancesRawPower = activeTab === "appliances" && isPaired ? Math.round((liveReading?.power ?? 0) * 10) / 10 : 0;
 
   return (
-    <div className={`min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col ${!user ? "auth-page-root" : ""}`}>
+    <div className={`min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col ${user ? "ww-atelier-shell" : "auth-page-root"}`}>
       <a href="#main-content" className="skip-link print-hide">
         Skip to main content
       </a>
@@ -2688,6 +2830,7 @@ export function WattWatchAuthenticatedWorkspace({
       <Header
         activeTab={activeTab}
         onTabChange={handleTabChange}
+        onPrefetchTab={handlePrefetchTab}
         isLive={hardwareIsLive}
         isPaired={isPaired}
         user={user}
@@ -2697,15 +2840,15 @@ export function WattWatchAuthenticatedWorkspace({
         appliancesCount={appliances.length}
         onOpenPairModal={handleOpenPairModal}
         onOpenAccountModal={handleOpenAccountModal}
-        showInstallApp={pwaInstall.showInstallCta}
+        showInstallApp={showInstallCta}
         onInstallApp={handleInstallClick}
       />
 
-      <main id="main-content" className="flex-1 min-w-0 w-full max-w-full overflow-x-clip pb-28 lg:pb-8">
+      <main id="main-content" className="ww-atelier-main flex-1 min-w-0 w-full max-w-full overflow-x-clip pb-28 lg:pb-8">
         {!cloudStateReady ? (
           <div className="ww-page-shell w-full px-4 py-16">
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="w-8 h-8 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mb-4" />
+              <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
               <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
                 Syncing household profile...
               </span>
@@ -2722,6 +2865,7 @@ export function WattWatchAuthenticatedWorkspace({
                 isLive={hardwareIsLive}
                 presenceState={presenceState}
                 lastPacketAt={dashboardLastPacketAt}
+                nilmResult={dashboardNilmResult}
                 rate={rate}
                 isRateConfirmed={isRateConfirmed}
                 onRateChange={handleRateChange}
@@ -2735,8 +2879,8 @@ export function WattWatchAuthenticatedWorkspace({
                 onQuickPair={handleQuickPairDevice}
                 appliancesCount={appliances.length}
                 appliances={appliances}
-                activeSessions={activeSessions}
-                recentSessions={recentSessions}
+                activeSessions={dashboardActiveSessions}
+                recentSessions={dashboardRecentSessions}
                 onClearSessionHistory={clearSessionHistory}
                 disambiguatedId={disambiguatedId}
                 onDisambiguate={setDisambiguatedId}
@@ -2762,9 +2906,9 @@ export function WattWatchAuthenticatedWorkspace({
                 onAnalyzeAppliance={handleAnalyzeAppliance}
                 highlightStep={highlightStep}
                 onClearHighlightStep={handleClearHighlightStep}
-                showInstallBanner={pwaInstall.showInstallCta && !pwaInstall.isBannerDismissed}
+                showInstallBanner={showInstallCta && !isBannerDismissed}
                 onInstallApp={handleInstallClick}
-                onDismissInstallBanner={pwaInstall.dismissBanner}
+                onDismissInstallBanner={dismissBanner}
                 offlineLogs={offlineLogs}
                 onClearOfflineLogs={handleClearOfflineLogs}
                 userId={user?.id ?? null}
@@ -2791,8 +2935,8 @@ export function WattWatchAuthenticatedWorkspace({
                   selectedApplianceId={focusedApplianceId}
                   onClearSelectedApplianceId={handleClearSelectedApplianceId}
                   isLive={activeTab === "analysis" && hardwareIsLive && isPaired}
-                  activeSessions={activeSessions}
-                  recentSessions={recentSessions}
+                  activeSessions={analysisActiveSessions}
+                  recentSessions={analysisRecentSessions}
                   onOpenCalibration={handleOpenCalibration}
                 />
               </div>
@@ -2853,7 +2997,7 @@ export function WattWatchAuthenticatedWorkspace({
           isOpen={isAccountOpen}
           onClose={handleCloseAccount}
           user={user}
-          showInstallApp={pwaInstall.showInstallCta}
+          showInstallApp={showInstallCta}
           onInstallApp={handleInstallClick}
           offlineLogs={offlineLogs}
           onClearOfflineLogs={handleClearOfflineLogs}
@@ -2911,13 +3055,13 @@ export function WattWatchAuthenticatedWorkspace({
         />
       )}
 
-      {pwaInstall.isGuideOpen && (
+      {isGuideOpen && (
         <PwaInstallModal
-          isOpen={pwaInstall.isGuideOpen}
-          onClose={pwaInstall.closeGuide}
-          platform={pwaInstall.platform}
-          canNativeInstall={pwaInstall.canNativeInstall}
-          isInstalling={pwaInstall.isInstalling}
+          isOpen={isGuideOpen}
+          onClose={closeGuide}
+          platform={platform}
+          canNativeInstall={canNativeInstall}
+          isInstalling={isInstalling}
           onTriggerNativeInstall={handleInstallClick}
         />
       )}

@@ -85,9 +85,9 @@ function StepIndicator({
             }}
             className={`px-2 py-1.5 rounded-lg text-[11px] font-mono font-bold transition-all flex items-center justify-center gap-1 border min-w-0 overflow-hidden ${
               isCurrent
-                ? "bg-sky-600 text-white border-sky-600 shadow-xs"
+                ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
                 : isDone
-                ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35 hover:bg-sky-500/25"
+                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35 hover:bg-emerald-500/25"
                 : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] opacity-60 cursor-not-allowed"
             }`}
           >
@@ -292,10 +292,10 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── Header ── */}
-        <div className="ww-modal-header px-4 sm:px-5 pt-3 pb-3 border-b border-[var(--border)] bg-gradient-to-r from-sky-500/10 via-transparent to-emerald-500/10 shrink-0 space-y-2">
+        <div className="ww-modal-header px-4 sm:px-5 pt-3 pb-3 border-b border-[var(--border)] bg-[var(--bg-subtle)] shrink-0 space-y-2">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/35 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <LockIcon size={15} />
               </div>
               <div className="min-w-0">
@@ -341,7 +341,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                 className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
                   !activeLockedId
                     ? "bg-emerald-500/10 border-emerald-500/40 ring-1 ring-emerald-500/20"
-                    : "bg-[var(--surface)] border-[var(--border)] hover:border-sky-500/50"
+                    : "bg-[var(--surface)] border-[var(--border)] hover:border-emerald-500/50"
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -362,7 +362,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                     Active
                   </span>
                 ) : (
-                  <span className="text-[11px] font-mono font-bold text-sky-600 dark:text-sky-400 shrink-0">
+                  <span className="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
                     Switch
                   </span>
                 )}
@@ -393,7 +393,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                     autoCorrect="off"
                     autoCapitalize="none"
                     spellCheck={false}
-                    className="w-full pl-8 pr-8 py-2 min-h-[40px] rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-sans text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-sky-500"
+                    className="w-full pl-8 pr-8 py-2 min-h-[40px] rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-sans text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-emerald-600"
                   />
                   {searchQuery && (
                     <button
@@ -428,12 +428,12 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                         }}
                         className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-3 min-h-[54px] ${
                           isSelected
-                            ? "bg-sky-500/12 border-sky-500 ring-1 ring-sky-500/25"
-                            : "bg-[var(--surface)] border-[var(--border)] hover:border-sky-500/50 active:bg-sky-500/10"
+                            ? "bg-emerald-500/12 border-emerald-500 ring-1 ring-emerald-500/25"
+                            : "bg-[var(--surface)] border-[var(--border)] hover:border-emerald-500/50 active:bg-emerald-500/10"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <span className="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                          <span className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
                             {getApplianceIcon(app.name, 16, "", app.category)}
                           </span>
                           <div className="min-w-0 flex-1">
@@ -447,10 +447,10 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400">
+                          <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
                             Select
                           </span>
-                          <ChevronRightIcon size={14} className="text-sky-500" />
+                          <ChevronRightIcon size={14} className="text-emerald-600 dark:text-emerald-400" />
                         </div>
                       </button>
                     );
@@ -481,7 +481,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:bg-sky-500/10 border border-sky-500/30 shrink-0"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 border border-emerald-500/30 shrink-0"
                 >
                   Change
                 </button>
@@ -489,10 +489,10 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
 
               <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
                 <label className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-1.5 shrink-0">
-                  <ClockIcon size={13} className="text-sky-500 shrink-0" />
+                  <ClockIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>Tracking Duration</span>
                 </label>
-                <span className="text-xs font-mono text-sky-700 dark:text-sky-300 font-semibold min-w-0 truncate">
+                <span className="text-xs font-mono text-emerald-700 dark:text-emerald-300 font-semibold min-w-0 truncate">
                   {estimatedEndClock}
                 </span>
               </div>
@@ -511,14 +511,14 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                       }}
                       className={`min-h-[50px] flex flex-col items-center justify-center px-2 py-2 rounded-xl text-xs font-mono font-bold border transition-all ${
                         active
-                          ? "bg-sky-600 text-white border-sky-600 shadow-sm ring-2 ring-sky-500/30"
-                          : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50 active:bg-sky-500/10"
+                          ? "bg-emerald-600 text-white border-emerald-600 shadow-sm ring-2 ring-emerald-500/30"
+                          : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-emerald-500/50 active:bg-emerald-500/10"
                       }`}
                     >
                       <span className="text-sm font-black leading-none">{preset.shortLabel}</span>
                       <span
                         className={`text-[10px] mt-1 leading-none font-normal truncate max-w-full ${
-                          active ? "text-sky-100" : "text-[var(--text-muted)]"
+                          active ? "text-emerald-100" : "text-[var(--text-muted)]"
                         }`}
                       >
                         {preset.hint}
@@ -531,14 +531,14 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                   onClick={() => setIsCustomMode(true)}
                   className={`min-h-[50px] flex flex-col items-center justify-center px-2 py-2 rounded-xl text-xs font-mono font-bold border transition-all ${
                     isCustomMode
-                      ? "bg-sky-600 text-white border-sky-600 shadow-sm ring-2 ring-sky-500/30"
-                      : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-sky-500/50 active:bg-sky-500/10"
+                      ? "bg-emerald-600 text-white border-emerald-600 shadow-sm ring-2 ring-emerald-500/30"
+                      : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-emerald-500/50 active:bg-emerald-500/10"
                   }`}
                 >
                   <span className="text-sm font-black leading-none">Custom</span>
                   <span
                     className={`text-[10px] mt-1 leading-none font-normal ${
-                      isCustomMode ? "text-sky-100" : "text-[var(--text-muted)]"
+                      isCustomMode ? "text-emerald-100" : "text-[var(--text-muted)]"
                     }`}
                   >
                     Exact time
@@ -548,14 +548,14 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
 
               {/* Custom duration inputs */}
               {isCustomMode && (
-                <div className="p-3 rounded-xl bg-[var(--surface)] border border-sky-500/40 space-y-2.5">
+                <div className="p-3 rounded-xl bg-[var(--surface)] border border-emerald-500/35 space-y-2.5">
                   <div className="flex items-center justify-between text-[11px] font-mono">
                     <span className="text-[var(--text-muted)]">
                       {customUnit === "min"
                         ? `Minutes (${MIN_MANUAL_LOCK_MINUTES}–${MAX_MANUAL_LOCK_MINUTES})`
                         : `Hours (0.02–${MAX_MANUAL_LOCK_HOURS})`}
                     </span>
-                    <span className="text-sky-700 dark:text-sky-300 font-bold">
+                    <span className="text-emerald-700 dark:text-emerald-300 font-bold">
                       = {formatLockDurationLabel(effectiveDurationSec)}
                     </span>
                   </div>
@@ -576,7 +576,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                           250
                         );
                       }}
-                      className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] text-base font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-sky-500/50 min-h-[46px]"
+                      className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] text-base font-mono font-bold text-[var(--text-heading)] focus:outline-none focus:border-emerald-600 focus:ring-2 min-h-[46px]"
                     />
                     <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-card)] p-0.5 shrink-0">
                       {(["min", "hr"] as const).map((unit) => (
@@ -586,7 +586,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                           onClick={() => handleCustomUnitSwitch(unit)}
                           className={`px-3.5 py-2 min-h-[42px] rounded-lg text-xs font-mono font-bold transition-colors ${
                             customUnit === unit
-                              ? "bg-sky-600 text-white"
+                              ? "bg-emerald-600 text-white"
                               : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                           }`}
                         >
@@ -612,7 +612,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="text-[11px] font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline"
+                    className="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
                   >
                     Change Appliance
                   </button>
@@ -631,7 +631,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                       </span>
                     </div>
                   </div>
-                  <span className="text-xs font-mono font-black px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 shrink-0">
+                  <span className="text-xs font-mono font-black px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
                     {formatLockDurationLabel(effectiveDurationSec)}
                   </span>
                 </div>
@@ -676,7 +676,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                     type="button"
                     onClick={handleEnableNotifClick}
                     disabled={isEnablingNotifs}
-                    className="btn-vercel-ghost text-xs font-mono font-bold px-3 py-2 min-h-[40px] rounded-xl border border-sky-500/40 text-sky-700 dark:text-sky-300 hover:bg-sky-500/10 shrink-0"
+                    className="btn-vercel-secondary text-xs font-mono font-bold px-3 py-2 min-h-[40px] rounded-xl border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 shrink-0"
                   >
                     {isEnablingNotifs ? "Enabling..." : "Enable"}
                   </button>
@@ -696,14 +696,14 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
         </div>
 
         {/* ── Footer Navigation ── */}
-        <div className="ww-modal-footer px-4 sm:px-5 py-3 border-t border-[var(--border)] bg-[var(--surface)] shrink-0">
+        <div className="ww-modal-footer px-4 sm:px-5 py-3 border-t border-[var(--border)] bg-[var(--bg-subtle)] shrink-0">
           {step === 1 && (
             <div className="flex items-center gap-2 min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={onCancel}
                 className={`btn-vercel-ghost min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)] min-w-0 overflow-hidden ${
-                  selectedAppliance ? "shrink-0 !px-4 sm:!px-5" : "flex-1"
+                  selectedAppliance ? "shrink-0 px-4 sm:px-5" : "flex-1"
                 }`}
               >
                 <span className="truncate">Close</span>
@@ -712,7 +712,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="btn-vercel-primary flex-1 min-w-0 overflow-hidden min-h-[46px] !px-3.5 sm:!px-4 text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
+                  className="btn-vercel-primary flex-1 min-w-0 overflow-hidden min-h-[46px] px-3.5 sm:px-4 text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
                 >
                   <span className="inline-flex items-center min-w-0 max-w-full">
                     <span className="shrink-0">Next: Duration (</span>
@@ -730,14 +730,14 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="btn-vercel-ghost shrink-0 !px-4 sm:!px-5 min-w-0 overflow-hidden min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
+                className="btn-vercel-ghost shrink-0 px-4 sm:px-5 min-w-0 overflow-hidden min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
               >
                 <span className="truncate">Back</span>
               </button>
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="btn-vercel-primary flex-1 min-w-0 overflow-hidden min-h-[46px] !px-3.5 sm:!px-4 text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
+                className="btn-vercel-primary flex-1 min-w-0 overflow-hidden min-h-[46px] px-3.5 sm:px-4 text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
               >
                 <span className="truncate min-w-0">Next: Review &amp; Confirm</span>
                 <ChevronRightIcon size={15} className="shrink-0" />
@@ -751,7 +751,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                 type="button"
                 onClick={() => setStep(2)}
                 disabled={isSubmitting}
-                className="btn-vercel-ghost shrink-0 !px-4 sm:!px-5 min-w-0 overflow-hidden min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
+                className="btn-vercel-ghost shrink-0 px-4 sm:px-5 min-w-0 overflow-hidden min-h-[46px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
               >
                 <span className="truncate">Back</span>
               </button>
@@ -759,7 +759,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                 type="button"
                 onClick={handleConfirmClick}
                 disabled={isSubmitting || !selectedAppliance}
-                className="btn-vercel-primary flex-1 min-w-0 overflow-hidden min-h-[46px] !px-3.5 sm:!px-4 text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
+                className="btn-vercel-primary flex-1 min-w-0 overflow-hidden min-h-[46px] px-3.5 sm:px-4 text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
               >
                 <LockIcon size={14} className="shrink-0" />
                 <span className="truncate min-w-0">

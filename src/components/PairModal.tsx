@@ -249,14 +249,14 @@ export const PairModal: React.FC<PairModalProps> = ({
                 {isPaired ? "Smart Plug Settings" : "Connect Smart Plug"}
               </h2>
               <p className="ww-modal-subtitle text-xs text-[var(--text-muted)]">
-                Device ID: <span className="font-mono text-sky-400 font-medium">{deviceId}</span>
+                Device ID: <span className="font-mono text-emerald-700 dark:text-emerald-400 font-medium">{deviceId}</span>
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="touch-target p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors flex items-center justify-center shrink-0"
+            className="touch-target p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors flex items-center justify-center shrink-0"
             aria-label="Close dialog"
           >
             <XIcon size={18} />
@@ -331,8 +331,8 @@ export const PairModal: React.FC<PairModalProps> = ({
         )}
 
         {/* 1-Click Link Information */}
-        <div className="p-3.5 rounded-xl border border-sky-500/20 bg-sky-500/10 mb-4 space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-sky-700 dark:text-sky-300">
+        <div className="p-3.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 mb-4 space-y-1.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
             <ShieldCheckIcon size={15} />
             <span>Direct Account Pairing</span>
           </div>
@@ -382,7 +382,7 @@ export const PairModal: React.FC<PairModalProps> = ({
             <button
               type="button"
               onClick={() => setShowDiagnostics((prev) => !prev)}
-              className="w-full min-h-[36px] flex items-center justify-between text-xs font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline"
+              className="w-full min-h-[36px] flex items-center justify-between text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
               aria-expanded={showDiagnostics}
             >
               <span>Connection &amp; Sensor Details</span>
@@ -445,7 +445,7 @@ export const PairModal: React.FC<PairModalProps> = ({
               </button>
               <button
                 type="button"
-                className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] ml-auto"
+                className="btn-vercel-ghost w-full sm:w-auto min-h-[44px]"
                 onClick={onClose}
               >
                 Close
@@ -462,7 +462,7 @@ export const PairModal: React.FC<PairModalProps> = ({
               </button>
               <button
                 type="button"
-                className={`w-full sm:w-auto min-w-0 overflow-hidden min-h-[44px] !px-3 sm:!px-4 ${
+                className={`w-full sm:w-auto min-w-0 overflow-hidden min-h-[44px] px-3 sm:px-4 ${
                   !hardwareLive || (isPairedByOtherUser && !isPaired)
                     ? "btn-vercel-secondary opacity-80 cursor-not-allowed"
                     : "btn-vercel-primary"

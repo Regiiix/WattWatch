@@ -18,7 +18,10 @@ import {
   EyeOffIcon,
   CheckIcon,
   WattWatchLogo,
-  ChevronLeftIcon
+  ChevronLeftIcon,
+  ZapIcon,
+  ActivityIcon,
+  TrendingDownIcon
 } from "@/components/ui/icons";
 
 interface AuthViewProps {
@@ -145,19 +148,99 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
   };
 
   return (
-    <div className="auth-view-container animate-fade-in">
-      {/* Modern Authenticated Setup Badge */}
-      <div className="auth-badge-row">
-        <div className="auth-badge">
-          <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#059669", display: "inline-block" }} />
-          <span>{isForgot ? "Account Recovery" : isRegister ? "WattWatch Account Setup · Step 1" : "WattWatch Smart IoT Energy Monitor"}</span>
-        </div>
-      </div>
+    <div className="auth-atelier-grid animate-fade-in">
+      {/* Desktop Showcase Column (>= 900px): Value Proposition + Sample Household Preview */}
+      <aside className="auth-atelier-aside" aria-label="WattWatch Household Energy Overview">
+        <div className="space-y-4">
+          <h2 className="auth-atelier-headline">
+            See where every Peso of electricity goes.
+          </h2>
+          <p className="auth-atelier-lead">
+            Track your real-time smart plug load, match power spikes to everyday home appliances, and pace your monthly Meralco or cooperative bill before it surprises you.
+          </p>
 
-      {/* Modern Luminora Frosted Auth Card with Ambient Halo */}
-      <div className="relative w-full">
-        <div className="auth-card-halo" aria-hidden="true" />
-        <div className="auth-card">
+          <ul className="auth-atelier-highlights">
+            <li className="auth-atelier-highlight-item">
+              <span className="auth-atelier-highlight-icon" aria-hidden="true">
+                <ActivityIcon size={16} />
+              </span>
+              <div>
+                <strong>Live Smart Plug Readings</strong>
+                <span>Continuous Watts, Volts, and Amps straight from your calibrated PZEM sensor.</span>
+              </div>
+            </li>
+            <li className="auth-atelier-highlight-item">
+              <span className="auth-atelier-highlight-icon" aria-hidden="true">
+                <ZapIcon size={16} />
+              </span>
+              <div>
+                <strong>Appliance-by-Appliance Cost</strong>
+                <span>Pinpoint aircon, refrigerator, and fan spend in Pesos using your actual electric rate.</span>
+              </div>
+            </li>
+            <li className="auth-atelier-highlight-item">
+              <span className="auth-atelier-highlight-icon" aria-hidden="true">
+                <TrendingDownIcon size={16} />
+              </span>
+              <div>
+                <strong>Monthly Budget Pacing</strong>
+                <span>Simulate small schedule shifts and see exact Peso savings before bill day.</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        {/* Explicitly Labeled Sample Household Preview */}
+        <div className="auth-preview-card" aria-label="Sample Household Preview">
+          <div className="auth-preview-header">
+            <span className="auth-preview-badge">
+              <span className="auth-preview-dot" aria-hidden="true" />
+              <span>Sample Household Preview</span>
+            </span>
+            <span className="auth-preview-rate font-mono">₱14.83/kWh</span>
+          </div>
+
+          <div className="auth-preview-metrics">
+            <div>
+              <span className="auth-preview-label">Projected Monthly Bill</span>
+              <div className="auth-preview-bill font-mono">₱3,420</div>
+            </div>
+            <div className="text-right">
+              <span className="auth-preview-label">Est. Energy</span>
+              <div className="auth-preview-kwh font-mono">230.6 kWh</div>
+            </div>
+          </div>
+
+          <div className="ww-budget-ribbon">
+            <div className="ww-budget-ribbon-head">
+              <span className="ww-budget-ribbon-status">On track · 78% of ₱4,400 budget</span>
+              <span className="ww-budget-headroom-badge is-safe">₱980 left</span>
+            </div>
+            <div className="ww-budget-ribbon-track" aria-hidden="true">
+              <div className="ww-budget-ribbon-fill is-safe" style={{ width: "78%" }} />
+              <div className="ww-budget-ribbon-threshold" style={{ left: "80%" }} />
+            </div>
+          </div>
+
+          <div className="auth-preview-saving">
+            <TrendingDownIcon size={14} className="shrink-0" />
+            <span>Potential savings: ₱480/mo with off-peak aircon scheduling</span>
+          </div>
+        </div>
+      </aside>
+
+      <div className="auth-view-container">
+        {/* Status Pill */}
+        <div className="auth-badge-row">
+          <div className="auth-badge">
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--accent-live)", display: "inline-block" }} />
+            <span>{isForgot ? "Account Recovery" : isRegister ? "WattWatch Account Setup · Step 1" : "WattWatch Smart IoT Energy Monitor"}</span>
+          </div>
+        </div>
+
+        {/* Halo-Free Crisp Surface Auth Card */}
+        <div className="relative w-full">
+          <div className="auth-card">
           {/* Brand & Header */}
           <div style={{ textAlign: "center" }}>
             <div className="auth-brand-icon">
@@ -338,7 +421,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                       <button
                         type="button"
                         onClick={() => switchAuthMode("forgot")}
-                        className="auth-forgot-link text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none cursor-pointer inline-flex items-center"
+                        className="auth-forgot-link text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-medium bg-transparent border-none cursor-pointer inline-flex items-center"
                       >
                         Forgot password?
                       </button>
@@ -451,6 +534,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             </div>
           )}
         </div>
+      </div>
       </div>
     </div>
   );

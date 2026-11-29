@@ -26,11 +26,15 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    document.body.classList.add("modal-open");
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
+    return () => {
+      document.body.classList.remove("modal-open");
+      window.removeEventListener("keydown", handleEsc);
+    };
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -112,7 +116,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
           ) : isIos ? (
             <div className="p-3.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-heading)]">
-                <ShareIcon size={15} className="text-sky-600 dark:text-sky-400 shrink-0" />
+                <ShareIcon size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>Quick 2-Step Install on iPhone / iPad Safari</span>
               </div>
               <ol className="space-y-2 text-xs text-[var(--text-muted)] pl-4 list-decimal leading-relaxed">

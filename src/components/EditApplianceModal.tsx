@@ -267,7 +267,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
         {/* Modal Header */}
         <div className="ww-modal-header px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--bg-subtle)] shrink-0 min-w-0">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center border border-sky-500/30 shrink-0 shadow-sm">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/30 shrink-0 shadow-sm">
               {selectedCategoryMeta.icon}
             </span>
             <div className="min-w-0">
@@ -328,7 +328,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                 setError(null);
               }}
               placeholder="e.g. Asus Vivobook Laptop or Tough Mama Stand Fan"
-              className="form-input text-xs sm:text-sm font-sans w-full px-3 py-2 rounded-lg bg-[var(--surface)] font-medium text-[var(--text-heading)] border border-[var(--border)] focus:border-sky-500 transition-colors"
+              className="form-input text-xs sm:text-sm font-sans w-full px-3 py-2 rounded-lg bg-[var(--surface)] font-medium text-[var(--text-heading)] border border-[var(--border)] focus:border-emerald-600 transition-colors"
               autoFocus={!isTouchOrNarrowViewport()}
             />
           </div>
@@ -357,16 +357,16 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                     onClick={() => setCategory(cat.id)}
                     className={`p-2.5 rounded-xl border text-left flex flex-col justify-between transition-all select-none ${
                       isSelected
-                        ? "bg-sky-500/15 border-sky-500 text-sky-700 dark:text-sky-300 ring-2 ring-sky-500/25 shadow-sm"
-                        : "bg-[var(--surface-sunken)] border-[var(--border)] text-[var(--text-muted)] hover:border-sky-400 hover:bg-[var(--surface-hover)]"
+                        ? "bg-emerald-500/15 border-emerald-500 text-emerald-800 dark:text-emerald-300 ring-2 ring-emerald-500/25 shadow-sm"
+                        : "bg-[var(--surface-sunken)] border-[var(--border)] text-[var(--text-muted)] hover:border-emerald-500 hover:bg-[var(--surface-hover)]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className={`shrink-0 ${isSelected ? "text-sky-600 dark:text-sky-400" : "text-slate-500 dark:text-slate-400"}`}>
+                      <span className={`shrink-0 ${isSelected ? "text-emerald-700 dark:text-emerald-400" : "text-[var(--text-muted)]"}`}>
                         {cat.icon}
                       </span>
                       {isSelected && (
-                        <CheckIcon size={14} className="text-sky-600 dark:text-sky-400" />
+                        <CheckIcon size={14} className="text-emerald-700 dark:text-emerald-400" />
                       )}
                     </div>
                     <div>
@@ -403,7 +403,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                     setWatts(e.target.value);
                     setError(null);
                   }}
-                  className="w-full form-input text-sm font-mono font-bold px-2.5 py-1.5 rounded-lg bg-[var(--surface)] text-[var(--text-heading)] border border-[var(--border)] focus:border-sky-500"
+                  className="w-full form-input text-sm font-mono font-bold px-2.5 py-1.5 rounded-lg bg-[var(--surface)] text-[var(--text-heading)] border border-[var(--border)] focus:border-emerald-600"
                 />
                 <span className="text-xs font-mono font-bold text-[var(--text-muted)]">
                   W
@@ -420,14 +420,14 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                 Daily Operating Hours &amp; Minutes
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="daily-hours-stepper h-9 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-sky-500 transition-all shadow-sm overflow-hidden">
+                <div className="daily-hours-stepper h-9 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-emerald-600 transition-all shadow-sm overflow-hidden">
                   <button
                     type="button"
                     onClick={() => handleStepHours(durationUnit === "min" ? -5 : -0.5)}
                     disabled={durationUnit === "min" ? parseFloat(hours) <= 1 : parseFloat(hours) <= 0.5}
                     title={durationUnit === "min" ? "Decrease daily runtime by 5 min" : "Decrease daily hours by 0.5h"}
                     aria-label="Decrease daily operating time"
-                    className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                    className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-emerald-600 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                   >
                     <MinusIcon size={12} className="stroke-[2.5]" />
                   </button>
@@ -464,7 +464,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                     disabled={durationUnit === "min" ? parseFloat(hours) >= 1440 : parseFloat(hours) >= 24}
                     title={durationUnit === "min" ? "Increase daily runtime by 5 min" : "Increase daily hours by 0.5h"}
                     aria-label="Increase daily operating time"
-                    className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                    className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-emerald-600 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                   >
                     <PlusIcon size={12} className="stroke-[2.5]" />
                   </button>
@@ -477,7 +477,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
                       onClick={() => handleToggleDurationUnit(u)}
                       className={`unit-toggle-btn px-2.5 py-1 min-h-[44px] lg:min-h-[32px] rounded-md text-xs font-mono font-bold transition-colors ${
                         durationUnit === u
-                          ? "bg-sky-600 text-white"
+                          ? "bg-emerald-600 text-white"
                           : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                       }`}
                     >

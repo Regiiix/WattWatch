@@ -161,7 +161,7 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── Header ── */}
-        <div className="ww-modal-header px-4 sm:px-5 pt-3.5 pb-3 border-b border-[var(--border)] bg-gradient-to-r from-emerald-500/12 via-sky-500/8 to-transparent shrink-0">
+        <div className="ww-modal-header px-4 sm:px-5 pt-3.5 pb-3 border-b border-[var(--border)] bg-[var(--bg-subtle)] shrink-0">
           <div className="flex items-start justify-between gap-2.5 min-w-0">
             <div className="flex items-start gap-2.5 min-w-0 flex-1">
               <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
@@ -210,8 +210,8 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
               </span>
             </div>
 
-            <div className="p-3 sm:p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/30 min-w-0 flex flex-col justify-between">
-              <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300 block truncate">
+            <div className="p-3 sm:p-3.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] min-w-0 flex flex-col justify-between">
+              <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] block truncate">
                 Energy Used
               </span>
               <strong className="text-lg sm:text-2xl font-mono font-black tabular-nums text-[var(--text-heading)] mt-1 block truncate">
@@ -229,7 +229,7 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
           <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0">
               <span className="text-[var(--text-muted)] font-mono flex items-center gap-1.5 shrink-0">
-                <ClockIcon size={13} className="text-sky-500 shrink-0" />
+                <ClockIcon size={13} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
                 <span>Test Duration</span>
               </span>
               <div className="flex items-center gap-1.5 min-w-0">
@@ -237,7 +237,7 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
                   {formatDurationReadable(resolved.durationMs)}
                 </strong>
                 {resolved.targetDurationSec && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25 shrink-0">
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--surface-sunken)] text-[var(--text-heading)] border border-[var(--border)] shrink-0">
                     Target {targetLabel}
                   </span>
                 )}
@@ -293,7 +293,7 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
                 <button
                   type="button"
                   onClick={onViewHistory}
-                  className="text-[11px] font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline inline-flex items-center gap-1 py-0.5"
+                  className="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1 py-0.5"
                 >
                   <span>View in Session History →</span>
                 </button>
@@ -303,22 +303,22 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
         </div>
 
         {/* ── Footer ── */}
-        <div className="ww-modal-footer px-4 sm:px-5 py-3 border-t border-[var(--border)] bg-[var(--surface)] shrink-0">
+        <div className="ww-modal-footer px-4 sm:px-5 py-3 border-t border-[var(--border)] bg-[var(--bg-subtle)] shrink-0">
           <div className="flex items-center gap-2 min-w-0 max-w-full">
             {onTestAgain && matchedAppliance ? (
               <button
                 type="button"
                 onClick={() => onTestAgain(matchedAppliance, resolved.targetDurationSec)}
-                className="btn-vercel-ghost shrink-0 !px-3.5 sm:!px-4 min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)] inline-flex items-center justify-center gap-1.5"
+                className="btn-vercel-secondary shrink-0 px-3.5 sm:px-4 min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
               >
-                <RotateCwIcon size={14} className="shrink-0 text-sky-500" />
+                <RotateCwIcon size={14} className="shrink-0 text-emerald-700 dark:text-emerald-400" />
                 <span className="truncate">Test Again</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onClose}
-                className="btn-vercel-ghost shrink-0 !px-4 sm:!px-5 min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm font-mono font-bold rounded-xl border border-[var(--border)]"
+                className="btn-vercel-ghost shrink-0 px-4 sm:px-5 min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm font-mono font-bold rounded-xl"
               >
                 <span className="truncate">Close</span>
               </button>
@@ -326,7 +326,7 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
             <button
               type="button"
               onClick={() => onDoneAndDismiss(resolved.sessionId)}
-              className="btn-vercel-primary flex-1 min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] !px-3.5 sm:!px-4 text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
+              className="btn-vercel-primary flex-1 min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] px-3.5 sm:px-4 text-xs sm:text-sm font-mono font-bold rounded-xl inline-flex items-center justify-center gap-1.5"
             >
               <CheckIcon size={14} className="shrink-0" />
               <span className="truncate min-w-0">Done &amp; Dismiss</span>

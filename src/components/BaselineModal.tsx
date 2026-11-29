@@ -155,7 +155,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
         {/* Sticky Header */}
         <div className="ww-modal-header flex items-center justify-between px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
               <ZapIcon size={16} />
             </div>
             <div className="min-w-0">
@@ -185,8 +185,8 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
         {step === "ready" && (
           <div className="space-y-4">
             {/* Why Check the Plug First Card */}
-            <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/20 space-y-2">
-              <div className="flex items-center gap-2 text-sky-700 dark:text-sky-300 font-semibold text-xs">
+            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-2">
+              <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-semibold text-xs">
                 <ClockIcon size={15} />
                 <span>Why check the smart plug first?</span>
               </div>
@@ -201,7 +201,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
                 Quick Setup Step:
               </span>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                <strong className="text-sky-600 dark:text-sky-300">Unplug everything from the smart outlet</strong> so WattWatch can run a 10-second check to measure only the plug&apos;s own standby power.
+                <strong className="text-emerald-700 dark:text-emerald-300">Unplug everything from the smart outlet</strong> so WattWatch can run a 10-second check to measure only the plug&apos;s own standby power.
               </p>
             </div>
 
@@ -218,7 +218,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             {/* Live Reading Preview */}
             <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] flex justify-between items-center text-xs font-mono">
               <span className="text-[var(--text-muted)]">Plug Idle Power Draw:</span>
-              <span className="text-sm font-bold text-sky-700 dark:text-sky-400">
+              <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                 {formatWatts(currentLiveWatt)}
               </span>
             </div>
@@ -245,7 +245,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             <div className="space-y-2 max-w-xs mx-auto">
               <div className="flex justify-between text-xs font-mono text-[var(--text-muted)]">
                 <span>Checking... ({samples.length}/10s)</span>
-                <span className="text-sky-700 dark:text-sky-400 font-bold">{progressPct}%</span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-bold">{progressPct}%</span>
               </div>
               <div className="progress-track">
                 <div
@@ -259,7 +259,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] font-mono text-xs shadow-sm">
               <span className="pulse-dot" aria-hidden="true" />
               <span className="text-[var(--text-muted)]">Plug Idle Draw:</span>
-              <span className="text-sky-700 dark:text-sky-400 font-bold text-sm">
+              <span className="text-emerald-700 dark:text-emerald-400 font-bold text-sm">
                 {formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower) : 1.0)}
               </span>
             </div>
@@ -289,7 +289,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2 text-xs font-mono">
               <div className="flex justify-between text-[var(--text-muted)]">
                 <span>Plug Background Power:</span>
-                <span className="text-sky-700 dark:text-sky-400 font-semibold">
+                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
                   {measuredResult > 0 ? `-${formatWatts(measuredResult)}` : "0.0 W"}
                 </span>
               </div>
@@ -308,14 +308,14 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
               <>
                 <button
                   type="button"
-                  className="btn-vercel-ghost w-full sm:w-auto min-w-0 overflow-hidden !px-2.5 sm:!px-3.5 min-h-[44px] sm:ml-auto"
+                  className="btn-vercel-ghost w-full sm:w-auto min-w-0 overflow-hidden px-3 sm:px-4 min-h-[44px] sm:ml-auto"
                   onClick={onClose}
                 >
                   <span className="truncate">Cancel</span>
                 </button>
                 <button
                   type="button"
-                  className="btn-vercel-primary w-full sm:w-auto min-w-0 overflow-hidden !px-2.5 sm:!px-3.5 min-h-[44px]"
+                  className="btn-vercel-primary w-full sm:w-auto min-w-0 overflow-hidden px-3 sm:px-4 min-h-[44px]"
                   onClick={handleStartMeasurement}
                 >
                   <ClockIcon size={14} className="shrink-0" />
@@ -326,15 +326,15 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
               <>
                 <button
                   type="button"
-                  className="btn-vercel-ghost text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto min-w-0 overflow-hidden !px-2.5 sm:!px-3.5 min-h-[44px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                  className="btn-vercel-secondary w-full sm:w-auto min-w-0 overflow-hidden px-3 sm:px-4 min-h-[44px] font-semibold flex items-center justify-center gap-1.5"
                   onClick={handleStartMeasurement}
                 >
-                  <RotateCwIcon size={14} className="text-sky-500 shrink-0" />
+                  <RotateCwIcon size={14} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
                   <span className="truncate min-w-0">Test Again (10s)</span>
                 </button>
                 <button
                   type="button"
-                  className="btn-vercel-primary w-full sm:w-auto min-w-0 overflow-hidden !px-2.5 sm:!px-3.5 min-h-[44px]"
+                  className="btn-vercel-primary w-full sm:w-auto min-w-0 overflow-hidden px-3 sm:px-4 min-h-[44px]"
                   onClick={handleApplyBaseline}
                 >
                   <CheckIcon size={14} className="shrink-0" />

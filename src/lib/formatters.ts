@@ -84,8 +84,7 @@ export interface SeverityTier {
 }
 
 /**
- * Semantic load severity so Green is reserved for low/eco loads (<150W)
- * while moderate, heavy, and critical power draws use Blue, Amber, and Red.
+ * Semantic load severity aligned to Warm Utility Atelier (accessible in Light & Dark).
  */
 export function getLoadSeverity(watts: number): SeverityTier {
   if (!Number.isFinite(watts) || watts <= 0.5) {
@@ -99,36 +98,36 @@ export function getLoadSeverity(watts: number): SeverityTier {
   }
   if (watts < 150) {
     return {
-      color: "#10B981",
-      textClass: "text-emerald-400",
-      badgeClass: "bg-emerald-950/40 text-emerald-400 border-emerald-800/60",
-      boxClass: "bg-emerald-950/20 border-emerald-800/40",
+      color: "#0d6e52",
+      textClass: "text-emerald-700 dark:text-emerald-400",
+      badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+      boxClass: "bg-emerald-500/10 border-emerald-500/25",
       label: "Low / Eco Draw"
     };
   }
   if (watts <= 600) {
     return {
-      color: "#3B82F6",
-      textClass: "text-blue-400",
-      badgeClass: "bg-blue-950/40 text-blue-400 border-blue-800/60",
-      boxClass: "bg-blue-950/20 border-blue-800/40",
+      color: "#6b655b",
+      textClass: "text-[var(--text-heading)]",
+      badgeClass: "bg-[var(--bg-subtle)] text-[var(--text-heading)] border-[var(--border)]",
+      boxClass: "bg-[var(--bg-subtle)] border-[var(--border)]",
       label: "Moderate Load"
     };
   }
   if (watts <= 1000) {
     return {
-      color: "#F59E0B",
-      textClass: "text-amber-400",
-      badgeClass: "bg-amber-950/40 text-amber-400 border-amber-800/60",
-      boxClass: "bg-amber-950/20 border-amber-800/40",
+      color: "#c25e1a",
+      textClass: "text-amber-700 dark:text-amber-400",
+      badgeClass: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
+      boxClass: "bg-amber-500/10 border-amber-500/30",
       label: "Heavy Load"
     };
   }
   return {
-    color: "#EF4444",
-    textClass: "text-red-400",
-    badgeClass: "bg-red-950/40 text-red-400 border-red-800/60",
-    boxClass: "bg-red-950/20 border-red-800/40",
+    color: "#dc2626",
+    textClass: "text-red-700 dark:text-red-400",
+    badgeClass: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30",
+    boxClass: "bg-red-500/10 border-red-500/30",
     label: "High Power Draw"
   };
 }
@@ -148,36 +147,36 @@ export function getMonthlyCostSeverity(monthlyPhp: number): SeverityTier {
   }
   if (monthlyPhp < 250) {
     return {
-      color: "#10B981",
-      textClass: "text-emerald-400",
-      badgeClass: "bg-emerald-950/40 text-emerald-400 border-emerald-800/60",
-      boxClass: "bg-emerald-950/20 border-emerald-800/40",
+      color: "#0d6e52",
+      textClass: "text-emerald-700 dark:text-emerald-400",
+      badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+      boxClass: "bg-emerald-500/10 border-emerald-500/25",
       label: "Low Impact"
     };
   }
   if (monthlyPhp <= 800) {
     return {
-      color: "#3B82F6",
-      textClass: "text-blue-400",
-      badgeClass: "bg-blue-950/40 text-blue-400 border-blue-800/60",
-      boxClass: "bg-blue-950/20 border-blue-800/40",
+      color: "#0d6e52",
+      textClass: "text-[var(--text-heading)]",
+      badgeClass: "bg-[var(--bg-subtle)] text-[var(--text-heading)] border-[var(--border)]",
+      boxClass: "bg-[var(--bg-subtle)] border-[var(--border)]",
       label: "Moderate Cost"
     };
   }
   if (monthlyPhp <= 1500) {
     return {
-      color: "#F59E0B",
-      textClass: "text-amber-400",
-      badgeClass: "bg-amber-950/40 text-amber-400 border-amber-800/60",
-      boxClass: "bg-amber-950/20 border-amber-800/40",
+      color: "#c25e1a",
+      textClass: "text-amber-700 dark:text-amber-400",
+      badgeClass: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
+      boxClass: "bg-amber-500/10 border-amber-500/30",
       label: "High Bill Impact"
     };
   }
   return {
-    color: "#EF4444",
-    textClass: "text-red-400",
-    badgeClass: "bg-red-950/40 text-red-400 border-red-800/60",
-    boxClass: "bg-red-950/20 border-red-800/40",
+    color: "#dc2626",
+    textClass: "text-red-700 dark:text-red-400",
+    badgeClass: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30",
+    boxClass: "bg-red-500/10 border-red-500/30",
     label: "Major Bill Driver"
   };
 }

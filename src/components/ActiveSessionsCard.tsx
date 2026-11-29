@@ -48,12 +48,25 @@ function formatMethodLabel(method?: string): string {
   return "Auto-Detected";
 }
 
+let sessionTimeFormatter: Intl.DateTimeFormat | null = null;
+let sessionDateFormatter: Intl.DateTimeFormat | null = null;
+
+try {
+  sessionTimeFormatter = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+  sessionDateFormatter = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+} catch {
+  sessionTimeFormatter = null;
+  sessionDateFormatter = null;
+}
+
 function formatSessionTimestamp(isoStr: string): string {
   const ms = Date.parse(isoStr);
   if (!Number.isFinite(ms)) return "";
   const date = new Date(ms);
   const now = new Date();
-  const timeStr = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const timeStr = sessionTimeFormatter
+    ? sessionTimeFormatter.format(date)
+    : date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const startOfTarget = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
@@ -61,12 +74,18 @@ function formatSessionTimestamp(isoStr: string): string {
 
   if (diffDays === 0) return `Today, ${timeStr}`;
   if (diffDays === 1) return `Yesterday, ${timeStr}`;
-  return `${date.toLocaleDateString([], { month: "short", day: "numeric" })}, ${timeStr}`;
+  const dateStr = sessionDateFormatter
+    ? sessionDateFormatter.format(date)
+    : date.toLocaleDateString([], { month: "short", day: "numeric" });
+  return `${dateStr}, ${timeStr}`;
 }
 
 function formatEndTime(endMs: number): string {
   if (!Number.isFinite(endMs) || endMs <= 0) return "";
-  return new Date(endMs).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const date = new Date(endMs);
+  return sessionTimeFormatter
+    ? sessionTimeFormatter.format(date)
+    : date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(({
@@ -147,8 +166,8 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <ClockIcon size={15} />
+          <span className="w-8 h-8 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <ClockIcon size={16} />
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight truncate">
@@ -180,7 +199,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                 })
               }
               aria-expanded={showHistory}
-              className="text-xs font-semibold text-sky-700 dark:text-sky-300 hover:underline px-2.5 py-1 min-h-[44px] sm:min-h-[34px] rounded-lg hover:bg-sky-500/10 transition-colors"
+              className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline px-2.5 py-1 min-h-[44px] sm:min-h-[34px] rounded-lg hover:bg-emerald-500/10 transition-colors"
             >
               {showHistory
                 ? "Hide History"
@@ -289,7 +308,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   manualLockedId &&
                   session.applianceId === manualLockedId &&
                   manualLockExpiresAtMs && (
-                    <div className="pt-1.5 border-t border-[var(--border)] flex items-center justify-between gap-2 text-xs font-mono text-sky-700 dark:text-sky-300">
+                    <div className="pt-1.5 border-t border-[var(--border)] flex items-center justify-between gap-2 text-xs font-mono text-emerald-700 dark:text-emerald-300">
                       <span className="font-bold">
                         {manualLockDurationSec ? `${formatLockDurationLabel(manualLockDurationSec)} Lock` : "Timed Lock"}
                       </span>
@@ -303,7 +322,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
           })}
         </div>
       ) : latestCompletedManualTest ? (
-        <div className="p-3 sm:p-4 rounded-xl bg-gradient-to-r from-emerald-500/[0.09] via-sky-500/[0.06] to-emerald-500/[0.05] border border-emerald-500/35 space-y-2.5">
+        <div className="p-3 sm:p-4 rounded-xl bg-[var(--surface)] border border-emerald-500/35 space-y-2.5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -369,7 +388,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                 <button
                   type="button"
                   onClick={() => setShowMicroBlips((prev) => !prev)}
-                  className="ww-touch-btn text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2 py-1 rounded-lg hover:bg-sky-500/20 transition-colors"
+                  className="ww-touch-btn text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 rounded-lg hover:bg-emerald-500/15 transition-colors"
                 >
                   {showMicroBlips ? "Hide brief" : `+${hiddenBlipCount} brief (<45s)`}
                 </button>
@@ -438,7 +457,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                               className={`text-xs px-1.5 py-0.2 rounded-full border font-semibold shrink-0 ${
                                 isManualLock
                                   ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
-                                  : "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20"
+                                  : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)]"
                               }`}
                             >
                               {isManualLock ? "Locked" : "Auto"}
@@ -471,7 +490,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   <button
                     type="button"
                     onClick={() => setShowAllHistory((prev) => !prev)}
-                    className="text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 hover:underline px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg hover:bg-sky-500/10 transition-colors"
+                    className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400 hover:underline px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg hover:bg-emerald-500/10 transition-colors"
                   >
                     {showAllHistory ? "Show fewer" : `Show all (${visibleHistory.length})`}
                   </button>

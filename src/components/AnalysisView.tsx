@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import dynamic from "next/dynamic";
 import type { ApplianceRecord, UsageSession } from "@/types";
 import { aggregateSessionAnalytics } from "@/lib/sessionAnalytics";
 import {
@@ -45,9 +46,16 @@ import {
   LightbulbIcon,
   HelpCircleIcon
 } from "@/components/ui/icons";
-import { EditApplianceModal } from "@/components/EditApplianceModal";
 import { useToast } from "@/components/ui/Toast";
-import { AppliancePickerPopover } from "@/components/ui/AppliancePickerPopover";
+
+const EditApplianceModal = dynamic(
+  () => import("@/components/EditApplianceModal").then((m) => m.EditApplianceModal),
+  { ssr: false }
+);
+const AppliancePickerPopover = dynamic(
+  () => import("@/components/ui/AppliancePickerPopover").then((m) => m.AppliancePickerPopover),
+  { ssr: false }
+);
 
 interface AnalysisViewProps {
   rate: number;
@@ -312,7 +320,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
   const isCombined = selectedId === "combined" && appliances.length >= 2;
   const activeComboAppliances = useMemo(() => {
-    return appliances.filter((a) => selectedComboIds.includes(a.id));
+    const selectedSet = new Set(selectedComboIds);
+    return appliances.filter((a) => selectedSet.has(a.id));
   }, [appliances, selectedComboIds]);
 
   const effectiveComboAppliances = useMemo(() => {
@@ -490,25 +499,28 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
     : Math.min(hours, reductionHours);
   const newDailyHours = Math.max(0, parseFloat((hours - effectiveCut).toFixed(4)));
 
-  const newMonthlyCost = isCombined
-    ? effectiveComboAppliances.reduce((sum, app) => {
-        const h = getEffectiveDailyHours(app);
-        const w = getEffectiveWeightedWatts(app);
-        const cut = Math.min(h, reductionHours);
-        const newH = Math.max(0, h - cut);
-        return sum + calculateMonthlyCost(calculateMonthlyEnergyKwh(w, newH), rate);
-      }, 0)
-    : calculateMonthlyCost(calculateMonthlyEnergyKwh(netWatts, newDailyHours), rate);
-
-  const newMonthlyKwh = isCombined
-    ? effectiveComboAppliances.reduce((sum, app) => {
-        const h = getEffectiveDailyHours(app);
-        const w = getEffectiveWeightedWatts(app);
-        const cut = Math.min(h, reductionHours);
-        const newH = Math.max(0, h - cut);
-        return sum + calculateMonthlyEnergyKwh(w, newH);
-      }, 0)
-    : calculateMonthlyEnergyKwh(netWatts, newDailyHours);
+  const { newMonthlyCost, newMonthlyKwh } = useMemo(() => {
+    if (!isCombined) {
+      const kwh = calculateMonthlyEnergyKwh(netWatts, newDailyHours);
+      return {
+        newMonthlyCost: calculateMonthlyCost(kwh, rate),
+        newMonthlyKwh: kwh
+      };
+    }
+    let costSum = 0;
+    let kwhSum = 0;
+    for (let i = 0; i < effectiveComboAppliances.length; i++) {
+      const app = effectiveComboAppliances[i];
+      const h = getEffectiveDailyHours(app);
+      const w = getEffectiveWeightedWatts(app);
+      const cut = Math.min(h, reductionHours);
+      const newH = Math.max(0, h - cut);
+      const kwh = calculateMonthlyEnergyKwh(w, newH);
+      kwhSum += kwh;
+      costSum += calculateMonthlyCost(kwh, rate);
+    }
+    return { newMonthlyCost: costSum, newMonthlyKwh: kwhSum };
+  }, [isCombined, netWatts, newDailyHours, rate, effectiveComboAppliances, reductionHours]);
 
   const savedMonthlyKwh = Math.max(0, projectedMonthlyKwh - newMonthlyKwh);
   const savedMonthlyCost = Math.max(0, projectedMonthlyCost - newMonthlyCost);
@@ -532,8 +544,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
       };
     });
   }, [appliances, rate]);
-  const totalAppliancesMonthlyCost = applianceBreakdown.reduce((s, a) => s + a.monthlyCost, 0);
-  const totalAppliancesMonthlyKwh = applianceBreakdown.reduce((s, a) => s + a.monthlyKwh, 0);
+  const { totalAppliancesMonthlyCost, totalAppliancesMonthlyKwh } = useMemo(() => {
+    let costSum = 0;
+    let kwhSum = 0;
+    for (let i = 0; i < applianceBreakdown.length; i++) {
+      costSum += applianceBreakdown[i].monthlyCost;
+      kwhSum += applianceBreakdown[i].monthlyKwh;
+    }
+    return { totalAppliancesMonthlyCost: costSum, totalAppliancesMonthlyKwh: kwhSum };
+  }, [applianceBreakdown]);
   const totalSeverity = getMonthlyCostSeverity(totalAppliancesMonthlyCost);
   const collapsedBreakdownLimit = isDesktopViewport && activeTips.length > 0 ? 5 : 3;
   const hasCollapsibleBreakdown = applianceBreakdown.length > collapsedBreakdownLimit;
@@ -578,7 +597,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
       </div>
 
       {appliances.length === 0 && (
-        <div className="p-3.5 sm:p-4 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-start sm:items-center gap-2.5 animate-fade-in">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-start sm:items-center gap-2.5 animate-fade-in">
           <LightbulbIcon size={17} className="text-amber-500 shrink-0 mt-0.5 sm:mt-0" />
           <div className="text-xs sm:text-sm">
             <strong className="text-[var(--text-heading)] block">No saved appliances yet</strong>
@@ -635,7 +654,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     <>
                       {getApplianceIcon(selectedAppliance.name, 14, "", selectedAppliance.category)}
                       <span className="truncate max-w-[115px] sm:max-w-[200px]">{selectedAppliance.name}</span>
-                      <span className="text-xs sm:text-sm font-mono text-sky-500 dark:text-sky-400 font-bold hidden xs:inline">
+                      <span className="horizon-tab-watts text-xs sm:text-sm font-mono font-bold hidden xs:inline">
                         ({formatWatts(selectedAppliance.signatureWatts)})
                       </span>
                     </>
@@ -648,7 +667,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   )}
                   <ChevronDownIcon
                     size={13}
-                    className={`transition-transform duration-200 shrink-0 ${isApplianceMenuOpen ? "rotate-180 text-sky-400" : "text-[var(--text-muted)]"}`}
+                    className={`transition-transform duration-200 shrink-0 ${isApplianceMenuOpen ? "rotate-180" : "opacity-80"}`}
                   />
                 </button>
               )}
@@ -686,19 +705,21 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             </div>
 
             {/* Searchable Appliance Popover Dropdown Menu */}
-            <AppliancePickerPopover
-              isOpen={isApplianceMenuOpen && appliances.length > 0}
-              onClose={() => setIsApplianceMenuOpen(false)}
-              appliances={sortedAppliances}
-              selectedIds={selectedId && selectedId !== "combined" && selectedId !== "live" ? [selectedId] : []}
-              onToggleOrSelect={(id) => handleSelectAppliance(id)}
-              title="Select Appliance"
-              trailingLabel="Typical Power"
-              mode="single"
-              align="left"
-              triggerRef={applianceTriggerRef}
-              ariaLabel="Select saved appliance"
-            />
+            {isApplianceMenuOpen && appliances.length > 0 && (
+              <AppliancePickerPopover
+                isOpen
+                onClose={() => setIsApplianceMenuOpen(false)}
+                appliances={sortedAppliances}
+                selectedIds={selectedId && selectedId !== "combined" && selectedId !== "live" ? [selectedId] : []}
+                onToggleOrSelect={(id) => handleSelectAppliance(id)}
+                title="Select Appliance"
+                trailingLabel="Typical Power"
+                mode="single"
+                align="left"
+                triggerRef={applianceTriggerRef}
+                ariaLabel="Select saved appliance"
+              />
+            )}
           </div>
 
           {/* Inline Customize Combo Filter (replaces redundant second toolbar row) */}
@@ -715,7 +736,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 }}
                 className="btn-vercel-secondary ww-analysis-customize-btn"
               >
-                <SlidersIcon size={13} className="text-sky-400" />
+                <SlidersIcon size={13} className="text-emerald-700 dark:text-emerald-400" />
                 <span>Customize ({selectedComboIds.length}/{appliances.length})</span>
                 <ChevronDownIcon
                   size={12}
@@ -723,36 +744,38 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 />
               </button>
 
-              <AppliancePickerPopover
-                isOpen={isComboFilterOpen}
-                onClose={() => setIsComboFilterOpen(false)}
-                appliances={appliances}
-                selectedIds={selectedComboIds}
-                onToggleOrSelect={(id) => {
-                  const isChecked = selectedComboIds.includes(id);
-                  if (isChecked && selectedComboIds.length <= 1) return;
-                  setSelectedComboIds((prev) =>
-                    isChecked ? prev.filter((item) => item !== id) : [...prev, id]
-                  );
-                }}
-                title="Active Devices"
-                mode="multi"
-                align="right"
-                triggerRef={comboTriggerRef}
-                minMultiSelected={1}
-                ariaLabel="Customize combined appliances"
-                headerAction={
-                  selectedComboIds.length < appliances.length
-                    ? {
-                        label: "Select All",
-                        onClick: () => setSelectedComboIds(appliances.map((a) => a.id))
-                      }
-                    : {
-                        label: "Clear (Keep 1)",
-                        onClick: () => setSelectedComboIds(appliances.length > 0 ? [appliances[0].id] : [])
-                      }
-                }
-              />
+              {isComboFilterOpen && (
+                <AppliancePickerPopover
+                  isOpen
+                  onClose={() => setIsComboFilterOpen(false)}
+                  appliances={appliances}
+                  selectedIds={selectedComboIds}
+                  onToggleOrSelect={(id) => {
+                    const isChecked = selectedComboIds.includes(id);
+                    if (isChecked && selectedComboIds.length <= 1) return;
+                    setSelectedComboIds((prev) =>
+                      isChecked ? prev.filter((item) => item !== id) : [...prev, id]
+                    );
+                  }}
+                  title="Active Devices"
+                  mode="multi"
+                  align="right"
+                  triggerRef={comboTriggerRef}
+                  minMultiSelected={1}
+                  ariaLabel="Customize combined appliances"
+                  headerAction={
+                    selectedComboIds.length < appliances.length
+                      ? {
+                          label: "Select All",
+                          onClick: () => setSelectedComboIds(appliances.map((a) => a.id))
+                        }
+                      : {
+                          label: "Clear (Keep 1)",
+                          onClick: () => setSelectedComboIds(appliances.length > 0 ? [appliances[0].id] : [])
+                        }
+                  }
+                />
+              )}
             </div>
           )}
         </div>
@@ -760,19 +783,22 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
       {/* Mobile-Only Instant KPI Summary Strip */}
       <div className="sm:hidden grid grid-cols-3 gap-1.5 p-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-center shadow-sm" aria-label="Mobile energy summary glance">
-        <div className="p-1">
+        <div className="p-1 min-w-0">
           <span className="text-xs text-[var(--text-muted)] block font-semibold">Projected</span>
-          <strong className="text-xs font-mono tabular-nums font-bold text-[var(--text-heading)] block mt-0.5 truncate">{formatPhp(projectedMonthlyCost)}</strong>
+          <strong className="text-xs font-sans tabular-nums font-bold text-[var(--text-heading)] block mt-0.5 truncate">{formatPhp(projectedMonthlyCost)}</strong>
           <span className="text-[11px] text-[var(--text-muted)] block">/ month</span>
         </div>
-        <div className="p-1 border-x border-[var(--border)]">
+        <div className="p-1 min-w-0 border-x border-[var(--border)]">
           <span className="text-xs text-emerald-700 dark:text-emerald-300 block font-semibold">You Save</span>
-          <strong className="text-xs font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 block mt-0.5 truncate">+{formatPhp(savedMonthlyCost)}</strong>
+          <strong className="text-xs font-sans tabular-nums font-bold text-emerald-600 dark:text-emerald-400 block mt-0.5 truncate">
+            <span style={{ marginRight: "1px" }}>+</span>
+            <span>{formatPhp(savedMonthlyCost)}</span>
+          </strong>
           <span className="text-[11px] text-emerald-700 dark:text-emerald-300 block">/ month</span>
         </div>
-        <div className="p-1">
+        <div className="p-1 min-w-0">
           <span className="text-xs text-[var(--text-muted)] block font-semibold">Budget</span>
-          <strong className={`text-xs font-mono tabular-nums font-bold block mt-0.5 truncate ${isBudgetExceeded ? "text-red-500" : budgetPct > 80 ? "text-amber-500" : "text-emerald-500"}`}>
+          <strong className={`text-xs font-sans tabular-nums font-bold block mt-0.5 truncate ${isBudgetExceeded ? "text-red-500" : budgetPct > 80 ? "text-amber-500" : "text-emerald-500"}`}>
             {budgetPct}%
           </strong>
           <span className="text-xs text-[var(--text-muted)] block truncate">{isBudgetExceeded ? "Over Budget" : "On Track"}</span>
@@ -854,13 +880,18 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     <div className="text-xs font-semibold text-[var(--text-muted)]">
                       Estimated Monthly Bill
                     </div>
-                    <div className={`text-3xl sm:text-4xl font-mono font-extrabold mt-0.5 tabular-nums tracking-tight ${monthlySeverity.textClass}`}>
+                    <div className="text-3xl sm:text-4xl font-mono font-extrabold mt-0.5 tabular-nums tracking-tight text-[var(--text-heading)]">
                       {formatPhp(projectedMonthlyCost)}
                     </div>
                   </div>
-                  <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
-                    {formatKwh(projectedMonthlyKwh, 1)} / 30 days
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border ${monthlySeverity.badgeClass}`}>
+                      {monthlySeverity.label}
+                    </span>
+                    <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
+                      {formatKwh(projectedMonthlyKwh, 1)} / 30 days
+                    </span>
+                  </div>
                 </div>
                 <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
                   <span>Day: <strong className="font-mono tabular-nums text-[var(--text-heading)]">{formatPhp(dailyCost)}</strong></span>
@@ -895,7 +926,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                             }}
                             className={`unit-toggle-btn px-2.5 py-1 min-h-[44px] lg:min-h-[32px] rounded text-xs font-semibold transition-colors ${
                               usageUnit === unit
-                                ? "bg-sky-600 text-white"
+                                ? "bg-emerald-600 text-white"
                                 : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                             }`}
                           >
@@ -961,12 +992,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 id="tariff-rate-container"
                 className={`pt-2.5 mt-1 border-t transition-all duration-300 ${
                   isTariffFocused
-                    ? "p-2.5 rounded-xl border border-sky-500 ring-2 ring-sky-500/30 bg-sky-500/10"
+                    ? "p-2.5 rounded-xl border border-emerald-500 bg-emerald-500/10"
                     : "border-[var(--border)]"
                 }`}
               >
                 {isTariffFocused && (
-                  <div className="mb-2 text-xs text-sky-800 dark:text-sky-200 flex items-center justify-between gap-2 font-medium">
+                  <div className="mb-2 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2 font-medium">
                     <span>
                       <strong>Step 1:</strong> Enter your electricity rate per kWh, then click <strong>Save Rate</strong>.
                     </span>
@@ -976,7 +1007,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         setIsTariffFocused(false);
                         onClearFocusTarget?.();
                       }}
-                      className="text-sky-600 dark:text-sky-300 hover:opacity-80 p-0.5"
+                      className="text-emerald-700 dark:text-emerald-300 hover:opacity-80 p-0.5"
                       aria-label="Dismiss guide"
                     >
                       <XIcon size={13} />
@@ -993,7 +1024,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => setIsMobileRateEditorOpen(true)}
-                      className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-2 text-xs text-sky-700 dark:text-sky-300 font-semibold hover:underline"
+                      className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-2 text-xs text-emerald-700 dark:text-emerald-300 font-semibold hover:underline"
                     >
                       Change Rate
                     </button>
@@ -1054,20 +1085,18 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               </div>
             </div>
 
-            {/* Integrated Monthly Budget Progress & Inline Goal Editor */}
-            <div className="mt-2.5 pt-2.5 border-t border-[var(--border)] space-y-2" aria-label="Monthly electricity budget progress">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${isBudgetExceeded ? "bg-red-500 animate-pulse" : budgetPct > 80 ? "bg-amber-400" : "bg-emerald-400"}`} />
+            {/* Integrated Monthly Budget Pacing Ribbon & Inline Goal Editor */}
+            <div className="ww-budget-ribbon mt-2.5 pt-2.5 border-t border-[var(--border)]" aria-label="Monthly electricity budget progress">
+              <div className="ww-budget-ribbon-head flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap min-w-0 text-xs">
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${isBudgetExceeded ? "bg-red-500 animate-pulse" : budgetPct > 80 ? "bg-amber-500" : "bg-emerald-500"}`} />
                   <span className="font-semibold text-[var(--text-heading)]">Monthly Budget:</span>
                   <span className="font-mono tabular-nums text-[var(--text-muted)]">₱{targetBudget.toLocaleString("en-PH")}</span>
-                  <span className={`px-2 py-0.5 rounded-full font-mono tabular-nums font-bold text-[11px] ${
-                    isBudgetExceeded
-                      ? "bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30"
-                      : budgetPct > 80
-                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-                      : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
-                  }`}>
+                  <span
+                    className={`ww-budget-headroom-badge font-mono tabular-nums ${
+                      isBudgetExceeded ? "is-over" : budgetPct > 80 ? "is-warn" : "is-safe"
+                    }`}
+                  >
                     {budgetPct}% · ₱{budgetDiff.toFixed(0)} {isBudgetExceeded ? "Over" : "Under"}
                   </span>
                 </div>
@@ -1076,7 +1105,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   <button
                     type="button"
                     onClick={() => setIsEditingBudget(true)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:underline min-h-[44px] sm:min-h-[28px]"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline min-h-[44px] sm:min-h-[28px]"
                     title="Change monthly electricity budget"
                   >
                     <SlidersIcon size={11} />
@@ -1085,22 +1114,19 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 )}
               </div>
 
-              <div className="w-full h-1.5 rounded-full bg-[var(--surface-sunken)] overflow-hidden">
+              <div className="ww-budget-ribbon-track" aria-hidden="true">
                 <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    isBudgetExceeded
-                      ? "bg-gradient-to-r from-red-500 to-rose-600"
-                      : budgetPct > 80
-                      ? "bg-gradient-to-r from-amber-400 to-orange-500"
-                      : "bg-gradient-to-r from-emerald-500 to-teal-400"
+                  className={`ww-budget-ribbon-fill ${
+                    isBudgetExceeded ? "is-over" : budgetPct > 80 ? "is-warn" : "is-safe"
                   }`}
                   style={{ width: `${Math.min(100, Math.max(3, budgetPct))}%` }}
                 />
+                <div className="ww-budget-ribbon-threshold" style={{ left: "80%" }} />
               </div>
 
               {isEditingBudget && (
-                <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-[var(--surface-sunken)] border border-sky-500/40 animate-fade-in">
-                  <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 pl-1">₱</span>
+                <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-[var(--surface-sunken)] border border-emerald-500/40 animate-fade-in">
+                  <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 pl-1">₱</span>
                   <input
                     type="number"
                     min="100"
@@ -1272,7 +1298,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               <div className="mt-3 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
                   <span>Current: <span className="font-mono tabular-nums line-through">{formatPhp(projectedMonthlyCost)}</span></span>
-                  <span className="text-sky-500 font-bold" aria-hidden="true">→</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-bold" aria-hidden="true">→</span>
                   <span>New Bill: <strong className="font-mono tabular-nums text-[var(--text-heading)]">{formatPhp(newMonthlyCost)}/mo</strong></span>
                 </div>
                 <div className="flex items-end justify-between gap-2 pt-1.5 border-t border-emerald-500/20">
@@ -1343,6 +1369,31 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     Total: {formatPhp(totalAppliancesMonthlyCost)}/mo
                   </span>
                 </div>
+
+                {applianceBreakdown.length >= 2 && totalAppliancesMonthlyCost > 0 && (
+                  <div className="py-2 space-y-1.5" aria-label="Monthly household spend mix">
+                    <div className="ww-cost-mix-bar">
+                      {(() => {
+                        const palette = ["#0d6e52", "#1f8a68", "#c25e1a", "#8f887b"];
+                        const sorted = [...applianceBreakdown].sort((a, b) => b.monthlyCost - a.monthlyCost);
+                        const top = sorted.slice(0, 3);
+                        const rest = sorted.slice(3).reduce((acc, s) => acc + s.monthlyCost, 0);
+                        const segs = rest > 0 ? [...top, { id: "__other", name: "Other", monthlyCost: rest }] : top;
+                        return segs.map((seg, idx) => {
+                          const pct = Math.max(2, (seg.monthlyCost / totalAppliancesMonthlyCost) * 100);
+                          return (
+                            <div
+                              key={seg.id}
+                              className="ww-cost-mix-seg"
+                              style={{ width: `${pct}%`, backgroundColor: palette[idx % palette.length] }}
+                              title={`${seg.name}: ${formatPhp(seg.monthlyCost)}/mo (${Math.round(pct)}%)`}
+                            />
+                          );
+                        });
+                      })()}
+                    </div>
+                  </div>
+                )}
 
                 <div className={isBreakdownExpanded && hasCollapsibleBreakdown ? "analysis-breakdown-scroll pr-1" : ""}>
                   {visibleBreakdownItems.map((item) => {
@@ -1451,7 +1502,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         Practical steps to cut your monthly electric bill
                       </p>
                     </div>
-                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/25 font-semibold shrink-0">
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-semibold shrink-0">
                       {activeTips.length} {activeTips.length === 1 ? "Tip" : "Tips"}
                     </span>
                   </div>
@@ -1468,7 +1519,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                           </span>
                         </div>
                         <p className="text-xs text-[var(--text-heading)] leading-relaxed break-words">
-                          <strong className="text-sky-700 dark:text-sky-300 font-semibold">Action: </strong>
+                          <strong className="text-emerald-700 dark:text-emerald-300 font-semibold">Action: </strong>
                           {tip.actionableStep}
                         </p>
                       </div>
@@ -1480,7 +1531,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   <button
                     type="button"
                     onClick={() => setIsTipsExpanded((prev) => !prev)}
-                    className="ww-touch-btn w-full mt-2.5 pt-2 border-t border-[var(--border)] text-xs text-sky-700 dark:text-sky-300 font-semibold flex items-center justify-between hover:underline min-h-[44px] sm:min-h-[34px]"
+                    className="ww-touch-btn w-full mt-2.5 pt-2 border-t border-[var(--border)] text-xs text-emerald-700 dark:text-emerald-300 font-semibold flex items-center justify-between hover:underline min-h-[44px] sm:min-h-[34px]"
                   >
                     <span>
                       {isTipsExpanded ? "Show Top 3 Tips Only ↑" : `Show ${activeTips.length - 3} More Helpful Tips ↓`}
@@ -1524,7 +1575,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               onClick={() => setIsMeasuredSectionOpen((prev) => !prev)}
               aria-expanded={isMeasuredSectionOpen}
               aria-controls="measured-session-analytics-body"
-              className="w-full px-4 sm:px-6 py-3.5 min-h-[48px] flex flex-wrap items-center justify-between gap-2 text-left hover:bg-slate-950/[0.02] dark:hover:bg-white/[0.02] transition-colors"
+              className="w-full px-4 sm:px-6 py-3.5 min-h-[48px] flex flex-wrap items-center justify-between gap-2 text-left hover:bg-[var(--surface-hover)] transition-colors"
             >
               <div className="min-w-0">
                 <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-heading)]">
@@ -1534,7 +1585,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   Last 7 days: <span className="font-mono font-semibold text-[var(--text-heading)]">{formatKwh(sessionSummary.totalKwh7d)} ({formatPhp(sessionSummary.totalCost7d)})</span> · {sessionSummary.totalSessions7d} runs
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300 shrink-0">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
                 <span>{isMeasuredSectionOpen ? "Hide Details" : "View Details"}</span>
                 <ChevronDownIcon
                   size={14}
@@ -1568,7 +1619,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     <div className="text-base sm:text-lg font-mono font-extrabold text-[var(--text-heading)] mt-0.5 tabular-nums">
                       {formatKwh(sessionSummary.totalKwh30d)}
                     </div>
-                    <div className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 tabular-nums">
+                    <div className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                       {formatPhp(sessionSummary.totalCost30d)} · {sessionSummary.totalSessions30d} runs
                     </div>
                   </div>
@@ -1651,7 +1702,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     onClick={() => setIsMeasuredHelpOpen((prev) => !prev)}
                     aria-expanded={isMeasuredHelpOpen}
                     aria-controls="measured-appliance-help"
-                    className="ww-touch-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans font-semibold bg-sky-500/10 hover:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25 transition-colors cursor-pointer shrink-0"
+                    className="ww-touch-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-sans font-semibold bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 transition-colors cursor-pointer shrink-0"
                   >
                     <HelpCircleIcon size={13} className="shrink-0" />
                     <span>{isMeasuredHelpOpen ? "Hide Help" : "How this works"}</span>
@@ -1663,10 +1714,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     id="measured-appliance-help"
                     role="region"
                     aria-label="How Measured by Appliance works"
-                    className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs text-[var(--text-heading)] space-y-1.5 animate-fade-in"
+                    className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-[var(--text-heading)] space-y-1.5 animate-fade-in"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
+                      <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                         <HelpCircleIcon size={14} className="shrink-0" />
                         <span>What this section does</span>
                       </span>
@@ -1674,7 +1725,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         type="button"
                         onClick={() => setIsMeasuredHelpOpen(false)}
                         aria-label="Close help explanation"
-                        className="ww-touch-btn inline-flex items-center justify-center p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-sky-500/15 transition-colors"
+                        className="ww-touch-btn inline-flex items-center justify-center p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-emerald-500/15 transition-colors"
                       >
                         <XIcon size={14} />
                       </button>
@@ -1763,7 +1814,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                                       "Daily Hours Synced"
                                     );
                                   }}
-                                  className="ww-touch-btn px-2.5 py-1 min-h-[36px] sm:min-h-[30px] rounded-lg text-[11px] font-semibold bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 transition-colors cursor-pointer shrink-0"
+                                  className="ww-touch-btn px-2.5 py-1 min-h-[36px] sm:min-h-[30px] rounded-lg text-[11px] font-semibold bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition-colors cursor-pointer shrink-0"
                                   title={`Update daily hours from ${Number(matchedApp.dailyHours ?? 4).toFixed(1)}h to measured ${rollup.avgDailyHours.toFixed(1)}h/day`}
                                 >
                                   Use Actual Hrs
@@ -1786,7 +1837,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                             ? `Showing all ${totalMeasuredRollups} tested appliances`
                             : `+ ${remainingMeasuredCount} more tested ${remainingMeasuredCount === 1 ? "appliance" : "appliances"}`}
                         </span>
-                        <span className="text-sky-700 dark:text-sky-300 font-bold hover:underline">
+                        <span className="text-emerald-700 dark:text-emerald-400 font-bold hover:underline">
                           {isMeasuredExpanded ? "Show Less ↑" : `View All (${totalMeasuredRollups}) ↓`}
                         </span>
                       </button>
@@ -1827,9 +1878,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Top Preview Toolbar (Hidden in print) */}
-            <div className="print-modal-header flex items-center justify-between gap-2 px-3 sm:px-6 py-2.5 sm:py-3 border-b border-[var(--border)] bg-[var(--surface)] text-xs print-hide shrink-0 min-w-0">
+            <div className="print-modal-header flex items-center justify-between gap-2 px-3 sm:px-6 py-2.5 sm:py-3 border-b border-[var(--border)] bg-[var(--bg-subtle)] text-xs print-hide shrink-0 min-w-0">
               <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-                <div className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
                   <FileTextIcon size={14} />
                 </div>
                 <div className="min-w-0">
@@ -1996,11 +2047,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     WattWatch Executive Energy Report
                   </h2>
                   <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-muted)] print-text-dark mt-1">
-                    <span>Date: <strong className="font-semibold text-slate-900 dark:text-slate-100 print-text-dark">{new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</strong></span>
+                    <span>Date: <strong className="font-semibold text-[var(--text-heading)] print-text-dark">{new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</strong></span>
                     <span className="text-[var(--text-muted)] print-hide select-none">·</span>
-                    <span>Smart Plug: <strong className="font-semibold text-slate-900 dark:text-slate-100 print-text-dark">WattWatch Smart Plug</strong></span>
+                    <span>Smart Plug: <strong className="font-semibold text-[var(--text-heading)] print-text-dark">WattWatch Smart Plug</strong></span>
                     <span className="text-[var(--text-muted)] print-hide select-none">·</span>
-                    <span>Tariff: <strong className="font-semibold text-slate-900 dark:text-slate-100 print-text-dark">₱{rate.toFixed(2)}/kWh</strong></span>
+                    <span>Tariff: <strong className="font-semibold text-[var(--text-heading)] print-text-dark">₱{rate.toFixed(2)}/kWh</strong></span>
                     <span className="text-[var(--text-muted)] print-hide select-none">·</span>
                     <span>Empty Plug: <strong className="font-semibold text-emerald-700 dark:text-emerald-400 print-text-dark">-{formatWatts(baselineWatts)}</strong></span>
                   </div>
@@ -2042,7 +2093,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   <span className="text-xs uppercase tracking-wider text-[var(--text-muted)] print-text-dark block font-semibold">
                     Projected Bill
                   </span>
-                  <div className="text-xl sm:text-2xl font-bold text-sky-600 dark:text-sky-400 print-text-dark mt-1">
+                  <div className="text-xl sm:text-2xl font-bold text-emerald-700 dark:text-emerald-400 print-text-dark mt-1">
                     {formatPhp(totalAppliancesMonthlyCost > 0 ? totalAppliancesMonthlyCost : projectedMonthlyCost)}
                   </div>
                   <span className="text-xs text-[var(--text-muted)] print-text-dark block mt-0.5 leading-snug">
@@ -2086,7 +2137,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
-                              <span className="shrink-0 text-sky-600 dark:text-sky-400">
+                              <span className="shrink-0 text-emerald-700 dark:text-emerald-400">
                                 {getApplianceIcon(item.name, 14, "", item.category)}
                               </span>
                               <span className="text-xs font-sans font-bold text-[var(--text-heading)] ww-wrap-anywhere">
@@ -2128,10 +2179,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                         applianceBreakdown.map((item) => {
                           const pct = totalAppliancesMonthlyCost > 0 ? (item.monthlyCost / totalAppliancesMonthlyCost) * 100 : 0;
                           return (
-                            <tr key={item.id} className="hover:bg-[var(--surface-sunken)]/50 print-bg-light transition-colors">
+                            <tr key={item.id} className="hover:bg-[var(--surface-hover)] print-bg-light transition-colors">
                               <td className="py-2.5 px-3 text-left">
                                 <div className="flex items-center gap-2 font-sans font-semibold text-[var(--text-heading)] print-text-dark">
-                                  <span className="shrink-0 text-sky-600 dark:text-sky-400 print-text-dark">
+                                  <span className="shrink-0 text-emerald-700 dark:text-emerald-400 print-text-dark">
                                     {getApplianceIcon(item.name, 14, "", item.category)}
                                   </span>
                                   <span className="text-xs sm:text-sm font-semibold">{item.name}</span>
@@ -2147,19 +2198,19 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                                   </div>
                                 )}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono font-medium text-slate-800 dark:text-slate-100 print-text-dark">
+                              <td className="py-2.5 px-3 text-right font-mono font-medium text-[var(--text-heading)] print-text-dark">
                                 {formatWatts(item.signatureWatts)}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono font-medium text-slate-800 dark:text-slate-100 print-text-dark">
+                              <td className="py-2.5 px-3 text-right font-mono font-medium text-[var(--text-heading)] print-text-dark">
                                 {item.appHours}h/day
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono font-medium text-slate-800 dark:text-slate-100 print-text-dark">
+                              <td className="py-2.5 px-3 text-right font-mono font-medium text-[var(--text-heading)] print-text-dark">
                                 {formatKwh(item.monthlyKwh, 1)}
                               </td>
                               <td className="py-2.5 px-3 text-right font-mono font-bold text-xs sm:text-sm text-[var(--text-heading)] print-text-dark">
                                 {formatPhp(item.monthlyCost)}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono font-semibold text-sky-600 dark:text-sky-400 print-text-dark">
+                              <td className="py-2.5 px-3 text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400 print-text-dark">
                                 {pct.toFixed(1)}%
                               </td>
                             </tr>
@@ -2185,13 +2236,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                           <td className="py-2.5 px-3 text-right text-[var(--text-muted)] print-text-dark font-normal">
                             —
                           </td>
-                          <td className="py-2.5 px-3 text-right text-slate-900 dark:text-slate-100 print-text-dark">
+                          <td className="py-2.5 px-3 text-right text-[var(--text-heading)] print-text-dark">
                             {formatKwh(totalAppliancesMonthlyKwh, 1)}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-xs sm:text-sm text-sky-600 dark:text-sky-400 print-text-dark">
+                          <td className="py-2.5 px-3 text-right text-xs sm:text-sm text-emerald-700 dark:text-emerald-400 print-text-dark">
                             {formatPhp(totalAppliancesMonthlyCost)}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-sky-600 dark:text-sky-400 print-text-dark">
+                          <td className="py-2.5 px-3 text-right text-emerald-700 dark:text-emerald-400 print-text-dark">
                             100.0%
                           </td>
                         </tr>
@@ -2228,14 +2279,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                               {tip.impactBadge}
                             </span>
                           </div>
-                          <p className="text-[11.5px] text-slate-600 dark:text-slate-300 print-text-dark leading-relaxed">
+                          <p className="text-[11.5px] text-[var(--text-muted)] print-text-dark leading-relaxed">
                             {tip.description}
                           </p>
                         </div>
 
                         {tip.actionableStep && (
-                          <div className="text-[11.5px] text-slate-800 dark:text-slate-200 print-text-dark pt-1 border-t border-[var(--border)] print-border-light">
-                            <strong className="text-sky-600 dark:text-sky-400 font-semibold print-text-dark">Action: </strong>
+                          <div className="text-[11.5px] text-[var(--text-heading)] print-text-dark pt-1 border-t border-[var(--border)] print-border-light">
+                            <strong className="text-emerald-700 dark:text-emerald-400 font-semibold print-text-dark">Action: </strong>
                             <span>{tip.actionableStep}</span>
                           </div>
                         )}
@@ -2253,17 +2304,17 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               <div className="p-3 rounded-xl bg-[var(--surface-sunken)] print-bg-light border border-[var(--border)] print-border-light text-xs space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 font-bold text-[var(--text-heading)] print-text-dark text-xs">
-                    <ShieldCheckIcon size={13} className="text-sky-500 print-hide shrink-0" />
+                    <ShieldCheckIcon size={13} className="text-emerald-600 dark:text-emerald-400 print-hide shrink-0" />
                     <span>How Estimates Are Calculated</span>
                   </div>
-                  <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20 print-text-dark shrink-0">
+                  <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 print-text-dark shrink-0">
                     Verified Plug Accuracy
                   </span>
                 </div>
-                <div className="text-slate-700 dark:text-slate-300 print-text-dark leading-relaxed text-xs space-y-1">
+                <div className="text-[var(--text-muted)] print-text-dark leading-relaxed text-xs space-y-1">
                   <p>
                     <strong>Appliance power only: </strong>We automatically subtract the smart plug&apos;s own{" "}
-                    <strong className="font-semibold text-slate-900 dark:text-slate-100">{formatWatts(baselineWatts)}</strong>{" "}
+                    <strong className="font-semibold text-[var(--text-heading)]">{formatWatts(baselineWatts)}</strong>{" "}
                     standby draw so only your appliance&apos;s power is counted.
                   </p>
                   <p>

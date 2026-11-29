@@ -47,21 +47,33 @@ export const createBrowserSupabaseClient = (): SupabaseClient => {
   return browserClient;
 };
 
+let serverAnonClient: SupabaseClient | null = null;
+let serverAdminClient: SupabaseClient | null = null;
+let serverAdminCacheKey = "";
+
 export const createServerSupabaseAnon = () => {
-  return createClient(supabaseUrl, supabaseAnonKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false
-    }
-  });
+  if (!serverAnonClient) {
+    serverAnonClient = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false
+      }
+    });
+  }
+  return serverAnonClient;
 };
 
 export const createServerSupabaseAdmin = () => {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || supabaseAnonKey;
-  return createClient(supabaseUrl, serviceKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false
-    }
-  });
+  const cacheKey = `${supabaseUrl}|${serviceKey}`;
+  if (!serverAdminClient || serverAdminCacheKey !== cacheKey) {
+    serverAdminCacheKey = cacheKey;
+    serverAdminClient = createClient(supabaseUrl, serviceKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false
+      }
+    });
+  }
+  return serverAdminClient;
 };

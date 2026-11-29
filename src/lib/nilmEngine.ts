@@ -122,17 +122,31 @@ const SMPS_KEYWORDS = [
   "legion"
 ];
 
+const SHORT_KEYWORD_REGEX_CACHE = new Map<string, RegExp>();
+const LOAD_PHYSICS_CACHE = new Map<
+  string,
+  { loadClass: LoadPhysicsClass; alpha: number; expectedPf: number }
+>();
+
 function clamp(val: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, val));
 }
 
 function matchesKeyword(haystack: string, keywords: string[]): boolean {
-  return keywords.some((kw) => {
+  for (let i = 0; i < keywords.length; i++) {
+    const kw = keywords[i];
     if (kw.length <= 2) {
-      return new RegExp(`\\b${kw}\\b`, "i").test(haystack);
+      let regex = SHORT_KEYWORD_REGEX_CACHE.get(kw);
+      if (!regex) {
+        regex = new RegExp(`\\b${kw}\\b`, "i");
+        SHORT_KEYWORD_REGEX_CACHE.set(kw, regex);
+      }
+      if (regex.test(haystack)) return true;
+    } else if (haystack.includes(kw)) {
+      return true;
     }
-    return haystack.includes(kw);
-  });
+  }
+  return false;
 }
 
 /**
@@ -146,26 +160,34 @@ export function classifyLoadPhysics(appliance: ApplianceRecord): {
   alpha: number;
   expectedPf: number;
 } {
+  const isLowPowerSmps = (appliance.signatureWatts || 0) > 0 && appliance.signatureWatts < 25 ? "1" : "0";
+  const cacheKey = `${appliance.category ?? ""}|${appliance.name ?? ""}|${isLowPowerSmps}`;
+  const cached = LOAD_PHYSICS_CACHE.get(cacheKey);
+  if (cached) return cached;
+
   const haystack = `${appliance.category ?? ""} ${appliance.name ?? ""}`.toLowerCase();
 
+  let result: { loadClass: LoadPhysicsClass; alpha: number; expectedPf: number };
   // Inverter VFD compressors regulate speed electronically (near-constant power, higher PFC than induction motors)
   if (
     haystack.includes("inverter") &&
     matchesKeyword(haystack, ["aircon", "air con", "air conditioner", "ac", "fridge", "refrigerator", "freezer", "chiller"])
   ) {
-    return { loadClass: "motor", alpha: 0.25, expectedPf: 0.88 };
+    result = { loadClass: "motor", alpha: 0.25, expectedPf: 0.88 };
+  } else if (matchesKeyword(haystack, RESISTIVE_KEYWORDS)) {
+    result = { loadClass: "resistive", alpha: 2, expectedPf: 0.98 };
+  } else if (matchesKeyword(haystack, MOTOR_KEYWORDS)) {
+    result = { loadClass: "motor", alpha: 1, expectedPf: 0.72 };
+  } else if (matchesKeyword(haystack, SMPS_KEYWORDS)) {
+    result = { loadClass: "smps", alpha: 0, expectedPf: isLowPowerSmps === "1" ? 0.52 : 0.65 };
+  } else {
+    result = { loadClass: "mixed", alpha: 1, expectedPf: 0.85 };
   }
-  if (matchesKeyword(haystack, RESISTIVE_KEYWORDS)) {
-    return { loadClass: "resistive", alpha: 2, expectedPf: 0.98 };
+
+  if (LOAD_PHYSICS_CACHE.size < 512) {
+    LOAD_PHYSICS_CACHE.set(cacheKey, result);
   }
-  if (matchesKeyword(haystack, MOTOR_KEYWORDS)) {
-    return { loadClass: "motor", alpha: 1, expectedPf: 0.72 };
-  }
-  if (matchesKeyword(haystack, SMPS_KEYWORDS)) {
-    const isLowPowerAdapter = (appliance.signatureWatts || 0) > 0 && appliance.signatureWatts < 25;
-    return { loadClass: "smps", alpha: 0, expectedPf: isLowPowerAdapter ? 0.52 : 0.65 };
-  }
-  return { loadClass: "mixed", alpha: 1, expectedPf: 0.85 };
+  return result;
 }
 
 /**

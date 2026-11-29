@@ -68,10 +68,16 @@ export async function GET(req: NextRequest) {
     const deviceId = searchParams.get("deviceId") || "smart-wire-01";
     const supabase = createAuthedClient(token, supabaseConfig);
 
-    const {
-      data: { user },
-      error: userErr
-    } = await supabase.auth.getUser(token);
+    const [
+      {
+        data: { user },
+        error: userErr
+      },
+      { data: statusRpc, error: statusErr }
+    ] = await Promise.all([
+      supabase.auth.getUser(token),
+      supabase.rpc("get_device_pairing_status", { p_device_id: deviceId })
+    ]);
 
     if (userErr || !user || user.is_anonymous) {
       return NextResponse.json(
@@ -79,12 +85,6 @@ export async function GET(req: NextRequest) {
         { status: 401 }
       );
     }
-
-    // Primary path: single SECURITY DEFINER RPC (safe pre-pairing status, never exposes pairing_code or other tenant load)
-    const { data: statusRpc, error: statusErr } = await supabase.rpc(
-      "get_device_pairing_status",
-      { p_device_id: deviceId }
-    );
 
     if (!statusErr && statusRpc && typeof statusRpc === "object") {
       return NextResponse.json({
@@ -167,7 +167,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json().catch(() => ({}));
+    const authHeader = req.headers.get("authorization") || "";
+    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+    const supabaseConfig = getSupabaseConfig();
+    const supabase = token && supabaseConfig ? createAuthedClient(token, supabaseConfig) : null;
+
+    const bodyPromise = req.json().catch(() => ({}));
+    const userPromise = supabase
+      ? supabase.auth.getUser(token)
+      : Promise.resolve({ data: { user: null }, error: null } as const);
+
+    const [
+      body,
+      {
+        data: { user },
+        error: userErr
+      }
+    ] = await Promise.all([bodyPromise, userPromise]);
+
     if (req.method === "POST" && body && typeof body !== "object") {
       return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
     }
@@ -184,9 +201,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const authHeader = req.headers.get("authorization") || "";
-    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-
     if (!token) {
       return NextResponse.json(
         { error: "Please sign in with your email and password account first." },
@@ -194,19 +208,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const supabaseConfig = getSupabaseConfig();
-    if (!supabaseConfig) {
+    if (!supabaseConfig || !supabase) {
       return NextResponse.json(
         { error: "Server authentication is not configured." },
         { status: 503 }
       );
     }
-
-    const supabase = createAuthedClient(token, supabaseConfig);
-    const {
-      data: { user },
-      error: userErr
-    } = await supabase.auth.getUser(token);
 
     if (userErr || !user || user.is_anonymous) {
       return NextResponse.json(
@@ -398,14 +405,16 @@ export async function DELETE(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const body = await req.json().catch(() => ({}));
-    const deviceId = searchParams.get("deviceId") || body.deviceId || "smart-wire-01";
     const supabase = createAuthedClient(token, supabaseConfig);
 
-    const {
-      data: { user },
-      error: userErr
-    } = await supabase.auth.getUser(token);
+    const [
+      body,
+      {
+        data: { user },
+        error: userErr
+      }
+    ] = await Promise.all([req.json().catch(() => ({})), supabase.auth.getUser(token)]);
+    const deviceId = searchParams.get("deviceId") || body.deviceId || "smart-wire-01";
 
     if (userErr || !user || user.is_anonymous) {
       return NextResponse.json(

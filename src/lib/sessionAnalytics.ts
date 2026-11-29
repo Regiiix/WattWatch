@@ -34,17 +34,45 @@ export interface SessionAnalyticsSummary {
 
 const MS_PER_DAY = 86_400_000;
 
+let manilaDateKeyFormatter: Intl.DateTimeFormat | null = null;
+let manilaWeekdayFormatter: Intl.DateTimeFormat | null = null;
+
+try {
+  manilaDateKeyFormatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+  manilaWeekdayFormatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila",
+    weekday: "short"
+  });
+} catch {
+  manilaDateKeyFormatter = null;
+  manilaWeekdayFormatter = null;
+}
+
 function toManilaDateKey(ms: number): string {
-  try {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Manila",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit"
-    }).format(new Date(ms));
-  } catch {
-    return new Date(ms + 8 * 3_600_000).toISOString().slice(0, 10);
+  if (manilaDateKeyFormatter) {
+    try {
+      return manilaDateKeyFormatter.format(ms);
+    } catch {
+      // Fallback below
+    }
   }
+  return new Date(ms + 8 * 3_600_000).toISOString().slice(0, 10);
+}
+
+function toManilaWeekday(ms: number): string {
+  if (manilaWeekdayFormatter) {
+    try {
+      return manilaWeekdayFormatter.format(ms);
+    } catch {
+      // Fallback below
+    }
+  }
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(ms + 8 * 3_600_000).getUTCDay()];
 }
 
 /**
@@ -72,13 +100,7 @@ export function aggregateSessionAnalytics(
   for (let i = 6; i >= 0; i--) {
     const dayNoonMs = todayStart - i * MS_PER_DAY + 12 * 3_600_000;
     const key = toManilaDateKey(dayNoonMs);
-    const label =
-      i === 0
-        ? "Today"
-        : new Intl.DateTimeFormat("en-US", {
-            timeZone: "Asia/Manila",
-            weekday: "short"
-          }).format(new Date(dayNoonMs));
+    const label = i === 0 ? "Today" : toManilaWeekday(dayNoonMs);
     const bucket: DailyUsageBucket = {
       dateKey: key,
       dayLabel: label,
@@ -97,6 +119,11 @@ export function aggregateSessionAnalytics(
   let totalCost30d = 0;
   let totalSessions30d = 0;
   const activeDayKeys7d = new Set<string>();
+
+  const applianceById = new Map<string, ApplianceRecord>();
+  for (const app of appliances) {
+    applianceById.set(app.id, app);
+  }
 
   interface AppAcc {
     applianceId: string;
@@ -150,7 +177,7 @@ export function aggregateSessionAnalytics(
 
       const appId = s.applianceId || s.applianceName || "unknown";
       const existing = appAccMap.get(appId);
-      const matchedProfile = appliances.find((a) => a.id === appId);
+      const matchedProfile = applianceById.get(appId);
       const displayName = matchedProfile?.name || s.applianceName || "Appliance";
 
       if (existing) {

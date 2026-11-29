@@ -254,12 +254,12 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
     >
       {isMobileSheet && (
         <div className="w-full flex items-center justify-center pt-2.5 pb-1 shrink-0">
-          <div className="w-12 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+          <div className="w-12 h-1 rounded-full bg-[var(--border-hover)]" />
         </div>
       )}
 
       {topOption && (
-        <div className="p-2.5 border-b-2 border-sky-500/25 bg-gradient-to-r from-sky-500/10 via-slate-50 to-emerald-500/10 dark:from-sky-500/14 dark:via-slate-800/90 dark:to-emerald-500/12">
+        <div className="p-2.5 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
           <button
             type="button"
             role="option"
@@ -278,13 +278,13 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                 {topOption.description}
               </span>
             </div>
-            {topOption.isSelected && <CheckIcon size={14} className="shrink-0 text-sky-600 dark:text-sky-400" />}
+            {topOption.isSelected && <CheckIcon size={14} className="shrink-0 text-emerald-700 dark:text-emerald-400" />}
           </button>
         </div>
       )}
 
       {topSlot && (
-        <div className="border-b border-[var(--border)] bg-[var(--surface-sunken)]/60">
+        <div className="border-b border-[var(--border)] bg-[var(--surface-sunken)]">
           {topSlot}
         </div>
       )}
@@ -302,7 +302,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
               <button
                 type="button"
                 onClick={headerAction.onClick}
-                className="text-xs font-mono text-sky-600 dark:text-sky-400 hover:underline font-bold shrink-0 min-h-[44px] sm:min-h-[36px] px-2 -my-1 inline-flex items-center"
+                className="text-xs font-mono text-emerald-700 dark:text-emerald-400 hover:underline font-bold shrink-0 min-h-[44px] sm:min-h-[36px] px-2 -my-1 inline-flex items-center"
               >
                 {headerAction.label}
               </button>
@@ -316,7 +316,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close bottom sheet"
-                className="ww-touch-btn p-1.5 -mr-1 rounded-full text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center"
+                className="ww-touch-btn p-1.5 rounded-full text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] inline-flex items-center justify-center"
               >
                 <XIcon size={16} />
               </button>
@@ -349,7 +349,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
-              className="analysis-popover-search w-full min-w-0 block text-left rounded-lg text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/25"
+              className="analysis-popover-search w-full min-w-0 block text-left rounded-lg text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-emerald-600 focus:ring-2"
             />
             {query && (
               <button
@@ -359,7 +359,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                   searchInputRef.current?.focus();
                 }}
                 aria-label="Clear search"
-                className="absolute right-0.5 touch-target rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)]"
+                className="absolute right-1 touch-target rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)]"
               >
                 <XIcon size={14} />
               </button>
@@ -378,8 +378,8 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                   onClick={() => setActiveCategory(cat)}
                   className={`analysis-popover-cat-btn rounded-full text-xs font-mono font-semibold whitespace-nowrap border transition-colors ${
                     active
-                      ? "bg-sky-600 text-white border-sky-700 dark:bg-sky-500/25 dark:text-sky-200 dark:border-sky-400/60 shadow-xs"
-                      : "bg-white dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:border-sky-500 hover:text-sky-700 dark:hover:text-sky-300"
+                      ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                      : "bg-[var(--surface)] text-[var(--text)] border-[var(--border)] hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400"
                   }`}
                 >
                   {formatCategoryLabel(cat)}
@@ -405,7 +405,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                 setQuery("");
                 setActiveCategory("All");
               }}
-              className="ww-touch-btn px-3 py-1.5 min-h-[44px] sm:min-h-[32px] text-xs font-mono font-bold text-sky-700 dark:text-sky-300 hover:underline rounded-lg"
+              className="ww-touch-btn px-3 py-1.5 min-h-[44px] sm:min-h-[32px] text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline rounded-lg"
             >
               Reset Filter
             </button>
@@ -437,7 +437,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <span className="shrink-0 text-sky-600 dark:text-sky-400">
+                  <span className="shrink-0 text-emerald-700 dark:text-emerald-400">
                     {getApplianceIcon(app.name, 15, "", app.category)}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -456,7 +456,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
                     {formatWatts(app.signatureWatts)}
                   </span>
                   {isSelected && (
-                    <CheckIcon size={14} className="text-sky-600 dark:text-sky-400 shrink-0" />
+                    <CheckIcon size={14} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
                   )}
                 </div>
               </button>
@@ -465,7 +465,7 @@ export const AppliancePickerPopover: React.FC<AppliancePickerPopoverProps> = ({
         )}
       </div>
       {footerSlot && (
-        <div className="border-t border-[var(--border)] bg-[var(--surface-sunken)]/70">
+        <div className="border-t border-[var(--border)] bg-[var(--surface-sunken)]">
           {footerSlot}
         </div>
       )}

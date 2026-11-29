@@ -273,7 +273,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <UserIcon size={18} />
             </div>
             <div className="min-w-0">
-              <h2 id="account-modal-title" className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
+              <h2 id="account-modal-title" className="text-base font-bold tracking-tight text-[var(--text-heading)]">
                 {user ? "Your WattWatch Profile" : isForgot ? "Reset Your Password" : isRegister ? "Create Free Account" : "Sign In to Your Dashboard"}
               </h2>
               <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] font-medium">
@@ -284,7 +284,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors shrink-0"
+            className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors shrink-0"
             aria-label="Close dialog"
           >
             <XIcon size={18} />
@@ -294,20 +294,20 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         {user ? (
           <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="ww-modal-body p-4 sm:p-5 space-y-4">
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 shadow-inner">
+            <div className="p-4 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border)] shadow-inner">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-bold">Signed in as</span>
+                <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-bold">Signed in as</span>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   <span>Cloud Active</span>
                 </span>
               </div>
-              <span className="text-base font-mono font-bold text-slate-900 dark:text-white block truncate">
+              <span className="text-base font-mono font-bold text-[var(--text-heading)] block truncate">
                 {user.email}
               </span>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+            <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed font-medium">
               Your calibrated appliances, electricity tariff rates, and monthly budget protection are saved securely to your private cloud profile.
             </p>
 
@@ -327,7 +327,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     height={40}
                     loading="eager"
                     decoding="sync"
-                    className="w-10 h-10 rounded-xl shadow-sm border border-emerald-500/30 shrink-0 object-cover bg-slate-900"
+                    className="w-10 h-10 rounded-xl shadow-sm border border-emerald-500/30 shrink-0 object-cover bg-[var(--surface)]"
                   />
                   <div className="min-w-0">
                     <span className="text-xs sm:text-sm font-bold text-[var(--text-heading)] block truncate">
@@ -469,7 +469,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   <button
                     type="button"
                     onClick={() => switchAuthMode("forgot")}
-                    className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium bg-transparent border-none px-2 py-2.5 min-h-[44px] cursor-pointer inline-flex items-center"
+                    className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-medium bg-transparent border-none px-2 py-2.5 min-h-[44px] cursor-pointer inline-flex items-center"
                   >
                     Forgot password?
                   </button>

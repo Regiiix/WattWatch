@@ -2,6 +2,10 @@
 const nextConfig = {
   reactStrictMode: true,
   compress: true,
+  poweredByHeader: false,
+  images: {
+    formats: ["image/avif", "image/webp"]
+  },
   // Target modern browsers — strips Array.at, Object.fromEntries and similar
   // polyfills that are natively supported since Chrome 92+/Safari 15.4+.
   // Aligns with the browserslist field in package.json.

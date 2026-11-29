@@ -38,7 +38,7 @@ const WattWatchAuthenticatedWorkspace = dynamic(
           <div className="auth-page-wrapper">
             <div className="auth-scenic-stage">
               <div className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="w-8 h-8 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mb-4" />
+                <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
                 <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
                   Loading WattWatch Dashboard...
                 </span>
@@ -283,7 +283,7 @@ function WattWatchAuthGate() {
         <div className="auth-page-wrapper">
           <div className="auth-scenic-stage">
             <div className="auth-session-boot flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-8 h-8 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mb-4" />
+              <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
               <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
                 Connecting to WattWatch...
               </span>

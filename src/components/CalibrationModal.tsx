@@ -802,7 +802,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
         <div className="ww-modal-header shrink-0 px-4 sm:px-6 pt-3.5 sm:pt-5 pb-2.5 sm:pb-3 border-b border-[var(--border)] bg-[var(--surface-card)]">
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)] mb-2.5 min-w-0">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
                 {getApplianceIcon(applianceName || (isMultiMode ? "variable" : "appliance"), 16)}
               </div>
               <div className="min-w-0">
@@ -842,17 +842,17 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
             <div className="grid grid-cols-3 gap-2">
               <div
                 className={`h-1.5 rounded-full transition-all ${
-                  step >= 1 ? "bg-sky-600 dark:bg-sky-400" : "bg-slate-200 dark:bg-slate-800"
+                  step >= 1 ? "bg-emerald-600 dark:bg-emerald-400" : "bg-[var(--border)]"
                 }`}
               />
               <div
                 className={`h-1.5 rounded-full transition-all ${
-                  step >= 2 ? "bg-sky-600 dark:bg-sky-400" : "bg-slate-200 dark:bg-slate-800"
+                  step >= 2 ? "bg-emerald-600 dark:bg-emerald-400" : "bg-[var(--border)]"
                 }`}
               />
               <div
                 className={`h-1.5 rounded-full transition-all ${
-                  step >= 3 ? "bg-sky-600 dark:bg-sky-400" : "bg-slate-200 dark:bg-slate-800"
+                  step >= 3 ? "bg-emerald-600 dark:bg-emerald-400" : "bg-[var(--border)]"
                 }`}
               />
             </div>
@@ -862,7 +862,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <div
                 className={
                   step === 1
-                    ? "text-sky-700 dark:text-sky-300 font-bold"
+                    ? "text-emerald-700 dark:text-emerald-300 font-bold"
                     : step > 1
                     ? "text-emerald-700 dark:text-emerald-400 font-semibold"
                     : "text-[var(--text-muted)] font-medium"
@@ -875,7 +875,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <div
                 className={`text-center ${
                   step === 2
-                    ? "text-sky-700 dark:text-sky-300 font-bold"
+                    ? "text-emerald-700 dark:text-emerald-300 font-bold"
                     : step > 2
                     ? "text-emerald-700 dark:text-emerald-400 font-semibold"
                     : "text-[var(--text-muted)] font-medium"
@@ -887,7 +887,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <div
                 className={`text-right ${
                   step === 3
-                    ? "text-sky-700 dark:text-sky-300 font-bold"
+                    ? "text-emerald-700 dark:text-emerald-300 font-bold"
                     : "text-[var(--text-muted)] font-medium"
                 }`}
               >
@@ -971,9 +971,9 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
             )}
 
             {isRetestMode && initialAppliance && (
-              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-800 dark:text-sky-300">
+              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-800 dark:text-emerald-300">
                 <div className="flex items-center gap-2 min-w-0">
-                  <RotateCwIcon size={14} className="text-sky-600 dark:text-sky-400 shrink-0" />
+                  <RotateCwIcon size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span className="truncate">
                     Retesting: <strong>{initialAppliance.name}</strong> (Saving updates this profile)
                   </span>
@@ -984,7 +984,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     setIsRetestMode(false);
                     setApplianceName("");
                   }}
-                  className="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline shrink-0 ml-2"
+                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline shrink-0 ml-2"
                 >
                   + Calibrate as New Appliance instead
                 </button>
@@ -1024,7 +1024,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       onClick={() => handleSelectQuickChip(chip)}
                       className={`px-3 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-full text-xs font-mono transition-all inline-flex items-center gap-1.5 border ${
                         isSelected
-                          ? "bg-sky-500/20 text-sky-400 border-sky-400/50 font-semibold shadow-sm"
+                          ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/50 font-semibold shadow-sm"
                           : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--border-hover)] hover:text-[var(--text-heading)]"
                       }`}
                     >
@@ -1037,24 +1037,24 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
               {/* Contextual In-Flow Appliance Testing Guidance - ONLY when proper naming/input is set */}
               {currentTestingGuide && (
-                <div className="mt-2 p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs space-y-1.5 animate-fade-in shadow-sm">
+                <div className="mt-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs space-y-1.5 animate-fade-in shadow-sm">
                   <div className="flex items-center justify-between gap-1 flex-wrap">
-                    <span className="inline-flex items-center gap-1.5 font-bold text-sky-800 dark:text-sky-300">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-300">
                       <LightbulbIcon size={14} className="text-amber-500 shrink-0" />
                       <span>Recommended Test Setting:</span>
                     </span>
-                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
+                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
                       Expected: {currentTestingGuide.expectedWattsRange}
                     </span>
                   </div>
-                  <div className="px-2.5 py-1.5 rounded-lg bg-[var(--surface)] border border-sky-500/20">
-                    <p className="text-slate-800 dark:text-slate-100 font-semibold leading-snug">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-[var(--surface)] border border-emerald-500/25">
+                    <p className="text-[var(--text-heading)] font-semibold leading-snug">
                       {currentTestingGuide.recommendedSetting}
                     </p>
                   </div>
                   {currentTestingGuide.isMultiModeRecommended && !isMultiMode && (
-                    <div className="pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-2 text-xs flex-wrap">
-                      <span className="text-slate-600 dark:text-slate-300 font-medium">
+                    <div className="pt-1.5 border-t border-emerald-500/20 flex items-center justify-between gap-2 text-xs flex-wrap">
+                      <span className="text-[var(--text-muted)] font-medium">
                         <LightbulbIcon size={12} className="inline mr-1 text-amber-500 shrink-0" />
                         <span>Has multiple states ({currentTestingGuide.multiModeDetails?.mode1} vs {currentTestingGuide.multiModeDetails?.mode2}).</span>
                       </span>
@@ -1075,7 +1075,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                             setActiveGuideTip(currentTestingGuide.multiModeDetails.tip);
                           }
                         }}
-                        className="text-sky-600 dark:text-sky-400 font-bold hover:underline shrink-0"
+                        className="text-emerald-700 dark:text-emerald-400 font-bold hover:underline shrink-0"
                       >
                         Switch to Multiple Speeds Mode →
                       </button>
@@ -1100,7 +1100,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   }`}
                 >
-                  <ZapIcon size={13} className={!isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
+                  <ZapIcon size={13} className={!isMultiMode ? "text-emerald-600 dark:text-emerald-400" : "text-[var(--text-muted)]"} />
                   <span>Single Power Appliance</span>
                 </button>
                 <button
@@ -1116,7 +1116,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                   }`}
                 >
-                  <SlidersIcon size={13} className={isMultiMode ? "text-sky-400" : "text-[var(--text-muted)]"} />
+                  <SlidersIcon size={13} className={isMultiMode ? "text-emerald-600 dark:text-emerald-400" : "text-[var(--text-muted)]"} />
                   <span>Multi-Setting (Variable) Appliance</span>
                 </button>
               </div>
@@ -1133,7 +1133,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       : "Sensor offline · Using rated nameplate values"}
                   </span>
                 </div>
-                <span className="font-mono text-xs text-sky-500 font-semibold shrink-0">10s Quick Check</span>
+                <span className="font-mono text-xs text-emerald-700 dark:text-emerald-400 font-semibold shrink-0">10s Quick Check</span>
               </div>
             )}
 
@@ -1149,7 +1149,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <div className="space-y-3 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {isLive ? (
-                    <div className="p-3 rounded-xl bg-[var(--surface)] border border-sky-500/30 flex flex-col justify-between gap-2 min-w-0">
+                    <div className="p-3 rounded-xl bg-[var(--surface)] border border-emerald-500/30 flex flex-col justify-between gap-2 min-w-0">
                       <div className="flex items-center justify-between gap-1.5">
                         <span className="text-xs font-semibold text-[var(--text-heading)] flex items-center gap-1.5">
                           <span className="pulse-dot shrink-0" aria-hidden="true" />
@@ -1160,7 +1160,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         </span>
                       </div>
                       <div className="py-1.5 px-3 rounded-lg bg-[var(--surface-sunken)] border border-[var(--border)] flex items-baseline justify-between gap-2">
-                        <span className="text-xl font-mono tabular-nums font-bold text-sky-700 dark:text-sky-400 whitespace-nowrap">
+                        <span className="text-xl font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
                           {formatWatts(Math.max(0, livePower || 0))}
                         </span>
                         <span className="text-[11px] font-mono text-[var(--text-muted)] whitespace-nowrap">
@@ -1178,7 +1178,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     <div className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
                       <label htmlFor="custom-watts-input" className="text-xs font-semibold text-[var(--text-heading)] block mb-1.5 flex flex-wrap items-center justify-between gap-1">
                         <span>Rated Power Draw</span>
-                        <span className="text-xs font-mono text-sky-600 dark:text-sky-400 font-bold">Watts (W)</span>
+                        <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-bold">Watts (W)</span>
                       </label>
                       <div className="flex items-center gap-2">
                         <input
@@ -1224,7 +1224,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                             }}
                             className={`px-2.5 py-1 min-h-[28px] rounded text-xs font-mono font-bold transition-colors ${
                               dailyDurationUnit === unit
-                                ? "bg-sky-600 text-white"
+                                ? "bg-emerald-600 text-white"
                                 : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                             }`}
                           >
@@ -1268,7 +1268,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                           }}
                           className={`ww-touch-btn px-2.5 py-1 min-h-[30px] rounded-md text-xs font-mono font-bold border transition-colors ${
                             dailyDurationUnit === chip.unit && dailyHoursInput === chip.val
-                              ? "bg-sky-600 text-white border-sky-600"
+                              ? "bg-emerald-600 text-white border-emerald-600"
                               : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
                           }`}
                         >
@@ -1281,7 +1281,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
                 <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-[var(--text-muted)] px-1">
                   <span className="flex items-center gap-1.5">
-                    <ClockIcon size={12} className="text-sky-400 shrink-0" />
+                    <ClockIcon size={12} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>Testing Strategy: <strong>10s quick test</strong></span>
                   </span>
                   <span className="sr-only">CALIBRATION_TIERS Full Dynamic Cycle</span>
@@ -1293,7 +1293,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
             {isMultiMode && (
               <div className="space-y-3 text-xs">
                 {activeGuideTip && (
-                  <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-800 dark:text-sky-300 flex items-center gap-2">
+                  <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
                     <LightbulbIcon size={14} className="text-amber-500 shrink-0" />
                     <span className="leading-relaxed">{activeGuideTip}</span>
                   </div>
@@ -1302,10 +1302,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 {/* Adaptive View: Live Sensor vs Offline Nameplate Estimator */}
                 {isLive ? (
                   /* Live Metrology: 2-Stage Guided Test Roadmap Card */
-                  <div className="p-3.5 rounded-xl bg-gradient-to-br from-sky-500/10 via-[var(--surface)] to-[var(--surface)] border border-sky-500/30 space-y-3">
+                  <div className="p-3.5 rounded-xl bg-[var(--surface-sunken)] border border-emerald-500/30 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
                       <span className="text-xs font-bold text-[var(--text-heading)] flex items-center gap-2">
-                        <SlidersIcon size={14} className="text-sky-500 dark:text-sky-400 shrink-0" />
+                        <SlidersIcon size={14} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
                         <span>2-Stage Hardware Power Test</span>
                       </span>
                       <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold flex items-center gap-1 shrink-0">
@@ -1353,7 +1353,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between text-xs text-[var(--text-muted)] px-0.5">
                       <span className="font-semibold text-[var(--text-heading)]">Estimated Power Draw by Setting:</span>
-                      <span className="font-mono text-sky-500 dark:text-sky-400 font-semibold">Offline Nameplate Mode</span>
+                      <span className="font-mono text-emerald-700 dark:text-emerald-400 font-semibold">Offline Nameplate Mode</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1440,10 +1440,10 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2.5 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
                     <span className="text-xs font-semibold text-[var(--text-heading)] flex items-center gap-1.5">
-                      <ClockIcon size={13} className="text-sky-500 dark:text-sky-400 shrink-0" />
+                      <ClockIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span>Estimated Daily Operating Time</span>
                     </span>
-                    <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 shrink-0">
+                    <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
                       {formatDailyRuntime(multiTotalHours)} / day
                     </span>
                   </div>
@@ -1461,7 +1461,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       style={{ "--slider-pct": `${((multiTotalHours - 0.05) / 23.95) * 100}%` } as React.CSSProperties}
                       aria-label="Total daily operating duration"
                     />
-                    <div className="flex justify-between text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 px-0.5">
+                    <div className="flex justify-between text-xs font-mono font-semibold text-[var(--text-muted)] px-0.5">
                       <span>3m</span>
                       <span>12h</span>
                       <span>24h</span>
@@ -1486,7 +1486,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         }}
                         className={`min-h-[44px] sm:min-h-[34px] py-1.5 px-2 rounded-lg text-xs font-medium border text-center flex items-center justify-center transition-all ${
                           !isCustomSplitOpen && Math.abs(multiSplitRatio - 0.75) < 0.05
-                            ? "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/50 font-bold shadow-sm"
+                            ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/50 font-bold shadow-sm"
                             : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
                         }`}
                       >
@@ -1500,7 +1500,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         }}
                         className={`min-h-[44px] sm:min-h-[34px] py-1.5 px-2 rounded-lg text-xs font-medium border text-center flex items-center justify-center transition-all ${
                           !isCustomSplitOpen && Math.abs(multiSplitRatio - 0.5) < 0.05
-                            ? "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/50 font-bold shadow-sm"
+                            ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/50 font-bold shadow-sm"
                             : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
                         }`}
                       >
@@ -1514,7 +1514,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         }}
                         className={`min-h-[44px] sm:min-h-[34px] py-1.5 px-2 rounded-lg text-xs font-medium border text-center flex items-center justify-center transition-all ${
                           !isCustomSplitOpen && Math.abs(multiSplitRatio - 0.25) < 0.05
-                            ? "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/50 font-bold shadow-sm"
+                            ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/50 font-bold shadow-sm"
                             : "bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
                         }`}
                       >
@@ -1527,7 +1527,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setIsCustomSplitOpen(!isCustomSplitOpen)}
-                        className="text-sky-500 dark:text-sky-400 hover:underline flex items-center gap-1 font-mono font-semibold"
+                        className="text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1 font-mono font-semibold"
                       >
                         <span>{isCustomSplitOpen ? "Hide exact hour inputs" : "Fine-tune exact hours manually"}</span>
                         <ChevronDownIcon size={12} className={`transition-transform duration-200 ${isCustomSplitOpen ? "rotate-180" : ""}`} />
@@ -1580,7 +1580,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   return (
                     <div className="px-3 py-2 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
-                        <ZapIcon size={13} className="text-sky-500 dark:text-sky-400 shrink-0" />
+                        <ZapIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                         <span>Estimated Average Power:</span>
                         <span className="sr-only">Weighted Daily Average Power:</span>
                       </span>
@@ -1594,7 +1594,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <div className="text-xs text-[var(--text-muted)] flex items-center justify-between pt-0.5">
                   {isLive ? (
                     <span className="flex items-center gap-1.5">
-                      <ClockIcon size={12} className="text-sky-500 dark:text-sky-400 shrink-0 inline" />
+                      <ClockIcon size={12} className="text-emerald-600 dark:text-emerald-400 shrink-0 inline" />
                       <span>2-Stage Test Plan: <strong>10s Low</strong>, pause &amp; switch, then <strong>10s High</strong></span>
                     </span>
                   ) : (
@@ -1826,8 +1826,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       {/* Meter Cards with Average Watts */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
                         <div className="calibration-card-unified active-meter min-h-[96px]">
-                          <span className="text-[11px] uppercase font-mono font-bold tracking-wide text-sky-700 dark:text-sky-400 leading-tight">Power Now</span>
-                          <span className="text-lg font-mono tabular-nums font-bold text-sky-700 dark:text-sky-300 whitespace-nowrap my-1">
+                          <span className="text-[11px] uppercase font-mono font-bold tracking-wide text-emerald-700 dark:text-emerald-400 leading-tight">Power Now</span>
+                          <span className="text-lg font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap my-1">
                             {formatWatts(livePower > 0 ? livePower : (stage1Samples[stage1Samples.length - 1] || samples[samples.length - 1] || 0))}
                           </span>
                           <span className="text-[11px] text-[var(--text-muted)] leading-tight">Instant Draw</span>
@@ -1907,7 +1907,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
                     <div className="space-y-1.5">
                       <h3 className="text-base sm:text-lg font-bold text-[var(--text-heading)] flex items-center justify-center gap-2 leading-snug">
-                        <SlidersIcon size={18} className="text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true" />
+                        <SlidersIcon size={18} className="text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                         <span>Next: Set {applianceName || "Appliance"} to {mode2Name}</span>
                       </h3>
                       <p className="text-xs text-[var(--text-muted)] max-w-md mx-auto leading-relaxed">
@@ -1934,15 +1934,15 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-[var(--border)] w-full">
                       <button
                         type="button"
-                        className="btn-vercel-secondary w-full min-w-0 min-h-[44px] sm:min-h-[40px] text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-xs !px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-normal text-center"
+                        className="btn-vercel-secondary w-full min-w-0 min-h-[44px] sm:min-h-[40px] text-xs px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold whitespace-normal text-center"
                         onClick={handleRetestStage1}
                       >
-                        <RotateCwIcon size={13} className="text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true" />
+                        <RotateCwIcon size={13} className="text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                         <span>Retest {mode1Name}</span>
                       </button>
                       <button
                         type="button"
-                        className="btn-vercel-primary w-full min-w-0 min-h-[44px] sm:min-h-[40px] text-xs !px-4 py-2 font-semibold flex items-center justify-center gap-1.5 shadow-sm whitespace-normal text-center"
+                        className="btn-vercel-primary w-full min-w-0 min-h-[44px] sm:min-h-[40px] text-xs px-4 py-2 font-semibold flex items-center justify-center gap-1.5 shadow-sm whitespace-normal text-center"
                         onClick={handlePrepareStage2}
                       >
                         <span>Continue to Stage 2 Setup →</span>
@@ -2093,8 +2093,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                       {/* Meter Cards with Average Watts */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
                         <div className="calibration-card-unified active-meter min-h-[96px]">
-                          <span className="text-[11px] uppercase font-mono font-bold tracking-wide text-sky-700 dark:text-sky-400 leading-tight">Power Now</span>
-                          <span className="text-lg font-mono tabular-nums font-bold text-sky-700 dark:text-sky-300 whitespace-nowrap my-1">
+                          <span className="text-[11px] uppercase font-mono font-bold tracking-wide text-emerald-700 dark:text-emerald-400 leading-tight">Power Now</span>
+                          <span className="text-lg font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap my-1">
                             {formatWatts(livePower > 0 ? livePower : (stage2Samples[stage2Samples.length - 1] || samples[samples.length - 1] || 0))}
                           </span>
                           <span className="text-[11px] text-[var(--text-muted)] leading-tight">Instant Draw</span>
@@ -2166,14 +2166,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 {!isMeasuring ? (
                   /* Single Mode Preparation & Live Verification Screen */
                   <div className="space-y-4 max-w-lg mx-auto text-center animate-fade-in">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-mono text-xs font-semibold">
-                      <ZapIcon size={13} className="text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true" />
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-mono text-xs font-semibold">
+                      <ZapIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                       <span>Single Speed Appliance Setup</span>
                     </div>
 
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-center gap-2.5">
-                        <span className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/35 flex items-center justify-center shrink-0" aria-hidden="true">
+                        <span className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/35 flex items-center justify-center shrink-0" aria-hidden="true">
                           {getApplianceIcon(applianceName, 18)}
                         </span>
                         <h3 className="text-base sm:text-lg font-semibold text-[var(--text-heading)] leading-snug">
@@ -2188,19 +2188,19 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     {/* 3-Step Physical Action Guide */}
                     <ol className="list-none p-3.5 sm:p-4 m-0 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-left space-y-3 shadow-sm">
                       <li className="flex items-start gap-2.5">
-                        <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">1</span>
+                        <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">1</span>
                         <div className="text-xs leading-relaxed">
                           <strong className="text-[var(--text-heading)] block">Plug into Smart Plug</strong>
                           <span className="text-[var(--text-muted)]">Insert your {applianceName || "appliance"} plug firmly into the WattWatch socket.</span>
                         </div>
                       </li>
                       <li className="flex items-start gap-2.5">
-                        <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">2</span>
+                        <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">2</span>
                         <div className="text-xs leading-relaxed">
                           <strong className="text-[var(--text-heading)] block">
                             {currentTestingGuide ? "Set Appliance Switch / Dial" : "Turn ON to Active / Highest Setting"}
                           </strong>
-                          <span className="text-slate-700 dark:text-slate-300 font-medium block">
+                          <span className="text-[var(--text-muted)] font-medium block">
                             {currentTestingGuide
                               ? currentTestingGuide.recommendedSetting
                               : "Switch the appliance on to its normal or highest active setting before starting the test."}
@@ -2208,7 +2208,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         </div>
                       </li>
                       <li className="flex items-start gap-2.5">
-                        <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">3</span>
+                        <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center text-xs font-mono font-bold shrink-0 mt-0.5">3</span>
                         <div className="text-xs leading-relaxed">
                           <strong className="text-[var(--text-heading)] block">Verify Power &amp; Start</strong>
                           <span className="text-[var(--text-muted)]">Check the live power box below, then click &quot;Start 10-Second Test&quot;.</span>
@@ -2223,7 +2223,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                           <span className="pulse-dot shrink-0" aria-hidden="true" />
                           <span>Live Plug Reading</span>
                         </span>
-                        <span className="text-base font-mono tabular-nums font-bold text-sky-700 dark:text-sky-400 whitespace-nowrap">
+                        <span className="text-base font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
                           {formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower) : 0)}
                         </span>
                       </div>
@@ -2298,7 +2298,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
                       <div className="space-y-1">
                         <div className="flex items-center justify-center gap-2">
-                          <span className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/35 flex items-center justify-center shrink-0" aria-hidden="true">
+                          <span className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/35 flex items-center justify-center shrink-0" aria-hidden="true">
                             {getApplianceIcon(applianceName, 18)}
                           </span>
                           <h3 className="text-base sm:text-lg font-semibold text-[var(--text-heading)]">
@@ -2314,8 +2314,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     {/* Meter Cards with Average Watts */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
                       <div className="calibration-card-unified active-meter min-h-[96px]">
-                        <span className="text-[11px] uppercase font-mono font-bold tracking-wide text-sky-700 dark:text-sky-400 leading-tight">Power Now</span>
-                        <span className="text-lg font-mono tabular-nums font-bold text-sky-700 dark:text-sky-300 whitespace-nowrap my-1">
+                        <span className="text-[11px] uppercase font-mono font-bold tracking-wide text-emerald-700 dark:text-emerald-400 leading-tight">Power Now</span>
+                        <span className="text-lg font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap my-1">
                           {formatWatts(livePower > 0 ? livePower : (samples[samples.length - 1] || 0))}
                         </span>
                         <span className="text-[11px] text-[var(--text-muted)] leading-tight">Instant Draw</span>
@@ -2349,7 +2349,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     <div className="space-y-2 max-w-sm mx-auto">
                       <div className="flex justify-between text-xs font-mono tabular-nums text-[var(--text-muted)]">
                         <span>Collecting readings ({samples.length}/{totalDuration}s)</span>
-                        <span className="text-sky-700 dark:text-sky-400 font-bold">{progressPct}%</span>
+                        <span className="text-emerald-700 dark:text-emerald-400 font-bold">{progressPct}%</span>
                       </div>
                       <div
                         className="progress-track"
@@ -2398,7 +2398,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
             <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-3 shadow-sm">
               <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border)]">
                 <span className="flex items-center gap-2.5">
-                  <span className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center">
+                  <span className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
                     {getApplianceIcon(applianceName, 16)}
                   </span>
                   <div>
@@ -2410,7 +2410,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     </span>
                   </div>
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/25">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
                   {currentTierConfig.label}
                 </span>
               </div>
@@ -2419,7 +2419,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               {isMultiMode ? (
                 <div className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] space-y-3 font-mono">
                   <div className="flex items-center justify-between text-xs border-b border-[var(--border)] pb-2">
-                    <span className="font-semibold text-sky-400">Operating Settings & Daily Hours</span>
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">Operating Settings & Daily Hours</span>
                     <span className="text-xs text-[var(--text-muted)] font-medium">
                       Range: {Math.min(mode1Watts, mode2Watts).toFixed(0)} W – {Math.max(mode1Watts, mode2Watts).toFixed(0)} W
                     </span>
@@ -2471,7 +2471,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               ) : (
                 /* Single-mode Clean Power Hero & Telemetry Strip */
                 <div className="space-y-2.5">
-                  <div className="p-3 rounded-xl bg-gradient-to-r from-sky-500/10 via-emerald-500/5 to-transparent border border-sky-500/25 flex items-center justify-between">
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-2">
                     <div>
                       <span className="text-xs font-semibold text-[var(--text-heading)] block">
                         Measured Appliance Power
@@ -2484,8 +2484,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                           : `Average power drawn by ${applianceName}`}
                       </span>
                     </div>
-                    <div className="px-3.5 py-1.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-right">
-                      <span className="text-xl sm:text-2xl font-mono font-bold text-sky-500 dark:text-sky-400">
+                    <div className="px-3.5 py-1.5 rounded-xl bg-[var(--surface)] border border-emerald-500/30 text-right shrink-0">
+                      <span className="text-xl sm:text-2xl font-mono font-bold text-emerald-700 dark:text-emerald-400">
                         {formatWatts(correctedWatts)}
                       </span>
                     </div>
@@ -2502,7 +2502,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     {lowWatts > 0 && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg)] border border-[var(--border)]">
                         <span>Lowest Draw:</span>
-                        <strong className="text-slate-700 dark:text-slate-300">{formatWatts(lowWatts)}</strong>
+                        <strong className="text-[var(--text-heading)]">{formatWatts(lowWatts)}</strong>
                       </span>
                     )}
                     {peakWatts > 0 && (
@@ -2514,7 +2514,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     {baselineWatts > 0 && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg)] border border-[var(--border)]">
                         <span>Plug Subtracted:</span>
-                        <strong className="text-sky-500 dark:text-sky-400">-{formatWatts(baselineWatts)}</strong>
+                        <strong className="text-emerald-700 dark:text-emerald-400">-{formatWatts(baselineWatts)}</strong>
                       </span>
                     )}
                     <span className="ml-auto text-xs text-[var(--text-muted)] font-medium">
@@ -2570,7 +2570,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                     <label htmlFor="review-daily-hours-input" className="text-xs text-[var(--text-muted)] font-medium select-none">
                       Daily use:
                     </label>
-                    <div className="daily-hours-stepper h-8 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-sky-500 transition-all shadow-sm overflow-hidden">
+                    <div className="daily-hours-stepper h-8 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-emerald-600 transition-all shadow-sm overflow-hidden">
                       <button
                         type="button"
                         onClick={() => {
@@ -2581,7 +2581,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         disabled={parsedDailyHours <= 0.5}
                         title="Decrease daily hours by 0.5h"
                         aria-label="Decrease daily hours"
-                        className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                        className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-emerald-600 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                       >
                         <MinusIcon size={12} className="stroke-[2.5]" />
                       </button>
@@ -2610,7 +2610,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         disabled={parsedDailyHours >= 24}
                         title="Increase daily hours by 0.5h"
                         aria-label="Increase daily hours"
-                        className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
+                        className="w-11 sm:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-emerald-600 hover:bg-[var(--surface-hover)] disabled:opacity-25 transition-colors select-none"
                       >
                         <PlusIcon size={12} className="stroke-[2.5]" />
                       </button>
@@ -2625,7 +2625,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               {/* 3 Prominent Cost Metric Tiles */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 font-mono">
                 <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col justify-between min-w-0">
-                  <span className="text-xs font-mono font-bold tracking-wider uppercase text-slate-700 dark:text-slate-300 block">
+                  <span className="text-xs font-mono font-bold tracking-wider uppercase text-[var(--text-muted)] block">
                     Per Day
                   </span>
                   <strong className="text-sm sm:text-base font-bold text-[var(--text-heading)] block mt-1">
@@ -2633,7 +2633,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   </strong>
                 </div>
                 <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col justify-between min-w-0">
-                  <span className="text-xs font-mono font-bold tracking-wider uppercase text-slate-700 dark:text-slate-300 block">
+                  <span className="text-xs font-mono font-bold tracking-wider uppercase text-[var(--text-muted)] block">
                     Per Week
                   </span>
                   <strong className="text-sm sm:text-base font-bold text-[var(--text-heading)] block mt-1">
@@ -2657,9 +2657,9 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
               {/* Multi-Speed Operating Scenarios (Eco vs Peak Range) */}
               {isMultiMode && modeScenarios && modeScenarios.hasModes && (
-                <div className="mt-3 p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2.5 font-mono">
-                  <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200 dark:border-slate-800 flex-wrap gap-1">
-                    <span className="font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                <div className="mt-3 p-3 sm:p-3.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] space-y-2.5 font-mono">
+                  <div className="flex items-center justify-between text-xs pb-2 border-b border-[var(--border)] flex-wrap gap-1">
+                    <span className="font-bold uppercase tracking-wider text-[var(--text-heading)]">
                       Speed Cost Range ({totalModeHours}h/day total)
                     </span>
                     <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
@@ -2679,7 +2679,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         </span>
                       </div>
                       <div className="mt-1.5 flex items-baseline justify-between">
-                        <span className="text-sm font-bold text-slate-900 dark:text-white">
+                        <span className="text-sm font-bold text-[var(--text-heading)]">
                           {formatPhp(modeScenarios.lowMode?.monthlyCost || 0)}/mo
                         </span>
                         <span className="text-xs text-[var(--text-muted)] font-medium">
@@ -2699,7 +2699,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                         </span>
                       </div>
                       <div className="mt-1.5 flex items-baseline justify-between">
-                        <span className="text-sm font-bold text-slate-900 dark:text-white">
+                        <span className="text-sm font-bold text-[var(--text-heading)]">
                           {formatPhp(modeScenarios.highMode?.monthlyCost || 0)}/mo
                         </span>
                         <span className="text-xs text-[var(--text-muted)] font-medium">
@@ -2710,7 +2710,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   </div>
 
                   <div className="text-xs text-[var(--text-muted)] leading-relaxed pt-0.5">
-                    Operating continuously on <strong className="text-slate-800 dark:text-slate-200">{modeScenarios.lowMode?.name}</strong> instead of <strong className="text-slate-800 dark:text-slate-200">{modeScenarios.highMode?.name}</strong> saves <strong className="text-emerald-600 dark:text-emerald-400">{formatPhp(modeScenarios.monthlySavingsDelta)}/month</strong>.
+                    Operating continuously on <strong className="text-[var(--text-heading)]">{modeScenarios.lowMode?.name}</strong> instead of <strong className="text-[var(--text-heading)]">{modeScenarios.highMode?.name}</strong> saves <strong className="text-emerald-600 dark:text-emerald-400">{formatPhp(modeScenarios.monthlySavingsDelta)}/month</strong>.
                   </div>
                 </div>
               )}
@@ -2764,14 +2764,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               <div className="flex items-center sm:justify-end gap-2 min-w-0 max-w-full">
                 <button
                   type="button"
-                  className="btn-vercel-ghost flex-1 sm:flex-initial sm:w-auto min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] !px-3 sm:!px-4 flex items-center justify-center"
+                  className="btn-vercel-ghost flex-1 sm:flex-initial sm:w-auto min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] px-3 sm:px-4 flex items-center justify-center"
                   onClick={onClose}
                 >
                   <span className="truncate">Cancel</span>
                 </button>
                 <button
                   type="button"
-                  className="btn-vercel-primary flex-[1.6] sm:flex-initial sm:w-auto min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] !px-3 sm:!px-4 flex items-center justify-center gap-1.5"
+                  className="btn-vercel-primary flex-[1.6] sm:flex-initial sm:w-auto min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] px-3 sm:px-4 flex items-center justify-center gap-1.5"
                   disabled={!applianceName.trim() || (safetyRisk.tier === "prohibited" && !hasSafetyAcknowledged)}
                   onClick={() => handleStartCalibration(parsedTargetWatts)}
                 >
@@ -2792,18 +2792,18 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto min-w-0">
                   <button
                     type="button"
-                    className="btn-vercel-ghost shrink-0 sm:flex-none min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm !px-3.5 py-2 flex items-center justify-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
+                    className="btn-vercel-ghost shrink-0 sm:flex-none min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
                     onClick={() => setStep(1)}
                   >
                     <span className="truncate">← Back</span>
                   </button>
                   <button
                     type="button"
-                    className="btn-vercel-secondary flex-1 sm:flex-none min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 text-xs sm:text-sm !px-3 sm:!px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors"
+                    className="btn-vercel-secondary flex-1 sm:flex-none min-w-0 overflow-hidden min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3 sm:px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold"
                     onClick={() => handleStartCalibration(parsedTargetWatts)}
                     title="Retest Appliance: Run the 10-second test countdown again"
                   >
-                    <RotateCwIcon size={14} className="text-sky-500 shrink-0" />
+                    <RotateCwIcon size={14} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
                     <span className="truncate min-w-0">Retest Appliance</span>
                   </button>
                 </div>
@@ -2842,11 +2842,11 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
                   <button
                     type="button"
-                    className="btn-vercel-secondary text-sky-700 dark:text-sky-300 border-sky-500/30 hover:border-sky-500/50 hover:bg-sky-500/10 w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors whitespace-nowrap"
+                    className="btn-vercel-secondary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs sm:text-sm px-3.5 py-2 flex items-center justify-center gap-1.5 font-semibold whitespace-nowrap"
                     onClick={() => handleStartCalibration(parsedTargetWatts)}
                     title="Retest Appliance: Run the test countdown again for this appliance"
                   >
-                    <RotateCwIcon size={14} className="text-sky-500 shrink-0" />
+                    <RotateCwIcon size={14} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
                     <span>Retest Appliance</span>
                   </button>
                   <button

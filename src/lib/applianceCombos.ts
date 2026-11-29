@@ -81,44 +81,46 @@ export function calculateCombinedAppliances(
     };
   }
 
-  const totalWatts = appliances.reduce((sum, app) => sum + getEffectiveWeightedWatts(app), 0);
-  const totalDailyHours = appliances.reduce((sum, app) => sum + getEffectiveDailyHours(app), 0);
+  let totalWatts = 0;
+  let totalDailyHours = 0;
+  let dailyKwh = 0;
+  let dailyCost = 0;
+  let monthlyKwh = 0;
+  let monthlyCost = 0;
+  let topApp: ApplianceRecord | null = null;
+  let topMonthlyCost = -1;
+
+  // Single-pass aggregation across selected appliances (honoring multi-mode profiles when configured)
+  for (let i = 0; i < appliances.length; i++) {
+    const app = appliances[i];
+    totalWatts += getEffectiveWeightedWatts(app);
+    totalDailyHours += getEffectiveDailyHours(app);
+    const appDailyKwh = getEffectiveDailyKwh(app);
+    dailyKwh += appDailyKwh;
+    dailyCost += appDailyKwh * rate;
+    monthlyKwh += getEffectiveMonthlyKwh(app);
+    const appMonthlyCost = getEffectiveMonthlyCost(app, rate);
+    monthlyCost += appMonthlyCost;
+    if (appMonthlyCost > topMonthlyCost) {
+      topMonthlyCost = appMonthlyCost;
+      topApp = app;
+    }
+  }
+
   const averageHours = totalDailyHours / appliances.length;
-
-  // Individual usage calculations (honoring multi-mode profiles when configured)
-  const perApplianceBreakdown = appliances.map((app) => {
-    const dailyKwh = getEffectiveDailyKwh(app);
-    const dailyCost = dailyKwh * rate;
-    const monthlyKwh = getEffectiveMonthlyKwh(app);
-    const monthlyCost = getEffectiveMonthlyCost(app, rate);
-    return {
-      app,
-      dailyKwh,
-      dailyCost,
-      monthlyKwh,
-      monthlyCost
-    };
-  });
-
-  const dailyKwh = perApplianceBreakdown.reduce((sum, item) => sum + item.dailyKwh, 0);
-  const dailyCost = perApplianceBreakdown.reduce((sum, item) => sum + item.dailyCost, 0);
   const weeklyKwh = dailyKwh * 7;
   const weeklyCost = dailyCost * 7;
-  const monthlyKwh = perApplianceBreakdown.reduce((sum, item) => sum + item.monthlyKwh, 0);
-  const monthlyCost = perApplianceBreakdown.reduce((sum, item) => sum + item.monthlyCost, 0);
   const annualCost = monthlyCost * 12;
 
   // Find dominant power hog
   let dominantAppliance: CombinedAppliancesSummary["dominantAppliance"] = null;
-  if (monthlyCost > 0 && appliances.length > 1) {
-    const sorted = [...perApplianceBreakdown].sort((a, b) => b.monthlyCost - a.monthlyCost);
-    const top = sorted[0];
-    const pct = Math.round((top.monthlyCost / monthlyCost) * 100);
+  if (monthlyCost > 0 && appliances.length > 1 && topApp) {
+    const pct = Math.round((topMonthlyCost / monthlyCost) * 100);
     if (pct >= 55) {
       dominantAppliance = {
-        appliance: top.app,
+        appliance: topApp,
         percentage: pct,
-        monthlyCost: top.monthlyCost
+        monthlyCost: topMonthlyCost
       };
     }
   }
@@ -169,9 +171,16 @@ type ApplianceTipSubType =
   | "hair_tool"
   | "general_device";
 
+const WORD_REGEX_CACHE = new Map<string, RegExp>();
+
 function hasWord(text: string, word: string): boolean {
-  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`\\b${escaped}\\b`, "i").test(text);
+  let regex = WORD_REGEX_CACHE.get(word);
+  if (!regex) {
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    regex = new RegExp(`\\b${escaped}\\b`, "i");
+    WORD_REGEX_CACHE.set(word, regex);
+  }
+  return regex.test(text);
 }
 
 function detectApplianceSubType(

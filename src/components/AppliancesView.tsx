@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, useDeferredValue } from "react";
+import dynamic from "next/dynamic";
 import type { ApplianceRecord } from "@/types";
 import {
   formatWatts,
@@ -36,8 +37,31 @@ import {
   TrendingDownIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
-import { EditApplianceModal } from "@/components/EditApplianceModal";
 import { useToast } from "@/components/ui/Toast";
+
+const EditApplianceModal = dynamic(
+  () => import("@/components/EditApplianceModal").then((m) => m.EditApplianceModal),
+  { ssr: false }
+);
+
+let calibratedDateFormatter: Intl.DateTimeFormat | null = null;
+try {
+  calibratedDateFormatter = new Intl.DateTimeFormat();
+} catch {
+  calibratedDateFormatter = null;
+}
+
+function formatCalibratedDate(isoStr: string): string {
+  const date = new Date(isoStr);
+  if (calibratedDateFormatter) {
+    try {
+      return calibratedDateFormatter.format(date);
+    } catch {
+      // Fallback below
+    }
+  }
+  return date.toLocaleDateString();
+}
 
 interface DailyHoursInputProps {
   applianceId: string;
@@ -114,15 +138,15 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
   const isAtMax = unit === "min" ? numericVal >= 1440 : numericVal >= 24;
 
   return (
-    <div className="inline-flex flex-wrap items-center gap-1.5">
-      <div className="daily-hours-stepper h-11 lg:h-9 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all shadow-sm overflow-hidden">
+    <div className="inline-flex flex-wrap items-center gap-1">
+      <div className="daily-hours-stepper h-11 lg:h-9 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] transition-all shadow-sm overflow-hidden">
         <button
           type="button"
           onClick={() => handleStep(unit === "min" ? -5 : -0.5)}
           disabled={isAtMin}
           title={unit === "min" ? "Decrease daily runtime by 5 min" : "Decrease daily hours by 0.5h"}
           aria-label={`Decrease daily runtime for ${applianceName}`}
-          className="w-11 lg:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
+          className="w-11 lg:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
         >
           <MinusIcon size={12} className="stroke-[2.5]" />
         </button>
@@ -160,7 +184,7 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
           disabled={isAtMax}
           title={unit === "min" ? "Increase daily runtime by 5 min" : "Increase daily hours by 0.5h"}
           aria-label={`Increase daily runtime for ${applianceName}`}
-          className="w-11 lg:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-sky-500 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
+          className="w-11 lg:w-8 h-full flex items-center justify-center text-[var(--text-muted)] hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90 select-none"
         >
           <PlusIcon size={12} className="stroke-[2.5]" />
         </button>
@@ -173,7 +197,7 @@ const DailyHoursInput: React.FC<DailyHoursInputProps> = React.memo(({
             onClick={() => toggleUnit(u)}
             className={`unit-toggle-btn px-2.5 py-1 min-h-[44px] lg:min-h-[30px] rounded-md text-xs font-mono font-bold transition-colors ${
               unit === u
-                ? "bg-sky-600 text-white"
+                ? "bg-emerald-600 text-white"
                 : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
             }`}
           >
@@ -338,19 +362,16 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   };
 
   // Aggregate Day / Week / Month totals across all calibrated appliances (honoring multi-mode profiles)
-  const totalDailyCost = appliances.reduce((sum, app) => {
-    return sum + getEffectiveDailyKwh(app) * rate;
-  }, 0);
+  const totalDailyCost = useMemo(() => {
+    let sum = 0;
+    for (let i = 0; i < appliances.length; i++) {
+      sum += getEffectiveDailyKwh(appliances[i]) * rate;
+    }
+    return sum;
+  }, [appliances, rate]);
   const totalWeeklyCost = totalDailyCost * 7;
   const totalMonthlyCost = totalDailyCost * 30;
   const totalMonthlySeverity = getMonthlyCostSeverity(totalMonthlyCost);
-
-  const highestCostAppliance = useMemo(() => {
-    if (appliances.length === 0) return null;
-    return [...appliances].sort(
-      (a, b) => getEffectiveDailyKwh(b) - getEffectiveDailyKwh(a)
-    )[0] ?? null;
-  }, [appliances]);
 
   // Real-time Net Live Power (only active when hardware is streaming AND paired to user)
   const effectiveIsLive = isLive && isPaired;
@@ -363,45 +384,53 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
     );
   }, [appliances, rate]);
 
-  const activeCount = useMemo(() => {
-    return sortedAppliances.filter((app) => {
-      return (
-        effectiveIsLive &&
-        netLiveWatts > 5 &&
-        (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
-          (app.modes &&
-            app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
-          (app.minWatts > 0 &&
-            app.maxWatts > 0 &&
-            netLiveWatts >= app.minWatts * 0.85 &&
-            netLiveWatts <= app.maxWatts * 1.15))
-      );
-    }).length;
+  const highestCostAppliance = useMemo(() => {
+    if (appliances.length === 0) return null;
+    if (rate > 0) return sortedAppliances[0] ?? null;
+    let top = appliances[0];
+    let topKwh = getEffectiveDailyKwh(top);
+    for (let i = 1; i < appliances.length; i++) {
+      const kwh = getEffectiveDailyKwh(appliances[i]);
+      if (kwh > topKwh) {
+        topKwh = kwh;
+        top = appliances[i];
+      }
+    }
+    return top;
+  }, [appliances, rate, sortedAppliances]);
+
+  const activeApplianceIds = useMemo(() => {
+    const active = new Set<string>();
+    if (!effectiveIsLive || netLiveWatts <= 5) return active;
+    for (let i = 0; i < sortedAppliances.length; i++) {
+      const app = sortedAppliances[i];
+      const isMatch =
+        Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
+        (app.modes &&
+          app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
+        (app.minWatts > 0 &&
+          app.maxWatts > 0 &&
+          netLiveWatts >= app.minWatts * 0.85 &&
+          netLiveWatts <= app.maxWatts * 1.15);
+      if (isMatch) active.add(app.id);
+    }
+    return active;
   }, [sortedAppliances, effectiveIsLive, netLiveWatts]);
+
+  const activeCount = activeApplianceIds.size;
 
   const highCostCount = useMemo(() => {
     return sortedAppliances.filter((app) => getEffectiveMonthlyCost(app, rate) >= 250).length;
   }, [sortedAppliances, rate]);
 
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+
   const filteredAppliances = useMemo(() => {
+    const q = deferredSearchQuery.toLowerCase().trim();
     return sortedAppliances.filter((app) => {
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        if (!app.name.toLowerCase().includes(q)) return false;
-      }
+      if (q && !app.name.toLowerCase().includes(q)) return false;
 
-      const isAppActive =
-        effectiveIsLive &&
-        netLiveWatts > 5 &&
-        (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
-          (app.modes &&
-            app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
-          (app.minWatts > 0 &&
-            app.maxWatts > 0 &&
-            netLiveWatts >= app.minWatts * 0.85 &&
-            netLiveWatts <= app.maxWatts * 1.15));
-
-      if (categoryFilter === "active") return isAppActive;
+      if (categoryFilter === "active") return activeApplianceIds.has(app.id);
 
       if (categoryFilter === "high_cost") {
         return getEffectiveMonthlyCost(app, rate) >= 250;
@@ -409,7 +438,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
       return true;
     });
-  }, [sortedAppliances, searchQuery, effectiveIsLive, netLiveWatts, categoryFilter, rate]);
+  }, [sortedAppliances, deferredSearchQuery, activeApplianceIds, categoryFilter, rate]);
 
   const totalPages = Math.max(1, Math.ceil(filteredAppliances.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -459,7 +488,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             className={`btn-vercel-secondary text-xs sm:text-sm py-2 px-2.5 sm:px-3.5 rounded-[10px] transition-colors inline-flex items-center justify-center gap-1 font-semibold whitespace-normal sm:whitespace-nowrap text-center min-w-0 min-h-[44px] sm:min-h-[38px] ${
               isBaselineMeasured
                 ? "text-[var(--text-heading)]"
-                : "border-sky-500/40 text-sky-700 dark:text-sky-300"
+                : "border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
             }`}
             onClick={(e) => {
               e.stopPropagation();
@@ -468,7 +497,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             title="Empty Plug Check: Measure how much electricity the empty smart plug uses on its own"
           >
             <span>Empty Plug Check</span>
-            <span className={`text-xs font-semibold shrink-0 ${isBaselineMeasured ? "text-[var(--text-muted)]" : "text-sky-600 dark:text-sky-400"}`}>
+            <span className={`text-xs font-semibold shrink-0 ${isBaselineMeasured ? "text-[var(--text-muted)]" : "text-emerald-700 dark:text-emerald-400"}`}>
               ({isBaselineMeasured ? (
                 <span className="font-mono tabular-nums">{formatWatts(baselineWatts)}</span>
               ) : (
@@ -555,11 +584,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 {totalMonthlySeverity.label}
               </span>
             </div>
-            <strong className={`text-xl sm:text-2xl font-mono font-extrabold block mt-0.5 sm:mt-1 truncate tabular-nums ${totalMonthlySeverity.textClass}`}>
+            <strong className="text-xl sm:text-2xl font-mono font-extrabold block mt-0.5 sm:mt-1 truncate tabular-nums text-[var(--text-heading)]">
               {formatPhp(totalMonthlyCost)}
             </strong>
-            <span className="text-xs text-[var(--text-muted)] truncate block mt-0.5">
-              30-day est. · {appliances.length} saved · <span className="font-mono tabular-nums">₱{rate.toFixed(2)}/kWh</span>
+            <span className="text-xs text-[var(--text-muted)] block leading-snug mt-0.5">
+              30-day · {appliances.length} saved · <span className="font-mono tabular-nums">₱{rate.toFixed(2)}/kWh</span>
             </span>
           </div>
 
@@ -594,16 +623,16 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
       {/* Tracked Appliances Data Table or Minimalist Empty State */}
       {appliances.length === 0 ? (
         <div className="ww-tonal-surface empty-state-card relative overflow-hidden text-center py-7 px-4 sm:py-14 sm:px-8">
-          {/* Subtle background ambient glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-32 bg-gradient-to-b from-emerald-500/10 via-sky-500/5 to-transparent blur-3xl pointer-events-none" aria-hidden="true" />
+          {/* Subtle warm forest wash */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-24 bg-gradient-to-b from-emerald-500/10 to-transparent blur-2xl pointer-events-none" aria-hidden="true" />
 
-          {/* Luminous Center Icon Orb with Live State Dot */}
+          {/* Clean Center Icon Mark with Live State Dot */}
           <div className="relative inline-flex mb-3 sm:mb-4">
-            <div className="empty-state-icon-wrap w-13 h-13 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-emerald-500/15 to-sky-500/15 border-2 border-emerald-500/30 flex items-center justify-center shadow-lg shadow-emerald-500/10 relative p-3">
-              <ZapIcon size={26} className="text-emerald-500 dark:text-emerald-400 stroke-[2.2]" />
+            <div className="empty-state-icon-wrap w-13 h-13 sm:w-16 sm:h-16 rounded-2xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center relative p-3">
+              <ZapIcon size={26} className="text-emerald-700 dark:text-emerald-400 stroke-[2.2]" />
               <span
-                className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center ${
-                  effectiveIsLive ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" : "bg-slate-400"
+                className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border-2 border-[var(--surface)] flex items-center justify-center ${
+                  effectiveIsLive ? "bg-emerald-500" : "bg-[var(--text-dim)]"
                 }`}
                 title={effectiveIsLive ? "Smart plug is paired, connected and live" : "Smart plug not paired or in standby"}
               >
@@ -651,7 +680,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
           {!canCalibrate && (
             <p className="text-xs font-mono text-[var(--text-muted)] flex items-center justify-center gap-1.5 mt-3 sm:mt-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               <span>
                 {!isPaired
                   ? "Connect your smart plug first, then run Empty Plug Check above for accurate readings."
@@ -726,7 +755,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 }}
                 className={`inline-flex items-center min-h-[44px] sm:min-h-[38px] px-3.5 py-2 sm:py-1.5 rounded-[10px] border transition-colors ${
                   categoryFilter === "all"
-                    ? "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40 font-semibold shadow-xs"
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 font-semibold shadow-xs"
                     : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)] font-medium"
                 }`}
               >
@@ -767,10 +796,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
           {/* Interactive Batch Multi-Select Action Bar */}
           {selectedIds.size > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl bg-sky-500/10 border border-sky-500/25 animate-fade-in">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 animate-fade-in">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
-                <span className="text-xs font-semibold text-sky-700 dark:text-sky-400">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                   {selectedIds.size} {selectedIds.size === 1 ? "appliance" : "appliances"} selected
                 </span>
                 <span className="text-[var(--text-dim)] text-xs">·</span>
@@ -782,7 +811,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                       filteredAppliances.forEach((a) => next.add(a.id));
                       setSelectedIds(next);
                     }}
-                    className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-1 text-xs font-medium text-sky-700 dark:text-sky-400 hover:underline"
+                    className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline"
                   >
                     Select all {filteredAppliances.length}
                   </button>
@@ -825,10 +854,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 {searchQuery ? (
                   <div className="space-y-2">
                     <p>No appliances matching "{searchQuery}"</p>
-                    <button
+                      <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="btn-vercel-ghost ww-touch-btn text-xs font-mono text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 px-2.5 py-1 rounded-md"
+                      className="btn-vercel-ghost ww-touch-btn text-xs font-mono text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1 px-2.5 py-1 rounded-md"
                     >
                       <span>Clear search filter</span>
                     </button>
@@ -847,18 +876,8 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                     : (app.signatureWatts * dailyHours * rate) / 1000;
                 const estMonthlyCost = estDailyCost * 30;
                 const costSeverity = getMonthlyCostSeverity(estMonthlyCost);
-                const netLiveWatts = effectiveIsLive ? Math.max(0, rawPower - baselineWatts) : 0;
                 const scenarios = calculateApplianceModeScenarios(app.modes, dailyHours, rate);
-                const isApplianceActive =
-                  effectiveIsLive &&
-                  netLiveWatts > 5 &&
-                  (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
-                    (app.modes &&
-                      app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
-                    (app.minWatts > 0 &&
-                      app.maxWatts > 0 &&
-                      netLiveWatts >= app.minWatts * 0.85 &&
-                      netLiveWatts <= app.maxWatts * 1.15));
+                const isApplianceActive = activeApplianceIds.has(app.id);
                 const isCardExpanded = expandedMobileCardId === app.id || confirmDeleteId === app.id;
 
                 return (
@@ -866,7 +885,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                     key={`mobile-${app.id}`}
                     className={`calibrated-mobile-card calibrated-mobile-card--flat w-full max-w-full min-w-0 p-3 transition-colors ${
                       isSelected
-                        ? "bg-sky-500/10"
+                        ? "bg-emerald-500/10"
                         : isApplianceActive
                         ? "bg-emerald-500/[0.08]"
                         : ""
@@ -888,7 +907,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             else next.add(app.id);
                             setSelectedIds(next);
                           }}
-                          className="w-4 h-4 rounded border-[var(--btn-secondary-border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer shrink-0"
+                          className="w-4 h-4 rounded border-[var(--btn-secondary-border)] text-emerald-600 bg-[var(--surface)] cursor-pointer shrink-0"
                         />
                       </label>
 
@@ -905,8 +924,8 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                           <div
                             className={`mt-0.5 w-8 h-8 rounded-lg hidden xs:inline-flex items-center justify-center shrink-0 ${
                               isApplianceActive
-                                ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40"
-                                : "bg-[var(--surface-sunken)] border border-[var(--border)] text-sky-600 dark:text-sky-400"
+                                ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40"
+                                : "bg-[var(--surface-sunken)] border border-[var(--border)] text-emerald-700 dark:text-emerald-400"
                             }`}
                           >
                             {getApplianceIcon(app.name, 16, "", app.category)}
@@ -920,7 +939,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               <span>·</span>
                               <span>{formatDailyRuntime(dailyHours)}/day</span>
                               {scenarios.hasModes && (
-                                <span className="px-1.5 py-0 rounded bg-sky-500/12 text-sky-700 dark:text-sky-300 text-[11px] font-semibold">
+                                <span className="px-1.5 py-0 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
                                   {app.modes?.length || 2} speeds
                                 </span>
                               )}
@@ -937,14 +956,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               <span className={`text-[13px] font-bold font-mono block leading-tight ${costSeverity.textClass}`}>
                                 {formatPhp(estMonthlyCost)}
                               </span>
-                              <span className="text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 block">
+                              <span className="text-[11px] font-mono font-semibold text-[var(--text-muted)] block">
                                 / month
                               </span>
                             </div>
                             <span
                               className={`w-6 h-6 rounded-md border flex items-center justify-center transition-transform ${
                                 isCardExpanded
-                                  ? "bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-sky-300 rotate-180"
+                                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 rotate-180"
                                   : "bg-[var(--surface-sunken)] border-[var(--border)] text-[var(--text-muted)]"
                               }`}
                             >
@@ -957,7 +976,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
                     {/* Expanded Details Drawer (Hours Stepper, Day/Week Cost, Speed Modes, Actions) */}
                     {isCardExpanded && (
-                      <div className="mt-2.5 p-2.5 rounded-lg bg-slate-50/90 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 space-y-2.5 animate-fade-in">
+                      <div className="mt-2.5 p-2.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] space-y-2.5 animate-fade-in">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)] pb-2 border-b border-[var(--border)]">
                           <span>
                             Net: <strong className="text-[var(--text-heading)]">{formatWatts(app.signatureWatts)} avg</strong>
@@ -988,7 +1007,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
                         {scenarios.hasModes && (
                           <div className="space-y-2 pb-2 border-b border-[var(--border)] text-xs font-mono">
-                            <div className="flex items-center justify-between gap-1 flex-wrap text-slate-700 dark:text-slate-300">
+                            <div className="flex items-center justify-between gap-1 flex-wrap text-[var(--text-muted)]">
                               <span className="font-bold">
                                 Speeds ({formatDailyRuntime(scenarios.totalDailyHours)} total)
                               </span>
@@ -1015,7 +1034,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                     </span>
                                   </div>
                                   <div className="text-right shrink-0">
-                                    <span className="text-xs font-bold text-slate-900 dark:text-white block">
+                                    <span className="text-xs font-bold text-[var(--text-heading)] block">
                                       {formatPhp(m.monthlyCost)}
                                     </span>
                                     <span className="text-xs text-[var(--text-muted)]">
@@ -1080,7 +1099,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                 <button
                                   type="button"
                                   onClick={() => onRetestAppliance(app)}
-                                  className="mobile-compact-action-btn flex-1 gap-1.5 text-sky-700 dark:text-sky-400 bg-sky-500/12 hover:bg-sky-500/20 border border-sky-500/25 transition-colors active:scale-95 whitespace-nowrap"
+                                  className="mobile-compact-action-btn flex-1 gap-1.5 text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 transition-colors active:scale-95 whitespace-nowrap"
                                   title={`Retest ${app.name} power`}
                                   aria-label={`Retest ${app.name}`}
                                 >
@@ -1116,14 +1135,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           >
             <table className="calibrated-appliance-table w-full min-w-[820px] text-left">
               <colgroup>
-                <col style={{ width: "42px" }} />
-                <col style={{ width: "22%" }} />
-                <col style={{ width: "17%" }} />
+                <col style={{ width: "36px" }} />
+                <col style={{ width: "20%" }} />
                 <col style={{ width: "16%" }} />
-                <col style={{ width: "9%" }} />
-                <col style={{ width: "9%" }} />
-                <col style={{ width: "14%" }} />
-                <col style={{ width: "152px" }} />
+                <col style={{ width: "19%" }} />
+                <col style={{ width: "8%" }} />
+                <col style={{ width: "8%" }} />
+                <col style={{ width: "13%" }} />
+                <col style={{ width: "138px" }} />
               </colgroup>
               <thead>
                 <tr className="text-xs font-semibold">
@@ -1151,7 +1170,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                           }
                           setSelectedIds(next);
                         }}
-                        className="w-4 h-4 rounded border-[var(--btn-secondary-border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer align-middle"
+                        className="w-4 h-4 rounded border-[var(--btn-secondary-border)] text-emerald-600 bg-[var(--surface)] cursor-pointer align-middle"
                       />
                     </label>
                   </th>
@@ -1185,18 +1204,8 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                       const estWeeklyCost = estDailyCost * 7;
                       const estMonthlyCost = estDailyCost * 30;
                       const costSeverity = getMonthlyCostSeverity(estMonthlyCost);
-                      const netLiveWatts = effectiveIsLive ? Math.max(0, rawPower - baselineWatts) : 0;
                       const scenarios = calculateApplianceModeScenarios(app.modes, dailyHours, rate);
-                      const isApplianceActive =
-                        effectiveIsLive &&
-                        netLiveWatts > 5 &&
-                        (Math.abs(netLiveWatts - app.signatureWatts) / (app.signatureWatts || 1) <= 0.2 ||
-                          (app.modes &&
-                            app.modes.some((m) => Math.abs(netLiveWatts - m.watts) / (m.watts || 1) <= 0.25)) ||
-                          (app.minWatts > 0 &&
-                            app.maxWatts > 0 &&
-                            netLiveWatts >= app.minWatts * 0.85 &&
-                            netLiveWatts <= app.maxWatts * 1.15));
+                      const isApplianceActive = activeApplianceIds.has(app.id);
 
                       return (
                         <React.Fragment key={app.id}>
@@ -1231,7 +1240,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                   }
                                   setSelectedIds(next);
                                 }}
-                                className="w-4 h-4 rounded border-[var(--btn-secondary-border)] text-sky-500 focus:ring-sky-500/30 bg-[var(--surface)] cursor-pointer align-middle"
+                                className="w-4 h-4 rounded border-[var(--btn-secondary-border)] text-emerald-600 bg-[var(--surface)] cursor-pointer align-middle"
                               />
                             </label>
                           </td>
@@ -1242,7 +1251,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                 className={`w-8 h-8 rounded-lg flex items-center justify-center relative shrink-0 ${
                                   isApplianceActive
                                     ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 shadow-sm"
-                                    : "bg-[var(--surface-sunken)] border border-[var(--border)] text-sky-600 dark:text-sky-400"
+                                    : "bg-[var(--surface-sunken)] border border-[var(--border)] text-emerald-700 dark:text-emerald-400"
                                 }`}
                               >
                                 {getApplianceIcon(app.name, 16, "", app.category)}
@@ -1262,7 +1271,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                   )}
                                 </div>
                                 <div className="text-xs text-[var(--text-muted)] truncate">
-                                  Calibrated: {new Date(app.calibratedAt).toLocaleDateString()}
+                                  Calibrated: {formatCalibratedDate(app.calibratedAt)}
                                 </div>
                               </div>
                             </div>
@@ -1274,13 +1283,13 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               {formatWatts(app.signatureWatts)}
                             </div>
                             {app.minWatts > 0 && app.maxWatts > 0 && app.maxWatts - app.minWatts > app.signatureWatts * 0.25 ? (
-                              <div className="text-xs font-mono text-sky-700 dark:text-sky-400 font-semibold flex items-center gap-1.5 flex-wrap">
+                              <div className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1.5 flex-wrap">
                                 <span>Range: {formatWatts(app.minWatts)} – {formatWatts(app.maxWatts)}</span>
                                 {scenarios.hasModes && (
                                   <button
                                     type="button"
                                     onClick={() => setExpandedModeApplianceId(expandedModeApplianceId === app.id ? null : app.id)}
-                                    className="ww-touch-btn text-xs font-mono px-2.5 py-1 min-h-[30px] rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 border border-sky-500/40 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                    className="ww-touch-btn text-xs font-mono px-2 py-0.5 min-h-[28px] rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
                                     title="Toggle low & high speed calculations"
                                   >
                                     <span>{app.modes?.length || 2} Speeds</span>
@@ -1355,12 +1364,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                 </button>
                               </div>
                             ) : (
-                              <div className="inline-flex items-center gap-1.5">
+                              <div className="inline-flex items-center gap-1">
                                 {onAnalyzeAppliance && (
                                   <button
                                     type="button"
                                     onClick={() => onAnalyzeAppliance(app.id)}
-                                    className="appliance-action-btn text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/20 hover:border-emerald-500/50"
+                                    className="appliance-action-btn text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/20"
                                     title={`See ways to save on ${app.name}`}
                                     aria-label={`See ways to save on ${app.name}`}
                                   >
@@ -1371,7 +1380,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                   <button
                                     type="button"
                                     onClick={() => setEditingAppliance(app)}
-                                    className="appliance-action-btn text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15 hover:border-emerald-500/50"
+                                    className="appliance-action-btn text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15 hover:border-[var(--border-hover)]"
                                     title={`Edit ${app.name} category and details`}
                                     aria-label={`Edit ${app.name}`}
                                   >
@@ -1382,7 +1391,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                   <button
                                     type="button"
                                     onClick={() => onRetestAppliance(app)}
-                                    className="appliance-action-btn text-sky-700 dark:text-sky-400 hover:bg-sky-500/15 hover:border-sky-500/50"
+                                    className="appliance-action-btn text-amber-700 dark:text-amber-400 hover:bg-[var(--surface-hover)] hover:border-[var(--border-hover)]"
                                     title={`Retest ${app.name} power`}
                                     aria-label={`Retest ${app.name}`}
                                   >
@@ -1392,7 +1401,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteId(app.id)}
-                                  className="appliance-action-btn text-red-600 dark:text-red-400 hover:bg-red-500/15 hover:border-red-500/50"
+                                  className="appliance-action-btn text-red-600 dark:text-red-400 hover:bg-red-500/15"
                                   title="Remove appliance profile"
                                   aria-label={`Remove ${app.name}`}
                                 >
@@ -1407,10 +1416,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                         {expandedModeApplianceId === app.id && scenarios.hasModes && (
                           <tr className="bg-[var(--surface-sunken)] border-b border-[var(--border)]">
                             <td colSpan={8} className="px-6 py-3.5 border-b border-[var(--border)]">
-                              <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-slate-200 dark:border-slate-800 space-y-2.5 font-mono text-xs animate-fade-in shadow-xs">
-                                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2 flex-wrap gap-1">
+                              <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2.5 font-mono text-xs animate-fade-in shadow-xs">
+                                <div className="flex items-center justify-between border-b border-[var(--border)] pb-2 flex-wrap gap-1">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
+                                    <span className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-xs">
                                       Speed Modes Comparison ({app.name})
                                     </span>
                                     <span className="text-[var(--text-muted)] font-medium">
@@ -1435,7 +1444,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                       <div className="min-w-0">
                                         <div className="flex items-center gap-1.5 flex-wrap">
                                           <strong className="text-xs font-bold">{m.name}</strong>
-                                          <span className="text-xs px-1.5 py-0.2 rounded font-bold uppercase bg-white/70 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300">
+                                          <span className="text-xs px-1.5 py-0.2 rounded font-bold uppercase bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)]">
                                             {idx === 0 ? "Min / Eco" : "Max / Peak"}
                                           </span>
                                         </div>
@@ -1447,7 +1456,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                         </div>
                                       </div>
                                       <div className="text-right shrink-0">
-                                        <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
+                                        <span className="text-sm font-extrabold text-[var(--text-heading)] block">
                                           {formatPhp(m.monthlyCost)}/mo
                                         </span>
                                         <span className="text-xs text-[var(--text-muted)] font-medium">
@@ -1460,7 +1469,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
                                 <div className="text-xs text-[var(--text-muted)] flex items-center justify-between pt-1 flex-wrap gap-2">
                                   <span>
-                                    Current habit forecast ({scenarios.modes.map((m) => `${formatDailyRuntime(m.dailyHours)} ${m.name}`).join(" + ")}): <strong className="text-slate-900 dark:text-white font-bold">{formatPhp(scenarios.weightedMonthlyCost)}/month</strong> (Weighted Avg: ~{scenarios.effectiveWeightedWatts.toFixed(1)} W)
+                                    Current habit forecast ({scenarios.modes.map((m) => `${formatDailyRuntime(m.dailyHours)} ${m.name}`).join(" + ")}): <strong className="text-[var(--text-heading)] font-bold">{formatPhp(scenarios.weightedMonthlyCost)}/month</strong> (Weighted Avg: ~{scenarios.effectiveWeightedWatts.toFixed(1)} W)
                                   </span>
                                   <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                                     Choosing {scenarios.lowMode?.name} over {scenarios.highMode?.name} reduces continuous load by {formatWatts(Math.max(0, (scenarios.highMode?.watts || 0) - (scenarios.lowMode?.watts || 0)))}
@@ -1509,7 +1518,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 </span>
               )}
               {selectedIds.size > 0 && (
-                <span className="text-sky-600 dark:text-sky-400 font-semibold">
+                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
                   · {selectedIds.size} selected
                 </span>
               )}
@@ -1562,23 +1571,23 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
           }}
         >
           <div
-            className="dialog-box modal-content max-w-lg w-full text-left"
+            className="dialog-box modal-content ww-modal-shell max-w-lg w-full text-left"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="bulk-delete-modal-title"
           >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3.5 border-b border-[var(--border)] mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-red-500/15 text-red-500 border border-red-500/30 flex items-center justify-center shrink-0 shadow-sm">
-                  <AlertTriangleIcon size={20} className="stroke-[2.2]" />
+            {/* Sticky Modal Header */}
+            <div className="ww-modal-header flex items-center justify-between px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 flex items-center justify-center shrink-0 shadow-sm">
+                  <AlertTriangleIcon size={18} className="stroke-[2.2]" />
                 </div>
-                <div>
-                  <h2 id="bulk-delete-modal-title" className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
+                <div className="min-w-0">
+                  <h2 id="bulk-delete-modal-title" className="text-base sm:text-lg font-bold text-[var(--text-heading)] leading-snug">
                     Delete {selectedIds.size} {selectedIds.size === 1 ? "Appliance" : "Appliances"}?
                   </h2>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] mt-0.5">
                     Permanent removal · This action cannot be undone
                   </p>
                 </div>
@@ -1586,63 +1595,66 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               <button
                 type="button"
                 onClick={() => setShowBulkDeleteModal(false)}
-                className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors"
+                className="touch-target inline-flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)] transition-colors shrink-0"
                 aria-label="Close dialog"
               >
                 <XIcon size={16} />
               </button>
             </div>
 
-            {/* Contextual Warning Callout */}
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300 mb-4">
-              <AlertCircleIcon size={16} className="text-red-500 shrink-0 mt-0.5" />
-              <div className="leading-relaxed">
-                This will permanently remove the saved appliance profiles, power measurements, and monthly cost forecasts for the selected appliances.
+            {/* Scrollable Body */}
+            <div className="ww-modal-body p-4 sm:p-5 space-y-4">
+              {/* Contextual Warning Callout */}
+              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300">
+                <AlertCircleIcon size={16} className="text-red-500 shrink-0 mt-0.5" />
+                <div className="leading-relaxed">
+                  This will permanently remove the saved appliance profiles, power measurements, and monthly cost forecasts for the selected appliances.
+                </div>
               </div>
-            </div>
 
-            {/* Selected Appliance List with Categorized Icons */}
-            <div className="flex flex-col gap-2 mb-5">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="uppercase tracking-wider text-slate-700 dark:text-slate-300 font-bold text-xs">
-                  Appliances to be deleted ({selectedIds.size}):
-                </span>
-                <span className="text-red-600 dark:text-red-400 font-bold text-xs">
-                  ~{formatWatts(appliances.filter((a) => selectedIds.has(a.id)).reduce((sum, a) => sum + a.signatureWatts, 0))} total combined power
-                </span>
-              </div>
-              <div className="max-h-48 overflow-y-auto custom-scrollbar space-y-1.5 p-2 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-                {appliances
-                  .filter((a) => selectedIds.has(a.id))
-                  .map((app) => (
-                    <div
-                      key={app.id}
-                      className="flex items-center justify-between p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--border)] text-xs font-mono"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                        <div className="w-6 h-6 rounded-md bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
-                          {getApplianceIcon(app.name, 13)}
+              {/* Selected Appliance List with Categorized Icons */}
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between text-xs font-mono flex-wrap gap-1.5">
+                  <span className="uppercase tracking-wider text-[var(--text-muted)] font-bold text-xs">
+                    Appliances to be deleted ({selectedIds.size}):
+                  </span>
+                  <span className="text-red-600 dark:text-red-400 font-bold text-xs">
+                    ~{formatWatts(appliances.filter((a) => selectedIds.has(a.id)).reduce((sum, a) => sum + a.signatureWatts, 0))} total combined power
+                  </span>
+                </div>
+                <div className="max-h-48 overflow-y-auto custom-scrollbar space-y-1.5 p-2 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)]">
+                  {appliances
+                    .filter((a) => selectedIds.has(a.id))
+                    .map((app) => (
+                      <div
+                        key={app.id}
+                        className="flex items-center justify-between p-2 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs font-mono"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                          <div className="w-6 h-6 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            {getApplianceIcon(app.name, 13)}
+                          </div>
+                          <span className="font-sans font-medium text-[var(--text-heading)] truncate text-sm">
+                            {app.name}
+                          </span>
                         </div>
-                        <span className="font-sans font-medium text-[var(--text-heading)] truncate text-sm">
-                          {app.name}
-                        </span>
+                        <div className="text-right shrink-0">
+                          <span className="font-mono font-bold text-[var(--text-heading)]">
+                            {formatWatts(app.signatureWatts)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <span className="font-mono font-bold text-[var(--text-heading)]">
-                          {formatWatts(app.signatureWatts)}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                </div>
               </div>
             </div>
 
-            {/* Modal Actions */}
-            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
+            {/* Sticky Modal Actions */}
+            <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowBulkDeleteModal(false)}
-                className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[36px] text-xs font-mono px-4 py-2 rounded-xl justify-center"
+                className="btn-vercel-ghost w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs font-mono px-4 py-2 rounded-xl justify-center"
               >
                 Cancel
               </button>
@@ -1658,7 +1670,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   setSelectedIds(new Set());
                   setShowBulkDeleteModal(false);
                 }}
-                className="btn-danger w-full sm:w-auto min-h-[44px] sm:min-h-[36px] text-xs font-mono px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 shadow-sm font-semibold"
+                className="btn-danger w-full sm:w-auto min-h-[44px] sm:min-h-[38px] text-xs font-mono px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 shadow-sm font-semibold"
               >
                 <TrashIcon size={14} />
                 <span>Yes, Delete {selectedIds.size} {selectedIds.size === 1 ? "Appliance" : "Appliances"}</span>
