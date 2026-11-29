@@ -19,6 +19,7 @@ import {
   CheckIcon,
   WattWatchLogo,
   ChevronLeftIcon,
+  ChevronRightIcon,
   ZapIcon,
   ActivityIcon,
   TrendingDownIcon
@@ -147,13 +148,15 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
     }
   };
 
+  const errorAlertId = error ? "auth-form-error" : undefined;
+
   return (
     <div className="auth-atelier-grid animate-fade-in">
       {/* Desktop Showcase Column (>= 900px): Value Proposition + Sample Household Preview */}
       <aside className="auth-atelier-aside" aria-label="WattWatch Household Energy Overview">
         <div className="space-y-4">
           <h2 className="auth-atelier-headline">
-            See where every Peso of electricity goes.
+            See where <span className="auth-atelier-accent">every Peso</span> of electricity goes.
           </h2>
           <p className="auth-atelier-lead">
             Track your real-time smart plug load, match power spikes to everyday home appliances, and pace your monthly Meralco or cooperative bill before it surprises you.
@@ -162,7 +165,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
           <ul className="auth-atelier-highlights">
             <li className="auth-atelier-highlight-item">
               <span className="auth-atelier-highlight-icon" aria-hidden="true">
-                <ActivityIcon size={16} />
+                <ActivityIcon size={17} />
               </span>
               <div>
                 <strong>Live Smart Plug Readings</strong>
@@ -171,7 +174,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             </li>
             <li className="auth-atelier-highlight-item">
               <span className="auth-atelier-highlight-icon" aria-hidden="true">
-                <ZapIcon size={16} />
+                <ZapIcon size={17} />
               </span>
               <div>
                 <strong>Appliance-by-Appliance Cost</strong>
@@ -180,7 +183,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             </li>
             <li className="auth-atelier-highlight-item">
               <span className="auth-atelier-highlight-icon" aria-hidden="true">
-                <TrendingDownIcon size={16} />
+                <TrendingDownIcon size={17} />
               </span>
               <div>
                 <strong>Monthly Budget Pacing</strong>
@@ -197,24 +200,24 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
               <span className="auth-preview-dot" aria-hidden="true" />
               <span>Sample Household Preview</span>
             </span>
-            <span className="auth-preview-rate font-mono">₱14.83/kWh</span>
+            <span className="auth-preview-rate font-sans tabular-nums">₱14.83/kWh</span>
           </div>
 
           <div className="auth-preview-metrics">
             <div>
               <span className="auth-preview-label">Projected Monthly Bill</span>
-              <div className="auth-preview-bill font-mono">₱3,420</div>
+              <div className="auth-preview-bill font-sans tabular-nums">₱3,420</div>
             </div>
             <div className="text-right">
               <span className="auth-preview-label">Est. Energy</span>
-              <div className="auth-preview-kwh font-mono">230.6 kWh</div>
+              <div className="auth-preview-kwh font-sans tabular-nums">230.6 kWh</div>
             </div>
           </div>
 
           <div className="ww-budget-ribbon">
             <div className="ww-budget-ribbon-head">
               <span className="ww-budget-ribbon-status">On track · 78% of ₱4,400 budget</span>
-              <span className="ww-budget-headroom-badge is-safe">₱980 left</span>
+              <span className="ww-budget-headroom-badge is-safe font-sans tabular-nums">₱980 left</span>
             </div>
             <div className="ww-budget-ribbon-track" aria-hidden="true">
               <div className="ww-budget-ribbon-fill is-safe" style={{ width: "78%" }} />
@@ -222,47 +225,55 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
             </div>
           </div>
 
+          <div className="auth-preview-shares font-sans tabular-nums" aria-label="Sample appliance share">
+            <div className="auth-preview-share-item">
+              <span className="auth-preview-share-name">Aircon</span>
+              <strong className="auth-preview-share-val">52%</strong>
+            </div>
+            <div className="auth-preview-share-item">
+              <span className="auth-preview-share-name">Ref</span>
+              <strong className="auth-preview-share-val">24%</strong>
+            </div>
+            <div className="auth-preview-share-item">
+              <span className="auth-preview-share-name">Fans</span>
+              <strong className="auth-preview-share-val">16%</strong>
+            </div>
+          </div>
+
           <div className="auth-preview-saving">
-            <TrendingDownIcon size={14} className="shrink-0" />
+            <TrendingDownIcon size={14} className="shrink-0" aria-hidden="true" />
             <span>Potential savings: ₱480/mo with off-peak aircon scheduling</span>
           </div>
         </div>
       </aside>
 
       <div className="auth-view-container">
-        {/* Status Pill */}
-        <div className="auth-badge-row">
-          <div className="auth-badge">
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--accent-live)", display: "inline-block" }} />
-            <span>{isForgot ? "Account Recovery" : isRegister ? "WattWatch Account Setup · Step 1" : "WattWatch Smart IoT Energy Monitor"}</span>
-          </div>
-        </div>
-
-        {/* Halo-Free Crisp Surface Auth Card */}
-        <div className="relative w-full">
-          <div className="auth-card">
-          {/* Brand & Header */}
-          <div style={{ textAlign: "center" }}>
-            <div className="auth-brand-icon">
-              <WattWatchLogo size={22} />
+        <div className="auth-card">
+          {/* Composed Left-Aligned Header */}
+          <div className="auth-card-head">
+            <div className="auth-brand-icon" aria-hidden="true">
+              <WattWatchLogo size={20} />
             </div>
-            <h1 className="auth-title">
-              {isForgot ? "Reset Your Password" : isRegister ? "Create Your Account" : "Sign In to WattWatch"}
-            </h1>
-            <p className="auth-subtitle">
-              {isForgot
-                ? "Enter your registered email address and we'll send you a secure link to reset your password."
-                : isRegister
-                ? "Register your free cloud account to pair your ESP32 smart plug and calibrate appliance profiles."
-                : "Sign in to monitor live power draw, recognize active appliances, and protect your electric bill."}
-            </p>
+            <div>
+              <h1 id="auth-card-title" className="auth-title">
+                {isForgot ? "Reset your password" : isRegister ? "Create your account" : "Sign in to WattWatch"}
+              </h1>
+              <p className="auth-subtitle">
+                {isForgot
+                  ? "Enter your registered email to receive a password reset link."
+                  : isRegister
+                  ? "Register to pair your smart plug and calibrate household appliances."
+                  : "Monitor live power draw, track appliances, and pace your electric bill."}
+              </p>
+            </div>
           </div>
 
           {/* Mode Switcher (Sign In vs Create Account) */}
           {!isForgot && (
-            <div className="auth-mode-switch">
+            <div className="auth-mode-switch" role="group" aria-label="Account action">
               <button
                 type="button"
+                aria-pressed={!isRegister}
                 onClick={() => switchAuthMode("signin")}
                 className={`auth-mode-btn ${!isRegister ? "active" : ""}`}
               >
@@ -270,6 +281,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
               </button>
               <button
                 type="button"
+                aria-pressed={isRegister}
                 onClick={() => switchAuthMode("register")}
                 className={`auth-mode-btn ${isRegister ? "active" : ""}`}
               >
@@ -280,92 +292,122 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
 
           {/* High-Contrast Account Creation Confirmation */}
           {successMessage && !error && (
-            <div role="status" className="auth-alert-success animate-fade-in">
-              <CheckIcon size={16} style={{ marginTop: 2, flexShrink: 0 }} />
+            <div role="status" aria-live="polite" className="auth-alert-success animate-fade-in">
+              <CheckIcon size={16} style={{ marginTop: 2, flexShrink: 0 }} aria-hidden="true" />
               <span>{successMessage}</span>
             </div>
           )}
 
           {/* High-Contrast Semantic Error Alert */}
           {error && (
-            <div role="alert" className="auth-alert-error animate-fade-in">
-              <AlertCircleIcon size={16} style={{ marginTop: 2, flexShrink: 0 }} />
+            <div id="auth-form-error" role="alert" aria-live="polite" className="auth-alert-error animate-fade-in">
+              <AlertCircleIcon size={16} style={{ marginTop: 2, flexShrink: 0 }} aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Forgot Password Flow */}
           {isForgot ? (
-            <form onSubmit={handleResetPassword} onInput={() => void loadSupabaseModule()} onPointerDown={() => void loadSupabaseModule()}>
+            <form
+              onSubmit={handleResetPassword}
+              aria-labelledby="auth-card-title"
+              onInput={() => void loadSupabaseModule()}
+              onPointerDown={() => void loadSupabaseModule()}
+            >
               <div className="form-group">
                 <label htmlFor="auth-email-input" className="form-label">
-                  Email Address
+                  Email address
                 </label>
                 <input
                   id="auth-email-input"
+                  name="email"
                   type="email"
                   required
                   autoComplete="email"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  enterKeyHint="send"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={errorAlertId}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. name@example.com"
+                  placeholder="name@example.com"
                   className="form-input"
                   disabled={resetSent || loading}
                 />
               </div>
 
               {resetSent ? (
-                <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-500/5 mb-4 space-y-2 animate-fade-in">
-                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                    <CheckIcon size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span>Reset link sent!</span>
+                <div className="auth-reset-sent animate-fade-in">
+                  <div className="auth-reset-sent-title">
+                    <CheckIcon size={16} className="shrink-0" aria-hidden="true" />
+                    <span>Reset link sent</span>
                   </div>
-                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                    We sent a recovery email to <strong className="text-[var(--text-heading)] font-mono">{sanitizeEmail(email)}</strong>. Please check your inbox and spam folder for the link.
+                  <p className="auth-reset-sent-copy">
+                    We sent a recovery email to{" "}
+                    <strong className="font-mono text-[var(--text-heading)]">{sanitizeEmail(email)}</strong>.
+                    Please check your inbox and spam folder for the link.
                   </p>
                 </div>
               ) : (
                 <button
                   type="submit"
                   disabled={loading}
-                  className="auth-submit-btn mb-2"
+                  className="auth-submit-btn"
                 >
                   {loading ? (
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ width: 14, height: 14, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.35)", borderTopColor: "#fff", display: "inline-block" }} className="animate-spin" />
+                    <span className="auth-submit-loading">
+                      <span className="auth-submit-spinner animate-spin" aria-hidden="true" />
                       <span>Sending reset link...</span>
                     </span>
                   ) : (
-                    "Send Reset Link →"
+                    <>
+                      <span>Send Reset Link</span>
+                      <ChevronRightIcon size={16} className="auth-submit-arrow" aria-hidden="true" />
+                    </>
                   )}
                 </button>
               )}
 
-              <div className="auth-footer" style={{ marginTop: resetSent ? 0 : 8 }}>
+              <div className="auth-footer" style={{ marginTop: resetSent ? 10 : 18 }}>
                 <button
                   type="button"
                   onClick={() => switchAuthMode("signin")}
-                  className="auth-footer-switch"
+                  className="auth-footer-switch auth-footer-back"
                 >
-                  Back to Sign In
+                  <ChevronLeftIcon size={14} aria-hidden="true" />
+                  <span>Back to Sign In</span>
                 </button>
               </div>
             </form>
           ) : (
             /* Sign In & Register Form */
-            <form onSubmit={handleSubmit} onInput={() => void loadSupabaseModule()} onPointerDown={() => void loadSupabaseModule()}>
+            <form
+              onSubmit={handleSubmit}
+              aria-labelledby="auth-card-title"
+              onInput={() => void loadSupabaseModule()}
+              onPointerDown={() => void loadSupabaseModule()}
+            >
               <div className="form-group">
                 <label htmlFor="auth-email-input" className="form-label">
-                  Email Address
+                  Email address
                 </label>
                 <input
                   id="auth-email-input"
+                  name="email"
                   type="email"
                   required
-                  autoComplete="email"
+                  autoComplete="username"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  enterKeyHint="next"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={errorAlertId}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. name@example.com"
+                  placeholder="name@example.com"
                   className="form-input"
                 />
               </div>
@@ -376,18 +418,20 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                     Password
                   </label>
                   {isRegister ? (
-                    <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
-                      Min. 8 characters
-                    </span>
+                    <span className="auth-field-hint">Min. 8 characters</span>
                   ) : null}
                 </div>
                 <div className="password-input-wrap">
                   <input
                     ref={passwordInputRef}
                     id="auth-password-input"
+                    name="password"
                     type={showPassword ? "text" : "password"}
                     required
                     autoComplete={isRegister ? "new-password" : "current-password"}
+                    enterKeyHint={isRegister ? "next" : "done"}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={errorAlertId}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     onKeyDown={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
@@ -399,10 +443,11 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     className="password-toggle-btn"
+                    aria-pressed={showPassword}
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     title={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                    {showPassword ? <EyeOffIcon size={16} aria-hidden="true" /> : <EyeIcon size={16} aria-hidden="true" />}
                   </button>
                 </div>
 
@@ -410,9 +455,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                 {(!isRegister || isCapsLockOn) && (
                   <div className="auth-password-assist-row">
                     {isCapsLockOn ? (
-                      <div className="flex items-center gap-1.5 text-xs font-mono text-amber-600 dark:text-amber-400 font-semibold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                        <span>Caps Lock is ON</span>
+                      <div className="auth-capslock-warn" role="status">
+                        <span className="auth-capslock-dot animate-pulse" aria-hidden="true" />
+                        <span>Caps Lock is on</span>
                       </div>
                     ) : (
                       <span />
@@ -421,7 +466,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                       <button
                         type="button"
                         onClick={() => switchAuthMode("forgot")}
-                        className="auth-forgot-link text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-medium bg-transparent border-none cursor-pointer inline-flex items-center"
+                        className="auth-forgot-link"
                       >
                         Forgot password?
                       </button>
@@ -431,7 +476,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
 
                 {/* Real-time Password Strength & Rule Checklist (Registration Only) */}
                 {isRegister && password.length > 0 && (
-                  <div className="mt-2 space-y-1.5 animate-fade-in">
+                  <div className="mt-2 animate-fade-in">
                     <div className="flex items-center gap-2">
                       <div className="flex-1 h-1.5 rounded-full bg-[var(--border)] overflow-hidden flex gap-1">
                         <div className={`h-full flex-1 rounded-full transition-all ${
@@ -444,7 +489,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                           pwStrength.score >= 3 ? "bg-emerald-500" : "bg-transparent"
                         }`} />
                       </div>
-                      <span className={`text-xs font-mono font-bold uppercase tracking-wider ${
+                      <span className={`text-xs font-sans font-bold uppercase tracking-wider ${
                         pwStrength.score === 1
                           ? "text-amber-600 dark:text-amber-400"
                           : "text-emerald-600 dark:text-emerald-400"
@@ -459,18 +504,15 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
               {/* Recheck / Confirm Password field (shown during account creation) */}
               {isRegister && (
                 <div className="form-group animate-fade-in">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, minHeight: 18 }}>
+                  <div className="auth-password-label-row">
                     <label htmlFor="auth-confirm-password-input" className="form-label" style={{ marginBottom: 0 }}>
-                      Confirm Password
+                      Confirm password
                     </label>
                     {confirmPassword && password && (
                       <span
-                        style={{
-                          fontSize: 12,
-                          fontFamily: "var(--font-mono)",
-                          fontWeight: 600,
-                          color: password === confirmPassword ? "#059669" : "#dc2626"
-                        }}
+                        className={`auth-match-indicator ${
+                          password === confirmPassword ? "is-match" : "is-mismatch"
+                        }`}
                       >
                         {password === confirmPassword ? "Passwords match" : "Does not match"}
                       </span>
@@ -479,9 +521,13 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                   <div className="password-input-wrap">
                     <input
                       id="auth-confirm-password-input"
+                      name="confirm-password"
                       type={showConfirmPassword ? "text" : "password"}
                       required
                       autoComplete="new-password"
+                      enterKeyHint="done"
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={errorAlertId}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       onKeyDown={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
@@ -493,10 +539,11 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                       type="button"
                       onClick={() => setShowConfirmPassword((prev) => !prev)}
                       className="password-toggle-btn"
+                      aria-pressed={showConfirmPassword}
                       aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                       title={showConfirmPassword ? "Hide password" : "Show password"}
                     >
-                      {showConfirmPassword ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                      {showConfirmPassword ? <EyeOffIcon size={16} aria-hidden="true" /> : <EyeIcon size={16} aria-hidden="true" />}
                     </button>
                   </div>
                 </div>
@@ -508,33 +555,42 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                 className="auth-submit-btn"
               >
                 {loading ? (
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ width: 14, height: 14, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.35)", borderTopColor: "#fff", display: "inline-block" }} className="animate-spin" />
+                  <span className="auth-submit-loading">
+                    <span className="auth-submit-spinner animate-spin" aria-hidden="true" />
                     <span>{isRegister ? "Creating account..." : "Signing in..."}</span>
                   </span>
-                ) : isRegister ? (
-                  "Create Account →"
                 ) : (
-                  "Sign In to Dashboard →"
+                  <>
+                    <span>{isRegister ? "Create Account" : "Sign In to Dashboard"}</span>
+                    <ChevronRightIcon size={16} className="auth-submit-arrow" aria-hidden="true" />
+                  </>
                 )}
               </button>
             </form>
           )}
 
-          {/* Clean Footer Switch Action */}
+          {/* Clean Footer Switch Action & Trust Note */}
           {!isForgot && (
             <div className="auth-footer">
-              <button
-                type="button"
-                onClick={() => switchAuthMode(isRegister ? "signin" : "register")}
-                className="auth-footer-switch"
-              >
-                {isRegister ? "Have an account? Sign in" : "Need an account? Register free"}
-              </button>
+              <div className="auth-footer-row">
+                <span className="auth-footer-prompt">
+                  {isRegister ? "Already have an account?" : "New to WattWatch?"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => switchAuthMode(isRegister ? "signin" : "register")}
+                  className="auth-footer-switch"
+                >
+                  {isRegister ? "Sign in" : "Create an account"}
+                </button>
+              </div>
+              <p className="auth-trust-note">
+                <ShieldCheckIcon size={13} className="shrink-0" aria-hidden="true" />
+                <span>Encrypted sign-in via Supabase Auth</span>
+              </p>
             </div>
           )}
         </div>
-      </div>
       </div>
     </div>
   );

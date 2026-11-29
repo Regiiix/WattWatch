@@ -301,12 +301,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 )}
               </button>
             </nav>
-          ) : (
-            <div className="header-signed-out-badge">
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--accent-live)", display: "inline-block" }} />
-              <span>Sign in to access live gauges &amp; appliance tracking</span>
-            </div>
-          )}
+          ) : null}
         </div>
 
         {/* Right / Rail Footer: Utility & Account Action Bar */}
