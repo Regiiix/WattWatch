@@ -52,9 +52,6 @@ export const OfflineLogsCard: React.FC<OfflineLogsCardProps> = React.memo(({
             <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight leading-tight">
               Offline Logs
             </h3>
-            <p className="text-xs text-[var(--text-muted)] leading-snug">
-              Energy accumulated during Wi-Fi or internet outages
-            </p>
           </div>
         </div>
 
@@ -105,11 +102,9 @@ export const OfflineLogsCard: React.FC<OfflineLogsCardProps> = React.memo(({
       </div>
 
       {logs.length === 0 ? (
-        <div className="px-3 py-2.5 rounded-xl bg-[var(--surface)] border border-dashed border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center gap-2">
+        <div className="px-3 py-2.5 rounded-xl bg-[var(--surface-sunken)] border border-dashed border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center gap-2">
           <ClockIcon size={14} className="text-[var(--text-muted)] shrink-0" />
-          <span>
-            No outage energy recorded yet. If Wi-Fi drops while plugged in, accumulated kWh will appear here automatically on reconnect.
-          </span>
+          <span>No offline outage energy recorded yet.</span>
         </div>
       ) : (
         <ul

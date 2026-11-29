@@ -13,13 +13,16 @@ import {
   WifiIcon,
   DownloadIcon,
   ChevronLeftIcon,
-  ChevronRightIcon
+  ChevronRightIcon,
+  ClockIcon
 } from "@/components/ui/icons";
 
+export type AppTab = "dashboard" | "analysis" | "appliances" | "logs";
+
 interface HeaderProps {
-  activeTab: "dashboard" | "analysis" | "appliances";
-  onTabChange: (tab: "dashboard" | "analysis" | "appliances") => void;
-  onPrefetchTab?: (tab: "dashboard" | "analysis" | "appliances") => void;
+  activeTab: AppTab;
+  onTabChange: (tab: AppTab) => void;
+  onPrefetchTab?: (tab: AppTab) => void;
   isLive: boolean;
   isPaired: boolean;
   user: User | null;
@@ -27,16 +30,18 @@ interface HeaderProps {
   isRateConfirmed?: boolean;
   onRateChange?: (newRate: number) => void;
   appliancesCount?: number;
+  logsCount?: number;
   onOpenPairModal: () => void;
   onOpenAccountModal: () => void;
   showInstallApp?: boolean;
   onInstallApp?: () => void;
 }
 
-const TABS: Array<"dashboard" | "analysis" | "appliances"> = [
+const TABS: AppTab[] = [
   "dashboard",
   "analysis",
-  "appliances"
+  "appliances",
+  "logs"
 ];
 
 export const Header: React.FC<HeaderProps> = React.memo(({
@@ -50,6 +55,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   isRateConfirmed = false,
   onRateChange,
   appliancesCount = 0,
+  logsCount = 0,
   onOpenPairModal,
   onOpenAccountModal,
   showInstallApp = false,
@@ -300,6 +306,29 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                   </span>
                 )}
               </button>
+
+              <button
+                ref={(el) => { tabRefs.current.logs = el; }}
+                type="button"
+                role="tab"
+                id="tab-logs"
+                aria-controls="panel-logs"
+                aria-selected={activeTab === "logs"}
+                tabIndex={activeTab === "logs" ? 0 : -1}
+                className={`segmented-tab tab-btn inline-flex items-center gap-1.5 ${activeTab === "logs" ? "is-active" : ""}`}
+                onClick={() => onTabChange("logs")}
+                onMouseEnter={() => onPrefetchTab?.("logs")}
+                onFocus={() => onPrefetchTab?.("logs")}
+                title="Usage & Logs"
+              >
+                <ClockIcon size={17} className="ww-nav-tab-icon shrink-0" />
+                <span className="ww-rail-label">Usage &amp; Logs</span>
+                {logsCount > 0 && (
+                  <span className="ww-nav-count-badge" aria-hidden="true">
+                    {logsCount}
+                  </span>
+                )}
+              </button>
             </nav>
           ) : null}
         </div>
@@ -539,14 +568,30 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             onFocus={() => onPrefetchTab?.("appliances")}
           >
             <ZapIcon size={18} />
-            <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
-              <span>Appliances</span>
-              {appliancesCount > 0 && (
-                <span className="ww-nav-count-badge" aria-hidden="true">
-                  {appliancesCount}
-                </span>
-              )}
-            </span>
+            <span>Appliances</span>
+            {appliancesCount > 0 && (
+              <span className="ww-nav-count-badge" aria-hidden="true">
+                {appliancesCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "logs"}
+            aria-label={logsCount > 0 ? `Usage and Logs (${logsCount})` : "Usage and Logs"}
+            className={`mobile-bottom-nav-item ${activeTab === "logs" ? "active" : ""}`}
+            onClick={() => onTabChange("logs")}
+            onTouchStart={() => onPrefetchTab?.("logs")}
+            onFocus={() => onPrefetchTab?.("logs")}
+          >
+            <ClockIcon size={18} />
+            <span>Logs</span>
+            {logsCount > 0 && (
+              <span className="ww-nav-count-badge" aria-hidden="true">
+                {logsCount}
+              </span>
+            )}
           </button>
         </nav>
       )}

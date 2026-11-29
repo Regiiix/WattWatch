@@ -27,6 +27,8 @@ interface ActiveSessionsCardProps {
   manualLockDurationSec?: number | null;
   manualLockExpiresAtMs?: number | null;
   expandHistorySignal?: number;
+  defaultShowHistory?: boolean;
+  variant?: "dashboard" | "page";
 }
 
 function formatDurationClock(startIso: string, endMs: number): string {
@@ -97,10 +99,12 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   manualLockedId = null,
   manualLockDurationSec = null,
   manualLockExpiresAtMs = null,
-  expandHistorySignal = 0
+  expandHistorySignal = 0,
+  defaultShowHistory = false,
+  variant = "dashboard"
 }) => {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  const [showHistory, setShowHistory] = useState<boolean>(false);
+  const [showHistory, setShowHistory] = useState<boolean>(defaultShowHistory);
   const [showAllHistory, setShowAllHistory] = useState<boolean>(false);
   const [showMicroBlips, setShowMicroBlips] = useState<boolean>(false);
   const [confirmClear, setConfirmClear] = useState<boolean>(false);
@@ -117,7 +121,8 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   );
   const hiddenBlipCount = recentSessions.length - meaningfulHistory.length;
   const visibleHistory = showMicroBlips ? recentSessions : meaningfulHistory;
-  const displayedHistory = showAllHistory ? visibleHistory : visibleHistory.slice(0, 3);
+  const pageLimit = variant === "page" ? 8 : 3;
+  const displayedHistory = showAllHistory ? visibleHistory : visibleHistory.slice(0, pageLimit);
 
   const latestCompletedManualTest = useMemo(() => {
     const cutoffMs = Date.now() - 24 * 3600 * 1000;
@@ -146,7 +151,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
     return () => clearInterval(timer);
   }, [activeSessions.length]);
 
-  if (!isPaired && activeSessions.length === 0 && recentSessions.length === 0) {
+  if (variant !== "page" && !isPaired && activeSessions.length === 0 && recentSessions.length === 0) {
     return null;
   }
 
@@ -155,7 +160,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   return (
     <section
       id="appliance-usage-tracker"
-      className={`ww-sheet-band border-t border-[var(--border)] perf-contain-section flex flex-col ${
+      className={`ww-sheet-band ${variant === "page" ? "" : "border-t border-[var(--border)] "}perf-contain-section flex flex-col ${
         isQuietIdleState && !showHistory ? "gap-0" : "gap-3 sm:gap-4"
       }`}
       aria-label="Real-time appliance runtimes and usage tracker"
@@ -171,15 +176,8 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight truncate">
-              {isQuietIdleState ? "Usage History" : "Appliance Usage Tracker"}
+              {variant === "page" ? "Usage History" : isQuietIdleState ? "Usage History" : "Appliance Usage Tracker"}
             </h3>
-            <p className="hidden sm:block text-xs text-[var(--text-muted)]">
-              {isQuietIdleState
-                ? isLive
-                  ? "Ready — turn on a saved appliance to log runtime and cost automatically."
-                  : "Smart plug is on standby. Past runs are saved below."
-                : "Automatic runtime, energy, and cost tracking for running appliances"}
-            </p>
           </div>
         </div>
 
@@ -373,6 +371,11 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
             </div>
           </div>
         </div>
+      ) : variant === "page" && recentSessions.length === 0 ? (
+        <div className="px-3 py-2.5 rounded-xl bg-[var(--surface-sunken)] border border-dashed border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center gap-2">
+          <ClockIcon size={14} className="text-[var(--text-muted)] shrink-0" />
+          <span>No completed appliance runs recorded yet.</span>
+        </div>
       ) : null}
 
       {/* Completed Sessions History */}
@@ -405,7 +408,9 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                         onClearHistory();
                         setConfirmClear(false);
                         setShowAllHistory(false);
-                        setShowHistory(false);
+                        if (variant !== "page") {
+                          setShowHistory(false);
+                        }
                       }}
                       className="btn-danger ww-touch-btn text-xs font-semibold px-2.5 py-1 rounded"
                     >
@@ -485,7 +490,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                   );
                 })}
               </div>
-              {visibleHistory.length > 3 && (
+              {visibleHistory.length > pageLimit && (
                 <div className="flex justify-center pt-0.5">
                   <button
                     type="button"

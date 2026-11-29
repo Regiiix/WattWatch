@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useTransition, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import type { User } from "@supabase/supabase-js";
-import { Header } from "@/components/Header";
+import { Header, type AppTab } from "@/components/Header";
 import { MobileModalViewportSync } from "@/components/MobileModalViewportSync";
 import { useToast } from "@/components/ui/Toast";
 import { useDeviceTelemetry } from "@/hooks/useDeviceTelemetry";
@@ -83,6 +83,18 @@ const AppliancesView = dynamic(
   }
 );
 
+const ActivityLogsView = dynamic(
+  () => import("@/components/ActivityLogsView").then((m) => m.ActivityLogsView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="ww-page-shell w-full px-4 py-12 text-center text-xs font-mono text-[var(--text-muted)]">
+        Loading Usage &amp; Offline Logs...
+      </div>
+    )
+  }
+);
+
 const PairModal = dynamic(
   () => import("@/components/PairModal").then((m) => m.PairModal),
   { ssr: false }
@@ -130,12 +142,13 @@ export function WattWatchAuthenticatedWorkspace({
 }: WattWatchAuthenticatedWorkspaceProps) {
   const { success, info, error: toastError } = useToast();
   const [, startTransition] = useTransition();
-  const [activeTab, setActiveTab] = useState<"dashboard" | "analysis" | "appliances">("dashboard");
-  const [visitedTabs, setVisitedTabs] = useState<{
-    dashboard: boolean;
-    analysis: boolean;
-    appliances: boolean;
-  }>({ dashboard: true, analysis: false, appliances: false });
+  const [activeTab, setActiveTab] = useState<AppTab>("dashboard");
+  const [visitedTabs, setVisitedTabs] = useState<Record<AppTab, boolean>>({
+    dashboard: true,
+    analysis: false,
+    appliances: false,
+    logs: false
+  });
   const [focusTarget, setFocusTarget] = useState<"tariff" | "simulator" | "calibrate" | "baseline" | null>(null);
   const [focusedApplianceId, setFocusedApplianceId] = useState<string | null>(null);
   const [highlightStep, setHighlightStep] = useState<number | null>(null);
@@ -382,8 +395,10 @@ export function WattWatchAuthenticatedWorkspace({
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search);
       const tabParam = p.get("tab");
-      if (tabParam === "dashboard" || tabParam === "analysis" || tabParam === "appliances") {
+      if (tabParam === "dashboard" || tabParam === "analysis" || tabParam === "appliances" || tabParam === "logs") {
         setActiveTab(tabParam);
+      } else if (tabParam === "history") {
+        setActiveTab("logs");
       }
       const modalParam = p.get("modal");
       if (modalParam === "calibrate") {
@@ -1132,6 +1147,7 @@ export function WattWatchAuthenticatedWorkspace({
       if (cancelled) return;
       void import("@/components/AnalysisView");
       void import("@/components/AppliancesView");
+      void import("@/components/ActivityLogsView");
     };
     const w = typeof window !== "undefined" ? (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }) : null;
     if (w?.requestIdleCallback) {
@@ -1148,7 +1164,7 @@ export function WattWatchAuthenticatedWorkspace({
     };
   }, [user]);
 
-  const handleTabChange = useCallback((tab: "dashboard" | "analysis" | "appliances") => {
+  const handleTabChange = useCallback((tab: AppTab) => {
     startTransition(() => {
       setActiveTab(tab);
     });
@@ -1160,7 +1176,7 @@ export function WattWatchAuthenticatedWorkspace({
   }, []);
 
   const handleNavigateTab = useCallback((
-    tab: "dashboard" | "analysis" | "appliances",
+    tab: AppTab,
     target?: "tariff" | "simulator" | "calibrate" | "baseline"
   ) => {
     startTransition(() => {
@@ -2782,11 +2798,13 @@ export function WattWatchAuthenticatedWorkspace({
     });
   }, [promptInstall, success]);
 
-  const handlePrefetchTab = useCallback((tab: "dashboard" | "analysis" | "appliances") => {
+  const handlePrefetchTab = useCallback((tab: AppTab) => {
     if (tab === "analysis") {
       void import("@/components/AnalysisView");
     } else if (tab === "appliances") {
       void import("@/components/AppliancesView");
+    } else if (tab === "logs") {
+      void import("@/components/ActivityLogsView");
     }
   }, []);
 
@@ -2795,19 +2813,16 @@ export function WattWatchAuthenticatedWorkspace({
   const heldLastPacketAtRef = useRef(lastPacketAt);
   const heldDashboardNilmRef = useRef(sessionNilmResult);
   const heldDashboardActiveSessionsRef = useRef(activeSessions);
-  const heldDashboardRecentSessionsRef = useRef(recentSessions);
   if (activeTab === "dashboard") {
     heldDashboardReadingRef.current = liveReading;
     heldLastPacketAtRef.current = lastPacketAt;
     heldDashboardNilmRef.current = sessionNilmResult;
     heldDashboardActiveSessionsRef.current = activeSessions;
-    heldDashboardRecentSessionsRef.current = recentSessions;
   }
   const dashboardReading = isPaired ? heldDashboardReadingRef.current : null;
   const dashboardLastPacketAt = activeTab === "dashboard" ? lastPacketAt : heldLastPacketAtRef.current;
   const dashboardNilmResult = isPaired ? heldDashboardNilmRef.current : null;
   const dashboardActiveSessions = heldDashboardActiveSessionsRef.current;
-  const dashboardRecentSessions = heldDashboardRecentSessionsRef.current;
 
   const heldAnalysisActiveSessionsRef = useRef(activeSessions);
   const heldAnalysisRecentSessionsRef = useRef(recentSessions);
@@ -2817,6 +2832,15 @@ export function WattWatchAuthenticatedWorkspace({
   }
   const analysisActiveSessions = heldAnalysisActiveSessionsRef.current;
   const analysisRecentSessions = heldAnalysisRecentSessionsRef.current;
+
+  const heldLogsActiveSessionsRef = useRef(activeSessions);
+  const heldLogsRecentSessionsRef = useRef(recentSessions);
+  if (activeTab === "logs") {
+    heldLogsActiveSessionsRef.current = activeSessions;
+    heldLogsRecentSessionsRef.current = recentSessions;
+  }
+  const logsActiveSessions = heldLogsActiveSessionsRef.current;
+  const logsRecentSessions = heldLogsRecentSessionsRef.current;
 
   const analysisAvgPower = activeTab === "analysis" && isPaired ? Math.round((liveReading?.power ?? 0) * 10) / 10 : 0;
   const appliancesRawPower = activeTab === "appliances" && isPaired ? Math.round((liveReading?.power ?? 0) * 10) / 10 : 0;
@@ -2838,6 +2862,7 @@ export function WattWatchAuthenticatedWorkspace({
         isRateConfirmed={isRateConfirmed}
         onRateChange={handleRateChange}
         appliancesCount={appliances.length}
+        logsCount={activeSessions.length + offlineLogs.length}
         onOpenPairModal={handleOpenPairModal}
         onOpenAccountModal={handleOpenAccountModal}
         showInstallApp={showInstallCta}
@@ -2880,8 +2905,6 @@ export function WattWatchAuthenticatedWorkspace({
                 appliancesCount={appliances.length}
                 appliances={appliances}
                 activeSessions={dashboardActiveSessions}
-                recentSessions={dashboardRecentSessions}
-                onClearSessionHistory={clearSessionHistory}
                 disambiguatedId={disambiguatedId}
                 onDisambiguate={setDisambiguatedId}
                 manualLockedId={manualLockedId}
@@ -2892,7 +2915,6 @@ export function WattWatchAuthenticatedWorkspace({
                 completedLockAlert={completedLockAlert}
                 onDismissCompletedLockAlert={handleAcknowledgeLockAlert}
                 onOpenLockResult={setResultModalSessionId}
-                expandHistorySignal={expandHistorySignal}
                 lockWizardRequest={lockWizardRequest}
                 completionNotificationsArmed={completionNotificationsArmed}
                 onEnableCompletionNotifications={handleEnableCompletionNotifications}
@@ -2909,8 +2931,6 @@ export function WattWatchAuthenticatedWorkspace({
                 showInstallBanner={showInstallCta && !isBannerDismissed}
                 onInstallApp={handleInstallClick}
                 onDismissInstallBanner={dismissBanner}
-                offlineLogs={offlineLogs}
-                onClearOfflineLogs={handleClearOfflineLogs}
                 userId={user?.id ?? null}
               />
             </div>
@@ -2967,6 +2987,27 @@ export function WattWatchAuthenticatedWorkspace({
                   onAnalyzeAppliance={handleAnalyzeAppliance}
                   focusTarget={activeTab === "appliances" ? focusTarget : null}
                   onClearFocusTarget={handleClearFocusTarget}
+                />
+              </div>
+            )}
+
+            {visitedTabs.logs && (
+              <div
+                className={activeTab === "logs" ? "tab-panel-fade min-w-0 w-full max-w-full" : "hidden"}
+                aria-hidden={activeTab !== "logs"}
+              >
+                <ActivityLogsView
+                  activeSessions={logsActiveSessions}
+                  recentSessions={logsRecentSessions}
+                  offlineLogs={offlineLogs}
+                  onClearSessionHistory={clearSessionHistory}
+                  onClearOfflineLogs={handleClearOfflineLogs}
+                  isPaired={isPaired}
+                  isLive={hardwareIsLive}
+                  manualLockedId={manualLockedId}
+                  manualLockDurationSec={manualLockDurationSec}
+                  manualLockExpiresAtMs={manualLockExpiresAtMs}
+                  expandHistorySignal={expandHistorySignal}
                 />
               </div>
             )}
@@ -3101,14 +3142,8 @@ export function WattWatchAuthenticatedWorkspace({
             }}
             onViewHistory={() => {
               setResultModalSessionId(null);
-              handleNavigateTab("dashboard");
+              handleNavigateTab("logs");
               setExpandHistorySignal((n) => n + 1);
-              window.setTimeout(() => {
-                document.getElementById("appliance-usage-tracker")?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "center"
-                });
-              }, 120);
             }}
           />
         );

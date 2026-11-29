@@ -12,7 +12,6 @@ import {
 } from "@/lib/authHelpers";
 import { useToast } from "@/components/ui/Toast";
 import {
-  ShieldCheckIcon,
   AlertCircleIcon,
   EyeIcon,
   EyeOffIcon,
@@ -164,7 +163,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                   ? "Enter your registered email to receive a password reset link."
                   : isRegister
                   ? "Register to pair your smart plug and calibrate household appliances."
-                  : "Monitor live power draw, track appliances, and pace your electric bill."}
+                  : "Sign in to track live usage and your monthly bill."}
               </p>
             </div>
           </div>
@@ -485,10 +484,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                   {isRegister ? "Sign in" : "Create an account"}
                 </button>
               </div>
-              <p className="auth-trust-note">
-                <ShieldCheckIcon size={13} className="shrink-0" aria-hidden="true" />
-                <span>Encrypted sign-in via Supabase Auth</span>
-              </p>
             </div>
           )}
       </div>

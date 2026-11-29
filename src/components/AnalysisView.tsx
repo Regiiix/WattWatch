@@ -488,9 +488,8 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
     : calculateMonthlyCost(projectedMonthlyKwh, rate);
   const annualCost = isCombined ? comboSummary.annualCost : projectedMonthlyCost * 12;
 
-  // Semantic severity tiers (Fixes the "Green Means Safe" flaw)
+  // Semantic load severity tier
   const loadSeverity = getLoadSeverity(netWatts);
-  const monthlySeverity = getMonthlyCostSeverity(projectedMonthlyCost);
 
   // Single unified savings slider: hours cut per day
   const [reductionHours, setReductionHours] = useState<number>(2);
@@ -577,9 +576,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div className="min-w-0">
           <h1 className="ww-analysis-page-title">Energy Analysis</h1>
-          <p className="hidden sm:block text-xs sm:text-sm text-[var(--text-muted)]">
-            See how much your saved appliances cost per month and test ways to lower your electric bill.
-          </p>
         </div>
         <button
           type="button"
@@ -851,16 +847,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
           <div className={`${mobileSection === "forecast" || (mobileSection === "breakdown" && applianceBreakdown.length === 0) ? "block" : "hidden md:block"} analysis-split-left flex flex-col justify-between`}>
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div>
-                  <h2 className="ww-section-heading text-base font-bold tracking-tight text-[var(--text-heading)]">
-                    {isCombined ? "Combined Electric Bill Forecast" : "Electric Bill Forecast"}
-                  </h2>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    {isCombined
-                      ? `Combined estimate for ${effectiveComboAppliances.length} saved appliances`
-                      : `Estimated electricity cost for ${selectedAppliance ? selectedAppliance.name : "Current Smart Plug Load"}`}
-                  </p>
-                </div>
+                <h2 className="ww-section-heading text-base font-bold tracking-tight text-[var(--text-heading)]">
+                  {isCombined ? "Combined Electric Bill Forecast" : "Electric Bill Forecast"}
+                </h2>
                 <span className={`text-xs font-mono px-2.5 py-0.5 rounded-full border font-semibold shrink-0 ${loadSeverity.badgeClass}`}>
                   {netWatts.toFixed(1)} W
                 </span>
@@ -876,22 +865,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               {/* Hero Monthly Bill directly on Open Canvas + Quiet Daily/Weekly/Yearly Reference */}
               <div className="py-1 mb-3 space-y-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-semibold text-[var(--text-muted)]">
-                      Estimated Monthly Bill
-                    </div>
-                    <div className="text-3xl sm:text-4xl font-mono font-extrabold mt-0.5 tabular-nums tracking-tight text-[var(--text-heading)]">
-                      {formatPhp(projectedMonthlyCost)}
-                    </div>
+                  <div className="text-3xl sm:text-4xl font-mono font-extrabold tabular-nums tracking-tight text-[var(--text-heading)]">
+                    {formatPhp(projectedMonthlyCost)}
                   </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border ${monthlySeverity.badgeClass}`}>
-                      {monthlySeverity.label}
-                    </span>
-                    <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
-                      {formatKwh(projectedMonthlyKwh, 1)} / 30 days
-                    </span>
-                  </div>
+                  <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
+                    {formatKwh(projectedMonthlyKwh, 1)} / 30 days
+                  </span>
                 </div>
                 <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
                   <span>Day: <strong className="font-mono tabular-nums text-[var(--text-heading)]">{formatPhp(dailyCost)}</strong></span>
@@ -1357,14 +1336,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
             <div className={activeTips.length > 0 ? "analysis-split-left flex flex-col" : "flex flex-col"}>
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)] mb-1">
-                  <div>
-                    <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-heading)]">
-                      Cost Breakdown by Appliance
-                    </h2>
-                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                      Click any appliance to focus its forecast and simulator
-                    </p>
-                  </div>
+                  <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-heading)]">
+                    Cost Breakdown by Appliance
+                  </h2>
                   <span className={`text-sm font-mono tabular-nums font-bold ${totalSeverity.textClass}`}>
                     Total: {formatPhp(totalAppliancesMonthlyCost)}/mo
                   </span>
@@ -1488,20 +1462,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
               <div className="analysis-split-right flex flex-col justify-between" aria-label="Smart energy-saving tips">
                 <div>
                   <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)] mb-2.5">
-                    <div>
-                      <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-heading)]">
-                        {isCombined
-                          ? "Smart Combo Energy-Saving Tips"
-                          : isLivePlugSelected
-                          ? comboSummary.tips.length > 0
-                            ? "Smart Household Saving Tips"
-                            : `Saving Tips for ${appliances[0]?.name || "Your Smart Plug"}`
-                          : `Saving Tips for ${selectedAppliance?.name || "This Device"}`}
-                      </h2>
-                      <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                        Practical steps to cut your monthly electric bill
-                      </p>
-                    </div>
+                    <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-heading)]">
+                      {isCombined
+                        ? "Smart Combo Energy-Saving Tips"
+                        : isLivePlugSelected
+                        ? comboSummary.tips.length > 0
+                          ? "Smart Household Saving Tips"
+                          : `Saving Tips for ${appliances[0]?.name || "Your Smart Plug"}`
+                        : `Saving Tips for ${selectedAppliance?.name || "This Device"}`}
+                    </h2>
                     <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-semibold shrink-0">
                       {activeTips.length} {activeTips.length === 1 ? "Tip" : "Tips"}
                     </span>
@@ -1518,8 +1487,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                             {tip.impactBadge}
                           </span>
                         </div>
-                        <p className="text-xs text-[var(--text-heading)] leading-relaxed break-words">
-                          <strong className="text-emerald-700 dark:text-emerald-300 font-semibold">Action: </strong>
+                        <p className="text-xs text-[var(--text-muted)] leading-relaxed break-words">
                           {tip.actionableStep}
                         </p>
                       </div>
@@ -1602,7 +1570,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)]">
                     <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-bold">
-                      Last 7 Days Measured
+                      7 Days
                     </div>
                     <div className="text-base sm:text-lg font-mono font-extrabold text-[var(--text-heading)] mt-0.5 tabular-nums">
                       {formatKwh(sessionSummary.totalKwh7d)}
@@ -1614,7 +1582,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
 
                   <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)]">
                     <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-bold">
-                      Last 30 Days Measured
+                      30 Days
                     </div>
                     <div className="text-base sm:text-lg font-mono font-extrabold text-[var(--text-heading)] mt-0.5 tabular-nums">
                       {formatKwh(sessionSummary.totalKwh30d)}

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
-import type { TelemetryReading, ApplianceRecord, UsageSession, OfflineLogEntry } from "@/types";
+import type { TelemetryReading, ApplianceRecord, UsageSession } from "@/types";
 import type { NilmMatchResult } from "@/lib/nilmEngine";
 import type { PresenceState } from "@/hooks/useDeviceTelemetry";
 import {
@@ -10,8 +10,7 @@ import {
   formatWatts,
   formatVolts,
   formatAmperes,
-  getLoadSeverity,
-  getMonthlyCostSeverity
+  getLoadSeverity
 } from "@/lib/formatters";
 import {
   HARDWARE_CAUTION_LIMIT_WATTS,
@@ -24,8 +23,6 @@ import {
   getSingleApplianceSavingTips
 } from "@/lib/applianceCombos";
 import { LiveSparkline } from "@/components/LiveSparkline";
-import { ActiveSessionsCard } from "@/components/ActiveSessionsCard";
-import { OfflineLogsCard } from "@/components/OfflineLogsCard";
 import {
   ZapIcon,
   ActivityIcon,
@@ -99,8 +96,6 @@ interface DashboardViewProps {
   appliancesCount?: number;
   appliances?: ApplianceRecord[];
   activeSessions?: UsageSession[];
-  recentSessions?: UsageSession[];
-  onClearSessionHistory?: () => void;
   disambiguatedId?: string | null;
   onDisambiguate?: (id: string | null) => void;
   manualLockedId?: string | null;
@@ -111,7 +106,6 @@ interface DashboardViewProps {
   completedLockAlert?: CompletedLockAlert | null;
   onDismissCompletedLockAlert?: (sessionId: string) => void;
   onOpenLockResult?: (sessionId: string) => void;
-  expandHistorySignal?: number;
   lockWizardRequest?: {
     appliance: ApplianceRecord;
     durationSec: number | null;
@@ -126,7 +120,7 @@ interface DashboardViewProps {
   onOpenPairModal?: () => void;
   onOpenCalibration: () => void;
   onNavigateTab?: (
-    tab: "dashboard" | "analysis" | "appliances",
+    tab: "dashboard" | "analysis" | "appliances" | "logs",
     focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline"
   ) => void;
   onAnalyzeAppliance?: (applianceId?: string) => void;
@@ -135,8 +129,6 @@ interface DashboardViewProps {
   showInstallBanner?: boolean;
   onInstallApp?: () => void;
   onDismissInstallBanner?: () => void;
-  offlineLogs?: OfflineLogEntry[];
-  onClearOfflineLogs?: () => void;
   userId?: string | null;
 }
 
@@ -287,8 +279,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   appliancesCount = 0,
   appliances = [],
   activeSessions = [],
-  recentSessions = [],
-  onClearSessionHistory,
   disambiguatedId,
   onDisambiguate,
   manualLockedId,
@@ -299,7 +289,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   completedLockAlert = null,
   onDismissCompletedLockAlert,
   onOpenLockResult,
-  expandHistorySignal = 0,
   lockWizardRequest = null,
   completionNotificationsArmed = false,
   onEnableCompletionNotifications,
@@ -316,8 +305,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   showInstallBanner = false,
   onInstallApp,
   onDismissInstallBanner,
-  offlineLogs = [],
-  onClearOfflineLogs,
   userId = null
 }) => {
   const { success: toastSuccess } = useToast();
@@ -750,7 +737,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   }, [appliances, rate]);
 
   const effectiveMonthlyForecast = totalCalibratedMonthlyCost > 0 ? totalCalibratedMonthlyCost : costPerMonth;
-  const monthlyBillSeverity = getMonthlyCostSeverity(effectiveMonthlyForecast);
   const budgetPercent = monthlyBudget > 0 ? Math.round((effectiveMonthlyForecast / monthlyBudget) * 100) : 0;
   const isOverBudget = effectiveMonthlyForecast > monthlyBudget;
   const budgetDifference = Math.abs(effectiveMonthlyForecast - monthlyBudget);
@@ -888,6 +874,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           {isConfiguredHousehold && !showGuide ? (
             <div className="flex flex-wrap items-start sm:items-center justify-between gap-2.5 sm:gap-4 py-0.5 sm:py-1">
               <div className="min-w-0">
+                <span className="sr-only">Welcome to WattWatch</span>
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="ww-analysis-page-title">Home Overview</h1>
                   <span
@@ -897,9 +884,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     title={isLive ? "Smart plug live" : "Smart plug standby"}
                   />
                 </div>
-                <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
-                  Welcome to WattWatch · {appliancesCount} {appliancesCount === 1 ? "appliance" : "appliances"} tracked · {isLive ? "Plug online" : "Plug on standby"}
-                </p>
               </div>
 
               <button
@@ -926,7 +910,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <div className="max-w-4xl min-w-0">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-xs font-sans font-bold bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 mb-1.5 sm:mb-3">
                   <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Welcome to WattWatch<span className="hidden sm:inline"> · Smart IoT Energy Monitor</span></span>
+                  <span>Welcome to WattWatch</span>
                 </div>
                 <h1 className="luminora-hero-title">
                   {appliancesCount > 0 ? (
@@ -942,9 +926,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     </>
                   )}
                 </h1>
-                <p className="luminora-hero-subtitle hidden sm:block">
-                  See what is running, how much it costs in Pesos, and simple ways to save every month.
-                </p>
               </div>
 
               {/* Quick Setup Checklist Collapsible Trigger */}
@@ -1320,8 +1301,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   if (onOpenLockResult) {
                     onOpenLockResult(completedLockAlert.sessionId);
                   } else {
-                    const trackerEl = document.getElementById("appliance-usage-tracker");
-                    trackerEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    onNavigateTab?.("logs");
                   }
                 }}
                 className="btn-vercel-primary text-xs font-mono font-bold px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl flex-1 sm:flex-none min-w-0 overflow-hidden"
@@ -1362,16 +1342,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 </div>
 
                 <div>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-2xl sm:text-3xl font-mono font-extrabold tracking-tight text-[var(--text-heading)] tabular-nums">
-                      {formatPhp(effectiveMonthlyForecast)}
-                    </span>
-                    <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border shrink-0 ${monthlyBillSeverity.badgeClass}`}>
-                      {monthlyBillSeverity.label}
-                    </span>
-                  </div>
-                  <span className="luminora-metric-sub block mt-0.5">
-                    Estimated 30-day bill at <span className="font-mono tabular-nums">₱{rate.toFixed(2)}/kWh</span>
+                  <span className="text-2xl sm:text-3xl font-mono font-extrabold tracking-tight text-[var(--text-heading)] tabular-nums block">
+                    {formatPhp(effectiveMonthlyForecast)}
                   </span>
                 </div>
 
@@ -1380,8 +1352,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <div className="ww-budget-ribbon-head">
                     <span className={`ww-budget-ribbon-status ${isOverBudget ? "is-over" : ""}`}>
                       {isOverBudget
-                        ? `Over ₱${monthlyBudget.toFixed(0)} budget (${budgetPercent}%)`
-                        : `Within ₱${monthlyBudget.toFixed(0)} budget (${budgetPercent}%)`}
+                        ? `Over budget (${budgetPercent}%)`
+                        : `${budgetPercent}% of ₱${monthlyBudget.toFixed(0)} budget`}
                     </span>
                     <span
                       className={`ww-budget-headroom-badge font-mono tabular-nums ${
@@ -1509,64 +1481,42 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     {matchedAppliance
                       ? `Running: ${matchedAppliance.name}`
                       : isLive && power > 5
-                      ? "New unsaved appliance detected"
+                      ? "Unsaved load"
                       : isLive
-                      ? "Socket ready — plug in an appliance"
+                      ? "Socket ready"
                       : isPaired
-                      ? "Plug into wall outlet to see live power"
-                      : "Tap to connect your WattWatch plug"}
+                      ? "Plugged out"
+                      : "Not connected"}
                   </span>
                 </div>
 
-                <div className="space-y-1.5">
-                  <div className="ww-card-micro-row">
-                    {isLive ? (
-                      <>
-                        <span className="text-[var(--text-muted)] font-medium">Mains</span>
-                        <span className="font-mono tabular-nums font-semibold text-[var(--text-heading)]">
-                          {formatVolts(voltage)} · {formatAmperes(current)}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-[var(--text-muted)] font-medium">Idle offset</span>
-                        <span className="font-mono tabular-nums font-semibold text-[var(--text-heading)]">
-                          {baselineWatts > 0 ? formatWatts(baselineWatts) : "Not set"}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  {isLive && history.length >= 2 && (() => {
-                    const pts = history.slice(-24);
-                    const minV = Math.min(...pts);
-                    const maxV = Math.max(...pts);
-                    const span = Math.max(1, maxV - minV);
-                    const coords = pts
-                      .map((v, i) => {
-                        const x = (i / Math.max(1, pts.length - 1)) * 100;
-                        const y = 18 - ((v - minV) / span) * 14;
-                        return `${x.toFixed(1)},${y.toFixed(1)}`;
-                      })
-                      .join(" ");
-                    return (
-                      <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="ww-mini-sparkline" aria-hidden="true">
-                        <polyline fill="none" stroke="var(--accent-live)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={coords} />
-                      </svg>
-                    );
-                  })()}
-                </div>
+                {isLive && history.length >= 2 && (() => {
+                  const pts = history.slice(-24);
+                  const minV = Math.min(...pts);
+                  const maxV = Math.max(...pts);
+                  const span = Math.max(1, maxV - minV);
+                  const coords = pts
+                    .map((v, i) => {
+                      const x = (i / Math.max(1, pts.length - 1)) * 100;
+                      const y = 18 - ((v - minV) / span) * 14;
+                      return `${x.toFixed(1)},${y.toFixed(1)}`;
+                    })
+                    .join(" ");
+                  return (
+                    <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="ww-mini-sparkline" aria-hidden="true">
+                      <polyline fill="none" stroke="var(--accent-live)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={coords} />
+                    </svg>
+                  );
+                })()}
               </div>
 
               <div className="pt-2 border-t border-[var(--border)] flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-muted)] min-h-[28px]">
-                <span>
-                  {isLive && power > 2
-                    ? <span className="font-mono tabular-nums">~{formatPhp((power * rate) / 1000)}/hr</span>
-                    : isPaired
-                    ? "Paired"
-                    : "Setup needed"}
-                </span>
-                <span aria-hidden="true">·</span>
+                {isLive && power > 2 && (
+                  <>
+                    <span className="font-mono tabular-nums">~{formatPhp((power * rate) / 1000)}/hr</span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
                 <span className="font-semibold text-emerald-700 dark:text-emerald-300 group-hover:underline shrink-0">
                   Manage →
                 </span>
@@ -1607,54 +1557,34 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <span className="text-lg sm:text-xl font-sans font-extrabold tracking-tight text-[var(--text-heading)] line-clamp-1 block">
                     {topCostAppliance ? topCostAppliance.name : "No appliances yet"}
                   </span>
-                  <span className="luminora-metric-sub block mt-0.5">
-                    {topCostAppliance
-                      ? <>Biggest cost: <span className="font-mono tabular-nums font-semibold">{formatPhp(getEffectiveMonthlyCost(topCostAppliance, rate))}</span>/month</>
-                      : "Add an appliance to see its monthly Peso cost"}
-                  </span>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="ww-card-micro-row">
-                    {topCostAppliance && totalCalibratedMonthlyCost > 0 ? (
-                      <>
-                        <span className="text-[var(--text-muted)] font-medium">Top driver share</span>
-                        <span className="font-mono tabular-nums font-semibold text-[var(--text-heading)]">
-                          {Math.round((getEffectiveMonthlyCost(topCostAppliance, rate) / totalCalibratedMonthlyCost) * 100)}% of monthly bill
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-[var(--text-muted)] font-medium">Profiles</span>
-                        <span className="font-mono tabular-nums font-semibold text-[var(--text-heading)]">
-                          Ready to calibrate
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  {costMixSegments.length >= 2 && (
-                    <div className="ww-cost-mix-bar" aria-label="Appliance monthly cost mix">
-                      {costMixSegments.map((seg) => (
-                        <div
-                          key={seg.id}
-                          className="ww-cost-mix-seg"
-                          style={{ width: `${Math.max(3, seg.pct)}%`, backgroundColor: seg.color }}
-                          title={`${seg.name}: ${formatPhp(seg.cost)}/mo (${seg.pct}%)`}
-                        />
-                      ))}
-                    </div>
+                  {topCostAppliance && (
+                    <span className="luminora-metric-sub block mt-0.5">
+                      <span className="font-mono tabular-nums font-semibold">
+                        {formatPhp(getEffectiveMonthlyCost(topCostAppliance, rate))}
+                      </span>
+                      /mo
+                      {totalCalibratedMonthlyCost > 0
+                        ? ` · ${Math.round((getEffectiveMonthlyCost(topCostAppliance, rate) / totalCalibratedMonthlyCost) * 100)}% of bill`
+                        : ""}
+                    </span>
                   )}
                 </div>
+
+                {costMixSegments.length >= 2 && (
+                  <div className="ww-cost-mix-bar" aria-label="Appliance monthly cost mix">
+                    {costMixSegments.map((seg) => (
+                      <div
+                        key={seg.id}
+                        className="ww-cost-mix-seg"
+                        style={{ width: `${Math.max(3, seg.pct)}%`, backgroundColor: seg.color }}
+                        title={`${seg.name}: ${formatPhp(seg.cost)}/mo (${seg.pct}%)`}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="pt-2 border-t border-[var(--border)] flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-muted)] min-h-[28px]">
-                <span>
-                  {appliancesCount > 0
-                    ? `${appliancesCount} ${appliancesCount === 1 ? "profile" : "profiles"}`
-                    : "Takes 10s"}
-                </span>
-                <span aria-hidden="true">·</span>
                 <span className="font-semibold text-emerald-700 dark:text-emerald-300 group-hover:underline shrink-0">
                   {appliancesCount > 0 ? "View All →" : "Add First →"}
                 </span>
@@ -1674,18 +1604,13 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           aria-label="Ways to save on your electric bill"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-start gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
                 <LightbulbIcon size={16} />
               </div>
-              <div className="min-w-0">
-                <h2 className="text-base font-bold tracking-tight text-[var(--text-heading)]">
-                  Ways to Save on Your Bill
-                </h2>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Simple habits based on your {appliances.length} saved {appliances.length === 1 ? "appliance" : "appliances"}
-                </p>
-              </div>
+              <h2 className="text-base font-bold tracking-tight text-[var(--text-heading)] min-w-0">
+                Ways to Save on Your Bill
+              </h2>
             </div>
 
             <div className="ww-ways-to-save-actions">
@@ -1739,10 +1664,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
       >
         <div className="min-w-0 max-w-full">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3.5 border-b border-[var(--border)] min-w-0 max-w-full">
-            <div className="flex items-start justify-between sm:justify-start gap-2.5 min-w-0 w-full sm:w-auto">
-              <div className="flex items-start gap-2.5 min-w-0">
+            <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0 w-full sm:w-auto">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${
+                  className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
                     isLive
                       ? "bg-emerald-500/12 border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
                       : "bg-[var(--bg-subtle)] border-[var(--border)] text-[var(--text-muted)]"
@@ -1750,16 +1675,9 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 >
                   <ActivityIcon size={16} />
                 </div>
-                <div className="min-w-0">
-                  <h2 className="ww-section-heading text-base font-bold text-[var(--text-heading)] tracking-tight truncate">
-                    Currently Running
-                  </h2>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    {isLive
-                      ? "Live circuit detection and automatic power matching"
-                      : "Waiting for load draw above 2 W on your smart plug"}
-                  </p>
-                </div>
+                <h2 className="ww-section-heading text-base font-bold text-[var(--text-heading)] tracking-tight truncate min-w-0">
+                  Currently Running
+                </h2>
               </div>
               {/* Compact Live Status Badge on mobile header */}
               <span className={`text-[11px] px-2.5 py-0.5 rounded-full border font-semibold shrink-0 sm:hidden ${
@@ -1953,11 +1871,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           {nilmResult?.method === "manual_lock"
                             ? `${formatWatts(power)} Live`
                             : nilmConfidence ? `${nilmConfidence} Match` : "Active Match"}
-                        </span>
-                        <span className="text-xs font-mono text-[var(--text-muted)] block truncate">
-                          {nilmResult?.method === "manual_lock"
-                            ? "Direct Power Tracking"
-                            : isAmbiguous ? "Similar Power Draw" : "Current Power Draw"}
                         </span>
                       </div>
                       {(onAnalyzeAppliance || onNavigateTab) && (
@@ -2231,8 +2144,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                           Standby / Empty Socket
                         </span>
                         <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                          <span className="sm:hidden">Below 2 W · Plug in an appliance to auto-detect.</span>
-                          <span className="hidden sm:inline">Power draw is below 2 W. Turn on any appliance to identify it automatically.</span>
+                          Turn on an appliance to detect it
                         </span>
                       </div>
                     </div>
@@ -2252,28 +2164,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           </div>
         </div>
       </section>
-
-      {/* Active Appliance Session Tracker & Recent Runtimes */}
-      <ActiveSessionsCard
-        activeSessions={activeSessions}
-        recentSessions={recentSessions}
-        onClearHistory={onClearSessionHistory}
-        isPaired={isPaired}
-        isLive={isLive}
-        manualLockedId={effectiveManualLockedId}
-        manualLockDurationSec={effectiveLockDurationSec}
-        manualLockExpiresAtMs={effectiveLockExpiresAtMs}
-        expandHistorySignal={expandHistorySignal}
-      />
-
-      {/* Active Offline Outage Alert (Shown directly only when outages exist) */}
-      {offlineLogs.length > 0 && (
-        <OfflineLogsCard
-          logs={offlineLogs}
-          onClearLogs={onClearOfflineLogs}
-          variant="dashboard"
-        />
-      )}
 
       {/* ====================================================================
           Progressive Disclosure: Collapsible Technical Details & Live Graph
@@ -2343,9 +2233,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 <strong className="text-base font-mono font-bold text-[var(--text-heading)] block mt-0.5">
                   {current > 0 ? `${current.toFixed(2)} A` : "0.00 A"}
                 </strong>
-                <span className="text-xs text-[var(--text-muted)] block">
-                  Live socket draw
-                </span>
               </div>
 
               <div className="ww-metric-rail-item">
@@ -2444,15 +2331,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               <span>Updates: <strong className="text-[var(--text-heading)] font-bold">Live</strong></span>
               <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? (isLive ? "Connected" : "Offline") : isLive ? "Online (Unpaired)" : "Pending"}</strong></span>
             </div>
-
-            {/* Embedded Offline Logs when empty (keeps main dashboard clutter-free) */}
-            {offlineLogs.length === 0 && (
-              <OfflineLogsCard
-                logs={offlineLogs}
-                onClearLogs={onClearOfflineLogs}
-                variant="embedded"
-              />
-            )}
           </div>
         )}
       </section>

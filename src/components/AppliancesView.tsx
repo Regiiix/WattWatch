@@ -371,7 +371,6 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   }, [appliances, rate]);
   const totalWeeklyCost = totalDailyCost * 7;
   const totalMonthlyCost = totalDailyCost * 30;
-  const totalMonthlySeverity = getMonthlyCostSeverity(totalMonthlyCost);
 
   // Real-time Net Live Power (only active when hardware is streaming AND paired to user)
   const effectiveIsLive = isLive && isPaired;
@@ -476,9 +475,6 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               </span>
             </span>
           </div>
-          <p className="hidden sm:block text-xs sm:text-sm text-[var(--text-muted)] mt-1 leading-relaxed">
-            See what each appliance costs in Pesos per day, week, and month with plug idle power removed.
-          </p>
         </div>
 
         <div className="ww-appliances-header-actions pt-0.5 lg:pt-0">
@@ -576,19 +572,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
       {appliances.length > 0 && (
         <section className="ww-metric-rail" aria-label="Combined appliance cost summary">
           <div className="ww-metric-rail-item">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 min-w-0">
-              <span className="ww-metric-rail-label">
-                Monthly Cost
-              </span>
-              <span className={`text-xs font-semibold ${totalMonthlySeverity.textClass} shrink-0`}>
-                {totalMonthlySeverity.label}
-              </span>
-            </div>
+            <span className="ww-metric-rail-label block">
+              Monthly Cost
+            </span>
             <strong className="text-xl sm:text-2xl font-mono font-extrabold block mt-0.5 sm:mt-1 truncate tabular-nums text-[var(--text-heading)]">
               {formatPhp(totalMonthlyCost)}
             </strong>
             <span className="text-xs text-[var(--text-muted)] block leading-snug mt-0.5">
-              30-day · {appliances.length} saved · <span className="font-mono tabular-nums">₱{rate.toFixed(2)}/kWh</span>
+              {appliances.length} saved · <span className="font-mono tabular-nums">₱{rate.toFixed(2)}/kWh</span>
             </span>
           </div>
 
@@ -600,7 +591,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               {formatPhp(totalDailyCost)}/day
             </strong>
             <span className="text-xs text-[var(--text-muted)] truncate block mt-0.5">
-              ~<span className="font-mono tabular-nums">{formatPhp(totalWeeklyCost)}</span> per week
+              <span className="font-mono tabular-nums">{formatPhp(totalWeeklyCost)}</span> / week
             </span>
           </div>
 
@@ -657,7 +648,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               No appliances tracked yet
             </h2>
             <p className="empty-state-description text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
-              Plug in an appliance and use <strong>+ Add Appliance</strong> above to measure its wattage and see daily, weekly, and monthly costs.
+              Plug in a device and tap <strong>Add Appliance</strong> to track its cost.
             </p>
           </div>
 
@@ -683,8 +674,8 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               <span>
                 {!isPaired
-                  ? "Connect your smart plug first, then run Empty Plug Check above for accurate readings."
-                  : "Run Empty Plug Check above first so idle plug power is subtracted automatically."}
+                  ? "Connect your smart plug first, then run Empty Plug Check."
+                  : "Run Empty Plug Check first so idle power is subtracted."}
               </span>
             </p>
           )}
@@ -693,24 +684,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
         <div className="ww-workspace-sheet perf-contain-section min-w-0 w-full max-w-full">
           <div className="ww-sheet-band space-y-3.5 sm:space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
-                Tracked Appliance Cost Table
-              </h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Compare how much each saved appliance costs per day, week, and month
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {isBaselineMeasured && (
-                <span
-                  className="text-xs px-3 py-1 rounded-full bg-[var(--surface-sunken)] text-[var(--text-muted)] border border-[var(--border)] font-medium"
-                  title="Empty smart plug standby power subtracted from every reading"
-                >
-                  Plug idle removed: <strong className="font-mono tabular-nums text-[var(--text-heading)]">{formatWatts(baselineWatts)}</strong>
-                </span>
-              )}
-            </div>
+            <h2 className="text-base font-semibold tracking-tight text-[var(--text-heading)]">
+              Tracked Appliance Cost Table
+            </h2>
           </div>
 
           {/* Scalable Search & Category Filtering Bar */}
@@ -1261,7 +1237,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-sans font-semibold text-[var(--text-heading)] text-base leading-snug break-words [overflow-wrap:anywhere]">
+                                  <span
+                                    className="font-sans font-semibold text-[var(--text-heading)] text-base leading-snug break-words [overflow-wrap:anywhere]"
+                                    title={`Calibrated ${formatCalibratedDate(app.calibratedAt)}`}
+                                  >
                                     {app.name}
                                   </span>
                                   {isApplianceActive && (
@@ -1269,9 +1248,6 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                       ACTIVE NOW
                                     </span>
                                   )}
-                                </div>
-                                <div className="text-xs text-[var(--text-muted)] truncate">
-                                  Calibrated: {formatCalibratedDate(app.calibratedAt)}
                                 </div>
                               </div>
                             </div>
@@ -1282,7 +1258,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             <div className="text-base font-bold text-[var(--text-heading)]">
                               {formatWatts(app.signatureWatts)}
                             </div>
-                            {app.minWatts > 0 && app.maxWatts > 0 && app.maxWatts - app.minWatts > app.signatureWatts * 0.25 ? (
+                            {app.minWatts > 0 && app.maxWatts > 0 && app.maxWatts - app.minWatts > app.signatureWatts * 0.25 && (
                               <div className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1.5 flex-wrap">
                                 <span>Range: {formatWatts(app.minWatts)} – {formatWatts(app.maxWatts)}</span>
                                 {scenarios.hasModes && (
@@ -1296,10 +1272,6 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                     <span>{expandedModeApplianceId === app.id ? "▴" : "▾"}</span>
                                   </button>
                                 )}
-                              </div>
-                            ) : (
-                              <div className="text-xs text-[var(--text-dim)]">
-                                Plug idle deducted (-{formatWatts(app.baselineWatts)})
                               </div>
                             )}
                           </td>
@@ -1329,9 +1301,6 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             <div className={`text-base font-bold ${costSeverity.textClass}`}>
                               {formatPhp(estMonthlyCost)}
                             </div>
-                            <span className={`inline-block mt-0.5 text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border ${costSeverity.badgeClass}`}>
-                              {costSeverity.label}
-                            </span>
                             {scenarios.hasModes && scenarios.lowMode && scenarios.highMode && (
                               <div className="text-xs font-mono text-[var(--text-muted)] mt-1 font-medium">
                                 Range: {formatPhp(scenarios.lowMode.monthlyCost)} – {formatPhp(scenarios.highMode.monthlyCost)}
