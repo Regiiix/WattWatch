@@ -1331,7 +1331,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     <LightbulbIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>{activeTips[0].title}</span>
                   </span>
-                  <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                  <span className="text-xs font-sans tabular-nums font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
                     {activeTips[0].impactBadge}
                   </span>
                 </div>
@@ -1510,11 +1510,11 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   <div className="space-y-2.5 min-w-0">
                     {(isTipsExpanded ? activeTips : activeTips.slice(0, 3)).map((tip) => (
                       <div key={tip.id} className="analysis-tip-item space-y-1.5 min-w-0">
-                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-2 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)] leading-snug min-w-0 flex-1 break-words">
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)] leading-snug min-w-0 break-words">
                             {tip.title}
                           </h3>
-                          <span className="text-xs font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 shrink-0 self-start">
+                          <span className="text-xs font-sans tabular-nums font-bold text-emerald-700 dark:text-emerald-300 shrink-0 self-start">
                             {tip.impactBadge}
                           </span>
                         </div>
@@ -2275,7 +2275,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                             <h4 className="text-xs font-bold text-[var(--text-heading)] print-text-dark">
                               {tip.title}
                             </h4>
-                            <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 print-text-dark shrink-0">
+                            <span className="text-xs font-sans tabular-nums font-bold text-emerald-600 dark:text-emerald-400 print-text-dark shrink-0">
                               {tip.impactBadge}
                             </span>
                           </div>

@@ -1700,19 +1700,19 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-0 md:divide-x md:divide-[var(--border)]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-0 md:divide-x md:divide-[var(--border)] pt-4 border-t border-[var(--border-subtle)]">
             {dashboardSavingTips.map((tip, idx) => (
               <div
                 key={tip.id}
-                className={`flex flex-col justify-between gap-1.5 min-w-0 ${
-                  idx === 0 ? "md:pr-6" : "md:pl-6 pt-3 md:pt-0 border-t md:border-t-0 border-[var(--border-subtle)]"
+                className={`flex flex-col justify-between gap-2 min-w-0 ${
+                  idx === 0 ? "md:pr-6" : "md:pl-6 pt-4 md:pt-0 border-t md:border-t-0 border-[var(--border-subtle)]"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
-                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)] leading-snug min-w-0 flex-1">
+                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)] leading-snug min-w-0 flex-1" style={{ minWidth: "160px" }}>
                     {tip.title}
                   </h3>
-                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
+                  <span className="text-xs font-sans tabular-nums font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
                     {tip.impactBadge}
                   </span>
                 </div>
