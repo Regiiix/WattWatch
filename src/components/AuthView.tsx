@@ -19,10 +19,7 @@ import {
   CheckIcon,
   WattWatchLogo,
   ChevronLeftIcon,
-  ChevronRightIcon,
-  ZapIcon,
-  ActivityIcon,
-  TrendingDownIcon
+  ChevronRightIcon
 } from "@/components/ui/icons";
 
 interface AuthViewProps {
@@ -151,104 +148,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
   const errorAlertId = error ? "auth-form-error" : undefined;
 
   return (
-    <div className="auth-atelier-grid animate-fade-in">
-      {/* Desktop Showcase Column (>= 900px): Value Proposition + Sample Household Preview */}
-      <aside className="auth-atelier-aside" aria-label="WattWatch Household Energy Overview">
-        <div className="space-y-4">
-          <h2 className="auth-atelier-headline">
-            See where <span className="auth-atelier-accent">every Peso</span> of electricity goes.
-          </h2>
-          <p className="auth-atelier-lead">
-            Track your real-time smart plug load, match power spikes to everyday home appliances, and pace your monthly Meralco or cooperative bill before it surprises you.
-          </p>
-
-          <ul className="auth-atelier-highlights">
-            <li className="auth-atelier-highlight-item">
-              <span className="auth-atelier-highlight-icon" aria-hidden="true">
-                <ActivityIcon size={17} />
-              </span>
-              <div>
-                <strong>Live Smart Plug Readings</strong>
-                <span>Continuous Watts, Volts, and Amps straight from your calibrated PZEM sensor.</span>
-              </div>
-            </li>
-            <li className="auth-atelier-highlight-item">
-              <span className="auth-atelier-highlight-icon" aria-hidden="true">
-                <ZapIcon size={17} />
-              </span>
-              <div>
-                <strong>Appliance-by-Appliance Cost</strong>
-                <span>Pinpoint aircon, refrigerator, and fan spend in Pesos using your actual electric rate.</span>
-              </div>
-            </li>
-            <li className="auth-atelier-highlight-item">
-              <span className="auth-atelier-highlight-icon" aria-hidden="true">
-                <TrendingDownIcon size={17} />
-              </span>
-              <div>
-                <strong>Monthly Budget Pacing</strong>
-                <span>Simulate small schedule shifts and see exact Peso savings before bill day.</span>
-              </div>
-            </li>
-          </ul>
-        </div>
-
-        {/* Explicitly Labeled Sample Household Preview */}
-        <div className="auth-preview-card" aria-label="Sample Household Preview">
-          <div className="auth-preview-header">
-            <span className="auth-preview-badge">
-              <span className="auth-preview-dot" aria-hidden="true" />
-              <span>Sample Household Preview</span>
-            </span>
-            <span className="auth-preview-rate font-sans tabular-nums">₱14.83/kWh</span>
-          </div>
-
-          <div className="auth-preview-metrics">
-            <div>
-              <span className="auth-preview-label">Projected Monthly Bill</span>
-              <div className="auth-preview-bill font-sans tabular-nums">₱3,420</div>
-            </div>
-            <div className="text-right">
-              <span className="auth-preview-label">Est. Energy</span>
-              <div className="auth-preview-kwh font-sans tabular-nums">230.6 kWh</div>
-            </div>
-          </div>
-
-          <div className="ww-budget-ribbon">
-            <div className="ww-budget-ribbon-head">
-              <span className="ww-budget-ribbon-status">On track · 78% of ₱4,400 budget</span>
-              <span className="ww-budget-headroom-badge is-safe font-sans tabular-nums">₱980 left</span>
-            </div>
-            <div className="ww-budget-ribbon-track" aria-hidden="true">
-              <div className="ww-budget-ribbon-fill is-safe" style={{ width: "78%" }} />
-              <div className="ww-budget-ribbon-threshold" style={{ left: "80%" }} />
-            </div>
-          </div>
-
-          <div className="auth-preview-shares font-sans tabular-nums" aria-label="Sample appliance share">
-            <div className="auth-preview-share-item">
-              <span className="auth-preview-share-name">Aircon</span>
-              <strong className="auth-preview-share-val">52%</strong>
-            </div>
-            <div className="auth-preview-share-item">
-              <span className="auth-preview-share-name">Ref</span>
-              <strong className="auth-preview-share-val">24%</strong>
-            </div>
-            <div className="auth-preview-share-item">
-              <span className="auth-preview-share-name">Fans</span>
-              <strong className="auth-preview-share-val">16%</strong>
-            </div>
-          </div>
-
-          <div className="auth-preview-saving">
-            <TrendingDownIcon size={14} className="shrink-0" aria-hidden="true" />
-            <span>Potential savings: ₱480/mo with off-peak aircon scheduling</span>
-          </div>
-        </div>
-      </aside>
-
-      <div className="auth-view-container">
-        <div className="auth-card">
+    <div className="auth-view-container animate-fade-in">
+      <div className="auth-card">
           {/* Composed Left-Aligned Header */}
           <div className="auth-card-head">
             <div className="auth-brand-icon" aria-hidden="true">
@@ -590,7 +491,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
               </p>
             </div>
           )}
-        </div>
       </div>
     </div>
   );
