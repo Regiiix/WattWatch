@@ -8,6 +8,7 @@ import {
   type CompletedLockAlert
 } from "@/lib/manualLockTimer";
 import { formatKwh, formatPhp, formatWatts } from "@/lib/formatters";
+import { DEFAULT_SOLECO_FALLBACK_RATE } from "@/lib/solecoTariff";
 import {
   CheckIcon,
   ClockIcon,
@@ -70,7 +71,7 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
   session,
   alert,
   matchedAppliance = null,
-  defaultRate = 14.83,
+  defaultRate = DEFAULT_SOLECO_FALLBACK_RATE,
   onClose,
   onDoneAndDismiss,
   onTestAgain,
@@ -220,7 +221,7 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
               <span className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5 block truncate">
                 {resolved.usageKwh > 0 && resolved.usageKwh < 0.01
                   ? `${energyBadge} during test`
-                  : "Measured by cloud lock"}
+                  : "Measured during Manual Lock"}
               </span>
             </div>
           </div>
@@ -249,7 +250,7 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 min-w-0">
               <span className="text-[var(--text-muted)] font-mono flex items-center gap-1.5 shrink-0">
                 <ZapIcon size={13} className="text-emerald-500 shrink-0" />
-                <span>Avg / Peak Load</span>
+                <span>Average / Highest Power</span>
               </span>
               <strong className="font-mono font-bold text-[var(--text-heading)] tabular-nums text-right">
                 {resolved.avgWatts !== null && resolved.avgWatts > 0
@@ -263,7 +264,7 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
                 <div className="h-px bg-[var(--border)]" />
                 <div className="flex items-center justify-between gap-2 min-w-0">
                   <span className="text-[var(--text-muted)] font-mono truncate">
-                    vs. Saved Profile ({formatWatts(profileWatts)})
+                    vs. Saved Appliance ({formatWatts(profileWatts)})
                   </span>
                   <span
                     className={`font-mono font-bold shrink-0 px-2 py-0.5 rounded-full text-[11px] border ${
@@ -286,8 +287,8 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
             <div className="min-w-0 flex-1 space-y-1">
               <p className="leading-relaxed text-[var(--text-muted)]">
                 {isUnplugged
-                  ? `${resolved.applianceName} stopped drawing power, so Manual Lock ended cleanly and Auto Detect was restored.`
-                  : `Timed lock finished cleanly and Auto Detect was restored. This test result is saved in your session history.`}
+                  ? `${resolved.applianceName} stopped using power, so Manual Lock ended and Auto Detect is back on.`
+                  : `Manual Lock timer finished and Auto Detect is back on. This result is saved in your Usage Logs.`}
               </p>
               {onViewHistory && (
                 <button

@@ -8,7 +8,6 @@ import type { PresenceState } from "@/hooks/useDeviceTelemetry";
 import {
   formatPhp,
   formatWatts,
-  formatVolts,
   formatAmperes,
   getLoadSeverity
 } from "@/lib/formatters";
@@ -22,59 +21,31 @@ import {
   calculateCombinedAppliances,
   getSingleApplianceSavingTips
 } from "@/lib/applianceCombos";
-import { LiveSparkline } from "@/components/LiveSparkline";
 import {
   ZapIcon,
   ActivityIcon,
   PlusIcon,
-  ShieldCheckIcon,
   TrendingDownIcon,
   CheckIcon,
   AlertCircleIcon,
   AlertTriangleIcon,
-  SlidersIcon,
   EditIcon,
   XIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  ClockIcon,
   BellIcon,
-  LockIcon,
   DownloadIcon,
   LightbulbIcon,
-  getApplianceIcon
+  SparklesIcon
 } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
+import type { CompletedLockAlert } from "@/lib/manualLockTimer";
+import type { SolecoTariffSnapshot, TariffSource } from "@/lib/solecoTariff";
 
 const TariffModal = dynamic(
   () => import("@/components/TariffModal").then((m) => m.TariffModal),
   { ssr: false }
 );
-const AppliancePickerPopover = dynamic(
-  () => import("@/components/ui/AppliancePickerPopover").then((m) => m.AppliancePickerPopover),
-  { ssr: false }
-);
-const ManualLockConfirmModal = dynamic(
-  () => import("@/components/ManualLockConfirmModal").then((m) => m.ManualLockConfirmModal),
-  { ssr: false }
-);
-import {
-  MANUAL_LOCK_DURATION_PRESETS,
-  MIN_MANUAL_LOCK_HOURS,
-  MAX_MANUAL_LOCK_HOURS,
-  MIN_MANUAL_LOCK_MINUTES,
-  MAX_MANUAL_LOCK_MINUTES,
-  clampManualLockHours,
-  clampManualLockMinutes,
-  hoursToLockSeconds,
-  minutesToLockSeconds,
-  sanitizeDurationSeconds,
-  formatLockDurationLabel,
-  formatRemainingCountdown,
-  formatLockEndClock,
-  computeTimerProgressPct,
-  type CompletedLockAlert
-} from "@/lib/manualLockTimer";
 
 interface DashboardViewProps {
   reading: TelemetryReading | null;
@@ -83,8 +54,10 @@ interface DashboardViewProps {
   lastPacketAt?: number | null;
   nilmResult?: NilmMatchResult | null;
   rate: number;
+  tariffSource?: TariffSource;
+  solecoInfo?: SolecoTariffSnapshot;
   isRateConfirmed?: boolean;
-  onRateChange?: (newRate: number) => void;
+  onRateChange?: (newRate: number, source?: TariffSource) => void;
   monthlyBudget: number;
   onBudgetChange?: (newBudget: number) => void;
   baselineWatts?: number;
@@ -96,36 +69,21 @@ interface DashboardViewProps {
   appliancesCount?: number;
   appliances?: ApplianceRecord[];
   activeSessions?: UsageSession[];
-  disambiguatedId?: string | null;
-  onDisambiguate?: (id: string | null) => void;
-  manualLockedId?: string | null;
-  manualLockStartedAtMs?: number | null;
-  manualLockDurationSec?: number | null;
-  manualLockExpiresAtMs?: number | null;
-  onManualLockChange?: (id: string | null, durationSec?: number | null) => Promise<void> | void;
   completedLockAlert?: CompletedLockAlert | null;
   onDismissCompletedLockAlert?: (sessionId: string) => void;
   onOpenLockResult?: (sessionId: string) => void;
-  lockWizardRequest?: {
-    appliance: ApplianceRecord;
-    durationSec: number | null;
-    nonce: number;
-  } | null;
-  completionNotificationsArmed?: boolean;
-  onEnableCompletionNotifications?: () => Promise<void> | void;
-  onExpandApplianceRange?: (applianceId: string, observedMinW: number, observedMaxW: number) => void;
   isReturningUser?: boolean;
-  userInitialEnergy?: number;
-  userAccumulatedKwh?: number;
   onOpenPairModal?: () => void;
   onOpenCalibration: () => void;
   onNavigateTab?: (
-    tab: "dashboard" | "analysis" | "appliances" | "logs",
+    tab: "dashboard" | "analysis" | "appliances" | "monitor" | "logs",
     focusTarget?: "tariff" | "simulator" | "calibrate" | "baseline"
   ) => void;
   onAnalyzeAppliance?: (applianceId?: string) => void;
   highlightStep?: number | null;
   onClearHighlightStep?: () => void;
+  onOpenTariffModal?: () => void;
+  onStartTour?: (step?: 1 | 2 | 3 | 4) => void;
   showInstallBanner?: boolean;
   onInstallApp?: () => void;
   onDismissInstallBanner?: () => void;
@@ -136,129 +94,6 @@ function getShowGuideStorageKey(userId?: string | null): string {
   return userId ? `wattwatch-show-guide-${userId}` : "wattwatch-show-guide-guest";
 }
 
-function getShowTechDetailsStorageKey(userId?: string | null): string {
-  return userId ? `wattwatch-tech-details-${userId}` : "wattwatch-tech-details-guest";
-}
-
-interface LiveFreshnessBadgeProps {
-  lastPacketTime: number;
-  presenceState?: PresenceState;
-}
-
-const LiveFreshnessBadge: React.FC<LiveFreshnessBadgeProps> = React.memo(({
-  lastPacketTime,
-  presenceState = "ONLINE"
-}) => {
-  const [secondsAgo, setSecondsAgo] = useState<number>(0);
-
-  useEffect(() => {
-    const update = () => {
-      setSecondsAgo(Math.max(0, Math.floor((Date.now() - lastPacketTime) / 1000)));
-    };
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, [lastPacketTime]);
-
-  const isDelayed = presenceState === "DELAYED";
-  const badgeText = isDelayed
-    ? `Slow Signal · ${secondsAgo}s`
-    : secondsAgo <= 6
-    ? "Live"
-    : `Live · ${secondsAgo}s ago`;
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 text-xs font-mono tabular-nums whitespace-nowrap shrink-0 px-2.5 py-0.5 rounded-full border font-bold ${
-        isDelayed
-          ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
-          : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
-      }`}
-    >
-      <span
-        className={`w-1.5 h-1.5 rounded-full ${
-          isDelayed ? "bg-amber-500 animate-pulse" : "bg-emerald-500 animate-ping"
-        }`}
-      />
-      {badgeText}
-    </span>
-  );
-});
-LiveFreshnessBadge.displayName = "LiveFreshnessBadge";
-
-function useLockSecondTick(active: boolean): number {
-  const [tickMs, setTickMs] = useState<number>(() => Date.now());
-  useEffect(() => {
-    if (!active) return;
-    setTickMs(Date.now());
-    const timer = window.setInterval(() => setTickMs(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [active]);
-  return tickMs;
-}
-
-const ManualLockButtonLabel = React.memo(function ManualLockButtonLabel({
-  lockedName,
-  expiresAtMs
-}: {
-  lockedName: string | null;
-  expiresAtMs: number | null | undefined;
-}) {
-  const tickMs = useLockSecondTick(Boolean(lockedName && expiresAtMs));
-  if (!lockedName) {
-    return <span className="truncate text-left min-w-0">Mode: Auto</span>;
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden text-left">
-      <span className="min-w-0 truncate flex-1 font-semibold">Locked: {lockedName}</span>
-      {expiresAtMs ? (
-        <span className="shrink-0 tabular-nums text-emerald-700 dark:text-emerald-300 font-bold text-[11px] sm:text-xs">
-          · {formatRemainingCountdown(expiresAtMs, tickMs)}
-        </span>
-      ) : null}
-    </span>
-  );
-});
-
-const ManualLockCountdownText = React.memo(function ManualLockCountdownText({
-  expiresAtMs,
-  fallbackText
-}: {
-  expiresAtMs: number | null | undefined;
-  fallbackText: string;
-}) {
-  const tickMs = useLockSecondTick(Boolean(expiresAtMs));
-  return (
-    <>
-      {expiresAtMs
-        ? `${formatRemainingCountdown(expiresAtMs, tickMs)} · ${formatLockEndClock(expiresAtMs, tickMs)}`
-        : fallbackText}
-    </>
-  );
-});
-
-const ManualLockProgressBar = React.memo(function ManualLockProgressBar({
-  startedAtMs,
-  expiresAtMs,
-  durationSec
-}: {
-  startedAtMs: number | null | undefined;
-  expiresAtMs: number;
-  durationSec: number | null | undefined;
-}) {
-  const tickMs = useLockSecondTick(true);
-  return (
-    <div className="w-full h-1.5 rounded-full bg-emerald-500/20 overflow-hidden">
-      <div
-        className="h-full bg-emerald-600 transition-all duration-700"
-        style={{
-          width: `${computeTimerProgressPct(startedAtMs, expiresAtMs, tickMs, durationSec)}%`
-        }}
-      />
-    </div>
-  );
-});
-
 export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   reading,
   isLive,
@@ -266,6 +101,8 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   lastPacketAt = null,
   nilmResult: nilmResultProp,
   rate,
+  tariffSource = "soleco-auto",
+  solecoInfo,
   isRateConfirmed = false,
   onRateChange,
   monthlyBudget,
@@ -279,29 +116,18 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   appliancesCount = 0,
   appliances = [],
   activeSessions = [],
-  disambiguatedId,
-  onDisambiguate,
-  manualLockedId,
-  manualLockStartedAtMs = null,
-  manualLockDurationSec = null,
-  manualLockExpiresAtMs = null,
-  onManualLockChange,
   completedLockAlert = null,
   onDismissCompletedLockAlert,
   onOpenLockResult,
-  lockWizardRequest = null,
-  completionNotificationsArmed = false,
-  onEnableCompletionNotifications,
-  onExpandApplianceRange,
   isReturningUser = false,
-  userInitialEnergy = 0,
-  userAccumulatedKwh = 0,
   onOpenPairModal,
   onOpenCalibration,
   onNavigateTab,
   onAnalyzeAppliance,
   highlightStep = null,
   onClearHighlightStep,
+  onOpenTariffModal,
+  onStartTour,
   showInstallBanner = false,
   onInstallApp,
   onDismissInstallBanner,
@@ -311,7 +137,6 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const canCalibrate = isBaselineMeasured || appliancesCount > 0;
   const effectivePresence: PresenceState = presenceState ?? (isLive ? "ONLINE" : "OFFLINE");
   const showGuideStorageKey = getShowGuideStorageKey(userId);
-  const showTechDetailsStorageKey = getShowTechDetailsStorageKey(userId);
 
   // First-time users vs Configured households for onboarding hero collapse
   const isFirstTime = !isReturningUser && appliancesCount === 0 && !isPaired;
@@ -326,58 +151,21 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
     }
     return isFirstTime;
   });
-  const [showTechDetails, setShowTechDetails] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem(showTechDetailsStorageKey);
-      if (saved !== null) return saved === "true";
-    } catch (_) {
-      // Ignore storage access errors
-    }
-    return false;
-  });
   const hasUserToggledGuideRef = useRef<boolean>(false);
-
-  const showTechDetailsRef = useRef<boolean>(showTechDetails);
-  showTechDetailsRef.current = showTechDetails;
-
-  const handleToggleTechDetails = (visible: boolean) => {
-    setShowTechDetails(visible);
-    showTechDetailsRef.current = visible;
-    if (visible) {
-      setHistory([...historyRef.current]);
-    }
-    try {
-      localStorage.setItem(showTechDetailsStorageKey, String(visible));
-    } catch (_) {
-      // Ignore storage access errors
-    }
-  };
-
-  // Derived telemetry freshness & heartbeat timestamp (avoids redundant 1 Hz setState commit pass)
-  const lastPacketFallbackRef = useRef<number>(lastPacketAt || reading?.timestamp || 0);
-  if (isLive && reading) {
-    const incomingTs = lastPacketAt || reading.timestamp || 0;
-    if (incomingTs > 0) {
-      lastPacketFallbackRef.current = incomingTs;
-    }
-  }
-  useEffect(() => {
-    if (lastPacketFallbackRef.current === 0) {
-      lastPacketFallbackRef.current = Date.now();
-    }
-  }, []);
-  const lastPacketTime =
-    (isLive && reading ? lastPacketAt || reading.timestamp || 0 : 0) ||
-    lastPacketAt ||
-    lastPacketFallbackRef.current;
-  const [showTroubleshoot, setShowTroubleshoot] = useState<boolean>(false);
 
   // Step 1: In-Place Tariff Rate Dialog State
   const [isTariffModalOpen, setIsTariffModalOpen] = useState<boolean>(false);
+  const openTariffDialog = useCallback(() => {
+    if (onOpenTariffModal) {
+      onOpenTariffModal();
+    } else {
+      setIsTariffModalOpen(true);
+    }
+  }, [onOpenTariffModal]);
   const handleCloseTariffModal = useCallback(() => setIsTariffModalOpen(false), []);
   const handleConfirmTariffRate = useCallback(
-    (newRate: number) => {
-      onRateChange?.(newRate);
+    (newRate: number, source?: TariffSource) => {
+      onRateChange?.(newRate, source);
       setIsTariffModalOpen(false);
     },
     [onRateChange]
@@ -393,19 +181,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
   useEffect(() => {
     hasUserToggledGuideRef.current = false;
-    try {
-      const savedTech = localStorage.getItem(showTechDetailsStorageKey);
-      const nextTech = savedTech === "true";
-      setShowTechDetails(nextTech);
-      showTechDetailsRef.current = nextTech;
-      if (nextTech) {
-        setHistory([...historyRef.current]);
-      }
-    } catch (_) {
-      setShowTechDetails(false);
-      showTechDetailsRef.current = false;
-    }
-  }, [showGuideStorageKey, showTechDetailsStorageKey]);
+  }, [showGuideStorageKey]);
 
   useEffect(() => {
     if (hasUserToggledGuideRef.current || highlightStep) return;
@@ -461,21 +237,12 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
   // Strict UI State Masking: if !isLive, mask all hardware values to 0 so stale DB rows never leak
   const rawPower = isLive && reading ? reading.power : 0;
-  // Subtract baseline only when calibrated by user; uncalibrated state shows raw physical sensor draw
   const power = isBaselineMeasured ? Math.max(0, rawPower - baselineWatts) : rawPower;
-
-  // Per-account isolated energy: subtract user initial energy baseline and add user accumulated kWh
-  const rawEnergy = isLive && reading ? reading.energy : 0;
-  const userEnergy =
-    isLive && rawEnergy > 0
-      ? userAccumulatedKwh + Math.max(0, rawEnergy - userInitialEnergy)
-      : userAccumulatedKwh;
-
   const voltage = isLive && reading ? reading.voltage : 0;
   const current = isLive && reading ? reading.current : 0;
   const frequency = isLive && reading ? reading.frequency ?? 60 : 0;
 
-  // Real-time telemetry history ring buffer (only triggers UI re-renders while Technical Details is open)
+  // Lightweight live sparkline ring buffer for Hero Card 2 (Smart Plug)
   const historyRef = useRef<number[]>([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   const historyResetRef = useRef<boolean>(true);
   const [history, setHistory] = useState<number[]>(() => historyRef.current);
@@ -489,9 +256,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
         const zeroed = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
         historyRef.current = zeroed;
         historyResetRef.current = true;
-        if (showTechDetailsRef.current) {
-          setHistory(zeroed);
-        }
+        setHistory(zeroed);
       }
       if (nilmResultProp === undefined) {
         setNilmWindow((prev) => (prev.length === 0 ? prev : []));
@@ -499,162 +264,19 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
       return;
     }
     if (!isLive || !reading) return;
-    const pktTs = reading.timestamp || Date.now();
+    const pktTs = lastPacketAt || reading.timestamp || Date.now();
     if (pktTs === lastSparkTimestampRef.current) return;
     lastSparkTimestampRef.current = pktTs;
     const nextHistory = [...historyRef.current.slice(-11), power];
     historyRef.current = nextHistory;
     historyResetRef.current = false;
-    if (showTechDetailsRef.current) {
-      setHistory(nextHistory);
-    }
+    setHistory(nextHistory);
     if (nilmResultProp === undefined) {
       setNilmWindow((prev) => [...prev.slice(-11), power]);
     }
-  }, [power, isLive, effectivePresence, reading, reading?.timestamp, nilmResultProp]);
+  }, [power, isLive, effectivePresence, reading, reading?.timestamp, lastPacketAt, nilmResultProp]);
 
-  // User-assisted session disambiguation override for same-wattage appliances
-  const [localDisambiguatedId, setLocalDisambiguatedId] = useState<string | null>(null);
-  const userDisambiguatedId = disambiguatedId !== undefined ? disambiguatedId : localDisambiguatedId;
-  const setUserDisambiguatedId = (id: string | null) => {
-    setLocalDisambiguatedId(id);
-    if (onDisambiguate) onDisambiguate(id);
-  };
-
-  // Manual Single-Appliance Tracking Lock (bypasses ±15% envelope for wide-swing loads)
-  const [localManualLockedId, setLocalManualLockedId] = useState<string | null>(null);
-  const [localLockDurationSec, setLocalLockDurationSec] = useState<number | null>(null);
-  const [localLockStartedAtMs, setLocalLockStartedAtMs] = useState<number | null>(null);
-  const [localLockExpiresAtMs, setLocalLockExpiresAtMs] = useState<number | null>(null);
-
-  const effectiveManualLockedId = manualLockedId !== undefined ? manualLockedId : localManualLockedId;
-  const effectiveLockStartedAtMs =
-    manualLockedId !== undefined ? manualLockStartedAtMs : localLockStartedAtMs;
-  const effectiveLockDurationSec =
-    manualLockedId !== undefined ? manualLockDurationSec : localLockDurationSec;
-  const effectiveLockExpiresAtMs =
-    manualLockedId !== undefined ? manualLockExpiresAtMs : localLockExpiresAtMs;
-
-  const setEffectiveManualLockedId = async (id: string | null, durationSec: number | null = null) => {
-    const safeDur = id ? sanitizeDurationSeconds(durationSec) : null;
-    const now = Date.now();
-    setLocalManualLockedId(id);
-    setLocalLockDurationSec(safeDur);
-    setLocalLockStartedAtMs(id ? now : null);
-    setLocalLockExpiresAtMs(id && safeDur ? now + safeDur * 1000 : null);
-    if (onManualLockChange) {
-      await onManualLockChange(id, safeDur);
-    }
-  };
-
-  const [isTrackModeMenuOpen, setIsTrackModeMenuOpen] = useState<boolean>(false);
-  const [popoverDurationSec, setPopoverDurationSec] = useState<number | null>(null);
-  const [pendingConfirmLock, setPendingConfirmLock] = useState<{
-    appliance: ApplianceRecord | null;
-    initialStep: 1 | 2;
-    initialDurationSec: number | null;
-    isUpdatingExistingLock: boolean;
-  } | null>(null);
-  const trackMenuRef = useRef<HTMLDivElement | null>(null);
-  const trackMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const [observedLockRange, setObservedLockRange] = useState<{ id: string; min: number; max: number } | null>(null);
-
-  const lockedAppliance = useMemo(
-    () => (effectiveManualLockedId ? appliances.find((a) => a.id === effectiveManualLockedId) ?? null : null),
-    [effectiveManualLockedId, appliances]
-  );
-
-  const effectivePopoverDurationSec = sanitizeDurationSeconds(popoverDurationSec);
-
-  const handleOpenLockWizard = () => {
-    setIsTrackModeMenuOpen(false);
-    setPendingConfirmLock({
-      appliance: lockedAppliance,
-      initialStep: 1,
-      initialDurationSec: sanitizeDurationSeconds(effectiveLockDurationSec) ?? effectivePopoverDurationSec,
-      isUpdatingExistingLock: Boolean(lockedAppliance)
-    });
-  };
-
-  const handleRequestLockConfirm = (appliance: ApplianceRecord, isUpdatingExistingLock = false) => {
-    const initialDur = isUpdatingExistingLock
-      ? sanitizeDurationSeconds(effectiveLockDurationSec)
-      : effectivePopoverDurationSec;
-    setIsTrackModeMenuOpen(false);
-    setPendingConfirmLock({
-      appliance,
-      initialStep: 2,
-      initialDurationSec: initialDur,
-      isUpdatingExistingLock
-    });
-  };
-
-  useEffect(() => {
-    if (!lockWizardRequest) return;
-    setIsTrackModeMenuOpen(false);
-    setPendingConfirmLock({
-      appliance: lockWizardRequest.appliance,
-      initialStep: 2,
-      initialDurationSec: sanitizeDurationSeconds(lockWizardRequest.durationSec),
-      isUpdatingExistingLock: false
-    });
-  }, [lockWizardRequest]);
-
-  // Close Manual Tracking popover on outside click or Escape key
-  useEffect(() => {
-    if (!isTrackModeMenuOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target?.closest?.('[data-appliance-picker-portal="true"]')) return;
-      if (trackMenuRef.current && !trackMenuRef.current.contains(target as Node)) {
-        setIsTrackModeMenuOpen(false);
-      }
-    };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsTrackModeMenuOpen(false);
-    };
-    document.addEventListener("mousedown", handleOutside);
-    window.addEventListener("keydown", handleEsc);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      window.removeEventListener("keydown", handleEsc);
-    };
-  }, [isTrackModeMenuOpen]);
-
-  // Reset or update observed live min/max range while a Manual Lock appliance is drawing >= 2W
-  useEffect(() => {
-    if (!effectiveManualLockedId || !lockedAppliance) {
-      setObservedLockRange(null);
-      return;
-    }
-    if (!isLive || power < 2) return;
-    setObservedLockRange((prev) => {
-      if (!prev || prev.id !== effectiveManualLockedId) {
-        return { id: effectiveManualLockedId, min: power, max: power };
-      }
-      const nextMin = Math.min(prev.min, power);
-      const nextMax = Math.max(prev.max, power);
-      if (nextMin === prev.min && nextMax === prev.max) return prev;
-      return { id: effectiveManualLockedId, min: nextMin, max: nextMax };
-    });
-  }, [effectiveManualLockedId, lockedAppliance, isLive, power]);
-
-  // Auto-reset manual disambiguation selection when power drops to idle / unplugged (< 2 W)
-  useEffect(() => {
-    if (power < 2 && userDisambiguatedId !== null) {
-      setLocalDisambiguatedId(null);
-      if (onDisambiguate) onDisambiguate(null);
-    }
-  }, [power, userDisambiguatedId, onDisambiguate]);
-
-  // Semantic severity tiers
-  const loadSeverity = getLoadSeverity(power);
   const costPerMonth = (power * rate * 8 * 30) / 1000;
-
-  const peakWatts = showTechDetails ? Math.max(...history, power) : 0;
-  const avgWatts = showTechDetails && history.length > 0
-    ? history.reduce((sum, val) => sum + val, 0) / history.length
-    : 0;
 
   // Active Appliance NILM Disaggregation (reuse parent computation when provided; compute locally only for standalone use)
   const previousActiveIds = useMemo(
@@ -673,38 +295,29 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
 
   const localNilmResult = useMemo(() => {
     if (nilmResultProp !== undefined || !isLive) return null;
-    return disaggregateActiveLoad(smoothedNilmPower, appliances, userDisambiguatedId, {
+    return disaggregateActiveLoad(smoothedNilmPower, appliances, null, {
       voltage,
       current,
       pf: reading?.pf,
       frequency,
       previousActiveIds,
-      powerHistory: nilmWindow.length > 0 ? nilmWindow : historyRef.current,
-      manualLockApplianceId: effectiveManualLockedId
+      powerHistory: nilmWindow.length > 0 ? nilmWindow : historyRef.current
     });
   }, [
     nilmResultProp,
     isLive,
     smoothedNilmPower,
     appliances,
-    userDisambiguatedId,
     voltage,
     current,
     reading?.pf,
     frequency,
     previousActiveIds,
-    nilmWindow,
-    effectiveManualLockedId
+    nilmWindow
   ]);
 
   const nilmResult = nilmResultProp !== undefined ? nilmResultProp : localNilmResult;
-
   const matchedAppliance = nilmResult?.primaryMatch ?? null;
-  const isAmbiguous = nilmResult?.isAmbiguous ?? false;
-  const nilmCandidates = nilmResult?.candidates ?? [];
-  const nilmConfidence = nilmResult && nilmResult.confidenceScore > 0
-    ? `${nilmResult.confidenceScore.toFixed(1)}%`
-    : null;
 
   // Total household monthly cost based on calibrated appliances (honoring multi-mode profiles)
   const totalCalibratedMonthlyCost = useMemo(() => {
@@ -796,7 +409,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   const handleStep1Click = (e?: React.MouseEvent | React.KeyboardEvent) => {
     e?.stopPropagation();
     onClearHighlightStep?.();
-    setIsTariffModalOpen(true);
+    openTariffDialog();
   };
 
   const handleStep2Click = (e?: React.MouseEvent | React.KeyboardEvent) => {
@@ -886,24 +499,53 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleToggleGuide(true)}
-                className="setup-toggle-btn group shrink-0"
-                aria-expanded={false}
-                aria-controls="setup-checklist-section"
-                aria-label="Setup Guide — click to expand"
-                title="Click to expand the 4-step setup guide"
-              >
-                <span className="w-5 h-5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <CheckIcon size={12} className="stroke-[2.5]" />
-                </span>
-                <span className="font-semibold text-[var(--text-heading)]">Setup Guide</span>
-                <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-[var(--bg-subtle)] text-[var(--text-muted)] border border-[var(--border)]">
-                  {completedSteps}/4
-                </span>
-                <ChevronDownIcon size={13} className="text-emerald-700 dark:text-emerald-400" />
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {onStartTour && (
+                  <button
+                    id="start-guided-tour-btn"
+                    type="button"
+                    onClick={() => onStartTour(completedSteps < 4 ? (activeStep as 1 | 2 | 3 | 4) : 1)}
+                    className={
+                      completedSteps < 4
+                        ? "btn-vercel-primary ww-touch-btn px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                        : "setup-toggle-btn shrink-0"
+                    }
+                    aria-label={completedSteps < 4 ? `Resume 4-step guide on step ${activeStep}` : "Replay 4-step guided tour"}
+                    title="Focus on each of the 4 steps one by one"
+                  >
+                    <SparklesIcon
+                      size={14}
+                      className={completedSteps < 4 ? "shrink-0" : "text-emerald-700 dark:text-emerald-400 shrink-0"}
+                    />
+                    <span className={completedSteps < 4 ? "" : "font-semibold text-[var(--text-heading)]"}>
+                      {completedSteps < 4
+                        ? completedSteps === 0
+                          ? "Start 4-Step Guide"
+                          : `Resume Step ${activeStep}/4`
+                        : "4-Step Guide"}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleGuide(true)}
+                  className="setup-toggle-btn group shrink-0"
+                  aria-expanded={false}
+                  aria-controls="setup-checklist-section"
+                  aria-label="Setup Guide — click to expand"
+                  title="Click to expand the 4-step setup guide"
+                >
+                  <span className="w-5 h-5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <CheckIcon size={12} className="stroke-[2.5]" />
+                  </span>
+                  <span className="font-semibold text-[var(--text-heading)]">Setup Guide</span>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-[var(--bg-subtle)] text-[var(--text-muted)] border border-[var(--border)]">
+                    {completedSteps}/4
+                  </span>
+                  <ChevronDownIcon size={13} className="text-emerald-700 dark:text-emerald-400" />
+                </button>
+              </div>
             </div>
           ) : (
             <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-2.5 sm:gap-6">
@@ -929,7 +571,34 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               </div>
 
               {/* Quick Setup Checklist Collapsible Trigger */}
-              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
+                {onStartTour && (
+                  <button
+                    id="start-guided-tour-btn"
+                    type="button"
+                    onClick={() => onStartTour(completedSteps < 4 ? (activeStep as 1 | 2 | 3 | 4) : 1)}
+                    className={
+                      completedSteps < 4
+                        ? "btn-vercel-primary ww-touch-btn px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                        : "setup-toggle-btn shrink-0"
+                    }
+                    aria-label={completedSteps < 4 ? `Start 4-step guide on step ${activeStep}` : "Replay 4-step guided tour"}
+                    title="Focus on each of the 4 steps one by one"
+                  >
+                    <SparklesIcon
+                      size={14}
+                      className={completedSteps < 4 ? "shrink-0" : "text-emerald-700 dark:text-emerald-400 shrink-0"}
+                    />
+                    <span className={completedSteps < 4 ? "" : "font-semibold text-[var(--text-heading)]"}>
+                      {completedSteps < 4
+                        ? completedSteps === 0
+                          ? "Start 4-Step Guide"
+                          : `Resume Step ${activeStep}/4`
+                        : "4-Step Guide"}
+                    </span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => handleToggleGuide(!showGuide)}
@@ -1103,7 +772,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   {(activeStep === 1 && !isStep1Done) || highlightStep === 1 ? (
                     <span className="step-card-beacon animate-pulse shrink-0">NEXT ACTION</span>
                   ) : (
-                    <span className="text-xs font-mono font-bold text-[var(--text-heading)] shrink-0">₱{rate.toFixed(2)}/kWh</span>
+                    <span className="text-xs font-sans tabular-nums font-bold text-[var(--text-heading)] shrink-0">₱{rate.toFixed(2)}/kWh</span>
                   )}
                 </div>
                 <p className="setup-step-desc">Confirm electricity tariff rate for accurate costs.</p>
@@ -1248,7 +917,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   <span className="font-bold text-sm tracking-wide">
                     {power >= HARDWARE_CRITICAL_LIMIT_WATTS
                       ? "CRITICAL OVERLOAD ALERT (≥2200W)"
-                      : "HIGH LOAD CAUTION (≥1800W)"}
+                      : "HIGH POWER CAUTION (≥1800W)"}
                   </span>
                   <span className="text-xs px-2 py-0.5 rounded-full font-mono font-semibold bg-[var(--surface-sunken)] border border-current">
                     {formatWatts(power)} · {formatAmperes(current)}
@@ -1256,14 +925,14 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 </div>
                 <p className="text-xs leading-relaxed max-w-3xl font-sans opacity-95">
                   {power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                    ? "Critical overload detected (over 2,200 W, ~9.6 A) that can cause overheating of extension cord and wiring. UNPLUG THE LOAD IMMEDIATELY."
-                    : "Continuous power draw exceeds 1,800 W (~7.8 A). Approaching extension cord capacity. Keep testing brief to prevent thermal overload."}
+                    ? "Critical overload detected (over 2,200 W, ~9.6 A) that can cause overheating of extension cord and wiring. UNPLUG IT IMMEDIATELY."
+                    : "Power used is over 1,800 W (~7.8 A), close to extension cord limits. Keep testing brief to prevent overheating."}
                 </p>
               </div>
             </div>
             <div className="shrink-0 text-right w-full sm:w-auto">
               <span className="text-xs font-mono font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-lg bg-[var(--surface-sunken)] border border-current/40 inline-block">
-                {power >= HARDWARE_CRITICAL_LIMIT_WATTS ? "UNPLUG LOAD" : "KEEP TESTING BRIEF"}
+                {power >= HARDWARE_CRITICAL_LIMIT_WATTS ? "UNPLUG NOW" : "KEEP TESTING BRIEF"}
               </span>
             </div>
           </div>
@@ -1425,7 +1094,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setIsTariffModalOpen(true)}
+                      onClick={openTariffDialog}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-muted)] hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline min-h-[44px] sm:min-h-[28px]"
                       title="Change electricity rate per kWh"
                     >
@@ -1443,17 +1112,19 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
             className="luminora-card cursor-pointer group"
             tabIndex={0}
             role="button"
-            aria-label="Live smart plug status card, press Enter to manage smart plug"
+            aria-label={isPaired ? "Live smart plug status card, click to open Live Monitor" : "Live smart plug status card, press Enter to connect smart plug"}
             onClick={() => {
-              if (onOpenPairModal) onOpenPairModal();
+              if (isPaired && onNavigateTab) onNavigateTab("monitor");
+              else if (onOpenPairModal) onOpenPairModal();
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                if (onOpenPairModal) onOpenPairModal();
+                if (isPaired && onNavigateTab) onNavigateTab("monitor");
+                else if (onOpenPairModal) onOpenPairModal();
               }
             }}
-            title={isPaired ? (isLive ? "Smart plug connected and live. Click to manage." : "Smart plug paired on standby. Click to manage.") : "Click to connect smart plug"}
+            title={isPaired ? "Click to open Live Monitor" : "Click to connect smart plug"}
           >
             <div className="ww-card-body-fill space-y-3">
               <div className="space-y-3">
@@ -1518,7 +1189,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                   </>
                 )}
                 <span className="font-semibold text-emerald-700 dark:text-emerald-300 group-hover:underline shrink-0">
-                  Manage →
+                  {isPaired ? "Live Monitor →" : "Connect →"}
                 </span>
               </div>
             </div>
@@ -1594,747 +1265,62 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
         </section>
       </div>
 
-      <div className="ww-workspace-sheet">
       {/* ====================================================================
           Ways to Save Today (Solid Sheet Band below 3 Hero Bento Cards)
           ==================================================================== */}
       {appliances.length > 0 && dashboardSavingTips.length > 0 && (
-        <section
-          className="ww-sheet-band ww-sheet-band--savings space-y-4"
-          aria-label="Ways to save on your electric bill"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-                <LightbulbIcon size={16} />
-              </div>
-              <h2 className="text-base font-bold tracking-tight text-[var(--text-heading)] min-w-0">
-                Ways to Save on Your Bill
-              </h2>
-            </div>
-
-            <div className="ww-ways-to-save-actions">
-              <button
-                type="button"
-                onClick={() => (onAnalyzeAppliance ? onAnalyzeAppliance() : onNavigateTab?.("analysis", "simulator"))}
-                className="btn-vercel-primary ww-touch-btn text-xs font-bold px-4 py-2 min-h-[44px] sm:min-h-[38px] w-full sm:w-auto rounded-[10px] inline-flex items-center justify-center gap-1.5"
-              >
-                <TrendingDownIcon size={14} />
-                <span>Open Savings Calculator →</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-0 md:divide-x md:divide-[var(--border)] pt-4 border-t border-[var(--border-subtle)]">
-            {dashboardSavingTips.map((tip, idx) => (
-              <div
-                key={tip.id}
-                className={`flex flex-col justify-between gap-2 min-w-0 ${
-                  idx === 0 ? "md:pr-6" : "md:pl-6 pt-4 md:pt-0 border-t md:border-t-0 border-[var(--border-subtle)]"
-                }`}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
-                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)] leading-snug min-w-0 flex-1" style={{ minWidth: "160px" }}>
-                    {tip.title}
-                  </h3>
-                  <span className="text-xs font-sans tabular-nums font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
-                    {tip.impactBadge}
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  {tip.actionableStep}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ====================================================================
-          Unified Live Appliance Status (Solid Sheet Band)
-          ==================================================================== */}
-      <section
-        className={`ww-sheet-band ${
-          appliances.length > 0 && dashboardSavingTips.length > 0
-            ? "border-t border-[var(--border)]"
-            : ""
-        } ${isTrackModeMenuOpen ? "relative z-40" : "relative z-10"}`}
-        style={{ overflow: "visible" }}
-        aria-label="Real-time appliance detection status"
-      >
-        <div className="min-w-0 max-w-full">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3.5 border-b border-[var(--border)] min-w-0 max-w-full">
-            <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0 w-full sm:w-auto">
+        <div className="ww-workspace-sheet">
+          <section
+            className="ww-sheet-band ww-sheet-band--savings space-y-4"
+            aria-label="Ways to save on your electric bill"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div
-                  className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
-                    isLive
-                      ? "bg-emerald-500/12 border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
-                      : "bg-[var(--bg-subtle)] border-[var(--border)] text-[var(--text-muted)]"
-                  }`}
-                >
-                  <ActivityIcon size={16} />
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                  <LightbulbIcon size={16} />
                 </div>
-                <h2 className="ww-section-heading text-base font-bold text-[var(--text-heading)] tracking-tight truncate min-w-0">
-                  Currently Running
+                <h2 className="text-base font-bold tracking-tight text-[var(--text-heading)] min-w-0">
+                  Ways to Save on Your Bill
                 </h2>
               </div>
-              {/* Compact Live Status Badge on mobile header */}
-              <span className={`text-[11px] px-2.5 py-0.5 rounded-full border font-semibold shrink-0 sm:hidden ${
-                isLive
-                  ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                    ? "bg-red-500/20 text-red-700 dark:text-red-300 border-red-500/45"
-                    : power >= HARDWARE_CAUTION_LIMIT_WATTS
-                      ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/45"
-                      : "bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border-emerald-500/45"
-                  : "ww-gradient-badge"
-              }`}>
-                {isLive ? <span className="font-mono tabular-nums">{formatWatts(power)}</span> : "Offline"}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full justify-start sm:justify-end">
-              {/* Full Power Badge on tablet and desktop */}
-              <span className={`hidden sm:inline-flex text-xs px-2.5 py-1 rounded-full border font-semibold max-w-full truncate ${
-                isLive
-                  ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                    ? "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/35"
-                    : power >= HARDWARE_CAUTION_LIMIT_WATTS
-                      ? "bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/35"
-                      : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/35"
-                  : "ww-gradient-badge"
-              }`}>
-                {isLive
-                  ? power >= HARDWARE_CRITICAL_LIMIT_WATTS
-                    ? `${formatWatts(power)} · Overload Warning (≥2200W)`
-                    : power >= HARDWARE_CAUTION_LIMIT_WATTS
-                      ? `${formatWatts(power)} · High Power Alert (≥1800W)`
-                      : `${formatWatts(power)} · Safe Power Level`
-                  : "Plug Offline"}
-              </span>
 
-              {appliances.length > 0 && (
-                <div className="relative min-w-0 w-full sm:w-auto max-w-full sm:max-w-xs shrink" ref={trackMenuRef}>
-                  <button
-                    ref={trackMenuTriggerRef}
-                    type="button"
-                    onClick={handleOpenLockWizard}
-                    aria-expanded={Boolean(pendingConfirmLock)}
-                    aria-haspopup="dialog"
-                    className={`inline-flex items-center justify-between sm:justify-start gap-1.5 text-xs px-3 py-1.5 min-h-[44px] sm:min-h-[38px] w-full sm:w-auto max-w-full min-w-0 rounded-full border font-semibold transition-all overflow-hidden ${
-                      lockedAppliance || Boolean(pendingConfirmLock)
-                        ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/45"
-                        : "bg-[var(--surface)] text-[var(--text-heading)] border-[var(--border)] hover:border-[var(--border-hover)]"
-                    }`}
-                    title="Choose Auto Detect or lock tracking to one specific saved appliance"
-                  >
-                    <span className="inline-flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-                      {lockedAppliance ? <LockIcon size={13} className="shrink-0 text-emerald-700 dark:text-emerald-300" /> : <SlidersIcon size={13} className="shrink-0 text-[var(--text-muted)]" />}
-                      <ManualLockButtonLabel
-                        lockedName={lockedAppliance?.name ?? null}
-                        expiresAtMs={effectiveLockExpiresAtMs}
-                      />
+              <div className="ww-ways-to-save-actions">
+                <button
+                  type="button"
+                  onClick={() => (onAnalyzeAppliance ? onAnalyzeAppliance() : onNavigateTab?.("analysis", "simulator"))}
+                  className="btn-vercel-primary ww-touch-btn text-xs font-bold px-4 py-2 min-h-[44px] sm:min-h-[38px] w-full sm:w-auto rounded-[10px] inline-flex items-center justify-center gap-1.5"
+                >
+                  <TrendingDownIcon size={14} />
+                  <span>Open Savings Calculator →</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-0 md:divide-x md:divide-[var(--border)] pt-4 border-t border-[var(--border-subtle)]">
+              {dashboardSavingTips.map((tip, idx) => (
+                <div
+                  key={tip.id}
+                  className={`flex flex-col justify-between gap-2 min-w-0 ${
+                    idx === 0 ? "md:pr-6" : "md:pl-6 pt-4 md:pt-0 border-t md:border-t-0 border-[var(--border-subtle)]"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
+                    <h3 className="text-xs sm:text-sm font-bold text-[var(--text-heading)] leading-snug min-w-0 flex-1" style={{ minWidth: "160px" }}>
+                      {tip.title}
+                    </h3>
+                    <span className="text-xs font-sans tabular-nums font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
+                      {tip.impactBadge}
                     </span>
-                    <ChevronDownIcon size={13} className={`shrink-0 ml-1 transition-transform ${pendingConfirmLock ? "rotate-180" : ""}`} />
-                  </button>
-
-                  {isTrackModeMenuOpen && (
-                    <AppliancePickerPopover
-                      isOpen={isTrackModeMenuOpen}
-                      onClose={() => setIsTrackModeMenuOpen(false)}
-                      appliances={appliances}
-                      selectedIds={effectiveManualLockedId ? [effectiveManualLockedId] : []}
-                      onToggleOrSelect={(id) => {
-                        const target = appliances.find((a) => a.id === id);
-                        if (target) {
-                          handleRequestLockConfirm(target, effectiveManualLockedId === target.id);
-                        }
-                      }}
-                      title="Track One Appliance Only"
-                      trailingLabel="Saved Power"
-                      subtitle="Step 1 of 3 · Choose the appliance to track."
-                      mode="single"
-                      align="right"
-                      triggerRef={trackMenuTriggerRef}
-                      ariaLabel="Appliance tracking mode"
-                      topOption={{
-                        label: "Auto Detect (All Saved Appliances)",
-                        description: "Automatically matches any saved appliance",
-                        isSelected: !effectiveManualLockedId,
-                        onSelect: () => {
-                          void setEffectiveManualLockedId(null, null);
-                        }
-                      }}
-                    />
-                  )}
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    {tip.actionableStep}
+                  </p>
                 </div>
-              )}
+              ))}
             </div>
-          </div>
-
-          {/* Active Appliance Detection State (Flat inside card — no nested box-in-box) */}
-          <div className="pt-0.5">
-                {matchedAppliance ? (
-                  <div>
-                    {/* Top Section: Appliance Identity & Setting Badges */}
-                    <div className="flex items-start gap-3 min-w-0 w-full">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
-                        {getApplianceIcon(matchedAppliance.name, 22, "", matchedAppliance.category)}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0">
-                          <span className="font-bold text-base text-[var(--text-heading)] break-words [overflow-wrap:anywhere] leading-snug">
-                            {matchedAppliance.name}
-                          </span>
-                          <span className={`inline-flex items-center self-start sm:self-auto whitespace-nowrap text-xs font-mono px-2.5 py-0.5 rounded-full font-bold border shrink-0 ${
-                            nilmResult?.method === "manual_lock"
-                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
-                              : isAmbiguous
-                                ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
-                                : nilmResult?.isMultiLoad
-                                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
-                                  : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
-                          }`}>
-                            {nilmResult?.method === "manual_lock"
-                              ? "Manual Lock · Direct"
-                              : isAmbiguous
-                                ? (userDisambiguatedId ? "Confirmed Match" : `Similar Loads (${nilmCandidates.length})`)
-                                : nilmResult?.isMultiLoad && nilmResult.activeAppliances
-                                  ? `${nilmResult.activeAppliances.length} Running Together`
-                                  : "Appliance Detected"}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-x-2.5 gap-y-1.5 mt-1.5 flex-wrap text-xs font-mono text-[var(--text-muted)]">
-                          {(() => {
-                            const closestMode =
-                              matchedAppliance.modes && matchedAppliance.modes.length > 0
-                                ? matchedAppliance.modes.reduce((prev, curr) =>
-                                    Math.abs(curr.watts - power) < Math.abs(prev.watts - power) ? curr : prev
-                                  )
-                                : null;
-
-                            if (closestMode && !nilmResult?.isMultiLoad) {
-                              const minWatts = Math.min(...matchedAppliance.modes!.map((m) => m.watts));
-                              const maxWatts = Math.max(...matchedAppliance.modes!.map((m) => m.watts));
-                              const isEco = closestMode.watts === minWatts && matchedAppliance.modes!.length > 1;
-                              const diffWatts = maxWatts - closestMode.watts;
-                              const dailySavings = (diffWatts * (matchedAppliance.dailyHours ?? 4) * rate) / 1000;
-
-                              return (
-                                <>
-                                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                                    Setting: {closestMode.name}
-                                  </span>
-                                  <span className="font-semibold text-[var(--text-heading)]">Typical Draw: ~{closestMode.watts.toFixed(0)} W</span>
-                                  {isEco && diffWatts > 5 && (
-                                    <span className="inline-flex items-center whitespace-nowrap text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-500/30 text-xs shrink-0">
-                                      Eco Mode (Saves ~₱{dailySavings.toFixed(2)}/day)
-                                    </span>
-                                  )}
-                                </>
-                              );
-                            }
-                            return (
-                              <span className="font-semibold text-[var(--text-heading)]">Typical Draw: ~{matchedAppliance.signatureWatts.toFixed(0)} W</span>
-                            );
-                          })()}
-                        </div>
-                        {nilmResult?.isMultiLoad && nilmResult.activeAppliances && nilmResult.activeAppliances.length > 1 && (
-                          <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                            {nilmResult.activeAppliances.map((item) => (
-                              <span
-                                key={item.appliance.id}
-                                className="inline-flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-semibold"
-                              >
-                                {getApplianceIcon(item.appliance.name, 11, "", item.appliance.category)}
-                                <span>{item.appliance.name}</span>
-                                <span className="opacity-80">~{item.attributedWatts.toFixed(0)}W</span>
-                              </span>
-                            ))}
-                            {(nilmResult.unattributedResidualWatts ?? 0) > 5 && (
-                              <span className="inline-flex items-center text-xs font-mono px-2 py-0.5 rounded-md bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)]">
-                                Other ~{(nilmResult.unattributedResidualWatts ?? 0).toFixed(0)}W
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Dedicated Bottom Telemetry & Quick Action Bar */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mt-3 pt-2.5 border-t border-[var(--border)] w-full">
-                      <div className="min-w-0">
-                        <span className={`text-xs sm:text-sm font-mono font-bold block ${
-                          nilmResult?.method === "manual_lock"
-                            ? "text-emerald-700 dark:text-emerald-400"
-                            : isAmbiguous ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
-                        }`}>
-                          {nilmResult?.method === "manual_lock"
-                            ? `${formatWatts(power)} Live`
-                            : nilmConfidence ? `${nilmConfidence} Match` : "Active Match"}
-                        </span>
-                      </div>
-                      {(onAnalyzeAppliance || onNavigateTab) && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (onAnalyzeAppliance) {
-                              onAnalyzeAppliance(matchedAppliance.id);
-                            } else if (onNavigateTab) {
-                              onNavigateTab("analysis", "simulator");
-                            }
-                          }}
-                          className="ww-touch-btn inline-flex items-center justify-center text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-300 hover:underline px-3.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg bg-emerald-500/12 border border-emerald-500/25 whitespace-nowrap shrink-0 self-start sm:self-auto"
-                        >
-                          See Ways to Save →
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Manual Single-Appliance Tracking Banner, Countdown Timer, Contamination Caution & Range Learning */}
-                    {nilmResult?.method === "manual_lock" && (
-                      <div className="mt-3 pt-2.5 border-t border-[var(--border)] space-y-2">
-                        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2 text-xs">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                            <span className="flex items-start gap-2 text-emerald-800 dark:text-emerald-200 font-medium leading-relaxed">
-                              <ShieldCheckIcon size={16} className="shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
-                              <span>
-                                Single-Appliance Mode: Keep <strong>only {matchedAppliance.name}</strong> plugged in · Cloud tracks 24/7 even if you close browser tabs or shut down.
-                              </span>
-                            </span>
-                            <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center shrink-0 pt-1 sm:pt-0">
-                              <button
-                                type="button"
-                                onClick={() => handleRequestLockConfirm(matchedAppliance, true)}
-                                className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 px-3 py-2 min-h-[44px] sm:min-h-[32px] rounded-lg bg-[var(--surface)] border border-emerald-500/35 hover:border-emerald-500 transition-colors text-center justify-center flex items-center"
-                              >
-                                {effectiveLockDurationSec ? "Change Timer" : "Set Timer"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void setEffectiveManualLockedId(null, null)}
-                                className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-3 py-2 min-h-[44px] sm:min-h-[32px] rounded-lg bg-emerald-500/15 text-center justify-center flex items-center"
-                              >
-                                Switch to Auto
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-2 pt-2 border-t border-emerald-500/20 font-mono text-xs">
-                            <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-200 min-w-0">
-                              <ClockIcon size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                              <span className="font-bold truncate">
-                                <ManualLockCountdownText
-                                  expiresAtMs={effectiveLockExpiresAtMs}
-                                  fallbackText="No Timer Limit · Tracks until unlocked or unplugged"
-                                />
-                              </span>
-                            </div>
-                            {onEnableCompletionNotifications && (
-                              completionNotificationsArmed ? (
-                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-bold shrink-0">
-                                  <BellIcon size={12} />
-                                  <span>Alert Ready</span>
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => void onEnableCompletionNotifications()}
-                                  className="ww-touch-btn inline-flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg shrink-0"
-                                >
-                                  <BellIcon size={12} />
-                                  <span>Notify When Done</span>
-                                </button>
-                              )
-                            )}
-                          </div>
-
-                          {effectiveLockExpiresAtMs && (
-                            <ManualLockProgressBar
-                              startedAtMs={effectiveLockStartedAtMs}
-                              expiresAtMs={effectiveLockExpiresAtMs}
-                              durationSec={effectiveLockDurationSec}
-                            />
-                          )}
-                        </div>
-
-                        {power > Math.max(matchedAppliance.maxWatts || matchedAppliance.signatureWatts, matchedAppliance.signatureWatts) * 1.6 + 20 && (
-                          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-200">
-                            <AlertTriangleIcon size={14} className="shrink-0 text-amber-500" />
-                            <span>
-                              Draw ({formatWatts(power)}) is much higher than {matchedAppliance.name}&apos;s ~{formatWatts(matchedAppliance.signatureWatts)} profile — check that no second device is plugged in.
-                            </span>
-                          </div>
-                        )}
-
-                        {(() => {
-                          if (!observedLockRange || !onExpandApplianceRange) return null;
-                          const savedMin = matchedAppliance.minWatts > 0 ? matchedAppliance.minWatts : matchedAppliance.signatureWatts * 0.85;
-                          const savedMax = matchedAppliance.maxWatts > 0 ? matchedAppliance.maxWatts : matchedAppliance.signatureWatts * 1.15;
-                          if (observedLockRange.min >= savedMin - 1.5 && observedLockRange.max <= savedMax + 1.5) return null;
-                          const proposedMin = parseFloat(Math.max(1.5, Math.min(savedMin, observedLockRange.min)).toFixed(1));
-                          const proposedMax = parseFloat(Math.max(savedMax, observedLockRange.max).toFixed(1));
-                          return (
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs">
-                              <span className="text-[var(--text-muted)] leading-relaxed">
-                                Live watts stretched outside the saved ±15% envelope ({proposedMin}–{proposedMax} W observed).
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => onExpandApplianceRange(matchedAppliance.id, proposedMin, proposedMax)}
-                                className="ww-touch-btn text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-3 py-2 min-h-[44px] sm:min-h-[32px] rounded-lg bg-emerald-500/15 border border-emerald-500/30 shrink-0 w-full sm:w-auto text-center"
-                              >
-                                Widen Auto Range ({proposedMin}–{proposedMax} W)
-                              </button>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    )}
-
-                    {/* Interactive 1-Click Candidate Switcher / Disambiguation Tray when overlapping signatures exist */}
-                    {isAmbiguous && nilmCandidates.length > 1 && (
-                      <div className="mt-3 pt-2.5 border-t border-[var(--border)] animate-fade-in">
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                            <AlertTriangleIcon size={14} className="shrink-0" />
-                            <span>{nilmCandidates.length} appliances share this power level (~{formatWatts(power)})</span>
-                          </div>
-                          <span className="text-xs font-mono text-[var(--text-muted)] hidden xs:inline">
-                            Tap to confirm active:
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {nilmCandidates.map((cand) => {
-                            const isSelected = cand.id === matchedAppliance.id;
-                            return (
-                              <button
-                                key={cand.id}
-                                type="button"
-                                onClick={() => setUserDisambiguatedId(cand.id)}
-                                className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium inline-flex items-center gap-1.5 transition-all select-none ${
-                                  isSelected
-                                    ? "bg-emerald-500 text-white font-bold shadow-sm ring-2 ring-emerald-500/30"
-                                    : "bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] text-[var(--text-heading)] border border-[var(--border)] hover:border-emerald-500/40"
-                                }`}
-                                title={`Confirm ${cand.name} is currently running`}
-                              >
-                                {getApplianceIcon(cand.name, 13, isSelected ? "text-white" : "", cand.category)}
-                                <span className="truncate max-w-[140px] sm:max-w-[200px]">{cand.name}</span>
-                                <span className={`text-xs ${isSelected ? "text-emerald-100" : "text-[var(--text-muted)]"}`}>
-                                  (~{formatWatts(cand.signatureWatts)})
-                                </span>
-                                {isSelected && <CheckIcon size={12} className="stroke-[3] text-white shrink-0 ml-0.5" />}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : power > 5 ? (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-500 flex items-center justify-center shrink-0">
-                        <ZapIcon size={24} />
-                      </div>
-                      <div>
-                        <span className="font-bold text-base text-[var(--text-heading)] block">
-                          New / Unsaved Appliance
-                        </span>
-                        <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                          Using <strong className="text-[var(--text-heading)]">{formatWatts(power)}</strong> · Doesn&apos;t match your saved appliances yet.
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto min-w-0">
-                      {appliances.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenLockWizard();
-                          }}
-                          className="btn-vercel-ghost text-xs px-3.5 py-2 flex-1 sm:flex-none sm:shrink-0 min-w-0 overflow-hidden font-semibold border border-[var(--border)] inline-flex items-center justify-center gap-1"
-                        >
-                          <span className="truncate">Track Saved</span>
-                          <ChevronDownIcon size={12} className="shrink-0" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenCalibration();
-                        }}
-                        className="btn-vercel-primary text-xs px-4 py-2 flex-1 sm:flex-none sm:shrink-0 min-w-0 overflow-hidden font-semibold"
-                      >
-                        <span className="truncate">Save Appliance →</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : lockedAppliance ? (
-                  <div className="space-y-2.5 py-1">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-                          {getApplianceIcon(lockedAppliance.name, 20, "", lockedAppliance.category)}
-                        </div>
-                        <div className="min-w-0">
-                          <span className="font-bold text-sm text-[var(--text-heading)] block truncate">
-                            Manual Lock Ready: {lockedAppliance.name}
-                          </span>
-                          <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                            Keep <strong>only this appliance</strong> plugged in. Tracking starts automatically above 2 W — safe to close tab/laptop anytime.
-                          </span>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center shrink-0 pt-1 sm:pt-0">
-                        <button
-                          type="button"
-                          onClick={() => handleRequestLockConfirm(lockedAppliance, true)}
-                          className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 px-3 py-2 min-h-[44px] sm:min-h-[34px] rounded-lg bg-[var(--surface)] border border-emerald-500/35 hover:border-[var(--border-hover)] shrink-0 text-center justify-center flex items-center"
-                        >
-                          {effectiveLockDurationSec ? "Change Timer" : "Set Timer"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void setEffectiveManualLockedId(null, null)}
-                          className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 px-3 py-2 min-h-[44px] sm:min-h-[34px] rounded-lg bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/20 shrink-0 text-center justify-center flex items-center"
-                        >
-                          Switch to Auto
-                        </button>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs font-mono text-emerald-800 dark:text-emerald-200">
-                      <span className="inline-flex items-center gap-1.5 font-bold">
-                        <ClockIcon size={13} className="text-emerald-700 dark:text-emerald-400" />
-                        <ManualLockCountdownText
-                          expiresAtMs={effectiveLockExpiresAtMs}
-                          fallbackText="No Timer Limit · Armed until turned on & completed"
-                        />
-                      </span>
-                      {onEnableCompletionNotifications && (
-                        completionNotificationsArmed ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-bold">
-                            <BellIcon size={12} />
-                            <span>Alert Ready</span>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void onEnableCompletionNotifications()}
-                            className="ww-touch-btn inline-flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300 hover:underline px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg"
-                          >
-                            <BellIcon size={12} />
-                            <span>Notify When Done</span>
-                          </button>
-                        )
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-1">
-                    <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] text-[var(--text-muted)] flex items-center justify-center shrink-0">
-                        <ActivityIcon size={16} />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="font-semibold text-sm text-[var(--text-heading)] block">
-                          Standby / Empty Socket
-                        </span>
-                        <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
-                          Turn on an appliance to detect it
-                        </span>
-                      </div>
-                    </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!isPaired && onOpenPairModal) onOpenPairModal();
-                          else if (onNavigateTab) onNavigateTab("appliances");
-                          else onOpenCalibration();
-                        }}
-                        className="btn-vercel-secondary text-xs font-semibold px-3 py-1.5 min-h-[44px] sm:min-h-[36px] w-full sm:w-auto rounded-[10px] shrink-0"
-                      >
-                        {!isPaired ? "Connect Smart Plug" : appliancesCount === 0 ? "Add First Appliance" : "View Saved Appliances →"}
-                      </button>
-                  </div>
-                )}
-          </div>
+          </section>
         </div>
-      </section>
-
-      {/* ====================================================================
-          Progressive Disclosure: Collapsible Technical Details & Live Graph
-          (Sheet Footer Accordion + 4-Column Swiss Telemetry Rail)
-          ==================================================================== */}
-      <section
-        className="ww-sheet-band--flush ww-tech-drawer border-t border-[var(--border)]"
-        aria-label="Technical details and live power graph"
-      >
-        <button
-          type="button"
-          onClick={() => handleToggleTechDetails(!showTechDetails)}
-          aria-expanded={showTechDetails}
-          aria-controls="dashboard-technical-details"
-          className="ww-tech-drawer-trigger w-full px-4 sm:px-6 py-3.5 min-h-[48px] flex flex-wrap items-center justify-between gap-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <ActivityIcon size={15} />
-            </span>
-            <div className="min-w-0">
-              <span className="text-sm font-bold text-[var(--text-heading)] block leading-tight">
-                Technical Details &amp; Live Graph
-              </span>
-              <span className="text-xs font-mono text-[var(--text-muted)] block truncate mt-0.5 tabular-nums">
-                {voltage > 0 ? `${voltage.toFixed(1)} V` : "0.0 V"} · {current > 0 ? `${current.toFixed(2)} A` : "0.00 A"} · {userEnergy.toFixed(2)} kWh
-              </span>
-            </div>
-          </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
-            <span>{showTechDetails ? "Hide Details" : "Show Details"}</span>
-            {showTechDetails ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />}
-          </span>
-        </button>
-
-        {showTechDetails && (
-          <div
-            id="dashboard-technical-details"
-            className="px-4 sm:px-6 pb-5 pt-3 border-t border-[var(--border)] space-y-4 animate-fade-in"
-          >
-            {/* Swiss 4-Column Electrical Telemetry Rail */}
-            <div className="ww-metric-rail ww-metric-rail--4 ww-metric-rail--inset tabular-nums">
-              <div className="ww-metric-rail-item">
-                <span className="ww-metric-rail-label block">
-                  Wall Voltage
-                  <span className="sr-only">Mains Voltage</span>
-                </span>
-                <strong className="text-base font-mono font-bold text-[var(--text-heading)] block mt-0.5">
-                  {voltage > 0 ? `${voltage.toFixed(1)} V` : "0.0 V"}
-                </strong>
-                <span className="text-xs text-[var(--text-muted)] block">
-                  {isLive && voltage > 0
-                    ? voltage >= 198 && voltage <= 248
-                      ? `Grid OK · ${Math.round(frequency || 60)}Hz`
-                      : voltage < 198
-                      ? "Low Voltage"
-                      : "High Voltage"
-                    : "Standby"}
-                </span>
-              </div>
-
-              <div className="ww-metric-rail-item">
-                <span className="ww-metric-rail-label block">
-                  Electric Current
-                  <span className="sr-only">Load Current</span>
-                </span>
-                <strong className="text-base font-mono font-bold text-[var(--text-heading)] block mt-0.5">
-                  {current > 0 ? `${current.toFixed(2)} A` : "0.00 A"}
-                </strong>
-              </div>
-
-              <div className="ww-metric-rail-item">
-                <span className="ww-metric-rail-label block">
-                  Active Power
-                </span>
-                <strong className="text-base font-mono font-bold text-emerald-600 dark:text-emerald-400 block mt-0.5">
-                  {formatWatts(power)}
-                </strong>
-                <span className="text-xs text-[var(--text-muted)] block">
-                  Plug idle: <span className="font-mono tabular-nums">{isBaselineMeasured ? formatWatts(baselineWatts) : "Pending"}</span>
-                </span>
-              </div>
-
-              <div className="ww-metric-rail-item">
-                <span className="ww-metric-rail-label block">
-                  Total Energy Used
-                  <span className="sr-only">Accumulated Energy</span>
-                </span>
-                <strong className="text-base font-mono font-bold text-[var(--text-heading)] block mt-0.5">
-                  {userEnergy.toFixed(2)} kWh
-                </strong>
-                <span className="text-xs text-[var(--text-muted)] block">
-                  Session cost: <span className="font-mono tabular-nums">₱{(userEnergy * rate).toFixed(2)}</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Live High-Speed Power Usage Graph */}
-            <div className="pt-3 border-t border-[var(--border)] space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-[var(--text-heading)] tracking-tight">
-                  Live Power Usage Graph
-                </h3>
-                {isLive ? (
-                  <LiveFreshnessBadge lastPacketTime={lastPacketTime} presenceState={effectivePresence} />
-                ) : (
-                  <div className="inline-flex items-center gap-1.5 shrink-0">
-                    <span className="inline-flex items-center gap-1 text-xs font-mono whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[var(--surface-card)] text-[var(--text-heading)] border border-[var(--border)] font-bold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                      Standby
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowTroubleshoot(!showTroubleshoot)}
-                      className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center px-2.5 py-1.5 min-h-[44px] sm:min-h-[32px] rounded-md hover:bg-emerald-500/10 transition-colors"
-                    >
-                      Help?
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono tabular-nums text-[var(--text-muted)]">
-                <span>Now: <strong className={loadSeverity.textClass}>{formatWatts(power)}</strong></span>
-                <span>Avg: <strong className="text-[var(--text-heading)]">{formatWatts(avgWatts)}</strong></span>
-                <span>Peak: <strong className="text-[var(--text-heading)]">{formatWatts(peakWatts)}</strong></span>
-                {matchedAppliance && nilmConfidence && (
-                  <span>Match: <strong className="text-emerald-600 dark:text-emerald-400">{nilmConfidence}</strong></span>
-                )}
-              </div>
-
-              {showTroubleshoot && !isLive && (
-                <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-emerald-500/30 text-xs space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <strong className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 font-mono text-xs font-bold">
-                      <ActivityIcon size={13} />
-                      <span>Quick Connection Help</span>
-                    </strong>
-                    <button
-                      type="button"
-                      onClick={() => setShowTroubleshoot(false)}
-                      aria-label="Close quick connection help"
-                      className="touch-target rounded-md text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--surface-hover)]"
-                    >
-                      <XIcon size={14} />
-                    </button>
-                  </div>
-                  <ol className="list-decimal list-inside text-[var(--text-muted)] space-y-1 text-xs leading-relaxed">
-                    <li>Confirm the smart plug is firmly plugged into a working wall outlet.</li>
-                    <li>Check the smart plug screen: it should show <strong className="text-[var(--text-heading)]">WiFi: Connected</strong>.</li>
-                    <li>Ensure your 2.4 GHz Wi-Fi network has an active internet connection.</li>
-                  </ol>
-                </div>
-              )}
-
-              <div className="pt-1">
-                <LiveSparkline data={history} height={58} color={isLive ? loadSeverity.color : "#10b981"} />
-              </div>
-            </div>
-
-            {/* Diagnostic Status Strip */}
-            <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)] font-semibold">
-              <span>Status: <strong className="text-[var(--text-heading)] font-bold">{matchedAppliance ? (nilmResult?.method === "manual_lock" ? "Manual Lock" : isAmbiguous ? (userDisambiguatedId ? "Confirmed" : "Similar Matches") : "Matched") : isLive && power > 5 ? "Unsaved Device" : lockedAppliance ? "Lock Armed" : "Standby"}</strong></span>
-              <span>Empty Plug: <strong className="text-[var(--text-heading)] font-bold">{isBaselineMeasured ? `-${formatWatts(baselineWatts)}` : "None (0 W)"}</strong></span>
-              <span>Updates: <strong className="text-[var(--text-heading)] font-bold">Live</strong></span>
-              <span>Smart Plug: <strong className="text-[var(--text-heading)] font-bold">{isPaired ? (isLive ? "Connected" : "Offline") : isLive ? "Online (Unpaired)" : "Pending"}</strong></span>
-            </div>
-          </div>
-        )}
-      </section>
-      </div>
+      )}
 
       {/* Step 1: In-Place Tariff Rate Dialog */}
       {isTariffModalOpen && onRateChange && (
@@ -2342,44 +1328,10 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           isOpen={isTariffModalOpen}
           onClose={handleCloseTariffModal}
           rate={rate}
+          tariffSource={tariffSource}
+          solecoInfo={solecoInfo}
           isRateConfirmed={isRateConfirmed}
           onRateChange={handleConfirmTariffRate}
-        />
-      )}
-
-      {/* Manual Lock Confirmation & Timer Dialog (3-Step Wizard) */}
-      {pendingConfirmLock && (
-        <ManualLockConfirmModal
-          isOpen={Boolean(pendingConfirmLock)}
-          appliances={appliances}
-          activeLockedId={effectiveManualLockedId}
-          appliance={pendingConfirmLock?.appliance ?? null}
-          initialStep={pendingConfirmLock?.initialStep ?? 1}
-          initialDurationSec={pendingConfirmLock?.initialDurationSec ?? null}
-          isUpdatingExistingLock={Boolean(pendingConfirmLock?.isUpdatingExistingLock)}
-          notificationsArmed={completionNotificationsArmed}
-          isPaired={isPaired}
-          onEnableNotifications={onEnableCompletionNotifications ?? (() => {})}
-          onSelectAutoDetect={async () => {
-            await setEffectiveManualLockedId(null, null);
-            setPendingConfirmLock(null);
-            toastSuccess(
-              "Switched back to Auto Detect (All Saved Appliances).",
-              "Auto Detect Active"
-            );
-          }}
-          onConfirm={async (targetApp, chosenDurationSec) => {
-            await setEffectiveManualLockedId(targetApp.id, chosenDurationSec);
-            setPopoverDurationSec(chosenDurationSec);
-            setPendingConfirmLock(null);
-            toastSuccess(
-              chosenDurationSec
-                ? `${targetApp.name} locked for ${formatLockDurationLabel(chosenDurationSec)}. Cloud tracking stays active 24/7 even if you close this tab or shut down.`
-                : `${targetApp.name} locked in Single-Appliance Mode with no timer limit. Cloud tracking stays active 24/7.`,
-              "Manual Lock Confirmed"
-            );
-          }}
-          onCancel={() => setPendingConfirmLock(null)}
         />
       )}
     </div>

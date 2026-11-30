@@ -277,7 +277,7 @@ export const PairModal: React.FC<PairModalProps> = ({
               </span>
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              This WattWatch smart plug is currently in use by another user account. For hardware safety and privacy isolation, you cannot pair or claim this device while another user is connected. Please unpair from the active account first.
+              This WattWatch smart plug is currently in use by another user account. For your safety and privacy, you cannot connect this plug while another user is using it. Please disconnect it from that account first.
             </p>
           </div>
         )}
@@ -296,7 +296,7 @@ export const PairModal: React.FC<PairModalProps> = ({
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               {isPaired
-                ? "Your WattWatch smart plug appears unplugged or offline. Plug it back into a wall outlet to resume live readings, or unpair it below."
+                ? "Your WattWatch smart plug appears unplugged or offline. Plug it back into a wall outlet to resume live readings, or disconnect it below."
                 : "Your WattWatch smart plug appears unplugged or offline. Plug it into a wall outlet and check that its screen turns on. Connect will enable automatically once a live signal arrives."}
             </p>
             <details className="pt-1.5 border-t border-amber-500/20 text-xs">
@@ -315,7 +315,7 @@ export const PairModal: React.FC<PairModalProps> = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                 <WifiIcon size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>Smart Plug Online &amp; Transmitting</span>
+                <span>Smart Plug Online &amp; Ready</span>
               </div>
               <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -324,7 +324,7 @@ export const PairModal: React.FC<PairModalProps> = ({
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               {isPaired
-                ? "Wall outlet connection verified. Linked to your account and streaming live power readings."
+                ? "Wall outlet connection verified. Linked to your account and sending live power readings."
                 : "Wall outlet connection verified with active Wi-Fi. Ready to connect this smart plug to your account."}
             </p>
           </div>
@@ -334,7 +334,7 @@ export const PairModal: React.FC<PairModalProps> = ({
         <div className="p-3.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 mb-4 space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
             <ShieldCheckIcon size={15} />
-            <span>Direct Account Pairing</span>
+            <span>Link to Your Account</span>
           </div>
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
             Link your smart plug directly to your account. Your electricity data is securely protected and private to your account.
@@ -355,12 +355,12 @@ export const PairModal: React.FC<PairModalProps> = ({
             }`}>
               {!hardwareLive
                 ? isPaired
-                  ? "Paired (Unplugged)"
+                  ? "Connected (Unplugged)"
                   : "Unplugged / Offline"
                 : isPairedByOtherUser && !isPaired
                 ? "In Use by Another Account"
                 : isPaired
-                ? "Paired & Streaming"
+                ? "Connected & Live"
                 : "Connected & Ready"}
             </span>
           </div>
@@ -385,8 +385,8 @@ export const PairModal: React.FC<PairModalProps> = ({
               className="w-full min-h-[36px] flex items-center justify-between text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
               aria-expanded={showDiagnostics}
             >
-              <span>Connection &amp; Sensor Details</span>
-              <span>{showDiagnostics ? "Hide" : "Inspect"}</span>
+              <span>Connection Details</span>
+              <span>{showDiagnostics ? "Hide" : "Show Details"}</span>
             </button>
 
             {showDiagnostics && (
@@ -403,9 +403,9 @@ export const PairModal: React.FC<PairModalProps> = ({
                 <div className="text-right font-semibold text-[var(--text-heading)]">
                   {rawPower.toFixed(1)} W / {baselineWatts > 0 ? `-${baselineWatts.toFixed(1)} W` : "0.0 W"}
                 </div>
-                <div className="text-[var(--text-muted)]">Sync Method:</div>
+                <div className="text-[var(--text-muted)]">Connection:</div>
                 <div className="text-right font-semibold text-emerald-600 dark:text-emerald-400">
-                  Live Cloud + Auto-Check
+                  Live Cloud Sync
                 </div>
               </div>
             )}
@@ -441,7 +441,7 @@ export const PairModal: React.FC<PairModalProps> = ({
                 onClick={handleUnpairClick}
                 disabled={unpairing || loading}
               >
-                {unpairing ? "Unpairing..." : "Unpair Device"}
+                {unpairing ? "Disconnecting..." : (<>Disconnect Plug<span className="sr-only">Unpair Device</span></>)}
               </button>
               <button
                 type="button"

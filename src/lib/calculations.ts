@@ -1,4 +1,5 @@
 import type { ApplianceRecord } from "../types/index.ts";
+import { DEFAULT_SOLECO_FALLBACK_RATE } from "./solecoTariff.ts";
 import {
   runNilmDisaggregation,
   type NilmMatchResult,
@@ -113,7 +114,7 @@ export const calculateWeightedMonthlyEnergyKwh = (
   return (totalDailyWattHours * 30) / 1000;
 };
 
-export const calculateMonthlyCost = (kwh: number, rate = 14.83): number =>
+export const calculateMonthlyCost = (kwh: number, rate = DEFAULT_SOLECO_FALLBACK_RATE): number =>
   Math.max(0, Number(kwh) || 0) * Math.max(0, Number(rate) || 0);
 
 /**
@@ -151,7 +152,7 @@ export const getEffectiveMonthlyKwh = (
 
 export const getEffectiveMonthlyCost = (
   app: Pick<ApplianceRecord, "signatureWatts" | "dailyHours" | "modes">,
-  rate = 14.83
+  rate = DEFAULT_SOLECO_FALLBACK_RATE
 ): number => calculateMonthlyCost(getEffectiveMonthlyKwh(app), rate);
 
 export const getEffectiveWeightedWatts = (
@@ -214,7 +215,7 @@ export interface ApplianceModeScenarios {
 export const calculateApplianceModeScenarios = (
   modes: { name: string; watts: number; dailyHours?: number }[] | undefined | null,
   fallbackHours = 4,
-  rate = 14.83
+  rate = DEFAULT_SOLECO_FALLBACK_RATE
 ): ApplianceModeScenarios => {
   if (!modes || modes.length === 0) {
     return {
@@ -292,7 +293,7 @@ export const calculateApplianceModeScenarios = (
 
 export const estimateDeviceMonthlyUsage = (
   record: DeviceRecord,
-  currentRate = 14.83
+  currentRate = DEFAULT_SOLECO_FALLBACK_RATE
 ): { monthlyKwh: number; monthlyCost: number } => {
   if (
     typeof record?.monthlyKwh === "number" &&

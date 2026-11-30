@@ -1,5 +1,6 @@
 import type { ApplianceRecord, UsageSession } from "../types/index.ts";
 import { isMicroBlipSession } from "./sessionTracker.ts";
+import { DEFAULT_SOLECO_FALLBACK_RATE } from "./solecoTariff.ts";
 
 export interface DailyUsageBucket {
   dateKey: string;
@@ -85,7 +86,7 @@ export function aggregateSessionAnalytics(
   rate: number,
   nowMs: number = Date.now()
 ): SessionAnalyticsSummary {
-  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 14.83;
+  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : DEFAULT_SOLECO_FALLBACK_RATE;
   const manilaTodayKey = toManilaDateKey(nowMs);
   const parsedTodayStart = Date.parse(`${manilaTodayKey}T00:00:00+08:00`);
   const todayStart = Number.isFinite(parsedTodayStart)

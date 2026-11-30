@@ -4,6 +4,7 @@ import type {
   UsageSession
 } from "../types/index.ts";
 import { runNilmDisaggregation, type ActiveLoadAttribution, type NilmMatchResult } from "./nilmEngine.ts";
+import { DEFAULT_SOLECO_FALLBACK_RATE } from "./solecoTariff.ts";
 import {
   isMicroBlipSession,
   MIN_MEANINGFUL_SESSION_KWH,
@@ -149,7 +150,7 @@ export function reconcileTelemetrySamplesIntoSessions(
     currentLiveVoltage = 0
   } = input;
 
-  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 14.83;
+  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : DEFAULT_SOLECO_FALLBACK_RATE;
   const safeBaseline = isBaselineMeasured && Number.isFinite(baselineWatts) ? Math.max(0, baselineWatts) : 0;
 
   const manualSessions = existingSessions.filter(isManualLockSession);

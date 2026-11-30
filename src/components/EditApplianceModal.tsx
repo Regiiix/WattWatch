@@ -213,8 +213,8 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
     if (Number.isNaN(parsedRaw) || parsedRaw < minVal || parsedRaw > maxVal) {
       const msg =
         durationUnit === "min"
-          ? "Daily operating time must be between 1 and 1440 minutes per day."
-          : "Daily operating time must be between 1 min (0.02 hrs) and 24 hours per day.";
+          ? "Daily use must be between 1 and 1440 minutes per day."
+          : "Daily use must be between 1 min (0.02 hrs) and 24 hours per day.";
       setError(msg);
       toastError(msg, "Invalid Daily Duration");
       return;
@@ -272,10 +272,10 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
             </span>
             <div className="min-w-0">
               <h2 id="edit-appliance-title" className="text-base font-bold text-[var(--text-heading)] leading-snug">
-                Edit Appliance Profile
+                Edit Appliance
               </h2>
               <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] mt-0.5">
-                Update name, category type, power rating, and daily runtime
+                Update name, type, watts, and daily use
               </p>
             </div>
           </div>

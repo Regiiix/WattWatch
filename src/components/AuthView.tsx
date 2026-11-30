@@ -162,7 +162,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess, isLive = fals
                 {isForgot
                   ? "Enter your registered email to receive a password reset link."
                   : isRegister
-                  ? "Register to pair your smart plug and calibrate household appliances."
+                  ? "Create an account to connect your smart plug and track your appliances."
                   : "Sign in to track live usage and your monthly bill."}
               </p>
             </div>

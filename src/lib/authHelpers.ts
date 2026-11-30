@@ -175,9 +175,11 @@ export function clearTransientNavigationParams(): void {
     const url = new URL(window.location.href);
     const hadTab = url.searchParams.has("tab");
     const hadModal = url.searchParams.has("modal");
-    if (!hadTab && !hadModal) return;
+    const hadTour = url.searchParams.has("tour");
+    if (!hadTab && !hadModal && !hadTour) return;
     url.searchParams.delete("tab");
     url.searchParams.delete("modal");
+    url.searchParams.delete("tour");
     const nextUrl = `${url.pathname}${url.search}${url.hash}`;
     window.history.replaceState(window.history.state, "", nextUrl);
   } catch {

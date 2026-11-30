@@ -241,7 +241,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                     </div>
                     <div className="min-w-0">
                       <span className="font-bold text-sm text-[var(--text-heading)] truncate block">
-                        {session.applianceName || "Detected Load"}
+                        {session.applianceName || "Running Appliance"}
                       </span>
                       <span className="text-xs font-mono text-[var(--text-muted)] block">
                         {formatMethodLabel(session.disaggregationMethod)}

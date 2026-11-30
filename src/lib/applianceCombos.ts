@@ -1,4 +1,5 @@
 import type { ApplianceRecord } from "@/types";
+import { DEFAULT_SOLECO_FALLBACK_RATE } from "./solecoTariff.ts";
 import {
   calculateMonthlyCost,
   calculateMonthlyEnergyKwh,
@@ -62,7 +63,7 @@ export interface CombinedAppliancesSummary {
  */
 export function calculateCombinedAppliances(
   appliances: ApplianceRecord[],
-  rate = 14.83
+  rate = DEFAULT_SOLECO_FALLBACK_RATE
 ): CombinedAppliancesSummary {
   if (!appliances || appliances.length === 0) {
     return {
@@ -308,7 +309,7 @@ function detectApplianceSubType(
  */
 export function getSingleApplianceSavingTips(
   appliance: ApplianceRecord,
-  rate = 14.83
+  rate = DEFAULT_SOLECO_FALLBACK_RATE
 ): ComboSavingTip[] {
   if (!appliance) return [];
   const tips: ComboSavingTip[] = [];
@@ -397,7 +398,7 @@ export function getSingleApplianceSavingTips(
         title: "Turn Off Water Heater Immediately After Use",
         description: `Heating elements pull heavy power (often 1500W–3500W) and reheat stored water if left switched on between baths.`,
         actionableStep: `Turn the heater dial or breaker switch completely off right after stepping out of the shower, and keep the temperature dial on a moderate warm setting.`,
-        impactBadge: "Avoids standby reheating cycles",
+        impactBadge: "Avoids wasted reheating",
         involvedAppliances: [appliance.name]
       });
       return tips;
@@ -423,9 +424,9 @@ export function getSingleApplianceSavingTips(
         category: "habit_timing",
         categoryBadge: "Targeted Heating",
         title: "Close Doors & Set Heater Timer Instead of All-Night Run",
-        description: `Electric space heaters pull continuous high wattage. Closing doors and windows traps warmth inside so the thermostat cycles off sooner.`,
+        description: `Electric space heaters use high steady power. Closing doors and windows traps warmth inside so it turns off sooner.`,
         actionableStep: `Use the lower heat level once the room feels comfortable and set an auto-off timer before sleep.`,
-        impactBadge: "Reduces high-draw heating minutes",
+        impactBadge: "Cuts heavy heating time",
         involvedAppliances: [appliance.name]
       });
       return tips;
@@ -586,7 +587,7 @@ export function getSingleApplianceSavingTips(
         title: "Enable Balanced Power Plan & 5-Minute Sleep Timeout",
         description: `Desktop towers and monitors draw steady watts while sitting idle during breaks or overnight.`,
         actionableStep: `Set your PC display off at 5 minutes, system sleep at 15 minutes, and flip off the desk power strip when finished for the night.`,
-        impactBadge: "Eliminates idle desktop standby",
+        impactBadge: "Stops wasted power overnight",
         involvedAppliances: [appliance.name]
       });
       return tips;
@@ -620,9 +621,9 @@ export function getSingleApplianceSavingTips(
         category: "phantom_vampire_load",
         categoryBadge: "Charger Habit",
         title: "Unplug Brick or Flip Switch Once Battery Hits 100%",
-        description: `Keeping a high-wattage laptop power brick plugged in 24/7 keeps the adapter warm and pulls idle standby power.`,
+        description: `Keeping a laptop charger plugged in 24/7 keeps it warm and wastes power even when not charging.`,
         actionableStep: `Switch off the extension strip after charging finishes or cap maximum charge to 80% for desk use.`,
-        impactBadge: "Stops overnight brick standby draw",
+        impactBadge: "Stops overnight wasted power",
         involvedAppliances: [appliance.name]
       });
     } else {
@@ -658,10 +659,10 @@ export function getSingleApplianceSavingTips(
     tips.push({
       id: `tip-ac-thermostat-${appliance.id}`,
       category: "airflow_thermostat_convection",
-      categoryBadge: "Thermostat Sweet Spot",
+      categoryBadge: "Best Temperature",
       title: "Set Temperature to 25°C with an Electric Fan",
       description: `Setting your aircon to 18°C forces the motor to run non-stop. Setting it to 25°C while running an electric fan feels just as cool with much less power.`,
-      actionableStep: `Set your thermostat to 24°C–25°C and let an electric fan circulate the breeze evenly around the room.`,
+      actionableStep: `Set your aircon to 24°C–25°C and let an electric fan circulate the breeze evenly around the room.`,
       impactBadge: "Each 1°C higher saves ~8% electricity",
       involvedAppliances: [appliance.name]
     });
@@ -702,9 +703,9 @@ export function getSingleApplianceSavingTips(
         category: "phantom_vampire_load",
         categoryBadge: "Battery & Charger",
         title: "Unplug Speaker Charger Once Battery Hits 100%",
-        description: `Leaving a portable speaker charger plugged in overnight keeps the adapter warm and draws continuous trickle and idle power long after the battery indicator turns full.`,
+        description: `Leaving a portable speaker charger plugged in overnight keeps it warm and wastes power long after the battery indicator turns full.`,
         actionableStep: `Unplug the speaker charger or switch off the extension outlet as soon as charging finishes instead of leaving it plugged in overnight.`,
-        impactBadge: "Cuts idle adapter & trickle draw",
+        impactBadge: "Stops wasted charger power",
         involvedAppliances: [appliance.name]
       });
 
@@ -725,11 +726,11 @@ export function getSingleApplianceSavingTips(
       tips.push({
         id: `tip-audio-switch-${appliance.id}`,
         category: "entertainment_standby",
-        categoryBadge: "Audio Standby",
+        categoryBadge: "Speaker Power",
         title: "Switch Off Amplifier or Speaker Strip After Listening",
-        description: `Plug-in speakers, soundbars, and karaoke amps keep their internal power transformer energized in idle mode even with no music playing.`,
+        description: `Plug-in speakers, soundbars, and karaoke amps keep using electricity even when no music is playing.`,
         actionableStep: `Flip the main power switch on the speaker or extension cord off when you finish listening.`,
-        impactBadge: "Eliminates 24/7 amplifier idle draw",
+        impactBadge: "Stops 24/7 wasted speaker power",
         involvedAppliances: [appliance.name]
       });
       return tips;
@@ -743,7 +744,7 @@ export function getSingleApplianceSavingTips(
         title: "Set 5-Minute Display Sleep & Lower Brightness to ~75%",
         description: `External monitors pull 20W–50W continuously while glowing at 100% brightness or displaying a static lock screen.`,
         actionableStep: `Set your PC display timeout to 5 minutes, dial brightness down to 70%–75%, and press the monitor power button overnight.`,
-        impactBadge: "Cuts screen watts & overnight standby",
+        impactBadge: "Cuts screen power & overnight waste",
         involvedAppliances: [appliance.name]
       });
       return tips;
@@ -757,7 +758,7 @@ export function getSingleApplianceSavingTips(
         title: "Use Full Shut Down Instead of Rest Mode Overnight",
         description: `Console Rest / Instant-On mode keeps network chips and USB charging active for hours when nobody is gaming.`,
         actionableStep: `Power off your console completely after your last match unless an active game download is queued.`,
-        impactBadge: "Stops overnight console standby",
+        impactBadge: "Stops overnight wasted power",
         involvedAppliances: [appliance.name]
       });
       return tips;
@@ -768,9 +769,9 @@ export function getSingleApplianceSavingTips(
       category: "entertainment_standby",
       categoryBadge: "Wall Switch",
       title: "Turn Off TV at Wall Switch, Not Just Remote",
-      description: `Turning off the TV with a remote leaves it in active standby mode listening for signals, quietly consuming power 24/7.`,
+      description: `Turning off the TV with a remote leaves it quietly using electricity 24/7 while waiting for the remote.`,
       actionableStep: `Flip off the wall socket or extension switch when you finish watching for the night.`,
-      impactBadge: "Eliminates 24/7 standby power draw",
+      impactBadge: "Stops 24/7 wasted power",
       involvedAppliances: [appliance.name]
     });
     return tips;
@@ -826,7 +827,7 @@ export function getSingleApplianceSavingTips(
     category: "habit_timing",
     categoryBadge: "Daily Habit",
     title: "Turn Off and Unplug When Not in Active Use",
-    description: `Electronics left plugged into wall outlets quietly draw standby electricity throughout the day even when idle.`,
+    description: `Electronics left plugged into wall outlets quietly waste electricity all day even when not in use.`,
     actionableStep: `Make it a routine to switch off the outlet or unplug this device whenever you leave your room.`,
     impactBadge: `Saves ~${formatPhp(oneHourDailySavings)}/mo (cut 1 hr/day)`,
     involvedAppliances: [appliance.name]
@@ -841,7 +842,7 @@ export function getSingleApplianceSavingTips(
  */
 export function generateComboSavingTips(
   appliances: ApplianceRecord[],
-  rate = 14.83
+  rate = DEFAULT_SOLECO_FALLBACK_RATE
 ): ComboSavingTip[] {
   if (!appliances || appliances.length === 0) return [];
   if (appliances.length === 1) {
@@ -882,11 +883,11 @@ export function generateComboSavingTips(
     tips.push({
       id: "tip-phantom-chargers-computing",
       category: "phantom_vampire_load",
-      categoryBadge: "Dual Standby & Vampire Draw",
-      title: "Eliminate Dual Charger 'Vampire Electricity'",
-      description: `Both ${compApp.name} and ${chgApp.name} draw 1–3 W of idle power even after devices finish charging or are unplugged.`,
+      categoryBadge: "Unplug Unused Chargers",
+      title: "Stop Wasted Power from Plugged-In Chargers",
+      description: `Both ${compApp.name} and ${chgApp.name} waste 1–3 W of power even after devices finish charging or are unplugged.`,
       actionableStep: `Turn off the wall switch or use a switched power strip when not actively charging.`,
-      impactBadge: `Saves ~${formatPhp(annualPhantomCost)}/yr idle draw`,
+      impactBadge: `Saves ~${formatPhp(annualPhantomCost)}/yr wasted power`,
       involvedAppliances: [compApp.name, chgApp.name]
     });
   }
@@ -907,10 +908,10 @@ export function generateComboSavingTips(
     tips.push({
       id: "tip-ac-fan-convection",
       category: "airflow_thermostat_convection",
-      categoryBadge: "Thermostat & Airflow Synergy",
+      categoryBadge: "Aircon + Fan Combo",
       title: "Boost Cooling with Fan Airflow & Raise AC by 2°C",
       description: `Running ${fanApp.name} on low circulates cool air evenly, creating a natural wind-chill effect.`,
-      actionableStep: `Set your AC to 24°C–25°C with the fan running to stay cool while easing compressor load.`,
+      actionableStep: `Set your AC to 24°C–25°C with the fan running to stay cool while helping the aircon use less power.`,
       impactBadge: `Saves ~${formatPhp(estimatedMonthlySavings)}/mo on cooling`,
       involvedAppliances: [acApp.name, fanApp.name]
     });
@@ -953,15 +954,15 @@ export function generateComboSavingTips(
     tips.push({
       id: "tip-tv-media-workspace",
       category: "entertainment_standby",
-      categoryBadge: "Media & Workspace Master Switch",
+      categoryBadge: "Media & Desk Power Switch",
       title: isAudioMedia
-        ? "Master Switch for Audio & Desk Standby"
-        : "Master Switch for Screen & Workspace Standby",
+        ? "Use One Switch for Audio & Desk"
+        : "Use One Switch for TV & Desk",
       description: isAudioMedia
-        ? `Your ${tvApp.name} and ${partnerApp.name} continue drawing idle adapter watts even when playback stops or charging reaches 100%.`
-        : `Your ${tvApp.name} and ${partnerApp.name} stay in active standby even when sleeping or turned off with a remote.`,
+        ? `Your ${tvApp.name} and ${partnerApp.name} keep wasting power even when playback stops or charging reaches 100%.`
+        : `Your ${tvApp.name} and ${partnerApp.name} keep using power even when sleeping or turned off with a remote.`,
       actionableStep: `Plug entertainment and desk gear into a switched extension strip and flip it off before sleep.`,
-      impactBadge: `Saves ~${formatPhp(tvYearlyStandbyCost * 1.5)}/yr sleep draw`,
+      impactBadge: `Saves ~${formatPhp(tvYearlyStandbyCost * 1.5)}/yr wasted power`,
       involvedAppliances: [tvApp.name, partnerApp.name]
     });
   }
@@ -978,11 +979,11 @@ export function generateComboSavingTips(
     tips.push({
       id: "tip-stagger-high-draw",
       category: "stagger_high_heat",
-      categoryBadge: "Peak Load & Circuit Staggering",
-      title: "Stagger High-Wattage Heating & Cooling Cycles",
-      description: `Running ${appA.name} and ${appB.name} together pulls a heavy combined load of ${formatWatts(combinedSpike)}.`,
-      actionableStep: `Avoid running heavy heating and cooling appliances at the same time to prevent circuit strain.`,
-      impactBadge: "Prevents circuit overloads & wire heating",
+      categoryBadge: "Avoid Running Heavy Appliances Together",
+      title: "Take Turns Running Heavy Heating & Cooling Appliances",
+      description: `Running ${appA.name} and ${appB.name} together uses a heavy combined ${formatWatts(combinedSpike)}.`,
+      actionableStep: `Avoid running heavy heating and cooling appliances at the same time to prevent overloaded outlets.`,
+      impactBadge: "Prevents overloaded outlets & warm wires",
       involvedAppliances: [appA.name, appB.name]
     });
   }
@@ -997,11 +998,11 @@ export function generateComboSavingTips(
     tips.push({
       id: "tip-gan-charger-consolidation",
       category: "gan_charger_consolidation",
-      categoryBadge: "Multi-Port USB Efficiency",
-      title: "Consolidate Multiple USB Wall Bricks",
-      description: `Multiple separate charger bricks plugged into the wall cause idle transformer power loss.`,
+      categoryBadge: "Multi-Port USB",
+      title: "Use One Multi-Port Charger Instead of Many",
+      description: `Multiple separate chargers plugged into the wall waste electricity even when nothing is charging.`,
       actionableStep: `Use a single multi-port USB charger to charge your devices efficiently from one outlet.`,
-      impactBadge: "Cuts transformer loss & cord clutter",
+      impactBadge: "Cuts wasted power & cord clutter",
       involvedAppliances: [chgA.name, chgB.name]
     });
   }

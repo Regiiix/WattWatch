@@ -1,4 +1,5 @@
 import type { OfflineLogEntry } from "@/types";
+import { DEFAULT_SOLECO_FALLBACK_RATE } from "./solecoTariff.ts";
 
 export const OFFLINE_LOG_MIN_GAP_MS = 30_000;
 export const OFFLINE_SAMPLE_OUTAGE_MIN_GAP_MS = 45_000;
@@ -70,7 +71,7 @@ export function detectOfflineEnergyLog({
     return null;
   }
 
-  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 14.83;
+  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : DEFAULT_SOLECO_FALLBACK_RATE;
   const roundedDelta = Math.round(deltaKwh * 1000) / 1000;
 
   return {

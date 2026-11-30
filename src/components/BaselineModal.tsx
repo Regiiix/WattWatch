@@ -201,7 +201,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
                 Quick Setup Step:
               </span>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                <strong className="text-emerald-700 dark:text-emerald-300">Unplug everything from the smart outlet</strong> so WattWatch can run a 10-second check to measure only the plug&apos;s own standby power.
+                <strong className="text-emerald-700 dark:text-emerald-300">Unplug everything from the smart outlet</strong> so WattWatch can run a 10-second check to measure only the plug&apos;s own background power.
               </p>
             </div>
 
@@ -217,7 +217,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
 
             {/* Live Reading Preview */}
             <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] flex justify-between items-center text-xs font-mono">
-              <span className="text-[var(--text-muted)]">Plug Idle Power Draw:</span>
+              <span className="text-[var(--text-muted)]">Empty Plug Power:</span>
               <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                 {formatWatts(currentLiveWatt)}
               </span>
@@ -258,7 +258,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
             {/* Live Instantaneous Reading Tile */}
             <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] font-mono text-xs shadow-sm">
               <span className="pulse-dot" aria-hidden="true" />
-              <span className="text-[var(--text-muted)]">Plug Idle Draw:</span>
+              <span className="text-[var(--text-muted)]">Empty Plug Power:</span>
               <span className="text-emerald-700 dark:text-emerald-400 font-bold text-sm">
                 {formatWatts(isLive && typeof livePower === "number" ? Math.max(0, livePower) : 1.0)}
               </span>
@@ -338,7 +338,7 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
                   onClick={handleApplyBaseline}
                 >
                   <CheckIcon size={14} className="shrink-0" />
-                  <span className="truncate min-w-0">Save Baseline</span>
+                  <span className="truncate min-w-0">Save Empty Plug</span>
                 </button>
               </>
             )}

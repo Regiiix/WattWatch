@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import type { User } from "@supabase/supabase-js";
 import {
   WattWatchLogo,
@@ -14,10 +15,34 @@ import {
   DownloadIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  ClockIcon
+  ClockIcon,
+  GaugeIcon,
+  MenuIcon,
+  XIcon,
+  PlugIcon
 } from "@/components/ui/icons";
+import {
+  DEFAULT_SOLECO_FALLBACK_PERIOD,
+  DEFAULT_SOLECO_FALLBACK_RATE,
+  formatExactTariffInput,
+  formatServicePeriodLabel,
+  type SolecoTariffSnapshot,
+  type TariffSource
+} from "@/lib/solecoTariff";
 
-export type AppTab = "dashboard" | "analysis" | "appliances" | "logs";
+export type AppTab = "dashboard" | "analysis" | "appliances" | "monitor" | "logs";
+
+const TAB_LABELS: Record<AppTab, string> = {
+  dashboard: "Dashboard",
+  analysis: "Energy Analysis",
+  appliances: "My Appliances",
+  monitor: "Live Monitor",
+  logs: "Usage & Logs"
+};
+
+function getTabLabel(tab: AppTab): string {
+  return TAB_LABELS[tab];
+}
 
 interface HeaderProps {
   activeTab: AppTab;
@@ -27,12 +52,16 @@ interface HeaderProps {
   isPaired: boolean;
   user: User | null;
   rate?: number;
+  tariffSource?: TariffSource;
+  solecoInfo?: SolecoTariffSnapshot;
   isRateConfirmed?: boolean;
-  onRateChange?: (newRate: number) => void;
+  onRateChange?: (newRate: number, source?: TariffSource) => void;
   appliancesCount?: number;
   logsCount?: number;
   onOpenPairModal: () => void;
   onOpenAccountModal: () => void;
+  onOpenTariffModal?: () => void;
+  preferTariffModal?: boolean;
   showInstallApp?: boolean;
   onInstallApp?: () => void;
 }
@@ -41,6 +70,7 @@ const TABS: AppTab[] = [
   "dashboard",
   "analysis",
   "appliances",
+  "monitor",
   "logs"
 ];
 
@@ -51,26 +81,96 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   isLive,
   isPaired,
   user,
-  rate = 14.83,
+  rate = DEFAULT_SOLECO_FALLBACK_RATE,
+  tariffSource = "soleco-auto",
+  solecoInfo,
   isRateConfirmed = false,
   onRateChange,
   appliancesCount = 0,
   logsCount = 0,
   onOpenPairModal,
   onOpenAccountModal,
+  onOpenTariffModal,
+  preferTariffModal = false,
   showInstallApp = false,
   onInstallApp
 }) => {
+  const solecoRate =
+    solecoInfo && typeof solecoInfo.rate === "number" && Number.isFinite(solecoInfo.rate) && solecoInfo.rate > 0
+      ? solecoInfo.rate
+      : DEFAULT_SOLECO_FALLBACK_RATE;
+  const solecoPeriodLabel =
+    solecoInfo?.periodLabel || formatServicePeriodLabel(DEFAULT_SOLECO_FALLBACK_PERIOD);
+
   const [theme, setTheme] = useState<"dark" | "light">("light");
   const [isTariffOpen, setIsTariffOpen] = useState(false);
   const [isRailCollapsed, setIsRailCollapsed] = useState(false);
-  const [rateDraft, setRateDraft] = useState<string>(String(rate));
+  const [isTabletDrawerOpen, setIsTabletDrawerOpen] = useState(false);
+  const [rateDraft, setRateDraft] = useState<string>(() => formatExactTariffInput(rate));
+  const [draftSource, setDraftSource] = useState<TariffSource>(tariffSource);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const drawerTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const tariffPopoverRef = useRef<HTMLDivElement | null>(null);
+  const tabletMenuBtnRef = useRef<HTMLButtonElement | null>(null);
+  const tabletDrawerCloseBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const closeTabletDrawer = useCallback((restoreFocus = false) => {
+    setIsTabletDrawerOpen(false);
+    if (restoreFocus && typeof window !== "undefined") {
+      window.requestAnimationFrame(() => {
+        tabletMenuBtnRef.current?.focus();
+      });
+    }
+  }, []);
+
+  const handleDrawerTabSelect = (tab: AppTab) => {
+    onTabChange(tab);
+    setIsTabletDrawerOpen(false);
+  };
 
   useEffect(() => {
-    setRateDraft(String(rate));
-  }, [rate]);
+    if (!user) {
+      setIsTabletDrawerOpen(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia("(min-width: 768px) and (max-width: 1023px)");
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      if (!e.matches) {
+        setIsTabletDrawerOpen(false);
+      }
+    };
+    mql.addEventListener("change", handleMediaChange);
+    return () => mql.removeEventListener("change", handleMediaChange);
+  }, []);
+
+  useEffect(() => {
+    if (!isTabletDrawerOpen || typeof document === "undefined") return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const rafId = window.requestAnimationFrame(() => {
+      tabletDrawerCloseBtnRef.current?.focus();
+    });
+    const handleDrawerEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeTabletDrawer(true);
+      }
+    };
+    window.addEventListener("keydown", handleDrawerEscape);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleDrawerEscape);
+    };
+  }, [isTabletDrawerOpen, closeTabletDrawer]);
+
+  useEffect(() => {
+    setRateDraft(formatExactTariffInput(rate));
+    setDraftSource(tariffSource);
+  }, [rate, tariffSource]);
 
   useEffect(() => {
     if (!isTariffOpen) return;
@@ -167,29 +267,40 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     });
   };
 
-  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLElement>,
+    refsMap: React.MutableRefObject<Record<string, HTMLButtonElement | null>> = tabRefs
+  ) => {
     const currentIndex = TABS.indexOf(activeTab);
     if (e.key === "ArrowRight" || e.key === "ArrowDown") {
       e.preventDefault();
       const nextTab = TABS[(currentIndex + 1) % TABS.length];
       onTabChange(nextTab);
-      tabRefs.current[nextTab]?.focus();
+      refsMap.current[nextTab]?.focus();
     } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
       e.preventDefault();
       const prevTab = TABS[(currentIndex - 1 + TABS.length) % TABS.length];
       onTabChange(prevTab);
-      tabRefs.current[prevTab]?.focus();
+      refsMap.current[prevTab]?.focus();
     } else if (e.key === "Home") {
       e.preventDefault();
       const firstTab = TABS[0];
       onTabChange(firstTab);
-      tabRefs.current[firstTab]?.focus();
+      refsMap.current[firstTab]?.focus();
     } else if (e.key === "End") {
       e.preventDefault();
       const lastTab = TABS[TABS.length - 1];
       onTabChange(lastTab);
-      tabRefs.current[lastTab]?.focus();
+      refsMap.current[lastTab]?.focus();
     }
+  };
+
+  const renderTabIcon = (tab: AppTab, size = 17, className = "shrink-0") => {
+    if (tab === "dashboard") return <ActivityIcon size={size} className={className} />;
+    if (tab === "analysis") return <TrendingDownIcon size={size} className={className} />;
+    if (tab === "appliances") return <PlugIcon size={size} className={className} />;
+    if (tab === "monitor") return <GaugeIcon size={size} className={className} />;
+    return <ClockIcon size={size} className={className} />;
   };
 
   return (
@@ -203,7 +314,23 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         <div className="ww-atelier-header-inner w-full max-w-[1760px] mx-auto flex items-center justify-between gap-1 sm:gap-2.5 lg:gap-4 min-w-0">
         {/* Left & Center: Brand & Primary Navigation */}
         <div className="ww-atelier-nav-group flex items-center gap-1 sm:gap-2 md:gap-2 lg:gap-4 xl:gap-10 min-w-0 shrink">
-          <div className="ww-atelier-rail-top flex items-center justify-between gap-1.5 min-w-0">
+          <div className="ww-atelier-rail-top flex items-center justify-between gap-1.5 min-w-0 shrink-0">
+            {user && (
+              <button
+                ref={tabletMenuBtnRef}
+                id="tablet-menu-btn"
+                type="button"
+                className="tablet-menu-btn"
+                onClick={() => setIsTabletDrawerOpen((prev) => !prev)}
+                aria-expanded={isTabletDrawerOpen}
+                aria-controls="tablet-nav-drawer"
+                aria-label={isTabletDrawerOpen ? "Close navigation menu" : "Open navigation menu"}
+                title="Navigation menu"
+              >
+                <MenuIcon size={19} className="shrink-0" />
+              </button>
+            )}
+
             <button
               type="button"
               className="header-brand-btn flex items-center gap-1 sm:gap-2 px-1 sm:px-2 lg:px-2.5 py-1 sm:py-1.5 min-h-[44px] rounded-2xl cursor-pointer text-left transition-all hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-emerald-500 shrink-0"
@@ -229,6 +356,12 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             </button>
 
             {user && (
+              <span className="tablet-active-page-pill" aria-hidden="true">
+                {getTabLabel(activeTab)}
+              </span>
+            )}
+
+            {user && (
               <button
                 type="button"
                 onClick={toggleRailCollapsed}
@@ -242,13 +375,13 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             )}
           </div>
 
-          {/* Primary Navigation (Horizontal tablet top bar >=960px, Collapsible left rail >=1024px) */}
+          {/* Primary Navigation (Collapsible desktop left rail >=1024px) */}
           {user ? (
             <nav
               className="segmented-nav tabs-switcher"
               role="tablist"
               aria-label="Dashboard views"
-              onKeyDown={handleTabKeyDown}
+              onKeyDown={(e) => handleTabKeyDown(e, tabRefs)}
             >
               <button
                 ref={(el) => { tabRefs.current.dashboard = el; }}
@@ -298,12 +431,33 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 onFocus={() => onPrefetchTab?.("appliances")}
                 title="My Appliances"
               >
-                <ZapIcon size={17} className="ww-nav-tab-icon shrink-0" />
+                <PlugIcon size={17} className="ww-nav-tab-icon shrink-0" />
                 <span className="ww-rail-label">My Appliances</span>
                 {appliancesCount > 0 && (
                   <span className="ww-nav-count-badge" aria-hidden="true">
                     {appliancesCount}
                   </span>
+                )}
+              </button>
+
+              <button
+                ref={(el) => { tabRefs.current.monitor = el; }}
+                type="button"
+                role="tab"
+                id="tab-monitor"
+                aria-controls="panel-monitor"
+                aria-selected={activeTab === "monitor"}
+                tabIndex={activeTab === "monitor" ? 0 : -1}
+                className={`segmented-tab tab-btn inline-flex items-center gap-1.5 ${activeTab === "monitor" ? "is-active" : ""}`}
+                onClick={() => onTabChange("monitor")}
+                onMouseEnter={() => onPrefetchTab?.("monitor")}
+                onFocus={() => onPrefetchTab?.("monitor")}
+                title="Live Monitor"
+              >
+                <GaugeIcon size={17} className="ww-nav-tab-icon shrink-0" />
+                <span className="ww-rail-label">Live Monitor</span>
+                {isPaired && isLive && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" aria-hidden="true" />
                 )}
               </button>
 
@@ -340,51 +494,79 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           {user && (
             <div className="relative shrink-0 ww-atelier-tariff-wrap" ref={tariffPopoverRef}>
               <button
+                id="header-tariff-btn"
                 type="button"
                 className="tariff-rate-btn min-h-[44px]"
-                onClick={() => setIsTariffOpen((prev) => !prev)}
-                aria-expanded={isTariffOpen}
-                title={`Electricity tariff: ₱${rate.toFixed(2)}/kWh — click to edit`}
+                onClick={() => {
+                  if (preferTariffModal && onOpenTariffModal) {
+                    setIsTariffOpen(false);
+                    onOpenTariffModal();
+                  } else {
+                    setIsTariffOpen((prev) => {
+                      if (!prev) {
+                        setRateDraft(formatExactTariffInput(rate));
+                        setDraftSource(tariffSource);
+                      }
+                      return !prev;
+                    });
+                  }
+                }}
+                aria-expanded={preferTariffModal && onOpenTariffModal ? undefined : isTariffOpen}
+                title={
+                  tariffSource === "soleco-auto"
+                    ? `SOLECO Residential (${solecoPeriodLabel}): ₱${formatExactTariffInput(rate)}/kWh — click to edit`
+                    : `Custom electricity tariff: ₱${formatExactTariffInput(rate)}/kWh — click to edit`
+                }
               >
                 <ZapIcon size={14} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
-                <span className="ww-rail-label">₱{rate.toFixed(2)}</span>
+                <span className="ww-rail-label font-sans tabular-nums">₱{rate.toFixed(2)}</span>
                 <span className="header-tariff-suffix ww-rail-label">/kWh</span>
               </button>
 
               {isTariffOpen && (
                 <div className="tariff-popover" role="dialog" aria-label="Set electricity tariff rate">
-                  <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center justify-between gap-2 mb-1">
                     <div className="tariff-popover-title">
                       <ZapIcon size={14} className="text-emerald-600 dark:text-emerald-400" />
                       <span>Electricity Tariff Rate</span>
                     </div>
-                    <span className="text-xs font-mono text-[var(--text-muted)] inline-flex items-center gap-1 font-bold">
-                      {isRateConfirmed && <CheckIcon size={12} className="text-emerald-500" />}
-                      <span>{isRateConfirmed ? "Confirmed" : "Default Rate"}</span>
+                    <span className="text-xs font-sans tabular-nums text-[var(--text-muted)] inline-flex items-center gap-1 font-bold shrink-0">
+                      {(tariffSource === "soleco-auto" || isRateConfirmed) && (
+                        <CheckIcon size={12} className="text-emerald-500" />
+                      )}
+                      <span>
+                        {tariffSource === "soleco-auto"
+                          ? `SOLECO Auto · ${solecoPeriodLabel}`
+                          : isRateConfirmed
+                          ? "Custom Rate"
+                          : "Default Rate"}
+                      </span>
                     </span>
                   </div>
                   <p className="tariff-popover-desc">
-                    Set your Peso cost per kWh from your electric bill:
+                    Auto-synced to SOLECO Residential for Maasin City, or enter any rate manually:
                   </p>
 
                   <div className="tariff-input-row">
                     <div className="tariff-input-wrap">
-                      <span className="tariff-currency-prefix">₱</span>
+                      <span className="tariff-currency-prefix font-sans tabular-nums">₱</span>
                       <input
                         id="tariff-popover-input"
                         type="text"
                         inputMode="decimal"
                         aria-label="Global electricity tariff rate in Pesos per kWh"
-                        className="form-input tariff-input"
+                        className="form-input tariff-input font-sans tabular-nums"
                         value={rateDraft}
                         onChange={(e) => {
                           setRateDraft(e.target.value);
+                          setDraftSource("manual");
                         }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
                             const parsed = parseFloat(rateDraft);
                             const finalVal = !Number.isNaN(parsed) && parsed > 0 ? parsed : rate;
-                            if (onRateChange) onRateChange(finalVal);
+                            const cleanVal = Math.round(finalVal * 10000) / 10000;
+                            if (onRateChange) onRateChange(cleanVal, draftSource);
                             setIsTariffOpen(false);
                           }
                         }}
@@ -397,7 +579,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                       onClick={() => {
                         const parsed = parseFloat(rateDraft);
                         const finalVal = !Number.isNaN(parsed) && parsed > 0 ? parsed : rate;
-                        if (onRateChange) onRateChange(finalVal);
+                        const cleanVal = Math.round(finalVal * 10000) / 10000;
+                        if (onRateChange) onRateChange(cleanVal, draftSource);
                         setIsTariffOpen(false);
                       }}
                     >
@@ -408,23 +591,26 @@ export const Header: React.FC<HeaderProps> = React.memo(({
 
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {[
-                      { label: "NCR", rateVal: 12.05 },
-                      { label: "Provincial", rateVal: 14.83 },
-                      { label: "Submeter", rateVal: 16.12 }
+                      { label: "SOLECO Auto", rateVal: solecoRate, source: "soleco-auto" as TariffSource },
+                      { label: "NCR", rateVal: 12.05, source: "manual" as TariffSource },
+                      { label: "Submeter", rateVal: 16.12, source: "manual" as TariffSource }
                     ].map((preset) => (
                       <button
                         key={preset.label}
                         type="button"
-                        onClick={() => setRateDraft(preset.rateVal.toFixed(2))}
-                        className="tariff-preset-btn"
+                        onClick={() => {
+                          setRateDraft(formatExactTariffInput(preset.rateVal));
+                          setDraftSource(preset.source);
+                        }}
+                        className="tariff-preset-btn font-sans tabular-nums"
                       >
                         {preset.label} ₱{preset.rateVal.toFixed(2)}
                       </button>
                     ))}
                   </div>
 
-                  <p className="text-xs font-mono text-[var(--text-muted)] pt-1 border-t border-[var(--border)] leading-relaxed">
-                    Enter rate in ₱/kWh from your electric bill.
+                  <p className="text-xs font-sans tabular-nums text-[var(--text-muted)] pt-1 border-t border-[var(--border)] leading-relaxed">
+                    Enter your bill rate in ₱/kWh (up to 4 decimals) or select SOLECO Auto.
                   </p>
                 </div>
               )}
@@ -434,6 +620,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           {/* Always-Accessible Smart Plug Status & Pair Pill (Mobile + Tablet + Desktop) */}
           {user && (
             <button
+              id="header-plug-btn"
               type="button"
               className={`header-plug-pill inline-flex items-center gap-1 sm:gap-1.5 font-sans font-semibold px-2.5 sm:px-3 py-1 sm:py-1.5 min-h-[44px] rounded-full border transition-colors shrink-0 ${
                 isPaired && isLive
@@ -536,18 +723,22 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           aria-label="Mobile bottom navigation"
         >
           <button
+            id="mobile-tab-dashboard"
             type="button"
             role="tab"
+            aria-label="Dashboard"
             aria-selected={activeTab === "dashboard"}
             className={`mobile-bottom-nav-item ${activeTab === "dashboard" ? "active" : ""}`}
             onClick={() => onTabChange("dashboard")}
           >
             <ActivityIcon size={18} />
-            <span>Dashboard</span>
+            <span>Home</span>
           </button>
           <button
+            id="mobile-tab-analysis"
             type="button"
             role="tab"
+            aria-label="Energy Analysis"
             aria-selected={activeTab === "analysis"}
             className={`mobile-bottom-nav-item ${activeTab === "analysis" ? "active" : ""}`}
             onClick={() => onTabChange("analysis")}
@@ -558,16 +749,17 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             <span>Analysis</span>
           </button>
           <button
+            id="mobile-tab-appliances"
             type="button"
             role="tab"
             aria-selected={activeTab === "appliances"}
-            aria-label={appliancesCount > 0 ? `Appliances (${appliancesCount})` : "Appliances"}
+            aria-label={appliancesCount > 0 ? `My Appliances (${appliancesCount})` : "My Appliances"}
             className={`mobile-bottom-nav-item ${activeTab === "appliances" ? "active" : ""}`}
             onClick={() => onTabChange("appliances")}
             onTouchStart={() => onPrefetchTab?.("appliances")}
             onFocus={() => onPrefetchTab?.("appliances")}
           >
-            <ZapIcon size={18} />
+            <PlugIcon size={18} />
             <span>Appliances</span>
             {appliancesCount > 0 && (
               <span className="ww-nav-count-badge" aria-hidden="true">
@@ -576,6 +768,21 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             )}
           </button>
           <button
+            id="mobile-tab-monitor"
+            type="button"
+            role="tab"
+            aria-label={isPaired && isLive ? "Live Monitor (Live)" : "Live Monitor"}
+            aria-selected={activeTab === "monitor"}
+            className={`mobile-bottom-nav-item ${activeTab === "monitor" ? "active" : ""}`}
+            onClick={() => onTabChange("monitor")}
+            onTouchStart={() => onPrefetchTab?.("monitor")}
+            onFocus={() => onPrefetchTab?.("monitor")}
+          >
+            <GaugeIcon size={18} />
+            <span>Live</span>
+          </button>
+          <button
+            id="mobile-tab-logs"
             type="button"
             role="tab"
             aria-selected={activeTab === "logs"}
@@ -595,6 +802,175 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           </button>
         </nav>
       )}
+
+      {typeof document !== "undefined" && user && isTabletDrawerOpen &&
+        createPortal(
+          <div className="tablet-nav-portal" role="presentation">
+            <div
+              className="tablet-nav-backdrop"
+              onClick={() => closeTabletDrawer(true)}
+              aria-hidden="true"
+            />
+            <aside
+              id="tablet-nav-drawer"
+              className="tablet-nav-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation menu"
+            >
+              <div className="tablet-nav-drawer-header">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold shrink-0">
+                    <WattWatchLogo size={18} />
+                  </div>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="header-brand-wordmark">WattWatch</span>
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        isLive ? "bg-emerald-500 animate-pulse" : "bg-[var(--border-hover)]"
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+                <button
+                  ref={tabletDrawerCloseBtnRef}
+                  id="tablet-drawer-close-btn"
+                  type="button"
+                  className="tablet-drawer-close-btn"
+                  onClick={() => closeTabletDrawer(true)}
+                  aria-label="Close navigation menu"
+                  title="Close navigation menu"
+                >
+                  <XIcon size={18} />
+                </button>
+              </div>
+
+              <div
+                className="tablet-nav-drawer-list"
+                role="tablist"
+                aria-label="Tablet dashboard views"
+                onKeyDown={(e) => handleTabKeyDown(e, drawerTabRefs)}
+              >
+                {TABS.map((tab) => {
+                  const isActive = activeTab === tab;
+                  const countBadge =
+                    tab === "appliances"
+                      ? appliancesCount
+                      : tab === "logs"
+                      ? logsCount
+                      : 0;
+                  return (
+                    <button
+                      key={tab}
+                      ref={(el) => {
+                        drawerTabRefs.current[tab] = el;
+                      }}
+                      id={`drawer-tab-${tab}`}
+                      type="button"
+                      role="tab"
+                      aria-controls={`panel-${tab}`}
+                      aria-selected={isActive}
+                      tabIndex={isActive ? 0 : -1}
+                      className={`tablet-nav-drawer-item ${isActive ? "is-active" : ""}`}
+                      onClick={() => handleDrawerTabSelect(tab)}
+                      onMouseEnter={() => tab !== "dashboard" && onPrefetchTab?.(tab)}
+                      onFocus={() => tab !== "dashboard" && onPrefetchTab?.(tab)}
+                      onTouchStart={() => tab !== "dashboard" && onPrefetchTab?.(tab)}
+                    >
+                      {renderTabIcon(tab, 18)}
+                      <span className="truncate">{getTabLabel(tab)}</span>
+                      {tab === "monitor" && isPaired && isLive && (
+                        <span
+                          className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0 ml-auto"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {countBadge > 0 && (
+                        <span className="ww-nav-count-badge" aria-hidden="true">
+                          {countBadge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="tablet-nav-drawer-footer">
+                <button
+                  type="button"
+                  className="tablet-drawer-utility-btn"
+                  onClick={() => {
+                    closeTabletDrawer(false);
+                    if (onOpenTariffModal) {
+                      setIsTariffOpen(false);
+                      onOpenTariffModal();
+                    } else {
+                      setIsTariffOpen(true);
+                    }
+                  }}
+                >
+                  <ZapIcon size={15} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
+                  <span className="font-sans tabular-nums">₱{rate.toFixed(2)} /kWh</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="tablet-drawer-utility-btn"
+                  onClick={() => {
+                    closeTabletDrawer(false);
+                    onOpenPairModal();
+                  }}
+                >
+                  {isPaired ? (
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        isLive ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
+                      }`}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <WifiIcon size={15} className="shrink-0" />
+                  )}
+                  <span>
+                    {isPaired && isLive ? "Plug Live" : isPaired ? "Plug Standby" : "Connect Device"}
+                  </span>
+                </button>
+
+                {showInstallApp && onInstallApp && (
+                  <button
+                    type="button"
+                    className="tablet-drawer-utility-btn"
+                    onClick={() => {
+                      closeTabletDrawer(false);
+                      onInstallApp();
+                    }}
+                  >
+                    <DownloadIcon size={15} className="shrink-0" />
+                    <span>Install App</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="tablet-drawer-utility-btn"
+                  onClick={() => {
+                    closeTabletDrawer(false);
+                    onOpenAccountModal();
+                  }}
+                >
+                  <span className="user-avatar-circle shrink-0">
+                    {user.email ? user.email[0].toUpperCase() : "U"}
+                  </span>
+                  <span className="truncate">
+                    {user.email ? user.email.split("@")[0] : "Account"}
+                  </span>
+                </button>
+              </div>
+            </aside>
+          </div>,
+          document.body
+        )}
     </header>
   );
 });

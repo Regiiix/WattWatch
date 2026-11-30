@@ -277,7 +277,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 {user ? "Your WattWatch Profile" : isForgot ? "Reset Your Password" : isRegister ? "Create Free Account" : "Sign In to Your Dashboard"}
               </h2>
               <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] font-medium">
-                {user ? "Sync appliance profiles across your devices" : isForgot ? "Receive a secure recovery link via email" : "Sync appliance profiles across your devices"}
+                {user ? "Access your saved appliances on any device" : isForgot ? "Receive a secure recovery link via email" : "Access your saved appliances on any device"}
               </p>
             </div>
           </div>
@@ -308,7 +308,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
 
             <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed font-medium">
-              Your calibrated appliances, electricity tariff rates, and monthly budget protection are saved securely to your private cloud profile.
+              Your saved appliances, electricity tariff rates, and monthly budget are saved securely to your account.
             </p>
 
             <OfflineLogsCard

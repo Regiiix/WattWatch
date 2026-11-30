@@ -23,11 +23,14 @@ assert.match(css, /\.modal-backdrop/);
 assert.match(css, /\.gauges-section/);
 assert.match(css, /\.tabs-switcher/);
 
-// Verify redundant burger menu is purged and dedicated mobile bottom nav is active
+// Verify mobile bottom nav is active (<768px) and tablet slide-over drawer is wired (768px-1023px)
 assert.doesNotMatch(header, /mobile-burger-btn/);
 assert.doesNotMatch(header, /mobile-nav-drawer/);
 assert.match(header, /mobile-bottom-nav/);
 assert.match(css, /\.mobile-bottom-nav/);
+assert.match(header, /tablet-menu-btn/);
+assert.match(header, /tablet-nav-drawer/);
+assert.match(css, /\.tablet-nav-drawer/);
 
 // Verify mobile modal & bottom sheet contracts
 const popover = fs.readFileSync("src/components/ui/AppliancePickerPopover.tsx", "utf8");
@@ -55,8 +58,9 @@ assert.match(lockResultModal, /Done &amp; Dismiss/);
 assert.match(lockResultModal, /flex-1 min-w-0 overflow-hidden/);
 assert.match(css, /\.ww-modal-footer button,\s*\.ww-modal-footer a\s*\{[\s\S]*min-width:\s*0;[\s\S]*max-width:\s*100%;/);
 
-// 4. Mode button and detection card responsive containment
-assert.match(dashboard, /sm:max-w-xs shrink/);
-assert.match(dashboard, /flex-col sm:flex-row/);
+// 4. Mode button and detection card responsive containment (moved to LiveMonitorView)
+const monitorView = fs.readFileSync("src/components/LiveMonitorView.tsx", "utf8");
+assert.match(monitorView, /sm:max-w-xs shrink/);
+assert.match(monitorView, /flex-col sm:flex-row/);
 
 console.log("Responsive contract tests passed: Next.js layout, viewport, responsive CSS, and mobile breakpoints verified");

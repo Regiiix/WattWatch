@@ -104,7 +104,7 @@ export const OfflineLogsCard: React.FC<OfflineLogsCardProps> = React.memo(({
       {logs.length === 0 ? (
         <div className="px-3 py-2.5 rounded-xl bg-[var(--surface-sunken)] border border-dashed border-[var(--border)] text-xs text-[var(--text-muted)] flex items-center gap-2">
           <ClockIcon size={14} className="text-[var(--text-muted)] shrink-0" />
-          <span>No offline outage energy recorded yet.</span>
+          <span>No offline electricity recorded yet.</span>
         </div>
       ) : (
         <ul

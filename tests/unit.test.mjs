@@ -82,7 +82,7 @@ assert.deepEqual(
   JSON.parse(JSON.stringify(estimateDeviceMonthlyUsage({ averageWatts: 100, usageHours: 2 }))),
   {
     monthlyKwh: 6,
-    monthlyCost: 6 * 14.83
+    monthlyCost: 6 * 17.6336
   }
 );
 assert.deepEqual(
@@ -163,7 +163,7 @@ assert.ok(laptopPhoneSummary.annualCost > laptopPhoneSummary.monthlyCost);
 const laptopPhoneTips = generateComboSavingTips([sampleLaptop, samplePhone], 14.83);
 const vampireTip = laptopPhoneTips.find((t) => t.category === "phantom_vampire_load");
 assert.ok(vampireTip, "Should generate phantom_vampire_load tip for Laptop + Phone combo");
-assert.match(vampireTip.title, /Vampire/i);
+assert.match(vampireTip.title, /Wasted Power.*Chargers/i);
 
 // Test combination 2: Air Conditioner + Electric Fan (Thermostat synergy)
 const sampleAC = {
@@ -1042,7 +1042,7 @@ assert.match(washerTips[0].title, /Full Loads/i);
 const speakerComboTips = generateComboSavingTips([speakerChargerApp, sampleLaptop], 14.83);
 const mediaRuleTip = speakerComboTips.find((t) => t.id === "tip-tv-media-workspace");
 assert.ok(mediaRuleTip, "Speaker charger + laptop combo should still emit workspace standby tip");
-assert.match(mediaRuleTip.title, /Audio & Desk Standby/i);
+assert.match(mediaRuleTip.title, /Audio & Desk/i);
 assert.ok(!/remote/i.test(mediaRuleTip.description));
 
 // Rate Limiter Security Tests
@@ -1193,5 +1193,30 @@ assert.equal(forcedClose.activeSessions.length, 0);
 assert.equal(forcedClose.changedSessions.length, 1);
 assert.equal(forcedClose.changedSessions[0].status, "completed");
 assert.equal(forcedClose.changedSessions[0].endedAt, staleLastSeenIso);
+
+// SOLECO Tariff Parser & Exact / Rounded Formatters
+const {
+  DEFAULT_SOLECO_FALLBACK_RATE,
+  formatExactTariffInput,
+  formatServicePeriodLabel,
+  parseSolecoMainlandResidential
+} = await import("../src/lib/solecoTariff.ts");
+
+assert.equal(DEFAULT_SOLECO_FALLBACK_RATE, 17.6336);
+const parsedSoleco = parseSolecoMainlandResidential([
+  { ServicePeriod: "2026-11-01", TypeCaption: "COMMERCIAL", ConsumerType: "CL", RatePerKwh: 16.3209 },
+  { ServicePeriod: "2026-11-01", TypeCaption: "RESIDENTIAL", ConsumerType: "RR", RatePerKwh: 17.6336 }
+]);
+assert.deepEqual(parsedSoleco, { rate: 17.6336, servicePeriod: "2026-11-01" });
+assert.equal(parseSolecoMainlandResidential([]), null);
+assert.equal(parseSolecoMainlandResidential(null), null);
+assert.equal(parseSolecoMainlandResidential([{ ConsumerType: "RR", RatePerKwh: 0.5 }]), null);
+assert.equal(parseSolecoMainlandResidential([{ ConsumerType: "RR", RatePerKwh: 150 }]), null);
+assert.equal(formatServicePeriodLabel("2026-11-01"), "Nov 2026");
+assert.equal(formatServicePeriodLabel("invalid"), "Latest");
+assert.equal(formatExactTariffInput(17.6336), "17.6336");
+assert.equal(formatExactTariffInput(17.635), "17.635");
+assert.equal(formatExactTariffInput(12.05), "12.05");
+assert.equal(formatExactTariffInput(14), "14.00");
 
 console.log("Unit tests passed: 100+ assertions");

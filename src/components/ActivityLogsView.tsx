@@ -65,7 +65,7 @@ export const ActivityLogsView: React.FC<ActivityLogsViewProps> = React.memo(({
     };
   }, [activeSessions, recentSessions, offlineLogs]);
 
-  const statusLabel = isPaired ? (isLive ? "Live" : "Standby") : "Not Paired";
+  const statusLabel = isPaired ? (isLive ? "Live" : "Standby") : "Not Connected";
   const statusDotClass = isPaired
     ? isLive
       ? "bg-emerald-500 animate-pulse"

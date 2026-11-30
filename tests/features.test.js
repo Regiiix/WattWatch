@@ -34,21 +34,26 @@ assert.match(layoutSource, /globals\.css/);
 assert.match(layoutSource, /dot-canvas/);
 console.log("✔ Test 3: Next.js App Router root page & layout passed");
 
-// 4. Header & Navigation Component
+// 4. Header & Navigation Component (5 Tabs)
 const headerSource = fs.readFileSync("src/components/Header.tsx", "utf8");
 assert.match(headerSource, /Dashboard/);
 assert.match(headerSource, /Energy Analysis/);
 assert.match(headerSource, /My Appliances/);
+assert.match(headerSource, /Live Monitor/);
+assert.match(headerSource, /Usage &amp; Logs/);
 assert.match(headerSource, /tabs-switcher/);
+assert.match(headerSource, /id="tab-monitor"/);
+assert.match(headerSource, /id="mobile-tab-monitor"/);
 console.log("✔ Test 4: Header navigation tabs passed");
 
-// 5. Dashboard View & Live Telemetry (Gauges Only + Onboarding Guide)
+// 5. Dashboard Overview & Dedicated Live Monitor Telemetry
 const dashboardSource = fs.readFileSync("src/components/DashboardView.tsx", "utf8");
+const monitorSource = fs.readFileSync("src/components/LiveMonitorView.tsx", "utf8");
 assert.match(dashboardSource, /Welcome to WattWatch/);
-assert.match(dashboardSource, /Active Power/);
-assert.match(dashboardSource, /Accumulated Energy/);
-assert.match(dashboardSource, /Mains Voltage/);
-assert.match(dashboardSource, /Load Current/);
+assert.match(monitorSource, /Active Power/);
+assert.match(monitorSource, /Accumulated Energy/);
+assert.match(monitorSource, /Mains Voltage/);
+assert.match(monitorSource, /Load Current/);
 assert.match(dashboardSource, /const isStep2Done = isPaired && isLive;/);
 assert.doesNotMatch(dashboardSource, /isStep2Done = isPaired \|\| isLive/);
 assert.doesNotMatch(dashboardSource, /Electric Bill Forecast/);
@@ -264,12 +269,12 @@ console.log("✔ Test 16: Appliance editing modal & brand-aware category re-clas
 // 17. NILM Multi-Candidate Disaggregation & Same-Wattage Collision Resolution
 assert.match(calcSource, /export function disaggregateActiveLoad/);
 assert.match(calcSource, /NilmMatchResult/);
-assert.match(dashboardSource, /disaggregateActiveLoad/);
-assert.match(dashboardSource, /userDisambiguatedId/);
-assert.match(dashboardSource, /nilmCandidates/);
-assert.match(dashboardSource, /isAmbiguous/);
-assert.match(dashboardSource, /Similar Loads/);
-assert.match(dashboardSource, /Tap to confirm active/);
+assert.match(monitorSource, /disaggregateActiveLoad/);
+assert.match(monitorSource, /userDisambiguatedId/);
+assert.match(monitorSource, /nilmCandidates/);
+assert.match(monitorSource, /isAmbiguous/);
+assert.match(monitorSource, /Similar Appliances/);
+assert.match(monitorSource, /Tap to confirm active/);
 console.log("✔ Test 17: NILM load disaggregation, collision detection & user disambiguation passed");
 
 // 18. Appliance Testing Guidance & State Recommendations
@@ -286,6 +291,12 @@ assert.match(guideSource, /television/);
 assert.match(calibModalSource, /Recommended Test Setting:/);
 assert.match(calibModalSource, /QUICK_APPLIANCE_CHIPS/);
 assert.match(calibModalSource, /Set Appliance Switch \/ Dial/);
+assert.match(calibModalSource, /id="mode-single-btn"/);
+assert.match(calibModalSource, /id="mode-multi-btn"/);
+assert.match(calibModalSource, /One Setting \(On \/ Off\)/);
+assert.match(calibModalSource, /Multiple Speeds \/ Modes/);
+assert.match(calibModalSource, /Customize speed names/);
+assert.match(calibModalSource, /id="toggle-multi-advanced-btn"/);
 
 // Verify My Appliances tab toolbar decluttering (Testing Guide button removed from toolbar)
 assert.ok(!appsViewSource.includes("<HelpCircleIcon"), "Testing Guide button must be removed from AppliancesView toolbar for decluttering");
@@ -335,8 +346,11 @@ console.log("✔ Test 23: Friendly collapsible help guide on Measured by Applian
 // 24. Multi-Viewport UI/UX Remediation Contracts
 const cssSource = fs.readFileSync("src/app/globals.css", "utf8");
 assert.ok(!headerSource.includes("tabs-switcher hidden"), "Desktop tabs-switcher must not carry .hidden (cascade overrides display: inline-flex)");
-assert.match(cssSource, /@media \(max-width: 959px\)[\s\S]*?\.tabs-switcher/);
-assert.match(cssSource, /@media \(min-width: 960px\)[\s\S]*?\.tabs-switcher/);
+assert.match(cssSource, /@media \(max-width: 1023px\)[\s\S]*?\.tabs-switcher/);
+assert.match(cssSource, /@media \(min-width: 768px\)[\s\S]*?\.mobile-bottom-nav/);
+assert.match(headerSource, /id="tablet-menu-btn"/);
+assert.match(headerSource, /id="tablet-nav-drawer"/);
+assert.match(cssSource, /\.tablet-nav-drawer/);
 assert.match(cssSource, /top:\s*76px;/);
 assert.ok(!analysisSource.includes('role="button"\n                        tabIndex={0}'), "Cost Breakdown rows must use native button without nested interactive button");
 assert.match(analysisSource, /isLivePlugSelected/);
@@ -346,8 +360,57 @@ assert.match(appsViewSource, /min-w-\[820px\]/);
 assert.match(appsViewSource, /₱250\+\/mo/);
 console.log("✔ Test 24: Tablet header breakpoint, native breakdown button, table fit & cost consistency verified");
 
+// 25. Guided 4-Step Blurred Spotlight Tour Contracts
+const spotlightSource = fs.readFileSync("src/components/GuidedSetupSpotlight.tsx", "utf8");
+assert.match(spotlightSource, /role="dialog"/);
+assert.match(spotlightSource, /aria-modal="true"/);
+assert.match(spotlightSource, /ww-tour-scrim/);
+assert.match(spotlightSource, /ww-tour-ring/);
+assert.match(spotlightSource, /ww-tour-card/);
+assert.match(spotlightSource, /Set Your Electric Rate/);
+assert.match(spotlightSource, /Connect Your Smart Plug/);
+assert.match(spotlightSource, /Add Your Appliances/);
+assert.match(spotlightSource, /Lower Your Monthly Bill/);
+assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(spotlightSource), "GuidedSetupSpotlight must contain zero raw emojis");
+assert.match(cssSource, /backdrop-filter:\s*blur\(6px\)/);
+assert.match(cssSource, /\.ww-tour-card/);
+assert.match(fs.readFileSync("src/lib/authHelpers.ts", "utf8"), /searchParams\.delete\("tour"\)/);
+assert.match(fs.readFileSync("src/components/WattWatchAuthenticatedWorkspace.tsx", "utf8"), /GuidedSetupSpotlight/);
+console.log("✔ Test 25: Guided 4-Step blurred spotlight tour & ?tour= cleanup contracts verified");
+
+// 26. Dedicated Live Monitor Page & 5-Tab Responsive Navigation
+assert.match(monitorSource, /id="panel-monitor"/);
+assert.match(monitorSource, /Currently Running/);
+assert.match(monitorSource, /Live Power Usage Graph/);
+assert.match(monitorSource, /ww-metric-rail ww-metric-rail--4/);
+assert.ok(!dashboardSource.includes("Currently Running"), "Currently Running must live on LiveMonitorView, not DashboardView");
+assert.ok(!dashboardSource.includes("Live Power Usage Graph"), "Live Power Usage Graph must live on LiveMonitorView, not DashboardView");
+assert.match(iconsSource, /export const GaugeIcon/);
+assert.match(cssSource, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+assert.match(workspaceNavSource, /LiveMonitorView/);
+console.log("✔ Test 26: Dedicated Live Monitor page & 5-tab navigation contracts verified");
+
+// 27. SOLECO Residential Auto-Tariff & Manual Grid Override Contracts
+const solecoLibSource = fs.readFileSync("src/lib/solecoTariff.ts", "utf8");
+const solecoRouteSource = fs.readFileSync("src/app/api/tariff/soleco/route.ts", "utf8");
+const tariffModalSource = fs.readFileSync("src/components/TariffModal.tsx", "utf8");
+assert.match(solecoLibSource, /DEFAULT_SOLECO_FALLBACK_RATE\s*=\s*17\.6336/);
+assert.match(solecoLibSource, /parseSolecoMainlandResidential/);
+assert.match(solecoLibSource, /formatExactTariffInput/);
+assert.match(solecoRouteSource, /getpowerrates\.cshtml/);
+assert.match(solecoRouteSource, /grid=Mainland/);
+assert.match(solecoRouteSource, /getFallbackSolecoSnapshot/);
+assert.match(workspaceNavSource, /\/api\/tariff\/soleco/);
+assert.match(workspaceNavSource, /tariff_source/);
+assert.match(tariffModalSource, /SOLECO Residential/);
+assert.match(tariffModalSource, /Use SOLECO Auto/);
+assert.match(headerSource, /SOLECO Auto/);
+assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(solecoLibSource), "solecoTariff.ts must contain zero raw emojis");
+assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(solecoRouteSource), "soleco/route.ts must contain zero raw emojis");
+console.log("✔ Test 27: SOLECO auto-tariff sync, 4-decimal precision & manual override contracts verified");
+
 console.log("\n========================================================");
-console.log("🎉 ALL 24 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
+console.log("🎉 ALL 27 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
 console.log("========================================================\n");
 
 process.exit(0);

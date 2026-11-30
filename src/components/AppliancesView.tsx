@@ -18,6 +18,7 @@ import {
   getEffectiveMonthlyCost,
   getEffectiveWeightedWatts
 } from "@/lib/calculations";
+import { DEFAULT_SOLECO_FALLBACK_RATE } from "@/lib/solecoTariff";
 import {
   ZapIcon,
   PlusIcon,
@@ -242,7 +243,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   isLive = false,
   isPaired = false,
   rawPower = 0,
-  rate = 14.83,
+  rate = DEFAULT_SOLECO_FALLBACK_RATE,
   onRateChange,
   onOpenCalibration,
   onMeasureBaseline,
@@ -637,7 +638,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             <div className="max-w-md mx-auto mb-3.5 sm:mb-5 p-3 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex items-center justify-center gap-2 animate-fade-in shadow-sm">
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
               <span className="text-left">
-                <strong>Active Load ({formatWatts(rawPower)}):</strong> Live power detected — use <strong>+ Add Appliance</strong> above to save it.
+                <strong>Running Now ({formatWatts(rawPower)}):</strong> Live power detected — use <strong>+ Add Appliance</strong> above to save it.
               </span>
             </div>
           )}
@@ -955,10 +956,10 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                       <div className="mt-2.5 p-2.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] space-y-2.5 animate-fade-in">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)] pb-2 border-b border-[var(--border)]">
                           <span>
-                            Net: <strong className="text-[var(--text-heading)]">{formatWatts(app.signatureWatts)} avg</strong>
+                            Uses: <strong className="text-[var(--text-heading)]">~{formatWatts(app.signatureWatts)}</strong>
                           </span>
                           <span>
-                            Plug idle: <strong className="text-[var(--text-heading)]">-{formatWatts(app.baselineWatts)}</strong>
+                            Empty plug: <strong className="text-[var(--text-heading)]">-{formatWatts(app.baselineWatts)}</strong>
                           </span>
                         </div>
 
@@ -1064,7 +1065,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                   type="button"
                                   onClick={() => setEditingAppliance(app)}
                                   className="mobile-compact-action-btn flex-1 gap-1.5 text-emerald-700 dark:text-emerald-400 bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/25 transition-colors active:scale-95 whitespace-nowrap"
-                                  title={`Edit ${app.name} category and profile`}
+                                  title={`Edit ${app.name}`}
                                   aria-label={`Edit ${app.name}`}
                                 >
                                   <EditIcon size={13} className="shrink-0" />
@@ -1087,7 +1088,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                 type="button"
                                 onClick={() => setConfirmDeleteId(app.id)}
                                 className="mobile-compact-action-btn flex-1 gap-1.5 text-red-700 dark:text-red-400 bg-red-500/12 hover:bg-red-500/20 border border-red-500/25 transition-colors active:scale-95 whitespace-nowrap"
-                                title="Remove appliance profile"
+                                title="Delete appliance"
                                 aria-label={`Remove ${app.name}`}
                               >
                                 <TrashIcon size={13} className="shrink-0" />
@@ -1239,7 +1240,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span
                                     className="font-sans font-semibold text-[var(--text-heading)] text-base leading-snug break-words [overflow-wrap:anywhere]"
-                                    title={`Calibrated ${formatCalibratedDate(app.calibratedAt)}`}
+                                    title={`Saved ${formatCalibratedDate(app.calibratedAt)}`}
                                   >
                                     {app.name}
                                   </span>
@@ -1350,7 +1351,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                     type="button"
                                     onClick={() => setEditingAppliance(app)}
                                     className="appliance-action-btn text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15 hover:border-[var(--border-hover)]"
-                                    title={`Edit ${app.name} category and details`}
+                                    title={`Edit ${app.name}`}
                                     aria-label={`Edit ${app.name}`}
                                   >
                                     <EditIcon size={14} />
@@ -1371,7 +1372,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                   type="button"
                                   onClick={() => setConfirmDeleteId(app.id)}
                                   className="appliance-action-btn text-red-600 dark:text-red-400 hover:bg-red-500/15"
-                                  title="Remove appliance profile"
+                                  title="Delete appliance"
                                   aria-label={`Remove ${app.name}`}
                                 >
                                   <TrashIcon size={14} />

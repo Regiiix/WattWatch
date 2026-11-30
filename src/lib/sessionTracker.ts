@@ -1,5 +1,6 @@
 import type { UsageSession } from "../types/index.ts";
 import type { NilmMatchResult, ActiveLoadAttribution } from "./nilmEngine.ts";
+import { DEFAULT_SOLECO_FALLBACK_RATE } from "./solecoTariff.ts";
 
 export const SESSION_OPEN_DEBOUNCE_TICKS = 3; // N_on = 3 sustained samples before opening
 export const SESSION_CLOSE_DEBOUNCE_TICKS = 5; // N_off = 5 absent/dimmed samples (~10s) before entering pause hold
@@ -104,7 +105,7 @@ export class ApplianceSessionTracker {
   public step(input: TrackerTickInput): SessionTrackerUpdate {
     const { nowMs, deviceId, isLive, isOfflineDrop, nilmResult, rate } = input;
     const changed = new Map<string, UsageSession>();
-    const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 14.83;
+    const safeRate = Number.isFinite(rate) && rate > 0 ? rate : DEFAULT_SOLECO_FALLBACK_RATE;
 
     // 1. Offline Telemetry Outage / Hardware Drop: Pause live sessions into GRACE_HOLD (90s)
     if (isOfflineDrop || !isLive) {

@@ -29,6 +29,14 @@ import {
   getSingleApplianceSavingTips
 } from "@/lib/applianceCombos";
 import {
+  DEFAULT_SOLECO_FALLBACK_PERIOD,
+  DEFAULT_SOLECO_FALLBACK_RATE,
+  formatExactTariffInput,
+  formatServicePeriodLabel,
+  type SolecoTariffSnapshot,
+  type TariffSource
+} from "@/lib/solecoTariff";
+import {
   TrendingDownIcon,
   ZapIcon,
   getApplianceIcon,
@@ -59,7 +67,9 @@ const AppliancePickerPopover = dynamic(
 
 interface AnalysisViewProps {
   rate: number;
-  onRateChange: (newRate: number) => void;
+  tariffSource?: TariffSource;
+  solecoInfo?: SolecoTariffSnapshot;
+  onRateChange: (newRate: number, source?: TariffSource) => void;
   monthlyBudget?: number;
   onBudgetChange?: (newBudget: number) => void;
   averagePower: number;
@@ -79,6 +89,8 @@ interface AnalysisViewProps {
 
 export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   rate,
+  tariffSource = "soleco-auto",
+  solecoInfo,
   onRateChange,
   monthlyBudget = 500,
   onBudgetChange,
@@ -96,13 +108,20 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   recentSessions = [],
   onOpenCalibration
 }) => {
+  const solecoRate =
+    solecoInfo && typeof solecoInfo.rate === "number" && Number.isFinite(solecoInfo.rate) && solecoInfo.rate > 0
+      ? solecoInfo.rate
+      : DEFAULT_SOLECO_FALLBACK_RATE;
+  const solecoPeriodLabel =
+    solecoInfo?.periodLabel || formatServicePeriodLabel(DEFAULT_SOLECO_FALLBACK_PERIOD);
+
   const { error: toastError, success: toastSuccess } = useToast();
   const sessionSummary = useMemo(
     () => aggregateSessionAnalytics([...activeSessions, ...recentSessions], appliances, rate),
     [activeSessions, recentSessions, appliances, rate]
   );
   // Editable string state for Tariff Rate so user can freely backspace, clear, and type decimals
-  const [rateInput, setRateInput] = useState<string>(String(rate));
+  const [rateInput, setRateInput] = useState<string>(() => formatExactTariffInput(rate));
   const [isTariffFocused, setIsTariffFocused] = useState(false);
   const [isSimulatorFocused, setIsSimulatorFocused] = useState(false);
   const [editingAppliance, setEditingAppliance] = useState<ApplianceRecord | null>(null);
@@ -237,7 +256,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   useEffect(() => {
     const parsedCurrent = parseFloat(rateInput);
     if (parsedCurrent !== rate) {
-      setRateInput(String(rate));
+      setRateInput(formatExactTariffInput(rate));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rate]);
@@ -249,9 +268,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
   const handleRateInputBlur = () => {
     const parsed = parseFloat(rateInput);
     if (Number.isNaN(parsed) || parsed <= 0) {
-      setRateInput(String(rate));
+      setRateInput(formatExactTariffInput(rate));
     } else {
-      setRateInput(parsed.toString());
+      const cleanVal = Math.round(parsed * 10000) / 10000;
+      setRateInput(formatExactTariffInput(cleanVal));
     }
   };
 
@@ -260,8 +280,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
     onClearFocusTarget?.();
     const parsed = parseFloat(rateInput);
     const finalVal = !Number.isNaN(parsed) && parsed > 0 ? parsed : rate;
-    setRateInput(finalVal.toString());
-    onRateChange(finalVal);
+    const cleanVal = Math.round(finalVal * 10000) / 10000;
+    setRateInput(formatExactTariffInput(cleanVal));
+    onRateChange(cleanVal, "manual");
   };
 
   // Multi-selection state for combined appliances mode
@@ -995,15 +1016,21 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 )}
 
                 {!isTariffFocused && !isMobileRateEditorOpen && (
-                  <div className="flex items-center justify-between py-0.5 text-xs">
-                    <span className="text-[var(--text-muted)]">
-                      Electric Rate: <strong className="font-mono tabular-nums text-[var(--text-heading)]">₱{rate.toFixed(2)}/kWh</strong>
+                  <div className="flex items-center justify-between gap-2 py-0.5 text-xs">
+                    <span className="text-[var(--text-muted)] font-sans tabular-nums">
+                      Electric Rate:{" "}
+                      <strong className="font-sans tabular-nums text-[var(--text-heading)]">
+                        ₱{rate.toFixed(2)}/kWh
+                      </strong>{" "}
+                      <span className="text-[11px] text-[var(--text-muted)]">
+                        ({tariffSource === "soleco-auto" ? `SOLECO Auto · ${solecoPeriodLabel}` : "Custom"})
+                      </span>
                       <span className="sr-only">Tariff Rate</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setIsMobileRateEditorOpen(true)}
-                      className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-2 text-xs text-emerald-700 dark:text-emerald-300 font-semibold hover:underline"
+                      className="inline-flex items-center min-h-[44px] sm:min-h-[32px] px-2 text-xs text-emerald-700 dark:text-emerald-300 font-semibold hover:underline shrink-0"
                     >
                       Change Rate
                     </button>
@@ -1013,8 +1040,26 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 <div className={`${!isTariffFocused && !isMobileRateEditorOpen ? "hidden" : "block"}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center justify-between w-full sm:w-auto gap-2">
-                      <label htmlFor="tariff-rate-input" className="text-xs font-semibold text-[var(--text-muted)]">
-                        Electric Rate (₱/kWh)
+                      <label htmlFor="tariff-rate-input" className="text-xs font-semibold text-[var(--text-muted)] inline-flex items-center gap-1.5 flex-wrap">
+                        <span>Electric Rate (₱/kWh)</span>
+                        {tariffSource === "soleco-auto" ? (
+                          <span className="text-[11px] font-sans tabular-nums font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                            SOLECO Auto · {solecoPeriodLabel}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRateInput(formatExactTariffInput(solecoRate));
+                              onRateChange(solecoRate, "soleco-auto");
+                              setIsTariffFocused(false);
+                              setIsMobileRateEditorOpen(false);
+                            }}
+                            className="text-[11px] font-sans font-bold text-emerald-700 dark:text-emerald-300 hover:underline"
+                          >
+                            Use SOLECO Auto
+                          </button>
+                        )}
                         <span className="sr-only">Tariff Rate</span>
                       </label>
                       {!isTariffFocused && isMobileRateEditorOpen && (
@@ -1029,13 +1074,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="relative flex items-center">
-                        <span className="absolute left-2.5 text-xs font-mono text-[var(--text-muted)] select-none">₱</span>
+                        <span className="absolute left-2.5 text-xs font-sans tabular-nums font-semibold text-[var(--text-muted)] select-none">₱</span>
                         <input
                           id="tariff-rate-input"
                           type="text"
                           inputMode="decimal"
-                          placeholder="14.83"
-                          className="form-input text-base sm:text-xs font-mono w-24 pl-6 pr-2 py-0.5 min-h-[44px] sm:min-h-[36px] rounded-md"
+                          placeholder={formatExactTariffInput(solecoRate)}
+                          className="form-input text-base sm:text-xs font-sans tabular-nums w-28 pl-6 pr-2 py-0.5 min-h-[44px] sm:min-h-[36px] rounded-md"
                           value={rateInput}
                           onChange={handleRateInputChange}
                           onBlur={handleRateInputBlur}
@@ -1853,7 +1898,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                    <span className="font-semibold text-[var(--text-heading)] truncate">Executive Report Preview</span>
+                    <span className="font-semibold text-[var(--text-heading)] truncate">Printable Bill Report<span className="sr-only">Executive Report Preview</span></span>
                     <span className="hidden xs:inline-flex text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
                       Print-Ready
                     </span>
@@ -2283,7 +2328,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = React.memo(({
                   <p>
                     <strong>Appliance power only: </strong>We automatically subtract the smart plug&apos;s own{" "}
                     <strong className="font-semibold text-[var(--text-heading)]">{formatWatts(baselineWatts)}</strong>{" "}
-                    standby draw so only your appliance&apos;s power is counted.
+                    background power so only your appliance&apos;s power is counted.
                   </p>
                   <p>
                     <strong>Monthly cost formula: </strong>

@@ -688,7 +688,7 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
                 <ShieldCheckIcon size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <p className="leading-relaxed text-[var(--text-muted)]">
                   Keep only <strong className="text-[var(--text-heading)]">{selectedAppliance.name}</strong> plugged in. Safe to close tabs or lock your phone — WattWatch logs wattage, kWh, and ₱ cost 24/7 in the cloud.
-                  {!isPaired && " Pair your smart plug first so telemetry syncs."}
+                  {!isPaired && " Connect your smart plug first so live readings sync."}
                 </p>
               </div>
             </div>

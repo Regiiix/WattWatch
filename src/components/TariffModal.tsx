@@ -3,34 +3,60 @@
 import React, { useState, useEffect, useRef } from "react";
 import { ZapIcon, XIcon, CheckIcon } from "@/components/ui/icons";
 import { isTouchOrNarrowViewport } from "@/components/MobileModalViewportSync";
+import {
+  DEFAULT_SOLECO_FALLBACK_PERIOD,
+  DEFAULT_SOLECO_FALLBACK_RATE,
+  formatExactTariffInput,
+  formatServicePeriodLabel,
+  type SolecoTariffSnapshot,
+  type TariffSource
+} from "@/lib/solecoTariff";
 
 interface TariffModalProps {
   isOpen: boolean;
   onClose: () => void;
   rate: number;
+  tariffSource?: TariffSource;
+  solecoInfo?: SolecoTariffSnapshot;
   isRateConfirmed?: boolean;
-  onRateChange: (newRate: number) => void;
+  onRateChange: (newRate: number, source?: TariffSource) => void;
 }
-
-const REGIONAL_PRESETS = [
-  { label: "Meralco (NCR)", rate: 12.05, desc: "Metro Manila residential base rate" },
-  { label: "Provincial Coop", rate: 14.83, desc: "Luzon / Visayas / Mindanao coops" },
-  { label: "Submeter / Tenant", rate: 16.12, desc: "Boarding house / tenant submeters" },
-];
 
 export const TariffModal: React.FC<TariffModalProps> = ({
   isOpen,
   onClose,
   rate,
+  tariffSource = "soleco-auto",
+  solecoInfo,
   isRateConfirmed = false,
   onRateChange,
 }) => {
-  const [rateDraft, setRateDraft] = useState<string>(String(rate));
+  const solecoRate =
+    solecoInfo && typeof solecoInfo.rate === "number" && Number.isFinite(solecoInfo.rate) && solecoInfo.rate > 0
+      ? solecoInfo.rate
+      : DEFAULT_SOLECO_FALLBACK_RATE;
+  const solecoPeriodLabel =
+    solecoInfo?.periodLabel || formatServicePeriodLabel(DEFAULT_SOLECO_FALLBACK_PERIOD);
+
+  const regionalPresets: { label: string; rate: number; desc: string; source: TariffSource }[] = [
+    {
+      label: "SOLECO Residential",
+      rate: solecoRate,
+      desc: `Auto · ${solecoPeriodLabel}`,
+      source: "soleco-auto",
+    },
+    { label: "Meralco (NCR)", rate: 12.05, desc: "Metro Manila", source: "manual" },
+    { label: "Submeter / Tenant", rate: 16.12, desc: "Tenant submeter", source: "manual" },
+  ];
+
+  const [rateDraft, setRateDraft] = useState<string>(() => formatExactTariffInput(rate));
+  const [pendingSource, setPendingSource] = useState<TariffSource>(tariffSource);
   const [error, setError] = useState<string>("");
   const inputRef = useRef<HTMLInputElement | null>(null);
   const backdropMouseDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
   const rateRef = useRef(rate);
+  const sourceRef = useRef(tariffSource);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -40,11 +66,16 @@ export const TariffModal: React.FC<TariffModalProps> = ({
     rateRef.current = rate;
   }, [rate]);
 
+  useEffect(() => {
+    sourceRef.current = tariffSource;
+  }, [tariffSource]);
+
   // Initialize draft & focus ONLY when modal opens (never reset on 1Hz telemetry parent re-renders)
   useEffect(() => {
     if (!isOpen) return;
 
-    setRateDraft(String(rateRef.current));
+    setRateDraft(formatExactTariffInput(rateRef.current));
+    setPendingSource(sourceRef.current);
     setError("");
 
     const timer = setTimeout(() => {
@@ -84,17 +115,25 @@ export const TariffModal: React.FC<TariffModalProps> = ({
       setError("Tariff rate seems unusually high (exceeds ₱100/kWh). Please verify your electric bill.");
       return;
     }
+    const cleanRate = Math.round(parsed * 10000) / 10000;
     setError("");
-    onRateChange(parsed);
+    onRateChange(cleanRate, pendingSource);
     onClose();
   };
 
-  const handleSelectPreset = (presetRate: number) => {
-    setRateDraft(presetRate.toFixed(2));
+  const handleSelectPreset = (presetRate: number, presetSource: TariffSource) => {
+    setRateDraft(formatExactTariffInput(presetRate));
+    setPendingSource(presetSource);
     setError("");
     if (inputRef.current) {
       inputRef.current.focus();
     }
+  };
+
+  const handleApplySolecoAuto = () => {
+    setRateDraft(formatExactTariffInput(solecoRate));
+    setPendingSource("soleco-auto");
+    setError("");
   };
 
   return (
@@ -118,25 +157,33 @@ export const TariffModal: React.FC<TariffModalProps> = ({
         aria-labelledby="tariff-modal-title"
       >
         {/* Sticky Header */}
-        <div className="ww-modal-header flex items-center justify-between px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="ww-modal-header flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
+          <div className="flex items-center gap-2.5 flex-1 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/10">
               <ZapIcon size={18} />
             </div>
             <div className="min-w-0">
               <h2 id="tariff-modal-title" className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-heading)] leading-snug">
-                Confirm Electricity Rate
+                Electricity Rate
               </h2>
               <span className="ww-modal-subtitle text-xs text-[var(--text-muted)] font-semibold block">
-                Step 1 of 4 · Getting Started
+                Maasin City · Custom Grids
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full border hidden xs:inline-flex items-center gap-1.5 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30">
-              {isRateConfirmed ? <CheckIcon size={12} className="text-emerald-600 dark:text-emerald-400" /> : null}
-              <span>{isRateConfirmed ? "Confirmed" : "Default Rate"}</span>
+            <span className="text-xs font-sans font-bold tabular-nums px-2.5 py-1 rounded-full border hidden xs:inline-flex items-center gap-1.5 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30">
+              {(tariffSource === "soleco-auto" || isRateConfirmed) ? (
+                <CheckIcon size={12} className="text-emerald-600 dark:text-emerald-400" />
+              ) : null}
+              <span>
+                {tariffSource === "soleco-auto"
+                  ? "SOLECO Auto"
+                  : isRateConfirmed
+                  ? "Custom Rate"
+                  : "Default Rate"}
+              </span>
             </span>
             <button
               type="button"
@@ -152,14 +199,34 @@ export const TariffModal: React.FC<TariffModalProps> = ({
         {/* Form splitting Scrollable Body & Sticky Footer */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <div className="ww-modal-body p-4 sm:p-5 space-y-4">
-            {/* Guidance Notice */}
-            <div className="p-3.5 rounded-xl bg-emerald-500/[0.08] border border-emerald-500/30 text-xs sm:text-[13px] text-[var(--text-heading)] font-medium leading-relaxed">
-              Every Peso (₱) calculation across live power draw, appliance cost breakdowns, and monthly bill forecasts multiplies kilowatt-hours (kWh) by this tariff rate.
+            {/* SOLECO Maasin City Status Bar */}
+            <div className="p-3.5 rounded-xl bg-emerald-500/[0.08] border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                  SOLECO Residential (Mainland)
+                </div>
+                <div className="text-xs font-sans tabular-nums font-semibold text-[var(--text-heading)] mt-0.5">
+                  ₱{formatExactTariffInput(solecoRate)}/kWh · {solecoPeriodLabel}
+                </div>
+              </div>
+              {pendingSource === "soleco-auto" ? (
+                <span className="text-xs font-sans font-bold px-2.5 py-1 rounded-full bg-emerald-600/15 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 shrink-0">
+                  Auto-Applied
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleApplySolecoAuto}
+                  className="btn-vercel-secondary text-xs font-sans font-bold px-3 py-1.5 min-h-[34px] shrink-0"
+                >
+                  Use SOLECO Auto
+                </button>
+              )}
             </div>
 
             <div>
-              <label htmlFor="tariff-modal-input" className="block text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-heading)] mb-1.5">
-                Tariff Rate (₱ per kWh)
+              <label htmlFor="tariff-modal-input" className="block text-xs font-sans font-bold uppercase tracking-wider text-[var(--text-heading)] mb-1.5">
+                Tariff Rate (₱ per kWh · Exact Input)
               </label>
             <div
               className="flex items-center w-full rounded-xl overflow-hidden transition-all"
@@ -170,7 +237,7 @@ export const TariffModal: React.FC<TariffModalProps> = ({
               }}
             >
               <span
-                className="font-mono font-bold select-none shrink-0 flex items-center justify-center text-emerald-700 dark:text-emerald-400"
+                className="font-sans font-bold tabular-nums select-none shrink-0 flex items-center justify-center text-emerald-700 dark:text-emerald-400"
                 style={{
                   padding: "0 14px",
                   height: "100%",
@@ -189,10 +256,11 @@ export const TariffModal: React.FC<TariffModalProps> = ({
                 value={rateDraft}
                 onChange={(e) => {
                   setRateDraft(e.target.value);
+                  setPendingSource("manual");
                   if (error) setError("");
                 }}
-                placeholder="14.83"
-                className="w-full font-mono font-bold text-[var(--text-heading)]"
+                placeholder={formatExactTariffInput(solecoRate)}
+                className="w-full font-sans tabular-nums font-bold text-[var(--text-heading)]"
                 style={{
                   border: "none",
                   outline: "none",
@@ -207,7 +275,7 @@ export const TariffModal: React.FC<TariffModalProps> = ({
                 autoComplete="off"
               />
               <span
-                className="font-mono font-bold select-none shrink-0 flex items-center justify-center text-[var(--text-muted)]"
+                className="font-sans font-bold select-none shrink-0 flex items-center justify-center text-[var(--text-muted)]"
                 style={{
                   padding: "0 14px",
                   height: "100%",
@@ -224,33 +292,36 @@ export const TariffModal: React.FC<TariffModalProps> = ({
                 <span>{error}</span>
               </p>
             ) : (
-              <p className="text-xs text-[var(--text-muted)] mt-1.5 font-mono font-semibold">
-                Found on your monthly electric bill (Total Bill Amount ÷ Total kWh).
+              <p className="text-xs text-[var(--text-muted)] mt-1.5 font-sans font-medium">
+                Enter your exact bill rate (up to 4 decimals) or select SOLECO Auto for Maasin City.
               </p>
             )}
           </div>
 
           {/* Quick Regional Presets */}
           <div>
-            <span className="block text-xs font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
-              Or Choose Common Philippine Rate Preset:
+            <span className="block text-xs font-sans font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
+              Quick Grid &amp; Rate Presets
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {REGIONAL_PRESETS.map((preset) => {
-                const isSelected = Math.abs(parseFloat(rateDraft) - preset.rate) < 0.01;
+              {regionalPresets.map((preset) => {
+                const isSelected =
+                  preset.source === "soleco-auto"
+                    ? pendingSource === "soleco-auto"
+                    : pendingSource === "manual" && Math.abs(parseFloat(rateDraft) - preset.rate) < 0.005;
                 return (
                   <button
                     key={preset.label}
                     type="button"
-                    onClick={() => handleSelectPreset(preset.rate)}
-                    style={{ minHeight: "68px" }}
-                    className={`p-3 rounded-xl border text-left transition-all font-mono flex flex-col justify-between ${
+                    onClick={() => handleSelectPreset(preset.rate, preset.source)}
+                    style={{ minHeight: "74px" }}
+                    className={`p-3 rounded-xl border text-left transition-all font-sans flex flex-col justify-between ${
                       isSelected
                         ? "border-emerald-600 bg-emerald-500/15 text-[var(--text-heading)] ring-2 ring-emerald-500/30 shadow-xs"
                         : "border-[var(--border)] bg-[var(--surface-sunken)] hover:bg-[var(--surface-hover)] hover:border-emerald-500/50 text-[var(--text-heading)]"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-1.5 mb-1.5 w-full">
+                    <div className="flex items-start justify-between gap-1.5 mb-1 w-full">
                       <span className="text-xs font-bold leading-snug break-words text-[var(--text-heading)]">
                         {preset.label}
                       </span>
@@ -260,9 +331,14 @@ export const TariffModal: React.FC<TariffModalProps> = ({
                         </div>
                       )}
                     </div>
-                    <span className="text-xs sm:text-sm font-mono font-extrabold text-emerald-700 dark:text-emerald-400 block">
-                      ₱{preset.rate.toFixed(2)}/kWh
-                    </span>
+                    <div>
+                      <span className="text-xs sm:text-sm font-sans tabular-nums font-extrabold text-emerald-700 dark:text-emerald-400 block">
+                        ₱{preset.rate.toFixed(2)}/kWh
+                      </span>
+                      <span className="text-[11px] font-medium text-[var(--text-muted)] block truncate mt-0.5">
+                        {preset.desc}
+                      </span>
+                    </div>
                   </button>
                 );
               })}
