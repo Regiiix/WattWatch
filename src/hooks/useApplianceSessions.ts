@@ -33,6 +33,13 @@ const LOCAL_PERSIST_THROTTLE_MS = 5_000;
 const RECONCILE_MIN_AWAY_MS = 8_000;
 const SAMPLES_PAGE_SIZE = 1000;
 const MAX_SAMPLE_PAGES = 6;
+const USER_SESSIONS_SELECT_COLUMNS =
+  "user_id, session_id, device_id, appliance_id, appliance_name, category, status, avg_w, peak_w, confidence, tariff_rate, disaggregation_method, usage_kwh, cost, started_at, last_seen_at, ended_at, updated_at";
+
+const yieldToMain = (): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 function getSessionStorageKey(userId: string): string {
   return `wattwatch-sessions-${userId}`;
@@ -316,12 +323,28 @@ export function useApplianceSessions({
 
       try {
         const supabase = await getBrowserSupabaseClientAsync();
-        const { data, error } = await supabase
+        let { data, error } = await supabase
           .from("user_sessions")
-          .select("*")
+          .select(USER_SESSIONS_SELECT_COLUMNS)
           .eq("user_id", uid)
           .order("started_at", { ascending: false })
           .limit(120);
+
+        if (
+          error &&
+          (error.code === "42703" ||
+            error.code === "PGRST204" ||
+            (typeof error.message === "string" && error.message.toLowerCase().includes("column")))
+        ) {
+          const fallbackRes = await supabase
+            .from("user_sessions")
+            .select("*")
+            .eq("user_id", uid)
+            .order("started_at", { ascending: false })
+            .limit(120);
+          data = fallbackRes.data;
+          error = fallbackRes.error;
+        }
 
         if (error || !data) return;
 
@@ -364,6 +387,7 @@ export function useApplianceSessions({
 
           const allSamples: TelemetrySampleInput[] = [];
           for (let page = 0; page < MAX_SAMPLE_PAGES; page++) {
+            if (page > 0) await yieldToMain();
             const from = page * SAMPLES_PAGE_SIZE;
             const to = from + SAMPLES_PAGE_SIZE - 1;
             const { data: samplePage, error: sampleErr } = await supabase
@@ -380,6 +404,7 @@ export function useApplianceSessions({
           }
 
           if (allSamples.length > 0 || autoRows.some((s) => s.status !== "completed")) {
+            if (allSamples.length > 0) await yieldToMain();
             const reconciled = reconcileTelemetrySamplesIntoSessions({
               existingSessions: [...manualRows, ...autoRows],
               samples: allSamples,

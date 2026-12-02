@@ -85,7 +85,7 @@ const nextConfig = {
         ]
       },
       {
-        source: "/api/:path*",
+        source: "/api/((?!tariff/soleco).*)",
         headers: [
           {
             key: "Cache-Control",

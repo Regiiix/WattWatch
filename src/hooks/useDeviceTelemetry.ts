@@ -172,10 +172,11 @@ export function useDeviceTelemetry({
       if (isFresh) {
         const nextPresence: PresenceState =
           effectiveAge <= ONLINE_WINDOW_MS ? "ONLINE" : "DELAYED";  // DELAYED covers 12-25 s
+        const nextHeartbeat = lastHeartbeatRef.current || localReceiptMs;
 
-        setPresenceState(nextPresence);
-        setLastPacketAt(lastHeartbeatRef.current || localReceiptMs);
-        setIsLive(true);
+        setPresenceState((prev) => (prev === nextPresence ? prev : nextPresence));
+        setLastPacketAt((prev) => (prev === nextHeartbeat ? prev : nextHeartbeat));
+        setIsLive((prev) => (prev ? prev : true));
 
         const newV = Number(row.voltage || 0);
         const newC = Number(row.current || 0);

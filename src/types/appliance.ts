@@ -16,6 +16,7 @@ export interface ApplianceRecord {
   id: string;
   name: string;
   category?: string;
+  room?: string;
   signatureWatts: number;
   baselineWatts: number;
   minWatts: number;

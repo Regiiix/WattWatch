@@ -76,6 +76,7 @@ function mergeSingleRecord(primary: ApplianceRecord, secondary: ApplianceRecord)
     ...older,
     ...newer,
     category: newer.category || older.category,
+    room: newer.room || older.room,
     modes: newer.modes && newer.modes.length > 0 ? newer.modes : older.modes,
     dailyHours: newer.dailyHours ?? older.dailyHours ?? 4
   };

@@ -11,6 +11,7 @@ import {
   WifiOffIcon,
   WifiIcon
 } from "@/components/ui/icons";
+import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
 
 interface PairSuccessData {
   initialEnergy?: number;
@@ -60,6 +61,8 @@ export const PairModal: React.FC<PairModalProps> = ({
   const [showDiagnostics, setShowDiagnostics] = useState<boolean>(false);
   const backdropMouseDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(isOpen, dialogRef);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -229,6 +232,8 @@ export const PairModal: React.FC<PairModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="dialog-box modal-content ww-modal-shell max-w-md w-full"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -303,7 +308,7 @@ export const PairModal: React.FC<PairModalProps> = ({
               <summary className="cursor-pointer font-semibold text-amber-800 dark:text-amber-300 select-none min-h-[32px] flex items-center">
                 Plugged in but still offline? Reset or update Wi-Fi
               </summary>
-              <ol className="mt-1.5 pl-4 space-y-1 text-xs text-[var(--text-muted)] list-decimal leading-relaxed">
+              <ol className="mt-1.5 pl-5 space-y-1 text-xs text-[var(--text-muted)] list-decimal leading-relaxed">
                 <li>Unplug the plug and plug it back in. If the saved Wi-Fi is not found within <strong className="text-[var(--text-heading)]">30 seconds</strong>, the screen automatically opens Wi-Fi setup mode for <strong className="text-[var(--text-heading)]">5 minutes</strong> (and stays open as long as your phone is connected).</li>
                 <li>On your phone or laptop, tap the <strong className="font-mono text-[var(--text-heading)]">WattWatch-Setup</strong> Wi-Fi network (no password needed — the setup page opens automatically).</li>
                 <li>If the setup page does not pop up on its own, open <strong className="font-mono text-[var(--text-heading)]">http://192.168.4.1</strong> in your browser and select your Wi-Fi.</li>

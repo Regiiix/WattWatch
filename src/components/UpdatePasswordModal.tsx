@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase";
 import { mapAuthError, evaluatePasswordStrength } from "@/lib/authHelpers";
 import { isTouchOrNarrowViewport } from "@/components/MobileModalViewportSync";
+import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
 import {
   XIcon,
   EyeIcon,
@@ -17,15 +18,22 @@ interface UpdatePasswordModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  mode?: "recovery" | "change";
+  userEmail?: string | null;
 }
 
 export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
   isOpen,
   onClose,
-  onSuccess
+  onSuccess,
+  mode = "recovery",
+  userEmail = null
 }) => {
+  const isChangeMode = mode === "change";
+  const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +41,8 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
   const backdropMouseDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(isOpen, dialogRef);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -40,6 +50,14 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    setCurrentPassword("");
+    setPassword("");
+    setConfirmPassword("");
+    setShowCurrentPassword(false);
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    setError("");
+    setLoading(false);
     document.body.classList.add("modal-open");
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCloseRef.current();
@@ -57,12 +75,20 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isChangeMode && !currentPassword) {
+      setError("Please enter your current password.");
+      return;
+    }
     if (!password) {
       setError("Please enter a new password.");
       return;
     }
     if (password.length < 8) {
       setError("Password must be at least 8 characters long.");
+      return;
+    }
+    if (isChangeMode && password === currentPassword) {
+      setError("New password must be different from your current password.");
       return;
     }
     if (password !== confirmPassword) {
@@ -75,6 +101,28 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
 
     try {
       const supabase = createBrowserSupabaseClient();
+      if (isChangeMode) {
+        let emailToVerify = userEmail?.trim() || "";
+        if (!emailToVerify) {
+          const { data: userData } = await supabase.auth.getUser();
+          emailToVerify = userData?.user?.email || "";
+        }
+        if (!emailToVerify) {
+          setError("Please sign in again before changing your password.");
+          setLoading(false);
+          return;
+        }
+        const { error: verifyErr } = await supabase.auth.signInWithPassword({
+          email: emailToVerify,
+          password: currentPassword
+        });
+        if (verifyErr) {
+          setError("Current password is incorrect.");
+          setLoading(false);
+          return;
+        }
+      }
+
       const { error: updateErr } = await supabase.auth.updateUser({
         password
       });
@@ -104,6 +152,8 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="dialog-box modal-content ww-modal-shell max-w-md w-full"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -117,10 +167,12 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 id="update-password-title" className="text-base font-bold tracking-tight text-[var(--text-heading)]">
-                Choose a New Password
+                {isChangeMode ? "Change Password" : "Choose a New Password"}
               </h2>
               <p className="ww-modal-subtitle text-xs text-[var(--text-muted)] font-medium">
-                Create a secure password for your WattWatch account
+                {isChangeMode
+                  ? "Verify your current password, then choose a new one"
+                  : "Create a secure password for your WattWatch account"}
               </p>
             </div>
           </div>
@@ -136,6 +188,38 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <div className="ww-modal-body p-4 sm:p-5 space-y-4">
+          {isChangeMode && (
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label htmlFor="update-current-password-input" className="form-label" style={{ marginBottom: 8 }}>
+                Current Password
+              </label>
+              <div className="password-input-wrap">
+                <input
+                  id="update-current-password-input"
+                  type={showCurrentPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  className="form-input"
+                  placeholder="Enter current password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  onKeyDown={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
+                  onKeyUp={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
+                  autoFocus={!isTouchOrNarrowViewport()}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPassword((prev) => !prev)}
+                  className="password-toggle-btn"
+                  aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
+                  title={showCurrentPassword ? "Hide current password" : "Show current password"}
+                >
+                  {showCurrentPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="form-group" style={{ marginBottom: 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <label htmlFor="update-password-input" className="form-label" style={{ marginBottom: 0 }}>
@@ -158,7 +242,7 @@ export const UpdatePasswordModal: React.FC<UpdatePasswordModalProps> = ({
                 onChange={(e) => setPassword(e.target.value)}
                 onKeyDown={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
                 onKeyUp={(e) => setIsCapsLockOn(e.getModifierState("CapsLock"))}
-                autoFocus={!isTouchOrNarrowViewport()}
+                autoFocus={!isChangeMode && !isTouchOrNarrowViewport()}
               />
               <button
                 type="button"

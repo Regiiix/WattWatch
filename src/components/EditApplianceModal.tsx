@@ -2,8 +2,12 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import type { ApplianceRecord } from "@/types";
-import type { ApplianceCategory } from "@/lib/applianceCategory";
-import { getApplianceCategory } from "@/lib/applianceCategory";
+import {
+  getApplianceCategory,
+  APPLIANCE_ROOM_OPTIONS,
+  sanitizeApplianceRoom,
+  type ApplianceCategory
+} from "@/lib/applianceCategory";
 import {
   XIcon,
   CheckIcon,
@@ -23,6 +27,7 @@ import {
 import { useToast } from "@/components/ui/Toast";
 import { roundDailyHours, MIN_DAILY_RUNTIME_HOURS } from "@/lib/formatters";
 import { isTouchOrNarrowViewport } from "@/components/MobileModalViewportSync";
+import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
 
 export interface EditApplianceModalProps {
   isOpen: boolean;
@@ -114,10 +119,13 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
   const { error: toastError } = useToast();
   const [name, setName] = useState("");
   const [category, setCategory] = useState<ApplianceCategory>("general");
+  const [room, setRoom] = useState<string>("");
   const [watts, setWatts] = useState<string>("0");
   const [hours, setHours] = useState<string>("4");
   const [error, setError] = useState<string | null>(null);
   const backdropMouseDownRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(isOpen && Boolean(appliance), dialogRef);
 
   const [durationUnit, setDurationUnit] = useState<"min" | "hr">("hr");
 
@@ -126,6 +134,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
       setName(appliance.name || "");
       const detectedCat = (appliance.category as ApplianceCategory) || getApplianceCategory(appliance.name);
       setCategory(detectedCat);
+      setRoom(appliance.room || "");
       const roundedSig = Number((Number(appliance.signatureWatts) || 0).toFixed(2));
       setWatts(String(roundedSig));
       const h = appliance.dailyHours ?? 4;
@@ -229,6 +238,7 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
       ...appliance,
       name: cleanName,
       category,
+      room: sanitizeApplianceRoom(room),
       signatureWatts: parseFloat(parsedWatts.toFixed(1)),
       dailyHours: safeHours
     };
@@ -254,6 +264,8 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-appliance-title"
@@ -331,6 +343,29 @@ export const EditApplianceModal: React.FC<EditApplianceModalProps> = ({
               className="form-input text-xs sm:text-sm font-sans w-full px-3 py-2 rounded-lg bg-[var(--surface)] font-medium text-[var(--text-heading)] border border-[var(--border)] focus:border-emerald-600 transition-colors"
               autoFocus={!isTouchOrNarrowViewport()}
             />
+          </div>
+
+          {/* 1b. Room / Area (Optional) */}
+          <div>
+            <label htmlFor="edit-app-room" className="block text-xs font-mono uppercase font-bold text-[var(--text-muted)] mb-1.5">
+              Room / Area (Optional)
+            </label>
+            <select
+              id="edit-app-room"
+              value={room}
+              onChange={(e) => {
+                setRoom(e.target.value);
+                setError(null);
+              }}
+              className="form-input text-xs sm:text-sm font-sans w-full px-3 py-2 min-h-[40px] rounded-lg bg-[var(--surface)] font-medium text-[var(--text-heading)] border border-[var(--border)] focus:border-emerald-600 transition-colors"
+            >
+              <option value="">No room assigned</option>
+              {APPLIANCE_ROOM_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* 2. Visual Category Selector */}

@@ -1,3 +1,16 @@
+const STATIC_CACHE = "wattwatch-static-v1";
+const STATIC_ASSET_PREFIXES = ["/icons/"];
+const STATIC_EXACT_PATHS = ["/icon.svg", "/favicon.ico", "/manifest.webmanifest"];
+const HASHED_NEXT_ASSET_RE = /^\/_next\/static\/(?:chunks|css|media)\/.*[.-][0-9a-f]{8,}\./i;
+
+function isStaticAssetPath(pathname) {
+  return (
+    HASHED_NEXT_ASSET_RE.test(pathname) ||
+    STATIC_EXACT_PATHS.includes(pathname) ||
+    STATIC_ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  );
+}
+
 function sanitizeSameOriginPath(rawUrl) {
   if (typeof rawUrl !== "string") return "/";
   const trimmed = rawUrl.trim();
@@ -12,7 +25,72 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith("wattwatch-static-") && key !== STATIC_CACHE)
+            .map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") return;
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
+
+  // Cache-first for immutable hashed Next.js assets & static brand icons
+  if (isStaticAssetPath(url.pathname)) {
+    event.respondWith(
+      caches.open(STATIC_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response && response.ok && response.type === "basic") {
+          cache.put(request, response.clone()).catch(() => {});
+        }
+        return response;
+      })
+    );
+    return;
+  }
+
+  // Network-first for HTML navigations so signed-in sessions & deployments stay fresh
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok && response.type === "basic" && !url.search) {
+            const copy = response.clone();
+            caches
+              .open(STATIC_CACHE)
+              .then((cache) => cache.put(request, copy))
+              .catch(() => {});
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          return (await caches.match("/")) || Response.error();
+        })
+    );
+  }
 });
 
 self.addEventListener("push", (event) => {

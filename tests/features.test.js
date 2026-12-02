@@ -409,8 +409,139 @@ assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(solecoLibSource), "solecoTariff.ts must
 assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(solecoRouteSource), "soleco/route.ts must contain zero raw emojis");
 console.log("✔ Test 27: SOLECO auto-tariff sync, 4-decimal precision & manual override contracts verified");
 
+// 28. Profile Upgrades (Household Name, Change Password, Replay Guide, Reset Data & Delete Account API)
+const accountDeleteRouteSource = fs.readFileSync("src/app/api/account/route.ts", "utf8");
+const updatePwdModalSource = fs.readFileSync("src/components/UpdatePasswordModal.tsx", "utf8");
+assert.match(accountDeleteRouteSource, /export async function DELETE/);
+assert.match(accountDeleteRouteSource, /checkRateLimit/);
+assert.match(accountDeleteRouteSource, /confirmText !== "DELETE"/);
+assert.match(accountDeleteRouteSource, /signInWithPassword/);
+assert.match(accountDeleteRouteSource, /pairing_requested_by/);
+assert.match(accountDeleteRouteSource, /deleteUser/);
+assert.match(accountDeleteRouteSource, /no-store/);
+assert.match(updatePwdModalSource, /mode\?: "recovery" \| "change"/);
+assert.match(updatePwdModalSource, /Current Password/);
+assert.match(updatePwdModalSource, /signInWithPassword/);
+assert.match(accountSource, /profile-household-name-input/);
+assert.match(accountSource, /Change Password/);
+assert.match(accountSource, /Replay Setup Guide/);
+assert.match(accountSource, /Reset Saved Data/);
+assert.match(accountSource, /Delete Account/);
+assert.match(accountSource, /\/api\/account/);
+assert.match(headerSource, /householdName/);
+assert.match(workspaceNavSource, /handleSaveHouseholdName/);
+assert.match(workspaceNavSource, /handleReplayTour/);
+assert.match(workspaceNavSource, /handleResetUserData/);
+assert.match(workspaceNavSource, /handleAccountDeleted/);
+assert.match(workspaceNavSource, /household_name/);
+console.log("✔ Test 28: Profile upgrades (Household name, Change Password, Replay Guide, Reset & Delete Account) verified");
+
+// 29. Analytics, Billing Cycle, Room Grouping, Multi-Type SOLECO & Formula-Safe CSV Export
+const csvExportSource = fs.readFileSync("src/lib/csvExport.ts", "utf8");
+const activeSessionsSource = fs.readFileSync("src/components/ActiveSessionsCard.tsx", "utf8");
+const offlineLogsCardSource = fs.readFileSync("src/components/OfflineLogsCard.tsx", "utf8");
+const sessionAnalyticsSource = fs.readFileSync("src/lib/sessionAnalytics.ts", "utf8");
+assert.match(csvExportSource, /escapeCsvCell/);
+assert.match(csvExportSource, /buildAppliancesCsv/);
+assert.match(csvExportSource, /buildUsageSessionsCsv/);
+assert.match(csvExportSource, /buildOfflineLogsCsv/);
+assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(csvExportSource), "csvExport.ts must contain zero raw emojis");
+assert.match(solecoLibSource, /parseSolecoMainlandRates/);
+assert.match(solecoLibSource, /getSolecoRateForConsumerType/);
+assert.match(solecoLibSource, /DEFAULT_SOLECO_FALLBACK_RATES/);
+assert.match(solecoRouteSource, /parseSolecoMainlandRates/);
+assert.match(tariffModalSource, /soleco-consumer-type-select/);
+assert.match(tariffModalSource, /SOLECO Customer Type/);
+assert.match(sessionAnalyticsSource, /sanitizeBillingCycleDay/);
+assert.match(sessionAnalyticsSource, /computeBillingCycleComparison/);
+assert.doesNotMatch(analysisSource, /billing-cycle-day-select/);
+assert.match(analysisSource, /This Cycle vs\. Last Cycle/);
+assert.match(editModalSource, /edit-app-room/);
+assert.match(calibModalSource, /appliance-room-select/);
+assert.match(appsViewSource, /export-appliances-csv-btn/);
+assert.match(appsViewSource, /Filter by room/);
+assert.match(activeSessionsSource, /export-sessions-csv-btn/);
+assert.match(activeSessionsSource, /Filter runs by appliance/);
+assert.match(offlineLogsCardSource, /export-offline-logs-csv-btn/);
+console.log("✔ Test 29: CSV exports, billing cycle comparison, room grouping, log filters & SOLECO types verified");
+
+// 30. All 11 UI/UX Upgrades (Focus Trap, Unified Tariff, Alerts UI, Quick Add, Room Grouping/Sort, Share Donut, Skeletons, Offline Banner, Demo Runs, Mobile Nav)
+const dialogFocusTrapSource = fs.readFileSync("src/hooks/useDialogFocusTrap.ts", "utf8");
+const quickAddModalSource = fs.readFileSync("src/components/QuickAddApplianceModal.tsx", "utf8");
+const workspaceSkeletonSource = fs.readFileSync("src/components/ui/WorkspaceSkeleton.tsx", "utf8");
+const offlineBannerSource = fs.readFileSync("src/components/ui/NetworkOfflineBanner.tsx", "utf8");
+assert.match(dialogFocusTrapSource, /export function useDialogFocusTrap/);
+assert.match(dialogFocusTrapSource, /e\.key !== "Tab"/);
+for (const modalSrc of [
+  accountSource,
+  tariffModalSource,
+  editModalSource,
+  pairSource,
+  baselineSource,
+  calibModalSource,
+  updatePwdModalSource,
+  quickAddModalSource
+]) {
+  assert.match(modalSrc, /useDialogFocusTrap/);
+}
+assert.match(headerSource, /solecoConsumerType/);
+assert.match(headerSource, /if \(onOpenTariffModal\)/);
+assert.match(headerSource, /SOLECO Auto/);
+assert.match(accountSource, /profile-alerts-panel/);
+assert.match(accountSource, /alert-high-load-select/);
+assert.match(accountSource, /alert-budget-toggle/);
+assert.match(accountSource, /alert-browser-notify-toggle/);
+assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(quickAddModalSource), "QuickAddApplianceModal.tsx must contain zero raw emojis");
+assert.match(appsViewSource, /quick-add-appliance-btn/);
+assert.match(appsViewSource, /sort-appliances-select/);
+assert.match(appsViewSource, /group-by-room-toggle/);
+assert.match(appsViewSource, /Monthly cost by room/);
+assert.match(analysisSource, /ww-cost-share-figure/);
+assert.match(analysisSource, /Monthly Cost Share/);
+assert.match(analysisSource, /By Room/);
+assert.match(workspaceSkeletonSource, /WorkspaceInitialSkeleton/);
+assert.match(workspaceSkeletonSource, /TabPanelSkeleton/);
+assert.match(offlineBannerSource, /network-offline-banner/);
+assert.match(workspaceNavSource, /NetworkOfflineBanner/);
+assert.match(workspaceNavSource, /demo-sess-1/);
+assert.match(workspaceNavSource, /demo-offline-1/);
+assert.doesNotMatch(workspaceNavSource, /ESP32 baseline recorded at/);
+console.log("✔ Test 30: Accessibility focus traps, Alerts UI, Quick Estimate, Room Grouping, Cost Share SVG, Skeletons & Offline Banner verified");
+
+// 31. Everyday Household Simplifications on Energy Analysis (No Meter Read Day, Peso-First Simulator & Tips)
+assert.match(analysisSource, /toggle-tech-details-btn/);
+assert.match(analysisSource, /showTechnicalDetails/);
+assert.match(analysisSource, /sim-target-appliance-select/);
+assert.match(analysisSource, /Whole Home/);
+assert.match(analysisSource, /Preview savings/);
+assert.match(analysisSource, /Easiest Ways to Save/);
+assert.doesNotMatch(combosSource, /compressor load/);
+assert.doesNotMatch(combosSource, /Saves 5W–10W/);
+console.log("✔ Test 31: Simplified everyday Energy Analysis UX & plain-English saving cards verified");
+
+// 32. Software Performance Enhancements (CDN Caching, AuthHeader, SW Cache, Non-Blocking Catch-Up, Memoization, Retention RPC)
+const nextConfigSource = fs.readFileSync("next.config.mjs", "utf8");
+const rootPageSource = fs.readFileSync("src/app/page.tsx", "utf8");
+const authHeaderSource = fs.readFileSync("src/components/AuthHeader.tsx", "utf8");
+const swSource = fs.readFileSync("public/sw.js", "utf8");
+const sessionsHookSource = fs.readFileSync("src/hooks/useApplianceSessions.ts", "utf8");
+const schemaSqlSource = fs.readFileSync("supabase/schema.sql", "utf8");
+assert.match(nextConfigSource, /\/api\/\(\(\?!tariff\/soleco\)\.\*\)/);
+assert.match(rootPageSource, /AuthHeader/);
+assert.doesNotMatch(rootPageSource, /from "@\/components\/Header"/);
+assert.match(rootPageSource, /wattwatch-legacy-keys-purged-v1/);
+assert.match(authHeaderSource, /WattWatchLogo/);
+assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(authHeaderSource), "AuthHeader.tsx must contain zero raw emojis");
+assert.match(swSource, /wattwatch-static-v1/);
+assert.match(swSource, /pathname\.startsWith\("\/api\/"\)/);
+assert.match(sessionsHookSource, /USER_SESSIONS_SELECT_COLUMNS/);
+assert.match(sessionsHookSource, /yieldToMain/);
+assert.match(analysisSource, /CostShareDonutCard/);
+assert.match(schemaSqlSource, /prune_old_telemetry_samples/);
+console.log("✔ Test 32: Performance enhancements & static cache contracts verified");
+
 console.log("\n========================================================");
-console.log("🎉 ALL 27 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
+console.log("🎉 ALL 32 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");
 console.log("========================================================\n");
 
 process.exit(0);

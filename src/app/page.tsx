@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import type { User } from "@supabase/supabase-js";
-import { Header } from "@/components/Header";
+import { AuthHeader } from "@/components/AuthHeader";
 import { AuthView } from "@/components/AuthView";
 import { ToastProvider, useToast } from "@/components/ui/Toast";
 import {
@@ -59,26 +59,50 @@ function WattWatchAuthGate() {
   const lastHiddenAtRef = useRef<number>(0);
 
   useEffect(() => {
-    // 1. Purge legacy global keys that previously caused cross-account data leakage
+    // 1. Purge legacy global keys once per browser so returning visits skip 7 synchronous writes
     try {
-      localStorage.removeItem("wattwatch-rate");
-      localStorage.removeItem("wattwatch-rate-confirmed");
-      localStorage.removeItem("wattwatch-baseline");
-      localStorage.removeItem("wattwatch-baseline-measured");
-      localStorage.removeItem("wattwatch-monthly-budget");
-      localStorage.removeItem("wattwatch-appliances");
-      localStorage.removeItem("wattwatch-show-guide");
+      const LEGACY_PURGE_FLAG = "wattwatch-legacy-keys-purged-v1";
+      if (localStorage.getItem(LEGACY_PURGE_FLAG) !== "1") {
+        localStorage.removeItem("wattwatch-rate");
+        localStorage.removeItem("wattwatch-rate-confirmed");
+        localStorage.removeItem("wattwatch-baseline");
+        localStorage.removeItem("wattwatch-baseline-measured");
+        localStorage.removeItem("wattwatch-monthly-budget");
+        localStorage.removeItem("wattwatch-appliances");
+        localStorage.removeItem("wattwatch-show-guide");
+        localStorage.setItem(LEGACY_PURGE_FLAG, "1");
+      }
     } catch (_) {}
 
-    // Defer Service Worker registration until browser is idle so mobile LCP/TBT stay uncontended
+    // Defer Service Worker registration until browser is idle in production;
+    // in dev, unregister any old SW & clear static cache so unhashed dev chunks never go stale.
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      const reg = () => {
-        navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
-      };
-      if ("requestIdleCallback" in window) {
-        (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback(reg, { timeout: 2500 });
+      if (process.env.NODE_ENV === "production") {
+        const reg = () => {
+          navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+        };
+        if ("requestIdleCallback" in window) {
+          (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback(reg, { timeout: 2500 });
+        } else {
+          setTimeout(reg, 1200);
+        }
       } else {
-        setTimeout(reg, 1200);
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {});
+        if ("caches" in window) {
+          caches
+            .keys()
+            .then((keys) =>
+              Promise.all(
+                keys
+                  .filter((key) => key.startsWith("wattwatch-static-"))
+                  .map((key) => caches.delete(key))
+              )
+            )
+            .catch(() => {});
+        }
       }
     }
 
@@ -269,15 +293,7 @@ function WattWatchAuthGate() {
         Skip to main content
       </a>
 
-      <Header
-        activeTab="dashboard"
-        onTabChange={() => {}}
-        isLive={false}
-        isPaired={false}
-        user={null}
-        onOpenPairModal={() => {}}
-        onOpenAccountModal={() => {}}
-      />
+      <AuthHeader />
 
       <main id="main-content" className="flex-1 min-w-0 w-full max-w-full overflow-x-clip auth-main-container">
         <div className="auth-page-wrapper">

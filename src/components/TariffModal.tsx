@@ -3,11 +3,16 @@
 import React, { useState, useEffect, useRef } from "react";
 import { ZapIcon, XIcon, CheckIcon } from "@/components/ui/icons";
 import { isTouchOrNarrowViewport } from "@/components/MobileModalViewportSync";
+import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
 import {
   DEFAULT_SOLECO_FALLBACK_PERIOD,
   DEFAULT_SOLECO_FALLBACK_RATE,
+  DEFAULT_SOLECO_FALLBACK_RATES,
   formatExactTariffInput,
   formatServicePeriodLabel,
+  getSolecoRateForConsumerType,
+  sanitizeSolecoConsumerType,
+  type SolecoConsumerType,
   type SolecoTariffSnapshot,
   type TariffSource
 } from "@/lib/solecoTariff";
@@ -17,46 +22,60 @@ interface TariffModalProps {
   onClose: () => void;
   rate: number;
   tariffSource?: TariffSource;
+  solecoConsumerType?: SolecoConsumerType;
   solecoInfo?: SolecoTariffSnapshot;
   isRateConfirmed?: boolean;
-  onRateChange: (newRate: number, source?: TariffSource) => void;
+  onRateChange: (
+    newRate: number,
+    source?: TariffSource,
+    consumerType?: SolecoConsumerType
+  ) => void;
 }
 
-export const TariffModal: React.FC<TariffModalProps> = ({
+export const TariffModal: React.FC<TariffModalProps> = React.memo(({
   isOpen,
   onClose,
   rate,
   tariffSource = "soleco-auto",
+  solecoConsumerType = "RR",
   solecoInfo,
   isRateConfirmed = false,
   onRateChange,
 }) => {
-  const solecoRate =
-    solecoInfo && typeof solecoInfo.rate === "number" && Number.isFinite(solecoInfo.rate) && solecoInfo.rate > 0
-      ? solecoInfo.rate
-      : DEFAULT_SOLECO_FALLBACK_RATE;
+  const [rateDraft, setRateDraft] = useState<string>(() => formatExactTariffInput(rate));
+  const [pendingSource, setPendingSource] = useState<TariffSource>(tariffSource);
+  const [pendingConsumerType, setPendingConsumerType] = useState<SolecoConsumerType>(solecoConsumerType);
+  const [error, setError] = useState<string>("");
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const backdropMouseDownRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(isOpen, dialogRef);
+  const rateRef = useRef(rate);
+  const sourceRef = useRef(tariffSource);
+  const consumerTypeRef = useRef(solecoConsumerType);
+
+  const solecoRates =
+    solecoInfo?.rates && solecoInfo.rates.length > 0
+      ? solecoInfo.rates
+      : DEFAULT_SOLECO_FALLBACK_RATES;
+  const activeSolecoEntry = getSolecoRateForConsumerType(solecoInfo, pendingConsumerType);
+  const solecoRate = activeSolecoEntry.rate;
   const solecoPeriodLabel =
-    solecoInfo?.periodLabel || formatServicePeriodLabel(DEFAULT_SOLECO_FALLBACK_PERIOD);
+    activeSolecoEntry.periodLabel || formatServicePeriodLabel(DEFAULT_SOLECO_FALLBACK_PERIOD);
+  const residentialSolecoRate =
+    getSolecoRateForConsumerType(solecoInfo, "RR").rate || DEFAULT_SOLECO_FALLBACK_RATE;
 
   const regionalPresets: { label: string; rate: number; desc: string; source: TariffSource }[] = [
     {
       label: "SOLECO Residential",
-      rate: solecoRate,
+      rate: residentialSolecoRate,
       desc: `Auto · ${solecoPeriodLabel}`,
       source: "soleco-auto",
     },
     { label: "Meralco (NCR)", rate: 12.05, desc: "Metro Manila", source: "manual" },
     { label: "Submeter / Tenant", rate: 16.12, desc: "Tenant submeter", source: "manual" },
   ];
-
-  const [rateDraft, setRateDraft] = useState<string>(() => formatExactTariffInput(rate));
-  const [pendingSource, setPendingSource] = useState<TariffSource>(tariffSource);
-  const [error, setError] = useState<string>("");
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const backdropMouseDownRef = useRef(false);
-  const onCloseRef = useRef(onClose);
-  const rateRef = useRef(rate);
-  const sourceRef = useRef(tariffSource);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -70,12 +89,17 @@ export const TariffModal: React.FC<TariffModalProps> = ({
     sourceRef.current = tariffSource;
   }, [tariffSource]);
 
+  useEffect(() => {
+    consumerTypeRef.current = solecoConsumerType;
+  }, [solecoConsumerType]);
+
   // Initialize draft & focus ONLY when modal opens (never reset on 1Hz telemetry parent re-renders)
   useEffect(() => {
     if (!isOpen) return;
 
     setRateDraft(formatExactTariffInput(rateRef.current));
     setPendingSource(sourceRef.current);
+    setPendingConsumerType(consumerTypeRef.current);
     setError("");
 
     const timer = setTimeout(() => {
@@ -117,13 +141,16 @@ export const TariffModal: React.FC<TariffModalProps> = ({
     }
     const cleanRate = Math.round(parsed * 10000) / 10000;
     setError("");
-    onRateChange(cleanRate, pendingSource);
+    onRateChange(cleanRate, pendingSource, pendingConsumerType);
     onClose();
   };
 
   const handleSelectPreset = (presetRate: number, presetSource: TariffSource) => {
     setRateDraft(formatExactTariffInput(presetRate));
     setPendingSource(presetSource);
+    if (presetSource === "soleco-auto") {
+      setPendingConsumerType("RR");
+    }
     setError("");
     if (inputRef.current) {
       inputRef.current.focus();
@@ -133,6 +160,15 @@ export const TariffModal: React.FC<TariffModalProps> = ({
   const handleApplySolecoAuto = () => {
     setRateDraft(formatExactTariffInput(solecoRate));
     setPendingSource("soleco-auto");
+    setError("");
+  };
+
+  const handleChangeConsumerType = (nextTypeRaw: string) => {
+    const nextType = sanitizeSolecoConsumerType(nextTypeRaw);
+    const nextEntry = getSolecoRateForConsumerType(solecoInfo, nextType);
+    setPendingConsumerType(nextType);
+    setPendingSource("soleco-auto");
+    setRateDraft(formatExactTariffInput(nextEntry.rate));
     setError("");
   };
 
@@ -150,6 +186,8 @@ export const TariffModal: React.FC<TariffModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="dialog-box modal-content ww-modal-shell max-w-md w-full animate-fade-in"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -199,29 +237,52 @@ export const TariffModal: React.FC<TariffModalProps> = ({
         {/* Form splitting Scrollable Body & Sticky Footer */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <div className="ww-modal-body p-4 sm:p-5 space-y-4">
-            {/* SOLECO Maasin City Status Bar */}
-            <div className="p-3.5 rounded-xl bg-emerald-500/[0.08] border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2.5">
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                  SOLECO Residential (Mainland)
+            {/* SOLECO Maasin City Status & Customer Type Bar */}
+            <div className="p-3.5 rounded-xl bg-emerald-500/[0.08] border border-emerald-500/30 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                    SOLECO {activeSolecoEntry.label} (Mainland)
+                  </div>
+                  <div className="text-xs font-sans tabular-nums font-semibold text-[var(--text-heading)] mt-0.5">
+                    ₱{formatExactTariffInput(solecoRate)}/kWh · {solecoPeriodLabel}
+                  </div>
                 </div>
-                <div className="text-xs font-sans tabular-nums font-semibold text-[var(--text-heading)] mt-0.5">
-                  ₱{formatExactTariffInput(solecoRate)}/kWh · {solecoPeriodLabel}
-                </div>
+                {pendingSource === "soleco-auto" ? (
+                  <span className="text-xs font-sans font-bold px-2.5 py-1 rounded-full bg-emerald-600/15 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 shrink-0">
+                    Auto-Applied
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleApplySolecoAuto}
+                    className="btn-vercel-secondary text-xs font-sans font-bold px-3 py-1.5 min-h-[34px] shrink-0"
+                  >
+                    Use SOLECO Auto
+                  </button>
+                )}
               </div>
-              {pendingSource === "soleco-auto" ? (
-                <span className="text-xs font-sans font-bold px-2.5 py-1 rounded-full bg-emerald-600/15 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 shrink-0">
-                  Auto-Applied
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleApplySolecoAuto}
-                  className="btn-vercel-secondary text-xs font-sans font-bold px-3 py-1.5 min-h-[34px] shrink-0"
+
+              <div className="pt-2 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="soleco-consumer-type-select"
+                  className="text-xs font-semibold text-[var(--text-heading)] shrink-0"
                 >
-                  Use SOLECO Auto
-                </button>
-              )}
+                  SOLECO Customer Type
+                </label>
+                <select
+                  id="soleco-consumer-type-select"
+                  value={pendingConsumerType}
+                  onChange={(e) => handleChangeConsumerType(e.target.value)}
+                  className="form-input text-xs font-sans tabular-nums py-1.5 px-2.5 min-h-[36px] flex-1 min-w-[180px]"
+                >
+                  {solecoRates.map((entry) => (
+                    <option key={entry.consumerType} value={entry.consumerType}>
+                      {entry.label} ({entry.consumerType}) — ₱{formatExactTariffInput(entry.rate)}/kWh
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div>
@@ -367,4 +428,5 @@ export const TariffModal: React.FC<TariffModalProps> = ({
       </div>
     </div>
   );
-};
+});
+TariffModal.displayName = "TariffModal";

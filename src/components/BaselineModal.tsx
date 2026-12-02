@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { formatWatts } from "@/lib/formatters";
 import { XIcon, ZapIcon, CheckIcon, AlertCircleIcon, ClockIcon, RotateCwIcon } from "@/components/ui/icons";
+import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
 
 interface BaselineModalProps {
   isOpen: boolean;
@@ -30,6 +31,8 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
   const stepRef = useRef(step);
   const backdropMouseDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(isOpen, dialogRef);
 
   // Keep live refs up-to-date
   useEffect(() => {
@@ -146,6 +149,8 @@ export const BaselineModal: React.FC<BaselineModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="dialog-box modal-content ww-modal-shell max-w-lg w-full"
         onClick={(e) => e.stopPropagation()}
         role="dialog"

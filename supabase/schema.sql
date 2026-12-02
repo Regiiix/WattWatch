@@ -1559,7 +1559,26 @@ begin
 end;
 $$;
 
+-- Telemetry retention maintenance helper (invoke via pg_cron or service_role)
+create or replace function public.prune_old_telemetry_samples(p_retention_days integer default 45)
+returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_days integer := greatest(7, coalesce(p_retention_days, 45));
+  v_deleted bigint := 0;
+begin
+  delete from public.device_telemetry_samples
+  where recorded_at < now() - make_interval(days => v_days);
+  get diagnostics v_deleted = row_count;
+  return v_deleted;
+end;
+$$;
+
 -- Tighten EXECUTE permissions on SECURITY DEFINER RPCs
+revoke all on function public.prune_old_telemetry_samples(integer) from public, anon, authenticated;
 revoke all on function public.generate_secure_pairing_code() from public, anon, authenticated;
 revoke all on function public._finalize_manual_lock_session(uuid, text, timestamptz) from public, anon, authenticated;
 

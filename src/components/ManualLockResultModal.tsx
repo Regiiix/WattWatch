@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import type { ApplianceRecord, UsageSession } from "@/types";
+import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
 import {
   formatLockDurationLabel,
   formatNotificationEnergy,
@@ -77,6 +78,8 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
   onTestAgain,
   onViewHistory
 }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(isOpen && Boolean(session || alert), dialogRef);
   const resolved = useMemo(() => {
     const sessionId = session?.sessionId ?? alert?.sessionId ?? "";
     const applianceName =
@@ -157,6 +160,8 @@ export const ManualLockResultModal: React.FC<ManualLockResultModalProps> = ({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="dialog-box modal-content ww-modal-shell !p-0 w-full max-w-md rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col"
         style={{ maxHeight: "min(calc(var(--ww-vvh, 100dvh) - 20px), 680px)" }}
         onClick={(e) => e.stopPropagation()}

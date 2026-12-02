@@ -17,6 +17,7 @@ import {
   getTabClientId,
   applySyncedThemePreference,
   broadcastSameBrowserAuthSync,
+  broadcastGlobalSignOut,
   type ForceSignOutPayload
 } from "@/lib/crossDeviceSync";
 import { getBrowserSupabaseClientAsync } from "@/lib/supabaseLoader";
@@ -45,24 +46,27 @@ import {
   MAX_OFFLINE_LOGS,
   type TelemetryOutageSample
 } from "@/lib/offlineLogs";
+import { sanitizeBillingCycleDay } from "@/lib/sessionAnalytics";
 import {
   DEFAULT_SOLECO_FALLBACK_RATE,
   formatExactTariffInput,
   getFallbackSolecoSnapshot,
+  getSolecoRateForConsumerType,
+  getSolecoRateLabel,
+  sanitizeSolecoConsumerType,
+  type SolecoConsumerType,
   type SolecoTariffSnapshot,
   type TariffSource
 } from "@/lib/solecoTariff";
-import type { ApplianceRecord, DeviceOwnerRow, ManualLockState, OfflineLogEntry } from "@/types";
+import type { ApplianceRecord, DeviceOwnerRow, ManualLockState, OfflineLogEntry, UsageSession } from "@/types";
+import { WorkspaceInitialSkeleton, TabPanelSkeleton } from "@/components/ui/WorkspaceSkeleton";
+import { NetworkOfflineBanner } from "@/components/ui/NetworkOfflineBanner";
 
 const DashboardView = dynamic(
   () => import("@/components/DashboardView").then((m) => m.DashboardView),
   {
     ssr: false,
-    loading: () => (
-      <div className="ww-page-shell w-full px-4 py-12 text-center text-xs font-mono text-[var(--text-muted)]">
-        Loading Live Dashboard...
-      </div>
-    )
+    loading: () => <TabPanelSkeleton label="Loading Live Dashboard..." />
   }
 );
 
@@ -70,11 +74,7 @@ const AnalysisView = dynamic(
   () => import("@/components/AnalysisView").then((m) => m.AnalysisView),
   {
     ssr: false,
-    loading: () => (
-      <div className="ww-page-shell w-full px-4 py-12 text-center text-xs font-mono text-[var(--text-muted)]">
-        Loading Energy Analysis...
-      </div>
-    )
+    loading: () => <TabPanelSkeleton label="Loading Energy Analysis..." />
   }
 );
 
@@ -82,11 +82,7 @@ const AppliancesView = dynamic(
   () => import("@/components/AppliancesView").then((m) => m.AppliancesView),
   {
     ssr: false,
-    loading: () => (
-      <div className="ww-page-shell w-full px-4 py-12 text-center text-xs font-mono text-[var(--text-muted)]">
-        Loading My Appliances...
-      </div>
-    )
+    loading: () => <TabPanelSkeleton label="Loading My Appliances..." />
   }
 );
 
@@ -94,11 +90,7 @@ const ActivityLogsView = dynamic(
   () => import("@/components/ActivityLogsView").then((m) => m.ActivityLogsView),
   {
     ssr: false,
-    loading: () => (
-      <div className="ww-page-shell w-full px-4 py-12 text-center text-xs font-mono text-[var(--text-muted)]">
-        Loading Usage &amp; Offline Logs...
-      </div>
-    )
+    loading: () => <TabPanelSkeleton label="Loading Usage and Offline Logs..." />
   }
 );
 
@@ -106,11 +98,7 @@ const LiveMonitorView = dynamic(
   () => import("@/components/LiveMonitorView").then((m) => m.LiveMonitorView),
   {
     ssr: false,
-    loading: () => (
-      <div className="ww-page-shell w-full px-4 py-12 text-center text-xs font-mono text-[var(--text-muted)]">
-        Loading Live Monitor...
-      </div>
-    )
+    loading: () => <TabPanelSkeleton label="Loading Live Monitor..." />
   }
 );
 
@@ -124,6 +112,10 @@ const AccountModal = dynamic(
 );
 const CalibrationModal = dynamic(
   () => import("@/components/CalibrationModal").then((m) => m.CalibrationModal),
+  { ssr: false }
+);
+const QuickAddApplianceModal = dynamic(
+  () => import("@/components/QuickAddApplianceModal").then((m) => m.QuickAddApplianceModal),
   { ssr: false }
 );
 const BaselineModal = dynamic(
@@ -183,6 +175,8 @@ export function WattWatchAuthenticatedWorkspace({
   const [isPairOpen, setIsPairOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
+  const [demoRecentSessions, setDemoRecentSessions] = useState<UsageSession[]>([]);
   const isCalibrationOpenRef = useRef(false);
   isCalibrationOpenRef.current = isCalibrationOpen;
   const [retestingAppliance, setRetestingAppliance] = useState<ApplianceRecord | null>(null);
@@ -190,6 +184,7 @@ export function WattWatchAuthenticatedWorkspace({
   retestingApplianceRef.current = retestingAppliance;
   const [isBaselineOpen, setIsBaselineOpen] = useState(false);
   const [isUpdatePasswordOpen, setIsUpdatePasswordOpen] = useState(initialPasswordRecovery);
+  const [passwordModalMode, setPasswordModalMode] = useState<"recovery" | "change">("recovery");
   const [isTariffModalOpen, setIsTariffModalOpen] = useState(false);
   const [isTourActive, setIsTourActive] = useState(false);
   const [tourStep, setTourStep] = useState<1 | 2 | 3 | 4>(1);
@@ -200,6 +195,10 @@ export function WattWatchAuthenticatedWorkspace({
   const tourAutoStartedForUserRef = useRef<string | null>(null);
   const tourForcedFromUrlRef = useRef(false);
 
+  const [householdName, setHouseholdName] = useState<string>("");
+  const [billingCycleDay, setBillingCycleDay] = useState<number>(1);
+  const [solecoConsumerType, setSolecoConsumerType] = useState<SolecoConsumerType>("RR");
+  const solecoConsumerTypeRef = useRef<SolecoConsumerType>("RR");
   const [rate, setRate] = useState(DEFAULT_SOLECO_FALLBACK_RATE);
   const [tariffSource, setTariffSource] = useState<TariffSource>("soleco-auto");
   const tariffSourceRef = useRef<TariffSource>("soleco-auto");
@@ -218,7 +217,7 @@ export function WattWatchAuthenticatedWorkspace({
         solecoInfoRef.current = data;
         setSolecoInfo(data);
         if (tariffSourceRef.current === "soleco-auto") {
-          setRate(data.rate);
+          setRate(getSolecoRateForConsumerType(data, solecoConsumerTypeRef.current).rate);
           setIsRateConfirmed(true);
         }
       })
@@ -354,6 +353,7 @@ export function WattWatchAuthenticatedWorkspace({
 
   useEffect(() => {
     if (initialPasswordRecovery) {
+      setPasswordModalMode("recovery");
       setIsUpdatePasswordOpen(true);
     }
   }, [initialPasswordRecovery]);
@@ -376,19 +376,23 @@ export function WattWatchAuthenticatedWorkspace({
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" && initialUser?.id === "demo-user-1") {
+      const demoRate = solecoInfoRef.current.rate;
+      const nowMs = Date.now();
+      const isoAt = (offsetMs: number) => new Date(nowMs - offsetMs).toISOString();
       setIsBaselineMeasured(true);
       setBaselineWatts(1.0);
       setIsPaired(true);
       setIsRateConfirmed(true);
       setTariffSource("soleco-auto");
       tariffSourceRef.current = "soleco-auto";
-      setRate(solecoInfoRef.current.rate);
+      setRate(demoRate);
       setMonthlyBudget(1500);
       setAppliances([
         {
           id: "demo-app-1",
           name: "Tough Mama Electric Fan",
           category: "fan",
+          room: "Bedroom",
           signatureWatts: 43.9,
           baselineWatts: 1.0,
           minWatts: 37,
@@ -406,6 +410,7 @@ export function WattWatchAuthenticatedWorkspace({
           id: "demo-app-2",
           name: "Predator Laptop Charger",
           category: "computing",
+          room: "Office / Study",
           signatureWatts: 70.6,
           baselineWatts: 1.0,
           minWatts: 60,
@@ -419,6 +424,7 @@ export function WattWatchAuthenticatedWorkspace({
           id: "demo-app-3",
           name: "Standard Rice Cooker",
           category: "cooking_thermal",
+          room: "Kitchen",
           signatureWatts: 550,
           baselineWatts: 1.0,
           minWatts: 467,
@@ -431,6 +437,105 @@ export function WattWatchAuthenticatedWorkspace({
             { name: "Keep Warm", watts: 35, dailyHours: 4 },
             { name: "Cooking Rice", watts: 550, dailyHours: 1.5 }
           ]
+        }
+      ]);
+      setDemoRecentSessions([
+        {
+          sessionId: "demo-sess-1",
+          deviceId: "smart-wire-01",
+          applianceId: "demo-app-3",
+          applianceName: "Standard Rice Cooker",
+          category: "cooking_thermal",
+          status: "completed",
+          usageKwh: 0.275,
+          cost: Number((0.275 * demoRate).toFixed(2)),
+          avgWatts: 550,
+          peakWatts: 562,
+          tariffRate: demoRate,
+          disaggregationMethod: "nilm",
+          startedAt: isoAt(3 * 3_600_000),
+          lastSeenAt: isoAt(2.5 * 3_600_000),
+          endedAt: isoAt(2.5 * 3_600_000)
+        },
+        {
+          sessionId: "demo-sess-2",
+          deviceId: "smart-wire-01",
+          applianceId: "demo-app-1",
+          applianceName: "Tough Mama Electric Fan",
+          category: "fan",
+          status: "completed",
+          usageKwh: 0.352,
+          cost: Number((0.352 * demoRate).toFixed(2)),
+          avgWatts: 44,
+          peakWatts: 54,
+          tariffRate: demoRate,
+          disaggregationMethod: "manual_lock",
+          startedAt: isoAt(18 * 3_600_000),
+          lastSeenAt: isoAt(10 * 3_600_000),
+          endedAt: isoAt(10 * 3_600_000)
+        },
+        {
+          sessionId: "demo-sess-3",
+          deviceId: "smart-wire-01",
+          applianceId: "demo-app-2",
+          applianceName: "Predator Laptop Charger",
+          category: "computing",
+          status: "completed",
+          usageKwh: 0.282,
+          cost: Number((0.282 * demoRate).toFixed(2)),
+          avgWatts: 70.6,
+          peakWatts: 78,
+          tariffRate: demoRate,
+          disaggregationMethod: "nilm",
+          startedAt: isoAt(4 * 86_400_000 + 3 * 3_600_000),
+          lastSeenAt: isoAt(4 * 86_400_000),
+          endedAt: isoAt(4 * 86_400_000)
+        },
+        {
+          sessionId: "demo-sess-4",
+          deviceId: "smart-wire-01",
+          applianceId: "demo-app-1",
+          applianceName: "Tough Mama Electric Fan",
+          category: "fan",
+          status: "completed",
+          usageKwh: 0.44,
+          cost: Number((0.44 * demoRate).toFixed(2)),
+          avgWatts: 44,
+          peakWatts: 52,
+          tariffRate: demoRate,
+          disaggregationMethod: "nilm",
+          startedAt: isoAt(12 * 86_400_000 + 10 * 3_600_000),
+          lastSeenAt: isoAt(12 * 86_400_000),
+          endedAt: isoAt(12 * 86_400_000)
+        },
+        {
+          sessionId: "demo-sess-5",
+          deviceId: "smart-wire-01",
+          applianceId: "demo-app-3",
+          applianceName: "Standard Rice Cooker",
+          category: "cooking_thermal",
+          status: "completed",
+          usageKwh: 0.29,
+          cost: Number((0.29 * demoRate).toFixed(2)),
+          avgWatts: 548,
+          peakWatts: 558,
+          tariffRate: demoRate,
+          disaggregationMethod: "nilm",
+          startedAt: isoAt(35 * 86_400_000 + 2 * 3_600_000),
+          lastSeenAt: isoAt(35 * 86_400_000),
+          endedAt: isoAt(35 * 86_400_000)
+        }
+      ]);
+      setOfflineLogs([
+        {
+          id: "demo-offline-1",
+          startedAt: isoAt(26 * 3_600_000),
+          reconnectedAt: isoAt(25.7 * 3_600_000),
+          durationSec: 1080,
+          deltaKwh: 0.042,
+          estimatedCost: Number((0.042 * demoRate).toFixed(2)),
+          startEnergy: 12.14,
+          endEnergy: 12.182
         }
       ]);
       setCloudStateReady(true);
@@ -446,13 +551,13 @@ export function WattWatchAuthenticatedWorkspace({
   }, []);
 
   useEffect(() => {
-    if (typeof document !== "undefined" && !isPairOpen && !isAccountOpen && !isCalibrationOpen && !isBaselineOpen && !isUpdatePasswordOpen && !isTariffModalOpen) {
+    if (typeof document !== "undefined" && !isPairOpen && !isAccountOpen && !isCalibrationOpen && !isBaselineOpen && !isUpdatePasswordOpen && !isTariffModalOpen && !isQuickAddOpen) {
       if (!document.querySelector(".modal-backdrop") && !document.querySelector("[role='dialog']:not(.ww-tour-card)")) {
         document.body.classList.remove("modal-open");
         document.body.style.overflow = "";
       }
     }
-  }, [isPairOpen, isAccountOpen, isCalibrationOpen, isBaselineOpen, isUpdatePasswordOpen, isTariffModalOpen]);
+  }, [isPairOpen, isAccountOpen, isCalibrationOpen, isBaselineOpen, isUpdatePasswordOpen, isTariffModalOpen, isQuickAddOpen]);
 
   // Handle URL query parameters for one-time tab, modal & guided tour deep linking
   useEffect(() => {
@@ -538,7 +643,17 @@ export function WattWatchAuthenticatedWorkspace({
         }
         return list;
       }
-      if (settingKey === "tariff_source" && (settingValue === "soleco-auto" || settingValue === "manual")) {
+      if (settingKey === "soleco_consumer_type" && typeof settingValue === "string") {
+        const nextType = sanitizeSolecoConsumerType(settingValue);
+        solecoConsumerTypeRef.current = nextType;
+        setSolecoConsumerType(nextType);
+        try {
+          localStorage.setItem(getUserStorageKey("soleco-consumer-type", userId), nextType);
+        } catch (_) {}
+        if (isLiveUpdate && tariffSourceRef.current === "soleco-auto") {
+          setRate(getSolecoRateForConsumerType(solecoInfoRef.current, nextType).rate);
+        }
+      } else if (settingKey === "tariff_source" && (settingValue === "soleco-auto" || settingValue === "manual")) {
         if (isLiveUpdate) {
           setTariffSource(settingValue);
           tariffSourceRef.current = settingValue;
@@ -552,7 +667,7 @@ export function WattWatchAuthenticatedWorkspace({
             }
           } catch (_) {}
           if (settingValue === "soleco-auto") {
-            setRate(solecoInfoRef.current.rate);
+            setRate(getSolecoRateForConsumerType(solecoInfoRef.current, solecoConsumerTypeRef.current).rate);
           }
           setIsRateConfirmed(true);
         }
@@ -571,6 +686,18 @@ export function WattWatchAuthenticatedWorkspace({
         setMonthlyBudget(settingValue);
         try {
           localStorage.setItem(getUserStorageKey("monthly-budget", userId), String(settingValue));
+        } catch (_) {}
+      } else if (settingKey === "household_name" && typeof settingValue === "string") {
+        const cleaned = settingValue.trim().replace(/\s+/g, " ").slice(0, 48);
+        setHouseholdName(cleaned);
+        try {
+          localStorage.setItem(getUserStorageKey("household-name", userId), cleaned);
+        } catch (_) {}
+      } else if (settingKey === "billing_cycle_day" && (typeof settingValue === "number" || typeof settingValue === "string")) {
+        const safeDay = sanitizeBillingCycleDay(settingValue);
+        setBillingCycleDay(safeDay);
+        try {
+          localStorage.setItem(getUserStorageKey("billing-cycle-day", userId), String(safeDay));
         } catch (_) {}
       } else if (settingKey === "baseline_watts" && typeof settingValue === "number") {
         setBaselineWatts(settingValue);
@@ -697,6 +824,10 @@ export function WattWatchAuthenticatedWorkspace({
     if (!user) {
       // User is logged out: reset all state to clean defaults immediately
       setAppliances([]);
+      setHouseholdName("");
+      setBillingCycleDay(1);
+      setSolecoConsumerType("RR");
+      solecoConsumerTypeRef.current = "RR";
       setTariffSource("soleco-auto");
       tariffSourceRef.current = "soleco-auto";
       setRate(solecoInfoRef.current.rate);
@@ -762,12 +893,17 @@ export function WattWatchAuthenticatedWorkspace({
         setIsReturningUser(true);
         hasCachedUserSnapshot = true;
       }
+      const cachedConsumerType = sanitizeSolecoConsumerType(
+        localStorage.getItem(getUserStorageKey("soleco-consumer-type", userId))
+      );
+      setSolecoConsumerType(cachedConsumerType);
+      solecoConsumerTypeRef.current = cachedConsumerType;
       const cachedTariffSource = localStorage.getItem(getUserStorageKey("tariff-source", userId));
       const cachedRate = localStorage.getItem(getUserStorageKey("rate", userId));
       if (cachedTariffSource === "soleco-auto") {
         setTariffSource("soleco-auto");
         tariffSourceRef.current = "soleco-auto";
-        setRate(solecoInfoRef.current.rate);
+        setRate(getSolecoRateForConsumerType(solecoInfoRef.current, cachedConsumerType).rate);
         setIsRateConfirmed(true);
       } else if (cachedRate) {
         const parsed = parseFloat(cachedRate);
@@ -780,8 +916,16 @@ export function WattWatchAuthenticatedWorkspace({
       } else {
         setTariffSource("soleco-auto");
         tariffSourceRef.current = "soleco-auto";
-        setRate(solecoInfoRef.current.rate);
+        setRate(getSolecoRateForConsumerType(solecoInfoRef.current, cachedConsumerType).rate);
         setIsRateConfirmed(true);
+      }
+      const cachedHousehold = localStorage.getItem(getUserStorageKey("household-name", userId));
+      if (cachedHousehold !== null) {
+        setHouseholdName(cachedHousehold.trim().replace(/\s+/g, " ").slice(0, 48));
+      }
+      const cachedCycleDay = localStorage.getItem(getUserStorageKey("billing-cycle-day", userId));
+      if (cachedCycleDay) {
+        setBillingCycleDay(sanitizeBillingCycleDay(cachedCycleDay));
       }
       const cachedBudget = localStorage.getItem(getUserStorageKey("monthly-budget", userId));
       if (cachedBudget) {
@@ -997,6 +1141,16 @@ export function WattWatchAuthenticatedWorkspace({
             }
           }
 
+          const cloudConsumerTypeRow = settingsRows.find((r) => r.setting_key === "soleco_consumer_type");
+          const effectiveConsumerType = cloudConsumerTypeRow?.setting_value
+            ? sanitizeSolecoConsumerType(cloudConsumerTypeRow.setting_value)
+            : solecoConsumerTypeRef.current;
+          solecoConsumerTypeRef.current = effectiveConsumerType;
+          setSolecoConsumerType(effectiveConsumerType);
+          try {
+            localStorage.setItem(getUserStorageKey("soleco-consumer-type", userId), effectiveConsumerType);
+          } catch (_) {}
+
           const cloudTariffSourceRow = settingsRows.find((r) => r.setting_key === "tariff_source");
           const cloudTariffRateRow = settingsRows.find((r) => r.setting_key === "tariff_rate");
           const cloudSourceVal = cloudTariffSourceRow?.setting_value;
@@ -1008,7 +1162,7 @@ export function WattWatchAuthenticatedWorkspace({
           if (cloudSourceVal === "soleco-auto") {
             setTariffSource("soleco-auto");
             tariffSourceRef.current = "soleco-auto";
-            setRate(solecoInfoRef.current.rate);
+            setRate(getSolecoRateForConsumerType(solecoInfoRef.current, effectiveConsumerType).rate);
             setIsRateConfirmed(true);
             try {
               localStorage.setItem(getUserStorageKey("tariff-source", userId), "soleco-auto");
@@ -1330,72 +1484,160 @@ export function WattWatchAuthenticatedWorkspace({
     }
   }, []);
 
-  const handleRateChange = useCallback((newRate: number, nextSource: TariffSource = "manual") => {
-    const cleanRate = Math.round(newRate * 10000) / 10000;
-    const nowIso = new Date().toISOString();
-    setRate(cleanRate);
-    setTariffSource(nextSource);
-    tariffSourceRef.current = nextSource;
-    setIsRateConfirmed(true);
-    if (user && user.id !== "demo-user-1") {
-      try {
-        localStorage.setItem(getUserStorageKey("rate", user.id), String(cleanRate));
-        localStorage.setItem(getUserStorageKey("rate-confirmed", user.id), "true");
-        localStorage.setItem(getUserStorageKey("tariff-source", user.id), nextSource);
-        void getBrowserSupabaseClientAsync().then((supabase) => {
-          supabase
-            .from("user_settings")
-            .upsert(
-              [
-                {
-                  user_id: user.id,
-                  setting_key: "tariff_source",
-                  setting_value: nextSource,
-                  updated_at: nowIso
-                },
-                {
-                  user_id: user.id,
-                  setting_key: "tariff_rate",
-                  setting_value: cleanRate,
-                  updated_at: nowIso
-                }
-              ],
-              { onConflict: "user_id,setting_key" }
-            )
-            .then(() => {});
-          const activeLockId = manualLockedIdRef.current;
-          if (activeLockId && isPaired) {
-            const lockedApp = latestAppliancesRef.current.find((a) => a.id === activeLockId);
+  const handleRateChange = useCallback(
+    (
+      newRate: number,
+      nextSource: TariffSource = "manual",
+      nextConsumerType?: SolecoConsumerType
+    ) => {
+      const cleanRate = Math.round(newRate * 10000) / 10000;
+      const nowIso = new Date().toISOString();
+      const resolvedConsumerType =
+        nextSource === "soleco-auto"
+          ? sanitizeSolecoConsumerType(nextConsumerType ?? solecoConsumerTypeRef.current)
+          : solecoConsumerTypeRef.current;
+
+      setRate(cleanRate);
+      setTariffSource(nextSource);
+      tariffSourceRef.current = nextSource;
+      if (nextSource === "soleco-auto") {
+        solecoConsumerTypeRef.current = resolvedConsumerType;
+        setSolecoConsumerType(resolvedConsumerType);
+      }
+      setIsRateConfirmed(true);
+      if (user && user.id !== "demo-user-1") {
+        try {
+          localStorage.setItem(getUserStorageKey("rate", user.id), String(cleanRate));
+          localStorage.setItem(getUserStorageKey("rate-confirmed", user.id), "true");
+          localStorage.setItem(getUserStorageKey("tariff-source", user.id), nextSource);
+          localStorage.setItem(
+            getUserStorageKey("soleco-consumer-type", user.id),
+            resolvedConsumerType
+          );
+          void getBrowserSupabaseClientAsync().then((supabase) => {
             supabase
-              .rpc("configure_manual_tracking_lock", {
-                p_device_id: "smart-wire-01",
-                p_appliance_id: activeLockId,
-                p_appliance_name: lockedApp?.name ?? null,
-                p_category: lockedApp?.category ?? "Other",
-                p_baseline_w: isBaselineMeasured ? baselineWatts : 0,
-                p_tariff_rate: cleanRate,
-                p_duration_seconds: -1
-              })
+              .from("user_settings")
+              .upsert(
+                [
+                  {
+                    user_id: user.id,
+                    setting_key: "tariff_source",
+                    setting_value: nextSource,
+                    updated_at: nowIso
+                  },
+                  {
+                    user_id: user.id,
+                    setting_key: "tariff_rate",
+                    setting_value: cleanRate,
+                    updated_at: nowIso
+                  },
+                  {
+                    user_id: user.id,
+                    setting_key: "soleco_consumer_type",
+                    setting_value: resolvedConsumerType,
+                    updated_at: nowIso
+                  }
+                ],
+                { onConflict: "user_id,setting_key" }
+              )
               .then(() => {});
-          }
-        });
-      } catch (_) {}
-    }
-    if (nextSource === "soleco-auto") {
+            const activeLockId = manualLockedIdRef.current;
+            if (activeLockId && isPaired) {
+              const lockedApp = latestAppliancesRef.current.find((a) => a.id === activeLockId);
+              supabase
+                .rpc("configure_manual_tracking_lock", {
+                  p_device_id: "smart-wire-01",
+                  p_appliance_id: activeLockId,
+                  p_appliance_name: lockedApp?.name ?? null,
+                  p_category: lockedApp?.category ?? "Other",
+                  p_baseline_w: isBaselineMeasured ? baselineWatts : 0,
+                  p_tariff_rate: cleanRate,
+                  p_duration_seconds: -1
+                })
+                .then(() => {});
+            }
+          });
+        } catch (_) {}
+      }
+      if (nextSource === "soleco-auto") {
+        const typeLabel = getSolecoRateLabel(resolvedConsumerType);
+        success(
+          `SOLECO ${typeLabel} rate active (₱${formatExactTariffInput(cleanRate)}/kWh · ${solecoInfoRef.current.periodLabel}).`,
+          "SOLECO Auto Rate"
+        );
+      } else {
+        success(
+          `Custom electricity rate set to ₱${formatExactTariffInput(cleanRate)}/kWh across forecasts.`,
+          "Tariff Rate Updated"
+        );
+      }
+      if (isTourActiveRef.current && tourStepRef.current === 1) {
+        setTourStep(2);
+      }
+    },
+    [user, isPaired, isBaselineMeasured, baselineWatts, success]
+  );
+
+  const handleSaveHouseholdName = useCallback(
+    (nextName: string) => {
+      const cleaned = nextName.trim().replace(/\s+/g, " ").slice(0, 48);
+      setHouseholdName(cleaned);
+      if (user && user.id !== "demo-user-1") {
+        try {
+          localStorage.setItem(getUserStorageKey("household-name", user.id), cleaned);
+          void getBrowserSupabaseClientAsync().then((supabase) => {
+            supabase
+              .from("user_settings")
+              .upsert(
+                {
+                  user_id: user.id,
+                  setting_key: "household_name",
+                  setting_value: cleaned,
+                  updated_at: new Date().toISOString()
+                },
+                { onConflict: "user_id,setting_key" }
+              )
+              .then(() => {});
+          });
+        } catch (_) {}
+      }
       success(
-        `SOLECO Residential rate active (₱${formatExactTariffInput(cleanRate)}/kWh · ${solecoInfoRef.current.periodLabel}).`,
-        "SOLECO Auto Rate"
+        cleaned
+          ? `Household name saved as "${cleaned}".`
+          : "Household name cleared.",
+        "Profile Updated"
       );
-    } else {
-      success(
-        `Custom electricity rate set to ₱${formatExactTariffInput(cleanRate)}/kWh across forecasts.`,
-        "Tariff Rate Updated"
-      );
-    }
-    if (isTourActiveRef.current && tourStepRef.current === 1) {
-      setTourStep(2);
-    }
-  }, [user, isPaired, isBaselineMeasured, baselineWatts, success]);
+    },
+    [user, success]
+  );
+
+  const handleBillingCycleDayChange = useCallback(
+    (nextDay: number) => {
+      const safeDay = sanitizeBillingCycleDay(nextDay);
+      setBillingCycleDay(safeDay);
+      if (user && user.id !== "demo-user-1") {
+        try {
+          localStorage.setItem(getUserStorageKey("billing-cycle-day", user.id), String(safeDay));
+          void getBrowserSupabaseClientAsync().then((supabase) => {
+            supabase
+              .from("user_settings")
+              .upsert(
+                {
+                  user_id: user.id,
+                  setting_key: "billing_cycle_day",
+                  setting_value: safeDay,
+                  updated_at: new Date().toISOString()
+                },
+                { onConflict: "user_id,setting_key" }
+              )
+              .then(() => {});
+          });
+        } catch (_) {}
+      }
+      success(`Billing cycle starts on Day ${safeDay} of each month.`, "Billing Cycle Saved");
+    },
+    [user, success]
+  );
 
   const handleBudgetChange = useCallback((newBudget: number) => {
     setMonthlyBudget(newBudget);
@@ -1418,12 +1660,12 @@ export function WattWatchAuthenticatedWorkspace({
         });
       } catch (_) {}
     }
-    success(`Monthly ceiling budget set to ₱${newBudget.toFixed(0)}. Real-time alerts enabled.`, "Budget Target Saved");
+    success(`Monthly budget set to ₱${newBudget.toFixed(0)}. Alert warnings updated.`, "Budget Target Saved");
   }, [user, success]);
 
   const handleAlertPrefsChange = useCallback((nextPrefs: AlertPreferences) => {
     setAlertPrefs(nextPrefs);
-    if (user) {
+    if (user && user.id !== "demo-user-1") {
       try {
         localStorage.setItem(getUserStorageKey("alert-prefs", user.id), JSON.stringify(nextPrefs));
         void getBrowserSupabaseClientAsync().then((supabase) => {
@@ -1566,6 +1808,14 @@ export function WattWatchAuthenticatedWorkspace({
     manualLockStartedAtMs
   });
   refreshSessionsRef.current = refreshSessionsFromCloud;
+
+  const effectiveRecentSessions = isDemoUser ? demoRecentSessions : recentSessions;
+  const handleClearSessionHistory = useCallback(() => {
+    if (isDemoUser) {
+      setDemoRecentSessions([]);
+    }
+    clearSessionHistory();
+  }, [isDemoUser, clearSessionHistory]);
 
   const handleManualLockChange = useCallback(
     async (nextId: string | null, durationSec: number | null = null) => {
@@ -2131,11 +2381,67 @@ export function WattWatchAuthenticatedWorkspace({
     setRetestingAppliance(null);
   }, []);
 
+  const handleOpenQuickAdd = useCallback(() => setIsQuickAddOpen(true), []);
+  const handleCloseQuickAdd = useCallback(() => setIsQuickAddOpen(false), []);
+
   const handleOpenPair = useCallback(() => setIsPairOpen(true), []);
   const handleClosePair = useCallback(() => setIsPairOpen(false), []);
 
   const handleOpenAccount = useCallback(() => setIsAccountOpen(true), []);
   const handleCloseAccount = useCallback(() => setIsAccountOpen(false), []);
+
+  const handleAccountAuthChange = useCallback(
+    (newUser: User | null) => {
+      const wasAuthed = !!user;
+      setUser(newUser);
+      onUserChange(newUser);
+      if (!newUser) {
+        setIsPaired(false);
+        if (wasAuthed) {
+          info("Signed out of your WattWatch account. Smart plug disconnected from this session.", "Signed Out");
+        }
+      } else {
+        success(`Signed in as ${newUser.email}. Your account is synced.`, "Welcome Back");
+      }
+    },
+    [user, onUserChange, info, success]
+  );
+
+  const handleCloseUpdatePassword = useCallback(() => {
+    setIsUpdatePasswordOpen(false);
+    setPasswordModalMode("recovery");
+  }, []);
+
+  const handleUpdatePasswordSuccess = useCallback(() => {
+    setPasswordModalMode("recovery");
+    success("Your password has been updated successfully!", "Password Changed");
+  }, [success]);
+
+  const handleCloseResultModal = useCallback(() => setResultModalSessionId(null), []);
+
+  const handleDoneAndDismissResultModal = useCallback(
+    (sessionId?: string) => {
+      if (sessionId) handleAcknowledgeLockAlert(sessionId);
+      setResultModalSessionId(null);
+    },
+    [handleAcknowledgeLockAlert]
+  );
+
+  const handleTestAgainFromResultModal = useCallback(
+    (app: ApplianceRecord, durSec: number | null) => {
+      if (resultModalSessionId) handleAcknowledgeLockAlert(resultModalSessionId);
+      setResultModalSessionId(null);
+      handleNavigateTab("monitor");
+      setLockWizardRequest({ appliance: app, durationSec: durSec, nonce: Date.now() });
+    },
+    [resultModalSessionId, handleAcknowledgeLockAlert, handleNavigateTab]
+  );
+
+  const handleViewResultHistory = useCallback(() => {
+    setResultModalSessionId(null);
+    handleNavigateTab("logs");
+    setExpandHistorySignal((n) => n + 1);
+  }, [handleNavigateTab]);
 
   const handleMeasureBaseline = handleOpenBaseline;
 
@@ -2179,8 +2485,8 @@ export function WattWatchAuthenticatedWorkspace({
         } catch (_) {}
       }
       success(
-        `ESP32 baseline recorded at ${newBaseline.toFixed(1)}W. Background power will be automatically subtracted.`,
-        "Baseline Recorded"
+        `Empty plug check saved at ${newBaseline.toFixed(1)}W. Background plug power is now subtracted automatically.`,
+        "Empty Plug Check Saved"
       );
       if (!isTourActiveRef.current) {
         setActiveTab("dashboard");
@@ -2227,10 +2533,11 @@ export function WattWatchAuthenticatedWorkspace({
         } else {
           success(`Saved "${safeApp.name}" (${safeApp.signatureWatts.toFixed(0)} W).`, "Appliance Added");
         }
+        const isManualEstimate = Boolean(newApp.id?.startsWith("manual-"));
         setHighlightStep(4);
         if (isTourActiveRef.current && tourStepRef.current === 3) {
           setTourStep(4);
-        } else {
+        } else if (!isManualEstimate) {
           setActiveTab("dashboard");
         }
         newApp = safeApp;
@@ -2239,7 +2546,7 @@ export function WattWatchAuthenticatedWorkspace({
       persistAppliances(updated);
       setRetestingAppliance(null);
 
-      if (user) {
+      if (user && user.id !== "demo-user-1") {
         try {
           localStorage.setItem(getUserStorageKey("user-onboarded", user.id), "true");
           setIsReturningUser(true);
@@ -2739,8 +3046,12 @@ export function WattWatchAuthenticatedWorkspace({
   const handleOpenTariffModal = useCallback(() => setIsTariffModalOpen(true), []);
   const handleCloseTariffModal = useCallback(() => setIsTariffModalOpen(false), []);
   const handleConfirmTariffModal = useCallback(
-    (newRate: number, nextSource?: TariffSource) => {
-      handleRateChange(newRate, nextSource);
+    (
+      newRate: number,
+      nextSource?: TariffSource,
+      nextConsumerType?: SolecoConsumerType
+    ) => {
+      handleRateChange(newRate, nextSource, nextConsumerType);
       setIsTariffModalOpen(false);
     },
     [handleRateChange]
@@ -2912,13 +3223,13 @@ export function WattWatchAuthenticatedWorkspace({
         if (newlyAdded.length === 1) {
           const entry = newlyAdded[0];
           info(
-            `+${entry.deltaKwh.toFixed(3)} kWh accumulated during Wi-Fi outage logged to Offline Logs.`,
+            `+${entry.deltaKwh.toFixed(3)} kWh used while Wi-Fi was offline (₱${entry.estimatedCost.toFixed(2)}).`,
             "Offline Energy Synced"
           );
         } else {
           const totalDelta = newlyAdded.reduce((sum, item) => sum + item.deltaKwh, 0);
           info(
-            `+${totalDelta.toFixed(3)} kWh across ${newlyAdded.length} Wi-Fi outages logged to Offline Logs.`,
+            `+${totalDelta.toFixed(3)} kWh used while Wi-Fi was offline across ${newlyAdded.length} periods.`,
             "Offline Energy Synced"
           );
         }
@@ -3056,6 +3367,134 @@ export function WattWatchAuthenticatedWorkspace({
     success("You are ready to track appliances and lower your electric bill.", "4-Step Guide Complete");
   }, [user, success]);
 
+  const handleReplayTour = useCallback(() => {
+    if (user && user.id !== "demo-user-1") {
+      try {
+        localStorage.removeItem(getUserStorageKey("spotlight-tour-v1", user.id));
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+    if (activeTab !== "dashboard") {
+      handleTabChange("dashboard");
+    }
+    setTourStep(1);
+    setIsTourActive(true);
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
+  }, [user, activeTab, handleTabChange]);
+
+  const handleOpenChangePassword = useCallback(() => {
+    setIsAccountOpen(false);
+    setPasswordModalMode("change");
+    setIsUpdatePasswordOpen(true);
+  }, []);
+
+  const handleResetUserData = useCallback(async () => {
+    if (!user) return;
+    const uid = user.id;
+    persistAppliances([]);
+    setBaselineWatts(0);
+    setIsBaselineMeasured(false);
+    setManualLockedId(null);
+    setManualLockStartedAtMs(null);
+    setManualLockDurationSec(null);
+    setManualLockExpiresAtMs(null);
+    handleClearSessionHistory();
+    handleClearOfflineLogs();
+
+    try {
+      const keysToClear = [
+        "appliances",
+        "baseline",
+        "baseline-measured",
+        "manual-lock",
+        "manual-lock-meta",
+      ];
+      for (const k of keysToClear) {
+        localStorage.removeItem(getUserStorageKey(k, uid));
+      }
+    } catch {
+      // Ignore storage write errors
+    }
+
+    if (uid !== "demo-user-1") {
+      try {
+        const supabase = await getBrowserSupabaseClientAsync();
+        await Promise.allSettled([
+          supabase.from("user_devices").delete().eq("user_id", uid),
+          supabase.from("user_settings").delete().eq("user_id", uid).eq("setting_key", "baseline_watts"),
+          supabase.from("user_settings").upsert(
+            [
+              {
+                user_id: uid,
+                setting_key: "appliances",
+                setting_value: [],
+                updated_at: new Date().toISOString()
+              },
+              {
+                user_id: uid,
+                setting_key: "manual_lock",
+                setting_value: null,
+                updated_at: new Date().toISOString()
+              }
+            ],
+            { onConflict: "user_id,setting_key" }
+          )
+        ]);
+      } catch {
+        // Ignore transient sync errors; local reset already succeeded
+      }
+    }
+
+    success("All saved appliances, baseline calibration, usage history, and offline logs have been cleared.", "Data Reset");
+  }, [user, persistAppliances, handleClearSessionHistory, handleClearOfflineLogs, success]);
+
+  const handleAccountDeleted = useCallback(async () => {
+    const uid = user?.id;
+    if (uid && uid !== "demo-user-1") {
+      try {
+        const keysToClear = [
+          "appliances",
+          "baseline",
+          "baseline-measured",
+          "manual-lock",
+          "manual-lock-meta",
+          "household-name",
+          "billing-cycle-day",
+          "soleco-consumer-type",
+          "tariff-rate",
+          "tariff-source",
+          "tariff-confirmed",
+          "monthly-budget",
+          "alert-prefs",
+          "offline-logs",
+          "offline-logs-cleared-at",
+          "offline-scan-cursor",
+          "spotlight-tour-v1",
+        ];
+        for (const k of keysToClear) {
+          localStorage.removeItem(getUserStorageKey(k, uid));
+        }
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+    disablePairedAuthPersistence();
+    try {
+      const supabase = await getBrowserSupabaseClientAsync();
+      if (uid && uid !== "demo-user-1") {
+        await broadcastGlobalSignOut(supabase, uid).catch(() => {});
+      }
+      await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+    } catch {
+      // Account has already been removed server-side
+    }
+    setIsPaired(false);
+    setUser(null);
+    onUserChange(null);
+    info("Your account and all saved household data have been permanently deleted.", "Account Deleted");
+  }, [user?.id, onUserChange, info]);
+
   const handleTourPrimaryAction = useCallback(
     (step: 1 | 2 | 3 | 4) => {
       if (step === 1) {
@@ -3127,19 +3566,19 @@ export function WattWatchAuthenticatedWorkspace({
   const monitorActiveSessions = heldMonitorActiveSessionsRef.current;
 
   const heldAnalysisActiveSessionsRef = useRef(activeSessions);
-  const heldAnalysisRecentSessionsRef = useRef(recentSessions);
+  const heldAnalysisRecentSessionsRef = useRef(effectiveRecentSessions);
   if (activeTab === "analysis") {
     heldAnalysisActiveSessionsRef.current = activeSessions;
-    heldAnalysisRecentSessionsRef.current = recentSessions;
+    heldAnalysisRecentSessionsRef.current = effectiveRecentSessions;
   }
   const analysisActiveSessions = heldAnalysisActiveSessionsRef.current;
   const analysisRecentSessions = heldAnalysisRecentSessionsRef.current;
 
   const heldLogsActiveSessionsRef = useRef(activeSessions);
-  const heldLogsRecentSessionsRef = useRef(recentSessions);
+  const heldLogsRecentSessionsRef = useRef(effectiveRecentSessions);
   if (activeTab === "logs") {
     heldLogsActiveSessionsRef.current = activeSessions;
-    heldLogsRecentSessionsRef.current = recentSessions;
+    heldLogsRecentSessionsRef.current = effectiveRecentSessions;
   }
   const logsActiveSessions = heldLogsActiveSessionsRef.current;
   const logsRecentSessions = heldLogsRecentSessionsRef.current;
@@ -3160,8 +3599,10 @@ export function WattWatchAuthenticatedWorkspace({
         isLive={hardwareIsLive}
         isPaired={isPaired}
         user={user}
+        householdName={householdName}
         rate={rate}
         tariffSource={tariffSource}
+        solecoConsumerType={solecoConsumerType}
         solecoInfo={solecoInfo}
         isRateConfirmed={isRateConfirmed}
         onRateChange={handleRateChange}
@@ -3176,15 +3617,9 @@ export function WattWatchAuthenticatedWorkspace({
       />
 
       <main id="main-content" className="ww-atelier-main flex-1 min-w-0 w-full max-w-full overflow-x-clip pb-28 lg:pb-8">
+        <NetworkOfflineBanner />
         {!cloudStateReady ? (
-          <div className="ww-page-shell w-full px-4 py-16">
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
-              <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                Syncing household profile...
-              </span>
-            </div>
-          </div>
+          <WorkspaceInitialSkeleton />
         ) : (
           <>
             <div
@@ -3200,6 +3635,7 @@ export function WattWatchAuthenticatedWorkspace({
                 rate={rate}
                 tariffSource={tariffSource}
                 solecoInfo={solecoInfo}
+                solecoConsumerType={solecoConsumerType}
                 isRateConfirmed={isRateConfirmed}
                 onRateChange={handleRateChange}
                 monthlyBudget={monthlyBudget}
@@ -3257,6 +3693,9 @@ export function WattWatchAuthenticatedWorkspace({
                   activeSessions={analysisActiveSessions}
                   recentSessions={analysisRecentSessions}
                   onOpenCalibration={handleOpenCalibration}
+                  billingCycleDay={billingCycleDay}
+                  onBillingCycleDayChange={handleBillingCycleDayChange}
+                  householdName={householdName}
                 />
               </div>
             )}
@@ -3276,6 +3715,7 @@ export function WattWatchAuthenticatedWorkspace({
                   rate={rate}
                   onRateChange={handleRateChange}
                   onOpenCalibration={handleOpenCalibration}
+                  onOpenQuickAdd={handleOpenQuickAdd}
                   onOpenPairModal={handleOpenPair}
                   onMeasureBaseline={handleMeasureBaseline}
                   onDeleteAppliance={handleDeleteAppliance}
@@ -3341,7 +3781,7 @@ export function WattWatchAuthenticatedWorkspace({
                   activeSessions={logsActiveSessions}
                   recentSessions={logsRecentSessions}
                   offlineLogs={offlineLogs}
-                  onClearSessionHistory={clearSessionHistory}
+                  onClearSessionHistory={handleClearSessionHistory}
                   onClearOfflineLogs={handleClearOfflineLogs}
                   isPaired={isPaired}
                   isLive={hardwareIsLive}
@@ -3381,31 +3821,26 @@ export function WattWatchAuthenticatedWorkspace({
           user={user}
           showInstallApp={showInstallCta}
           onInstallApp={handleInstallClick}
-          offlineLogs={offlineLogs}
-          onClearOfflineLogs={handleClearOfflineLogs}
-          onAuthChange={(newUser) => {
-            const wasAuthed = !!user;
-            setUser(newUser);
-            onUserChange(newUser);
-            if (!newUser) {
-              setIsPaired(false);
-              if (wasAuthed) {
-                info("Signed out of your WattWatch account. Smart plug disconnected from this session.", "Signed Out");
-              }
-            } else {
-              success(`Signed in as ${newUser.email}. Your account is synced.`, "Welcome Back");
-            }
-          }}
+          householdName={householdName}
+          onSaveHouseholdName={handleSaveHouseholdName}
+          onReplayTour={handleReplayTour}
+          onOpenChangePassword={handleOpenChangePassword}
+          onResetUserData={handleResetUserData}
+          onAccountDeleted={handleAccountDeleted}
+          isDemoUser={isDemoUser}
+          alertPrefs={alertPrefs}
+          onAlertPrefsChange={handleAlertPrefsChange}
+          onAuthChange={handleAccountAuthChange}
         />
       )}
 
       {isUpdatePasswordOpen && (
         <UpdatePasswordModal
           isOpen={isUpdatePasswordOpen}
-          onClose={() => setIsUpdatePasswordOpen(false)}
-          onSuccess={() => {
-            success("Your password has been updated successfully!", "Password Changed");
-          }}
+          mode={passwordModalMode}
+          userEmail={user?.email ?? null}
+          onClose={handleCloseUpdatePassword}
+          onSuccess={handleUpdatePasswordSuccess}
         />
       )}
 
@@ -3450,7 +3885,7 @@ export function WattWatchAuthenticatedWorkspace({
 
       {resultModalSessionId && (() => {
         const inspectedSession =
-          recentSessions.find((s) => s.sessionId === resultModalSessionId) ?? null;
+          effectiveRecentSessions.find((s) => s.sessionId === resultModalSessionId) ?? null;
         const inspectedAlert =
           completedLockAlert?.sessionId === resultModalSessionId ? completedLockAlert : null;
         if (!inspectedSession && !inspectedAlert) return null;
@@ -3470,22 +3905,10 @@ export function WattWatchAuthenticatedWorkspace({
             alert={inspectedAlert}
             matchedAppliance={inspectedAppliance}
             defaultRate={rate}
-            onClose={() => setResultModalSessionId(null)}
-            onDoneAndDismiss={(sessionId) => {
-              if (sessionId) handleAcknowledgeLockAlert(sessionId);
-              setResultModalSessionId(null);
-            }}
-            onTestAgain={(app, durSec) => {
-              if (resultModalSessionId) handleAcknowledgeLockAlert(resultModalSessionId);
-              setResultModalSessionId(null);
-              handleNavigateTab("monitor");
-              setLockWizardRequest({ appliance: app, durationSec: durSec, nonce: Date.now() });
-            }}
-            onViewHistory={() => {
-              setResultModalSessionId(null);
-              handleNavigateTab("logs");
-              setExpandHistorySignal((n) => n + 1);
-            }}
+            onClose={handleCloseResultModal}
+            onDoneAndDismiss={handleDoneAndDismissResultModal}
+            onTestAgain={handleTestAgainFromResultModal}
+            onViewHistory={handleViewResultHistory}
           />
         );
       })()}
@@ -3497,8 +3920,18 @@ export function WattWatchAuthenticatedWorkspace({
           rate={rate}
           tariffSource={tariffSource}
           solecoInfo={solecoInfo}
+          solecoConsumerType={solecoConsumerType}
           isRateConfirmed={isRateConfirmed}
           onRateChange={handleConfirmTariffModal}
+        />
+      )}
+
+      {isQuickAddOpen && (
+        <QuickAddApplianceModal
+          isOpen={isQuickAddOpen}
+          onClose={handleCloseQuickAdd}
+          rate={rate}
+          onSaveAppliance={handleSaveAppliance}
         />
       )}
 

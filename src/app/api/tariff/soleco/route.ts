@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   formatServicePeriodLabel,
   getFallbackSolecoSnapshot,
+  parseSolecoMainlandRates,
   parseSolecoMainlandResidential,
   type SolecoTariffSnapshot
 } from "@/lib/solecoTariff";
@@ -50,6 +51,7 @@ export async function GET() {
     if (!parsed) {
       throw new Error("SOLECO payload did not include a valid Mainland Residential rate");
     }
+    const parsedRates = parseSolecoMainlandRates(payload);
 
     const snapshot: SolecoTariffSnapshot = {
       rate: parsed.rate,
@@ -58,7 +60,8 @@ export async function GET() {
       grid: "Mainland",
       consumerType: "RR",
       source: "live",
-      fetchedAt: new Date(now).toISOString()
+      fetchedAt: new Date(now).toISOString(),
+      rates: parsedRates.length > 0 ? parsedRates : undefined
     };
 
     cachedSoleco = {

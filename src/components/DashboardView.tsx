@@ -55,9 +55,14 @@ interface DashboardViewProps {
   nilmResult?: NilmMatchResult | null;
   rate: number;
   tariffSource?: TariffSource;
+  solecoConsumerType?: import("@/lib/solecoTariff").SolecoConsumerType;
   solecoInfo?: SolecoTariffSnapshot;
   isRateConfirmed?: boolean;
-  onRateChange?: (newRate: number, source?: TariffSource) => void;
+  onRateChange?: (
+    newRate: number,
+    source?: TariffSource,
+    consumerType?: import("@/lib/solecoTariff").SolecoConsumerType
+  ) => void;
   monthlyBudget: number;
   onBudgetChange?: (newBudget: number) => void;
   baselineWatts?: number;
@@ -102,6 +107,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   nilmResult: nilmResultProp,
   rate,
   tariffSource = "soleco-auto",
+  solecoConsumerType = "RR",
   solecoInfo,
   isRateConfirmed = false,
   onRateChange,
@@ -164,8 +170,12 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
   }, [onOpenTariffModal]);
   const handleCloseTariffModal = useCallback(() => setIsTariffModalOpen(false), []);
   const handleConfirmTariffRate = useCallback(
-    (newRate: number, source?: TariffSource) => {
-      onRateChange?.(newRate, source);
+    (
+      newRate: number,
+      source?: TariffSource,
+      consumerType?: import("@/lib/solecoTariff").SolecoConsumerType
+    ) => {
+      onRateChange?.(newRate, source, consumerType);
       setIsTariffModalOpen(false);
     },
     [onRateChange]
@@ -499,7 +509,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
                 {onStartTour && (
                   <button
                     id="start-guided-tour-btn"
@@ -571,7 +581,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
               </div>
 
               {/* Quick Setup Checklist Collapsible Trigger */}
-              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0 max-w-full">
                 {onStartTour && (
                   <button
                     id="start-guided-tour-btn"
@@ -1329,6 +1339,7 @@ export const DashboardView: React.FC<DashboardViewProps> = React.memo(({
           onClose={handleCloseTariffModal}
           rate={rate}
           tariffSource={tariffSource}
+          solecoConsumerType={solecoConsumerType}
           solecoInfo={solecoInfo}
           isRateConfirmed={isRateConfirmed}
           onRateChange={handleConfirmTariffRate}

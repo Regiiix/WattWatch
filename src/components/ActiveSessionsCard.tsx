@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import type { UsageSession } from "@/types";
 import { formatPhp, formatWatts, formatKwh } from "@/lib/formatters";
 import { isMicroBlipSession } from "@/lib/sessionTracker";
+import { buildUsageSessionsCsv, triggerCsvDownload } from "@/lib/csvExport";
 import {
   formatLockDurationLabel,
   formatRemainingCountdown,
@@ -14,8 +15,11 @@ import {
   CheckIcon,
   AlertTriangleIcon,
   TrashIcon,
+  DownloadIcon,
   getApplianceIcon
 } from "@/components/ui/icons";
+
+type SessionDateFilter = "all" | "today" | "7d" | "30d";
 
 interface ActiveSessionsCardProps {
   activeSessions: UsageSession[];
@@ -107,6 +111,8 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
   const [showHistory, setShowHistory] = useState<boolean>(defaultShowHistory);
   const [showAllHistory, setShowAllHistory] = useState<boolean>(false);
   const [showMicroBlips, setShowMicroBlips] = useState<boolean>(false);
+  const [dateFilter, setDateFilter] = useState<SessionDateFilter>("all");
+  const [applianceFilter, setApplianceFilter] = useState<string>("all");
   const [confirmClear, setConfirmClear] = useState<boolean>(false);
 
   useEffect(() => {
@@ -120,9 +126,57 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
     [recentSessions]
   );
   const hiddenBlipCount = recentSessions.length - meaningfulHistory.length;
-  const visibleHistory = showMicroBlips ? recentSessions : meaningfulHistory;
+  const baseHistory = showMicroBlips ? recentSessions : meaningfulHistory;
+
+  const applianceOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const s of baseHistory) {
+      names.add(s.applianceName || "Appliance Run");
+    }
+    return Array.from(names).sort((a, b) => a.localeCompare(b));
+  }, [baseHistory]);
+
+  useEffect(() => {
+    if (applianceFilter !== "all" && !applianceOptions.includes(applianceFilter)) {
+      setApplianceFilter("all");
+    }
+  }, [applianceFilter, applianceOptions]);
+
+  const visibleHistory = useMemo(() => {
+    if (variant !== "page") return baseHistory;
+    const now = new Date();
+    const todayStartMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const cutoffMs =
+      dateFilter === "today"
+        ? todayStartMs
+        : dateFilter === "7d"
+        ? todayStartMs - 6 * 86_400_000
+        : dateFilter === "30d"
+        ? todayStartMs - 29 * 86_400_000
+        : 0;
+
+    return baseHistory.filter((s) => {
+      if (applianceFilter !== "all" && (s.applianceName || "Appliance Run") !== applianceFilter) {
+        return false;
+      }
+      if (cutoffMs > 0) {
+        const startMs = Date.parse(s.startedAt);
+        if (!Number.isFinite(startMs) || startMs < cutoffMs) return false;
+      }
+      return true;
+    });
+  }, [variant, baseHistory, applianceFilter, dateFilter]);
+
   const pageLimit = variant === "page" ? 8 : 3;
   const displayedHistory = showAllHistory ? visibleHistory : visibleHistory.slice(0, pageLimit);
+
+  const handleExportSessionsCsv = () => {
+    if (visibleHistory.length === 0) return;
+    triggerCsvDownload(
+      buildUsageSessionsCsv(visibleHistory),
+      `wattwatch-usage-logs-${new Date().toISOString().slice(0, 10)}.csv`
+    );
+  };
 
   const latestCompletedManualTest = useMemo(() => {
     const cutoffMs = Date.now() - 24 * 3600 * 1000;
@@ -387,6 +441,18 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
               <span className="hidden sm:inline">Recent Completed Sessions</span>
             </span>
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              {variant === "page" && visibleHistory.length > 0 && (
+                <button
+                  id="export-sessions-csv-btn"
+                  type="button"
+                  onClick={handleExportSessionsCsv}
+                  className="btn-vercel-secondary ww-touch-btn inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 min-h-[34px] rounded-lg"
+                  title="Export filtered sessions as CSV"
+                >
+                  <DownloadIcon size={13} className="shrink-0" />
+                  <span>Export CSV</span>
+                </button>
+              )}
               {hiddenBlipCount > 0 && (
                 <button
                   type="button"
@@ -439,6 +505,56 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
               )}
             </div>
           </div>
+
+          {variant === "page" && baseHistory.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {(
+                  [
+                    { id: "all", label: "All Dates" },
+                    { id: "today", label: "Today" },
+                    { id: "7d", label: "7 Days" },
+                    { id: "30d", label: "30 Days" }
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setDateFilter(item.id);
+                      setShowAllHistory(false);
+                    }}
+                    className={`px-2.5 py-1 min-h-[34px] rounded-lg text-xs font-semibold border transition-colors ${
+                      dateFilter === item.id
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
+                        : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text-heading)]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              {applianceOptions.length > 1 && (
+                <select
+                  aria-label="Filter runs by appliance"
+                  value={applianceFilter}
+                  onChange={(e) => {
+                    setApplianceFilter(e.target.value);
+                    setShowAllHistory(false);
+                  }}
+                  className="form-input text-xs py-1 px-2.5 min-h-[34px] min-w-[160px]"
+                >
+                  <option value="all">All Appliances ({baseHistory.length})</option>
+                  {applianceOptions.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+
           {visibleHistory.length > 0 ? (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 sm:gap-2 min-w-0 recent-sessions-scroll pr-1">
@@ -502,6 +618,20 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = React.memo(
                 </div>
               )}
             </>
+          ) : baseHistory.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[var(--surface-sunken)] border border-dashed border-[var(--border)] text-xs text-[var(--text-muted)]">
+              <span>No runs match this filter.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setDateFilter("all");
+                  setApplianceFilter("all");
+                }}
+                className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+              >
+                Reset Filter
+              </button>
+            </div>
           ) : (
             <p className="text-xs font-mono text-[var(--text-muted)] py-1">
               Only brief (&lt;45s) micro-runs recorded so far. Plugged-in appliances will log full sessions here automatically.

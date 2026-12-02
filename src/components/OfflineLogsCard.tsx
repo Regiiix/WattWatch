@@ -4,7 +4,8 @@ import React, { useMemo, useState } from "react";
 import type { OfflineLogEntry } from "@/types";
 import { formatPhp } from "@/lib/formatters";
 import { formatOfflineDuration, formatOfflineTimestamp } from "@/lib/offlineLogs";
-import { WifiOffIcon, ClockIcon, TrashIcon } from "@/components/ui/icons";
+import { buildOfflineLogsCsv, triggerCsvDownload } from "@/lib/csvExport";
+import { WifiOffIcon, ClockIcon, TrashIcon, DownloadIcon } from "@/components/ui/icons";
 
 interface OfflineLogsCardProps {
   logs: OfflineLogEntry[];
@@ -18,6 +19,14 @@ export const OfflineLogsCard: React.FC<OfflineLogsCardProps> = React.memo(({
   variant = "dashboard"
 }) => {
   const [confirmClear, setConfirmClear] = useState(false);
+
+  const handleExportOfflineCsv = () => {
+    if (logs.length === 0) return;
+    triggerCsvDownload(
+      buildOfflineLogsCsv(logs),
+      `wattwatch-offline-logs-${new Date().toISOString().slice(0, 10)}.csv`
+    );
+  };
 
   const totals = useMemo(() => {
     return logs.reduce(
@@ -55,13 +64,26 @@ export const OfflineLogsCard: React.FC<OfflineLogsCardProps> = React.memo(({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 w-full sm:w-auto">
           {logs.length > 0 && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25 tabular-nums">
               <span>+{totals.kwh.toFixed(3)} kWh</span>
               <span aria-hidden="true">·</span>
               <span>{formatPhp(totals.cost)}</span>
             </span>
+          )}
+
+          {logs.length > 0 && !confirmClear && (
+            <button
+              id="export-offline-logs-csv-btn"
+              type="button"
+              onClick={handleExportOfflineCsv}
+              className="btn-vercel-secondary inline-flex items-center gap-1 px-2.5 py-1 min-h-[44px] sm:min-h-[34px] rounded-lg text-xs font-semibold"
+              title="Export offline logs as CSV"
+            >
+              <DownloadIcon size={13} />
+              <span>Export CSV</span>
+            </button>
           )}
 
           {logs.length > 0 && onClearLogs && (
@@ -108,7 +130,7 @@ export const OfflineLogsCard: React.FC<OfflineLogsCardProps> = React.memo(({
         </div>
       ) : (
         <ul
-          className={`space-y-1.5 overflow-y-auto overscroll-contain pr-1 ${
+          className={`list-none m-0 p-0 space-y-1.5 overflow-y-auto overscroll-contain pr-1 ${
             isProfile ? "max-h-48" : "max-h-56"
           }`}
           style={{ scrollbarGutter: "stable" }}

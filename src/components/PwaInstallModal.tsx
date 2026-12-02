@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { XIcon, DownloadIcon, ShareIcon, SmartphoneIcon, CheckIcon } from "@/components/ui/icons";
+import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
 
 interface PwaInstallModalProps {
   isOpen: boolean;
@@ -22,7 +23,10 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
 }) => {
   const backdropMouseDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
   onCloseRef.current = onClose;
+
+  useDialogFocusTrap(isOpen, dialogRef);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -56,6 +60,8 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="dialog-box modal-content ww-modal-shell max-w-md w-full"
         role="dialog"
         aria-modal="true"
@@ -119,7 +125,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
                 <ShareIcon size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>Quick 2-Step Install on iPhone / iPad Safari</span>
               </div>
-              <ol className="space-y-2 text-xs text-[var(--text-muted)] pl-4 list-decimal leading-relaxed">
+              <ol className="space-y-2 text-xs text-[var(--text-muted)] pl-5 list-decimal leading-relaxed">
                 <li>
                   Tap the <strong className="text-[var(--text-heading)]">Share</strong> button at the bottom toolbar of Safari.
                 </li>
@@ -138,7 +144,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
                     : "Quick Install via Browser Menu"}
                 </span>
               </div>
-              <ol className="space-y-2 text-xs text-[var(--text-muted)] pl-4 list-decimal leading-relaxed">
+              <ol className="space-y-2 text-xs text-[var(--text-muted)] pl-5 list-decimal leading-relaxed">
                 <li>
                   {isAndroid
                     ? "Tap your browser's top-right menu button (⋮ or ≡)."

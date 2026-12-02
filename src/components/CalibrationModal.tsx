@@ -22,8 +22,10 @@ import {
   getMonthlyCostSeverity
 } from "@/lib/formatters";
 import type { ApplianceRecord, ApplianceMode } from "@/types";
+import { APPLIANCE_ROOM_OPTIONS, sanitizeApplianceRoom } from "@/lib/applianceCategory";
 import { DEFAULT_SOLECO_FALLBACK_RATE } from "@/lib/solecoTariff";
 import { isTouchOrNarrowViewport } from "@/components/MobileModalViewportSync";
+import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
 import {
   XIcon,
   ZapIcon,
@@ -223,6 +225,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   const [isMeasuring, setIsMeasuring] = useState<boolean>(false);
   const [multiStage, setMultiStage] = useState<"stage1" | "prompt_high" | "stage2">("stage1");
   const [applianceName, setApplianceName] = useState("");
+  const [selectedRoom, setSelectedRoom] = useState<string>("");
   const [customWattsInput, setCustomWattsInput] = useState<string>("65");
   const [dailyHoursInput, setDailyHoursInput] = useState<string>("6");
   const [dailyDurationUnit, setDailyDurationUnit] = useState<"min" | "hr">("hr");
@@ -359,6 +362,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   const [measuredAvgWatts, setMeasuredAvgWatts] = useState<number>(0);
   const backdropMouseDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(isOpen, dialogRef);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -376,6 +381,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       setIsMeasuring(false);
       setMultiStage("stage1");
       setApplianceName("");
+      setSelectedRoom("");
       setDailyHoursInput("6");
       setMode1Hours("6");
       setMode2Hours("2");
@@ -406,6 +412,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       setIsModeAdvancedOpen(false);
       lastAutoAppliedGuideIdRef.current = null;
       setApplianceName(initialAppliance.name);
+      setSelectedRoom(initialAppliance.room || "");
       setCustomWattsInput(String(initialAppliance.signatureWatts));
       setDailyHoursInput(String(initialAppliance.dailyHours ?? 6));
       setMonthlyCap(initialAppliance.monthlyCap ?? 0);
@@ -783,6 +790,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       id: targetId,
       name: trimmedName,
       category: initialAppliance?.category || getApplianceCategory(trimmedName),
+      room: sanitizeApplianceRoom(selectedRoom) || initialAppliance?.room,
       signatureWatts: finalSig,
       baselineWatts,
       minWatts: finalMin,
@@ -828,6 +836,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="dialog-box modal-content ww-modal-shell max-w-2xl w-full flex flex-col overflow-hidden"
         style={{ padding: 0, maxHeight: "calc(var(--ww-vvh, 100dvh) - 20px)" }}
         onClick={(e) => e.stopPropagation()}
@@ -1034,6 +1044,25 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 onChange={(e) => setApplianceName(e.target.value)}
                 autoFocus={!isTouchOrNarrowViewport()}
               />
+
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <label htmlFor="appliance-room-select" className="text-xs font-medium text-[var(--text-muted)] shrink-0">
+                  Room (Optional):
+                </label>
+                <select
+                  id="appliance-room-select"
+                  value={selectedRoom}
+                  onChange={(e) => setSelectedRoom(e.target.value)}
+                  className="form-input text-xs py-1.5 px-2.5 min-h-[36px] flex-1 min-w-[160px]"
+                >
+                  <option value="">No room assigned</option>
+                  {APPLIANCE_ROOM_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               {/* Quick Suggestion Chips */}
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">

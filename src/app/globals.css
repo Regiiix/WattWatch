@@ -103,6 +103,14 @@ html[data-theme="dark"] {
   padding: 0;
 }
 
+ul, ol {
+  list-style: none;
+}
+
+li::marker {
+  color: var(--text-muted);
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 84px;
@@ -6496,12 +6504,13 @@ html[data-theme="dark"] .calibrated-mobile-card-band {
   .mobile-bottom-nav .ww-nav-count-badge {
     position: absolute;
     top: 3px;
-    right: 4px;
+    right: 6px;
     min-width: 15px;
     height: 15px;
     padding: 0 3px;
     font-size: 9px;
-    line-height: 15px;
+    line-height: 13px;
+    border: 1.5px solid var(--surface);
   }
 }
 
@@ -6518,8 +6527,11 @@ html[data-theme="dark"] .calibrated-mobile-card-band {
   .mobile-bottom-nav-item {
     min-width: 0;
     width: 100%;
+    min-height: 48px;
     padding: 6px 2px;
-    font-size: 10px;
+    font-size: clamp(10px, 2.8vw, 11px);
+    line-height: 1.15;
+    border-radius: 12px;
     white-space: nowrap;
     justify-content: center;
     text-align: center;
@@ -8315,6 +8327,88 @@ html[data-theme="dark"] .tablet-drawer-utility-btn:hover {
     display: none !important;
   }
 }
+
+.ww-skeleton {
+  background: var(--surface-sunken);
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ww-skeleton {
+    animation: wwSkeletonPulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes wwSkeletonPulse {
+    0%, 100% { opacity: 0.9; }
+    50% { opacity: 0.45; }
+  }
+}
+
+/* Monthly Cost Share Card & Interactive Legend Polish */
+.ww-cost-share-figure {
+  background: var(--surface-sunken);
+  border-color: var(--border);
+}
+
+.ww-cost-share-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ww-cost-share-legend-btn {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui);
+}
+
+.ww-cost-share-legend-btn:hover {
+  background: var(--surface);
+  border-color: var(--border-subtle);
+}
+
+.ww-cost-share-legend-btn:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ww-cost-share-legend-row {
+  border: 1px solid transparent;
+}
+
+/* Audited Utility Coverage (Skeletons, Modals, Alerts, Truncation) */
+.pl-5 { padding-left: 20px; }
+.h-3 { height: 12px; }
+.w-28 { width: 112px; }
+.w-32 { width: 128px; }
+.w-36 { width: 144px; }
+.w-40 { width: 160px; }
+.w-44 { width: 176px; }
+.w-48 { width: 192px; }
+.min-w-\[40px\] { min-width: 40px; }
+.min-w-\[160px\] { min-width: 160px; }
+.min-w-\[180px\] { min-width: 180px; }
+.min-h-\[58px\] { min-height: 58px; }
+.max-w-\[130px\] { max-width: 130px; }
+.max-w-\[200px\] { max-width: 200px; }
+@media (min-width: 640px) {
+  .sm\:max-w-\[220px\] { max-width: 220px; }
+}
+.text-rose-700 { color: #be123c; }
+.bg-emerald-500\/\[0\.06\] { background-color: rgba(16, 185, 129, 0.06); }
+.bg-emerald-600\/15 { background-color: rgba(5, 150, 105, 0.15); }
+.border-emerald-600\/30 { border-color: rgba(5, 150, 105, 0.3); }
+.bg-rose-500\/\[0\.04\] { background-color: rgba(244, 63, 94, 0.04); }
+.border-rose-500\/20 { border-color: rgba(244, 63, 94, 0.2); }
+.border-rose-500\/25 { border-color: rgba(244, 63, 94, 0.25); }
+.accent-emerald-600 { accent-color: #0d6e52; }
+html[data-theme="dark"] .accent-emerald-600 { accent-color: #22c58b; }
+.hover\:bg-\[var\(--surface\)\]:hover { background-color: var(--surface); }
+.hover\:opacity-90:hover { opacity: 0.9; }
+.disabled\:opacity-45:disabled { opacity: 0.45; }
+.disabled\:opacity-50:disabled { opacity: 0.5; }
 
 
 

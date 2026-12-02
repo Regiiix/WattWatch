@@ -228,3 +228,20 @@ export function getApplianceCategory(name: string): ApplianceCategory {
 
   return "general";
 }
+
+export const APPLIANCE_ROOM_OPTIONS = [
+  "Living Room",
+  "Bedroom",
+  "Kitchen",
+  "Dining",
+  "Office / Study",
+  "Laundry",
+  "Bathroom",
+  "Other"
+] as const;
+
+export function sanitizeApplianceRoom(room: unknown): string | undefined {
+  if (typeof room !== "string") return undefined;
+  const cleaned = room.trim().replace(/\s+/g, " ").slice(0, 32);
+  return cleaned || undefined;
+}

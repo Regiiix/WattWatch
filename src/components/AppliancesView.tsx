@@ -18,6 +18,7 @@ import {
   getEffectiveMonthlyCost,
   getEffectiveWeightedWatts
 } from "@/lib/calculations";
+import { buildAppliancesCsv, triggerCsvDownload } from "@/lib/csvExport";
 import { DEFAULT_SOLECO_FALLBACK_RATE } from "@/lib/solecoTariff";
 import {
   ZapIcon,
@@ -224,6 +225,7 @@ interface AppliancesViewProps {
   rate?: number;
   onRateChange?: (newRate: number) => void;
   onOpenCalibration: () => void;
+  onOpenQuickAdd?: () => void;
   onMeasureBaseline: () => void;
   onDeleteAppliance: (id: string) => void;
   onDeleteMultipleAppliances?: (ids: string[]) => void;
@@ -236,6 +238,8 @@ interface AppliancesViewProps {
   onClearFocusTarget?: () => void;
 }
 
+type ApplianceSortKey = "cost_desc" | "name_asc" | "watts_desc" | "hours_desc" | "newest";
+
 export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   appliances,
   baselineWatts,
@@ -246,6 +250,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   rate = DEFAULT_SOLECO_FALLBACK_RATE,
   onRateChange,
   onOpenCalibration,
+  onOpenQuickAdd,
   onMeasureBaseline,
   onDeleteAppliance,
   onDeleteMultipleAppliances,
@@ -269,9 +274,12 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   const [expandedMobileCardId, setExpandedMobileCardId] = useState<string | null>(null);
 
 
-  // Scalable Multi-Appliance Search & Category Filter State
+  // Scalable Multi-Appliance Search, Room Grouping & Sorting State
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<"all" | "active" | "high_cost">("all");
+  const [roomFilter, setRoomFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<ApplianceSortKey>("cost_desc");
+  const [groupByRoom, setGroupByRoom] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
 
@@ -318,47 +326,14 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
     onMeasureBaseline();
   };
 
-  // Export CSV for Cost Awareness & Thesis Validation Evidence
+  // Formula-safe CSV export including room and monthly estimates
   const handleExportCsv = () => {
     if (appliances.length === 0) {
       toastInfo("Add appliances before exporting CSV breakdown", "No Data to Export");
       return;
     }
-    const headers = [
-      "Appliance Name",
-      "Power Draw (W)",
-      "Empty Plug Power (W)",
-      "Daily Hours (hrs/day)",
-      "Cost Per Day (PHP)",
-      "Cost Per Week (PHP)",
-      "Cost Per Month (PHP)",
-      "Date Added"
-    ];
-    const rows = appliances.map((app) => {
-      const h = getEffectiveDailyHours(app);
-      const effectiveWatts = getEffectiveWeightedWatts(app);
-      const dailyPhp = getEffectiveDailyKwh(app) * rate;
-      const weeklyPhp = dailyPhp * 7;
-      const monthlyPhp = dailyPhp * 30;
-      return [
-        `"${app.name.replace(/"/g, '""')}"`,
-        effectiveWatts.toFixed(2),
-        app.baselineWatts.toFixed(2),
-        h.toFixed(1),
-        dailyPhp.toFixed(2),
-        weeklyPhp.toFixed(2),
-        monthlyPhp.toFixed(2),
-        new Date(app.calibratedAt).toISOString()
-      ].join(",");
-    });
-    const csvContent = [headers.join(","), ...rows].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `wattwatch-appliance-costs-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const csvContent = buildAppliancesCsv(appliances, rate);
+    triggerCsvDownload(csvContent, `wattwatch-appliance-costs-${new Date().toISOString().slice(0, 10)}.csv`);
     toastSuccess("Appliance cost breakdown exported as CSV", "CSV Downloaded");
   };
 
@@ -377,16 +352,32 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
   const effectiveIsLive = isLive && isPaired;
   const netLiveWatts = effectiveIsLive ? Math.max(0, rawPower - baselineWatts) : 0;
 
-  // Sort appliances by effective monthly cost descending (biggest bill impact first)
+  // Sort appliances based on user selection (default: monthly cost descending)
   const sortedAppliances = useMemo(() => {
-    return [...appliances].sort(
-      (a, b) => getEffectiveMonthlyCost(b, rate) - getEffectiveMonthlyCost(a, rate)
-    );
-  }, [appliances, rate]);
+    return [...appliances].sort((a, b) => {
+      if (sortBy === "name_asc") {
+        return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+      }
+      if (sortBy === "watts_desc") {
+        return getEffectiveWeightedWatts(b) - getEffectiveWeightedWatts(a);
+      }
+      if (sortBy === "hours_desc") {
+        return getEffectiveDailyHours(b) - getEffectiveDailyHours(a);
+      }
+      if (sortBy === "newest") {
+        return (Date.parse(b.calibratedAt || "") || 0) - (Date.parse(a.calibratedAt || "") || 0);
+      }
+      return getEffectiveMonthlyCost(b, rate) - getEffectiveMonthlyCost(a, rate);
+    });
+  }, [appliances, rate, sortBy]);
 
   const highestCostAppliance = useMemo(() => {
     if (appliances.length === 0) return null;
-    if (rate > 0) return sortedAppliances[0] ?? null;
+    if (rate > 0) {
+      return [...appliances].sort(
+        (a, b) => getEffectiveMonthlyCost(b, rate) - getEffectiveMonthlyCost(a, rate)
+      )[0] ?? null;
+    }
     let top = appliances[0];
     let topKwh = getEffectiveDailyKwh(top);
     for (let i = 1; i < appliances.length; i++) {
@@ -397,7 +388,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
       }
     }
     return top;
-  }, [appliances, rate, sortedAppliances]);
+  }, [appliances, rate]);
 
   const activeApplianceIds = useMemo(() => {
     const active = new Set<string>();
@@ -423,12 +414,52 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
     return sortedAppliances.filter((app) => getEffectiveMonthlyCost(app, rate) >= 250).length;
   }, [sortedAppliances, rate]);
 
+  const availableRooms = useMemo(() => {
+    const rooms = new Set<string>();
+    for (const app of sortedAppliances) {
+      if (app.room && app.room.trim()) {
+        rooms.add(app.room.trim());
+      }
+    }
+    return Array.from(rooms);
+  }, [sortedAppliances]);
+
+  const roomTotals = useMemo(() => {
+    if (availableRooms.length === 0) return [];
+    const map = new Map<string, { room: string; count: number; monthlyCost: number }>();
+    for (const app of appliances) {
+      const key = app.room && app.room.trim() ? app.room.trim() : "Unassigned";
+      const prev = map.get(key) ?? { room: key, count: 0, monthlyCost: 0 };
+      prev.count += 1;
+      prev.monthlyCost += getEffectiveMonthlyCost(app, rate);
+      map.set(key, prev);
+    }
+    return Array.from(map.values()).sort((a, b) => b.monthlyCost - a.monthlyCost);
+  }, [appliances, availableRooms.length, rate]);
+
+  useEffect(() => {
+    if (roomFilter !== "all" && !availableRooms.includes(roomFilter)) {
+      setRoomFilter("all");
+    }
+    if (availableRooms.length === 0 && groupByRoom) {
+      setGroupByRoom(false);
+    }
+  }, [roomFilter, availableRooms, groupByRoom]);
+
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const filteredAppliances = useMemo(() => {
     const q = deferredSearchQuery.toLowerCase().trim();
     return sortedAppliances.filter((app) => {
-      if (q && !app.name.toLowerCase().includes(q)) return false;
+      if (q) {
+        const nameMatch = app.name.toLowerCase().includes(q);
+        const roomMatch = (app.room || "").toLowerCase().includes(q);
+        if (!nameMatch && !roomMatch) return false;
+      }
+
+      if (roomFilter !== "all" && (app.room || "").trim() !== roomFilter) {
+        return false;
+      }
 
       if (categoryFilter === "active") return activeApplianceIds.has(app.id);
 
@@ -438,14 +469,31 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
       return true;
     });
-  }, [sortedAppliances, deferredSearchQuery, activeApplianceIds, categoryFilter, rate]);
+  }, [sortedAppliances, deferredSearchQuery, roomFilter, activeApplianceIds, categoryFilter, rate]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredAppliances.length / pageSize));
+  const isGroupedDisplay = groupByRoom && availableRooms.length > 0 && roomFilter === "all";
+  const totalPages = isGroupedDisplay
+    ? 1
+    : Math.max(1, Math.ceil(filteredAppliances.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
-  const paginatedAppliances = filteredAppliances.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
+  const paginatedAppliances = isGroupedDisplay
+    ? filteredAppliances
+    : filteredAppliances.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const groupedSections = useMemo(() => {
+    if (!isGroupedDisplay) {
+      return [{ roomLabel: null as string | null, monthlyCost: 0, items: paginatedAppliances }];
+    }
+    const groups = new Map<string, { roomLabel: string; monthlyCost: number; items: ApplianceRecord[] }>();
+    for (const app of paginatedAppliances) {
+      const label = app.room && app.room.trim() ? app.room.trim() : "Unassigned";
+      const existing = groups.get(label) ?? { roomLabel: label, monthlyCost: 0, items: [] };
+      existing.monthlyCost += getEffectiveMonthlyCost(app, rate);
+      existing.items.push(app);
+      groups.set(label, existing);
+    }
+    return Array.from(groups.values()).sort((a, b) => b.monthlyCost - a.monthlyCost);
+  }, [isGroupedDisplay, paginatedAppliances, rate]);
 
   return (
     <div id="panel-appliances" role="tabpanel" aria-labelledby="tab-appliances" className="ww-page-shell w-full px-3 sm:px-6 lg:px-10 xl:px-12 py-3 sm:py-6 flex flex-col gap-3.5 sm:gap-6">
@@ -505,6 +553,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
 
           {appliances.length > 0 && (
             <button
+              id="export-appliances-csv-btn"
               type="button"
               className="btn-vercel-secondary text-xs sm:text-sm py-2 px-3 sm:px-3.5 rounded-[10px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap text-center min-w-0 min-h-[44px] sm:min-h-[38px]"
               onClick={handleExportCsv}
@@ -514,6 +563,20 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               <span>Export CSV</span>
             </button>
           )}
+
+          <button
+            id="quick-add-appliance-btn"
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenQuickAdd?.();
+            }}
+            className="btn-vercel-secondary text-xs sm:text-sm py-2 px-3 sm:px-3.5 rounded-[10px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap text-center min-w-0 min-h-[44px] sm:min-h-[38px]"
+            title="Add an appliance by typing or picking its wattage label (works even without the plug)"
+          >
+            <ZapIcon size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span>Estimate by Label</span>
+          </button>
 
           <button
             id="calibrate-appliance-btn"
@@ -649,13 +712,13 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               No appliances tracked yet
             </h2>
             <p className="empty-state-description text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
-              Plug in a device and tap <strong>Add Appliance</strong> to track its cost.
+              Plug in a device and tap <strong>Add Appliance</strong> to measure it, or add one by its wattage label right away.
             </p>
           </div>
 
-          {/* Primary Onboarding Action (Only shown when plug is not paired yet) */}
-          {!isPaired && !canCalibrate && onOpenPairModal && (
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 max-w-md mx-auto w-full">
+          {/* Primary Onboarding Action + Quick Manual Option */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 max-w-lg mx-auto w-full">
+            {!isPaired && !canCalibrate && onOpenPairModal && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -667,11 +730,24 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 <ZapIcon size={15} />
                 <span>Connect Smart Plug (Step 1)</span>
               </button>
-            </div>
-          )}
+            )}
+            {onOpenQuickAdd && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenQuickAdd();
+                }}
+                className="btn-vercel-secondary text-xs sm:text-sm font-semibold px-4 py-2.5 sm:py-3 rounded-xl w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px]"
+              >
+                <PlusIcon size={15} />
+                <span>Estimate by Label</span>
+              </button>
+            )}
+          </div>
 
           {!canCalibrate && (
-            <p className="text-xs font-mono text-[var(--text-muted)] flex items-center justify-center gap-1.5 mt-3 sm:mt-4">
+            <p className="text-xs font-sans text-[var(--text-muted)] flex items-center justify-center gap-1.5 mt-3 sm:mt-4">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               <span>
                 {!isPaired
@@ -690,7 +766,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
             </h2>
           </div>
 
-          {/* Scalable Search & Category Filtering Bar */}
+          {/* Scalable Search, Room Filtering, Grouping & Sort Toolbar */}
           <div className="appliances-toolbar">
             <div className="ww-appliances-search-wrap">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
@@ -698,7 +774,7 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               </span>
               <input
                 type="text"
-                placeholder="Search appliances..."
+                placeholder={availableRooms.length > 0 ? "Search appliances or rooms..." : "Search appliances..."}
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -722,16 +798,17 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
               )}
             </div>
 
-            {/* Quick Filter Tabs */}
+            {/* Quick Filter Tabs, Room Filter, Sort & Group Toggle */}
             <div className="flex items-center gap-1.5 text-xs flex-wrap">
               <button
                 type="button"
                 onClick={() => {
                   setCategoryFilter("all");
+                  setRoomFilter("all");
                   setCurrentPage(1);
                 }}
                 className={`inline-flex items-center min-h-[44px] sm:min-h-[38px] px-3.5 py-2 sm:py-1.5 rounded-[10px] border transition-colors ${
-                  categoryFilter === "all"
+                  categoryFilter === "all" && roomFilter === "all"
                     ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 font-semibold shadow-xs"
                     : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)] font-medium"
                 }`}
@@ -768,8 +845,98 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   Active ({activeCount})
                 </button>
               )}
+              {availableRooms.length > 0 && (
+                <select
+                  aria-label="Filter by room"
+                  value={roomFilter}
+                  onChange={(e) => {
+                    setRoomFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="form-input text-xs min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 rounded-[10px] bg-[var(--surface)] border border-[var(--btn-secondary-border)] font-medium"
+                >
+                  <option value="all">All Rooms ({availableRooms.length})</option>
+                  {availableRooms.map((rm) => (
+                    <option key={rm} value={rm}>
+                      {rm}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select
+                id="sort-appliances-select"
+                aria-label="Sort appliances"
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value as ApplianceSortKey);
+                  setCurrentPage(1);
+                }}
+                className="form-input text-xs min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 rounded-[10px] bg-[var(--surface)] border border-[var(--btn-secondary-border)] font-medium"
+              >
+                <option value="cost_desc">Sort: Highest Cost</option>
+                <option value="watts_desc">Sort: Highest Watts</option>
+                <option value="hours_desc">Sort: Most Hours/Day</option>
+                <option value="name_asc">Sort: Name (A–Z)</option>
+                <option value="newest">Sort: Recently Added</option>
+              </select>
+              {availableRooms.length > 0 && (
+                <button
+                  id="group-by-room-toggle"
+                  type="button"
+                  aria-pressed={groupByRoom}
+                  onClick={() => {
+                    setGroupByRoom((prev) => !prev);
+                    setCurrentPage(1);
+                  }}
+                  className={`inline-flex items-center min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-[10px] border transition-colors ${
+                    groupByRoom
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 font-semibold shadow-xs"
+                      : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--btn-secondary-border)] hover:text-[var(--text-heading)] font-medium"
+                  }`}
+                >
+                  Group by Room
+                </button>
+              )}
             </div>
           </div>
+
+          {roomTotals.length > 0 && (
+            <div
+              className="flex flex-wrap items-center gap-1.5 text-xs pt-0.5"
+              role="group"
+              aria-label="Monthly cost by room"
+            >
+              <span className="text-[11px] font-semibold text-[var(--text-muted)] mr-1">
+                By room:
+              </span>
+              {roomTotals.map((entry) => {
+                const isSelectedRoom = roomFilter === entry.room;
+                const isFilterable = entry.room !== "Unassigned";
+                return (
+                  <button
+                    key={entry.room}
+                    type="button"
+                    disabled={!isFilterable}
+                    aria-pressed={isSelectedRoom}
+                    onClick={() => {
+                      if (!isFilterable) return;
+                      setRoomFilter((prev) => (prev === entry.room ? "all" : entry.room));
+                      setCurrentPage(1);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[32px] rounded-full border font-sans tabular-nums transition-colors ${
+                      isSelectedRoom
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 font-semibold"
+                        : "bg-[var(--surface-sunken)] text-[var(--text-heading)] border-[var(--border)] hover:border-[var(--border-hover)] disabled:opacity-75 disabled:cursor-default"
+                    }`}
+                  >
+                    <span>{entry.room}</span>
+                    <span className="text-[var(--text-muted)]">·</span>
+                    <strong className="font-semibold">{formatPhp(entry.monthlyCost)}/mo</strong>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Interactive Batch Multi-Select Action Bar */}
           {selectedIds.size > 0 && (
@@ -844,7 +1011,19 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                 )}
               </div>
             ) : (
-              paginatedAppliances.map((app) => {
+              groupedSections.map((group) => (
+                <React.Fragment key={`mgroup-${group.roomLabel ?? "all"}`}>
+                  {group.roomLabel && (
+                    <div className="px-3 py-2 bg-[var(--bg-subtle)] flex items-center justify-between gap-2 text-xs font-semibold text-[var(--text-heading)]">
+                      <span>
+                        {group.roomLabel} ({group.items.length})
+                      </span>
+                      <span className="font-sans tabular-nums text-emerald-700 dark:text-emerald-300">
+                        {formatPhp(group.monthlyCost)}/mo
+                      </span>
+                    </div>
+                  )}
+                  {group.items.map((app) => {
                 const dailyHours = app.dailyHours ?? 4;
                 const isSelected = selectedIds.has(app.id);
                 const estDailyCost =
@@ -908,9 +1087,16 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                             {getApplianceIcon(app.name, 16, "", app.category)}
                           </div>
                           <div className="min-w-0">
-                            <h3 className="font-bold text-[13.5px] leading-snug text-[var(--text-heading)] ww-wrap-anywhere">
-                              {app.name}
-                            </h3>
+                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                              <h3 className="font-bold text-[13.5px] leading-snug text-[var(--text-heading)] ww-wrap-anywhere">
+                                {app.name}
+                              </h3>
+                              {app.room && (
+                                <span className="text-[11px] font-sans font-semibold px-2 py-0.5 rounded-full bg-[var(--surface-sunken)] text-[var(--text-muted)] border border-[var(--border)] shrink-0">
+                                  {app.room}
+                                </span>
+                              )}
+                            </div>
                             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-mono text-[var(--text-muted)] mt-0.5">
                               <span>{formatWatts(app.signatureWatts)}</span>
                               <span>·</span>
@@ -1101,7 +1287,9 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                     )}
                   </div>
                 );
-              })
+              })}
+                </React.Fragment>
+              ))
             )}
           </div>
 
@@ -1171,7 +1359,24 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                   </tr>
                 ) : (
                   <>
-                    {paginatedAppliances.map((app, rowIndex) => {
+                    {groupedSections.map((group) => (
+                      <React.Fragment key={`dgroup-${group.roomLabel ?? "all"}`}>
+                        {group.roomLabel && (
+                          <tr className="bg-[var(--bg-subtle)] border-b border-[var(--border)]">
+                            <td colSpan={8} className="px-4 py-2 text-xs font-bold text-[var(--text-heading)]">
+                              <div className="flex items-center justify-between gap-2">
+                                <span>
+                                  {group.roomLabel} ({group.items.length}{" "}
+                                  {group.items.length === 1 ? "appliance" : "appliances"})
+                                </span>
+                                <span className="font-sans tabular-nums text-emerald-700 dark:text-emerald-300">
+                                  {formatPhp(group.monthlyCost)}/mo
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                        {group.items.map((app, rowIndex) => {
                       const dailyHours = app.dailyHours ?? 4;
                       const isSelected = selectedIds.has(app.id);
                       const estDailyCost =
@@ -1244,6 +1449,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                                   >
                                     {app.name}
                                   </span>
+                                  {app.room && (
+                                    <span className="text-xs font-sans font-semibold px-2 py-0.5 rounded-full bg-[var(--surface-sunken)] text-[var(--text-muted)] border border-[var(--border)] shrink-0">
+                                      {app.room}
+                                    </span>
+                                  )}
                                   {isApplianceActive && (
                                     <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 font-bold shrink-0 animate-fade-in">
                                       ACTIVE NOW
@@ -1451,8 +1661,11 @@ export const AppliancesView: React.FC<AppliancesViewProps> = React.memo(({
                         )}
                         </React.Fragment>
                       );
-                    })}
-                    {paginatedAppliances.length < pageSize &&
+                        })}
+                      </React.Fragment>
+                    ))}
+                    {!isGroupedDisplay &&
+                      paginatedAppliances.length < pageSize &&
                       Array.from({ length: pageSize - paginatedAppliances.length }).map((_, idx) => (
                         <tr
                           key={`empty-filler-${idx}`}

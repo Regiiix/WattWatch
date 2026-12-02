@@ -37,6 +37,8 @@ export interface ComboSavingTip {
   actionableStep: string;
   impactBadge: string;
   involvedAppliances: string[];
+  suggestedCutHours?: number;
+  targetApplianceId?: string;
 }
 
 export interface CombinedAppliancesSummary {
@@ -609,9 +611,9 @@ export function getSingleApplianceSavingTips(
       category: "power_settings",
       categoryBadge: "Screen Brightness",
       title: "Lower Screen Brightness to 70%",
-      description: `Maximum screen brightness (100%) drains extra electricity and strains your eyes in room lighting.`,
-      actionableStep: `Lower your brightness to 70%–80% for comfortable study while reducing power draw by 5W to 10W.`,
-      impactBadge: "Saves 5W–10W & eases eye strain",
+      description: `Maximum screen brightness (100%) uses extra electricity and strains your eyes in room lighting.`,
+      actionableStep: `Lower your brightness to 70%–80% for comfortable reading while lowering your electricity cost.`,
+      impactBadge: "Uses less electricity & eases eye strain",
       involvedAppliances: [appliance.name]
     });
 
@@ -650,10 +652,12 @@ export function getSingleApplianceSavingTips(
       category: "habit_timing",
       categoryBadge: "Timer Habit",
       title: "Set Aircon Timer to 4:00 AM & Switch to Fan",
-      description: `Outdoor air is coolest right before dawn. Your room is already cold, so running the heavy compressor until morning is unnecessary.`,
-      actionableStep: `Set your aircon timer to turn off at 4:00 AM and keep your electric fan running on low until you wake up.`,
+      description: `Outdoor air is coolest right before dawn. Your room is already cold, so running the aircon until morning is unnecessary.`,
+      actionableStep: `Set your aircon timer to turn off 2 hours earlier (at 4:00 AM) and keep your electric fan running on low until you wake up.`,
       impactBadge: `Saves ~${formatPhp(timerSavings)}/month`,
-      involvedAppliances: [appliance.name]
+      involvedAppliances: [appliance.name],
+      suggestedCutHours: 2,
+      targetApplianceId: appliance.id
     });
 
     tips.push({
@@ -828,9 +832,11 @@ export function getSingleApplianceSavingTips(
     categoryBadge: "Daily Habit",
     title: "Turn Off and Unplug When Not in Active Use",
     description: `Electronics left plugged into wall outlets quietly waste electricity all day even when not in use.`,
-    actionableStep: `Make it a routine to switch off the outlet or unplug this device whenever you leave your room.`,
+    actionableStep: `Make it a routine to switch off the outlet or unplug this device 1 hour sooner each day.`,
     impactBadge: `Saves ~${formatPhp(oneHourDailySavings)}/mo (cut 1 hr/day)`,
-    involvedAppliances: [appliance.name]
+    involvedAppliances: [appliance.name],
+    suggestedCutHours: 1,
+    targetApplianceId: appliance.id
   });
 
   return tips;
@@ -885,7 +891,7 @@ export function generateComboSavingTips(
       category: "phantom_vampire_load",
       categoryBadge: "Unplug Unused Chargers",
       title: "Stop Wasted Power from Plugged-In Chargers",
-      description: `Both ${compApp.name} and ${chgApp.name} waste 1–3 W of power even after devices finish charging or are unplugged.`,
+      description: `Both ${compApp.name} and ${chgApp.name} quietly waste a bit of electricity even after charging reaches 100%.`,
       actionableStep: `Turn off the wall switch or use a switched power strip when not actively charging.`,
       impactBadge: `Saves ~${formatPhp(annualPhantomCost)}/yr wasted power`,
       involvedAppliances: [compApp.name, chgApp.name]
@@ -910,15 +916,15 @@ export function generateComboSavingTips(
       category: "airflow_thermostat_convection",
       categoryBadge: "Aircon + Fan Combo",
       title: "Boost Cooling with Fan Airflow & Raise AC by 2°C",
-      description: `Running ${fanApp.name} on low circulates cool air evenly, creating a natural wind-chill effect.`,
-      actionableStep: `Set your AC to 24°C–25°C with the fan running to stay cool while helping the aircon use less power.`,
-      impactBadge: `Saves ~${formatPhp(estimatedMonthlySavings)}/mo on cooling`,
+      description: `Running ${fanApp.name} on low spreads cool air evenly, so you feel just as cool at a gentler AC setting.`,
+      actionableStep: `Set your AC to 24°C–25°C with the fan running to stay cool while using noticeably less electricity.`,
+      impactBadge: `Saves ~${formatPhp(estimatedMonthlySavings)}/mo`,
       involvedAppliances: [acApp.name, fanApp.name]
     });
   }
 
   // --------------------------------------------------------------------------
-  // RULE 3: Refrigerator + Hot Cooking (Heat Buffer & Compressor Protection)
+  // RULE 3: Refrigerator + Hot Cooking (Heat Buffer & Cooling Protection)
   // --------------------------------------------------------------------------
   if (fridges.length > 0 && cooking.length > 0) {
     const fridgeApp = fridges[0];
@@ -932,11 +938,11 @@ export function generateComboSavingTips(
     tips.push({
       id: "tip-fridge-cooking-heat",
       category: "heat_buffer_compressor",
-      categoryBadge: "Thermal Buffer & Compressor Life",
+      categoryBadge: "Fridge Care",
       title: "Cool Down Cooked Food Before Refrigerating",
-      description: `Placing hot food directly from ${cookApp.name} into ${fridgeApp.name} forces the compressor into overdrive.`,
+      description: `Placing hot food directly from ${cookApp.name} into ${fridgeApp.name} warms up the inside and makes the fridge work much harder.`,
       actionableStep: `Let warm meals cool to room temperature on the counter before placing them in the fridge.`,
-      impactBadge: `Saves ~${formatPhp(potentialWaste)}/mo compressor load`,
+      impactBadge: `Saves ~${formatPhp(potentialWaste)}/mo`,
       involvedAppliances: [fridgeApp.name, cookApp.name]
     });
   }
@@ -974,15 +980,14 @@ export function generateComboSavingTips(
   if (highDrawApps.length >= 2) {
     const appA = highDrawApps[0];
     const appB = highDrawApps[1];
-    const combinedSpike = appA.signatureWatts + appB.signatureWatts;
 
     tips.push({
       id: "tip-stagger-high-draw",
       category: "stagger_high_heat",
-      categoryBadge: "Avoid Running Heavy Appliances Together",
+      categoryBadge: "Safe Outlet Habit",
       title: "Take Turns Running Heavy Heating & Cooling Appliances",
-      description: `Running ${appA.name} and ${appB.name} together uses a heavy combined ${formatWatts(combinedSpike)}.`,
-      actionableStep: `Avoid running heavy heating and cooling appliances at the same time to prevent overloaded outlets.`,
+      description: `Running ${appA.name} and ${appB.name} together draws heavy electricity on the same house circuit.`,
+      actionableStep: `Avoid running heavy heating and cooling appliances at the same time to prevent overloaded outlets and warm cords.`,
       impactBadge: "Prevents overloaded outlets & warm wires",
       involvedAppliances: [appA.name, appB.name]
     });
@@ -1018,11 +1023,11 @@ export function generateComboSavingTips(
     tips.push({
       id: "tip-iron-ac-conflict",
       category: "heat_buffer_compressor",
-      categoryBadge: "Room Thermal Comfort",
+      categoryBadge: "Cool Room Tip",
       title: "Iron Clothes Before Turning On Aircon",
-      description: `A hot flat iron radiates 800W–1000W of heat directly into your room, forcing the air conditioner to work twice as hard to keep the room cool.`,
-      actionableStep: `Iron your school or work clothes in an open, well-ventilated area with windows open before you turn on your aircon.`,
-      impactBadge: "Eases heavy aircon compressor strain",
+      description: `A hot flat iron releases strong heat directly into your room, making your aircon run longer to keep the room cool.`,
+      actionableStep: `Iron your school or work clothes in an open, well-ventilated area before turning on your aircon.`,
+      impactBadge: "Helps your aircon cool faster & use less electricity",
       involvedAppliances: [ironApp.name, acApp.name]
     });
   }
@@ -1039,9 +1044,9 @@ export function generateComboSavingTips(
     tips.push({
       id: "tip-kettle-rice-stagger",
       category: "stagger_high_heat",
-      categoryBadge: "Safe Circuit Staggering",
+      categoryBadge: "Safe Outlet Habit",
       title: "Avoid Running Kettle & Rice Cooker at the Same Time",
-      description: `Both pull heavy heating power (around 1500W combined). Running them together on the same wall socket or extension cord can trip dorm circuit breakers or overheat cords.`,
+      description: `Both use heavy heating power. Running them together on one wall socket or extension cord can trip breakers or overheat cords.`,
       actionableStep: `Finish boiling water in your kettle first before clicking your rice cooker on to cook.`,
       impactBadge: "Prevents tripped breakers & hot wires",
       involvedAppliances: [kettleApp.name, riceApp.name]
@@ -1073,12 +1078,14 @@ export function generateComboSavingTips(
       tips.push({
         id: "tip-dominant-power-hog",
         category: "dominant_power_hog",
-        categoryBadge: "Highest-Impact Appliance Priority",
-        title: `Focus on ${highest.app.name} for 80% of Your Savings`,
-        description: `${highest.app.name} accounts for ${highestPct}% of this combo's monthly electricity cost.`,
-        actionableStep: `Cutting just 1 hour of daily use saves ${formatPhp(oneHourCutSavings)}/month (${formatPhp(oneHourCutSavings * 12)}/year).`,
-        impactBadge: `Saves ~${formatPhp(oneHourCutSavings)}/mo (cut 1 hr)`,
-        involvedAppliances: [highest.app.name]
+        categoryBadge: "Biggest Savings Opportunity",
+        title: `Start with ${highest.app.name} (${highestPct}% of your bill)`,
+        description: `${highest.app.name} makes up ${highestPct}% of your selected appliances' monthly electricity cost.`,
+        actionableStep: `Using ${highest.app.name} 1 hour less each day saves about ${formatPhp(oneHourCutSavings)}/month (${formatPhp(oneHourCutSavings * 12)}/year).`,
+        impactBadge: `Save ~${formatPhp(oneHourCutSavings)}/mo`,
+        involvedAppliances: [highest.app.name],
+        suggestedCutHours: 1,
+        targetApplianceId: highest.app.id
       });
     }
   }
@@ -1093,12 +1100,13 @@ export function generateComboSavingTips(
     tips.push({
       id: "tip-group-runtime-reduction",
       category: "group_reduction",
-      categoryBadge: "Combined Daily Savings",
-      title: "Turn Off This Combined Group 1 Hour Earlier",
-      description: `This active group draws ${formatWatts(totalWatts)} in total during regular daily operation.`,
+      categoryBadge: "Daily Habit",
+      title: "Turn Off Appliances 1 Hour Earlier",
+      description: `Turning off your appliances 1 hour earlier each day trims your monthly bill right away.`,
       actionableStep: `Powering down or unplugging 1 hour earlier saves ${formatPhp(oneHourAllSavings)}/month (${formatPhp(oneHourAllSavings * 12)}/year).`,
-      impactBadge: `Saves +${formatPhp(oneHourAllSavings)}/mo`,
-      involvedAppliances: appliances.map((a) => a.name)
+      impactBadge: `Save ~${formatPhp(oneHourAllSavings)}/mo`,
+      involvedAppliances: appliances.map((a) => a.name),
+      suggestedCutHours: 1
     });
   }
 

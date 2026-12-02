@@ -232,3 +232,139 @@ export function aggregateSessionAnalytics(
     applianceRollups
   };
 }
+
+export interface BillingCycleComparison {
+  billingCycleDay: number;
+  currentCycleLabel: string;
+  previousCycleLabel: string;
+  currentStartDateKey: string;
+  currentEndDateKey: string;
+  currentKwh: number;
+  currentCost: number;
+  currentSessions: number;
+  previousKwh: number;
+  previousCost: number;
+  previousSessions: number;
+  deltaKwh: number;
+  deltaCost: number;
+  deltaPct: number | null;
+  daysElapsed: number;
+  totalCycleDays: number;
+  daysRemaining: number;
+}
+
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+export function sanitizeBillingCycleDay(day: unknown): number {
+  const num = Number(day);
+  if (!Number.isFinite(num)) return 1;
+  return Math.min(28, Math.max(1, Math.round(num)));
+}
+
+function shiftYearMonth(year: number, month1To12: number, deltaMonths: number): { year: number; month: number } {
+  const zeroMonth = year * 12 + (month1To12 - 1) + deltaMonths;
+  const nextYear = Math.floor(zeroMonth / 12);
+  const nextMonth = ((zeroMonth % 12) + 12) % 12 + 1;
+  return { year: nextYear, month: nextMonth };
+}
+
+function makeManilaMidnightMs(year: number, month1To12: number, day: number): number {
+  const mm = String(month1To12).padStart(2, "0");
+  const dd = String(day).padStart(2, "0");
+  return Date.parse(`${year}-${mm}-${dd}T00:00:00+08:00`);
+}
+
+function formatDateKeyShort(dateKey: string): string {
+  const m = dateKey.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return dateKey;
+  const monthIdx = Number(m[2]) - 1;
+  const day = Number(m[3]);
+  return `${SHORT_MONTHS[monthIdx] ?? m[2]} ${day}`;
+}
+
+export function computeBillingCycleComparison(
+  sessions: UsageSession[],
+  rate: number,
+  billingCycleDay: number = 1,
+  nowMs: number = Date.now()
+): BillingCycleComparison {
+  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : DEFAULT_SOLECO_FALLBACK_RATE;
+  const safeDay = sanitizeBillingCycleDay(billingCycleDay);
+  const manilaTodayKey = toManilaDateKey(nowMs);
+  const [yStr, mStr, dStr] = manilaTodayKey.split("-");
+  const curYear = Number(yStr) || 2026;
+  const curMonth = Number(mStr) || 1;
+  const curDay = Number(dStr) || 1;
+
+  const anchor = curDay >= safeDay ? { year: curYear, month: curMonth } : shiftYearMonth(curYear, curMonth, -1);
+  const nextAnchor = shiftYearMonth(anchor.year, anchor.month, 1);
+  const prevAnchor = shiftYearMonth(anchor.year, anchor.month, -1);
+
+  const curStartMs = makeManilaMidnightMs(anchor.year, anchor.month, safeDay);
+  const nextStartMs = makeManilaMidnightMs(nextAnchor.year, nextAnchor.month, safeDay);
+  const prevStartMs = makeManilaMidnightMs(prevAnchor.year, prevAnchor.month, safeDay);
+
+  const todayMidnightMs = makeManilaMidnightMs(curYear, curMonth, curDay);
+  const totalCycleDays = Math.max(28, Math.round((nextStartMs - curStartMs) / MS_PER_DAY));
+  const daysElapsed = Math.min(totalCycleDays, Math.max(1, Math.round((todayMidnightMs - curStartMs) / MS_PER_DAY) + 1));
+  const daysRemaining = Math.max(0, totalCycleDays - daysElapsed);
+
+  let currentKwh = 0;
+  let currentCost = 0;
+  let currentSessions = 0;
+  let previousKwh = 0;
+  let previousCost = 0;
+  let previousSessions = 0;
+
+  for (const s of sessions) {
+    if (!s || isMicroBlipSession(s)) continue;
+    const startMs = Date.parse(s.startedAt);
+    if (!Number.isFinite(startMs)) continue;
+    const kwh = Math.max(0, Number(s.usageKwh) || 0);
+    const storedCost = Number(s.cost ?? (s as { estimatedCost?: number }).estimatedCost);
+    const hasStoredCost =
+      Number.isFinite(storedCost) &&
+      storedCost >= 0 &&
+      (storedCost > 0 || kwh === 0);
+    const cost = hasStoredCost ? storedCost : kwh * safeRate;
+
+    if (startMs >= curStartMs && startMs < nextStartMs) {
+      currentKwh += kwh;
+      currentCost += cost;
+      currentSessions += 1;
+    } else if (startMs >= prevStartMs && startMs < curStartMs) {
+      previousKwh += kwh;
+      previousCost += cost;
+      previousSessions += 1;
+    }
+  }
+
+  const deltaKwh = currentKwh - previousKwh;
+  const deltaCost = currentCost - previousCost;
+  const deltaPct = previousCost > 0.005 ? ((currentCost - previousCost) / previousCost) * 100 : null;
+
+  const currentStartDateKey = toManilaDateKey(curStartMs + 12 * 3_600_000);
+  const currentEndDateKey = toManilaDateKey(nextStartMs - 12 * 3_600_000);
+  const prevStartDateKey = toManilaDateKey(prevStartMs + 12 * 3_600_000);
+  const prevEndDateKey = toManilaDateKey(curStartMs - 12 * 3_600_000);
+
+  return {
+    billingCycleDay: safeDay,
+    currentCycleLabel: `${formatDateKeyShort(currentStartDateKey)} – ${formatDateKeyShort(currentEndDateKey)}`,
+    previousCycleLabel: `${formatDateKeyShort(prevStartDateKey)} – ${formatDateKeyShort(prevEndDateKey)}`,
+    currentStartDateKey,
+    currentEndDateKey,
+    currentKwh,
+    currentCost,
+    currentSessions,
+    previousKwh,
+    previousCost,
+    previousSessions,
+    deltaKwh,
+    deltaCost,
+    deltaPct,
+    daysElapsed,
+    totalCycleDays,
+    daysRemaining
+  };
+}

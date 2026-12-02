@@ -1199,7 +1199,9 @@ const {
   DEFAULT_SOLECO_FALLBACK_RATE,
   formatExactTariffInput,
   formatServicePeriodLabel,
-  parseSolecoMainlandResidential
+  parseSolecoMainlandResidential,
+  parseSolecoMainlandRates,
+  getSolecoRateForConsumerType
 } = await import("../src/lib/solecoTariff.ts");
 
 assert.equal(DEFAULT_SOLECO_FALLBACK_RATE, 17.6336);
@@ -1218,5 +1220,143 @@ assert.equal(formatExactTariffInput(17.6336), "17.6336");
 assert.equal(formatExactTariffInput(17.635), "17.635");
 assert.equal(formatExactTariffInput(12.05), "12.05");
 assert.equal(formatExactTariffInput(14), "14.00");
+
+const allSolecoRates = parseSolecoMainlandRates([
+  { ServicePeriod: "2026-11-01", ConsumerType: "IH", TypeCaption: "INDUSTRIAL", RatePerKwh: 13.1245 },
+  { ServicePeriod: "2026-11-01", ConsumerType: "CL", TypeCaption: "COMMERCIAL", RatePerKwh: 16.3209 },
+  { ServicePeriod: "2026-11-01", ConsumerType: "PL", TypeCaption: "PUBLIC BUILDING", RatePerKwh: 16.3209 },
+  { ServicePeriod: "2026-11-01", ConsumerType: "SL", TypeCaption: "STREET LIGHTS", RatePerKwh: 16.3209 },
+  { ServicePeriod: "2026-11-01", ConsumerType: "RR", TypeCaption: "RESIDENTIAL", RatePerKwh: 17.6336 }
+]);
+assert.equal(allSolecoRates.length, 5);
+assert.equal(allSolecoRates[0].consumerType, "RR");
+assert.equal(allSolecoRates[4].consumerType, "IH");
+const commercialPick = getSolecoRateForConsumerType(
+  {
+    rate: 17.6336,
+    servicePeriod: "2026-11-01",
+    periodLabel: "Nov 2026",
+    grid: "Mainland",
+    consumerType: "RR",
+    source: "live",
+    fetchedAt: new Date().toISOString(),
+    rates: allSolecoRates
+  },
+  "CL"
+);
+assert.equal(commercialPick.rate, 16.3209);
+assert.equal(commercialPick.label, "Commercial");
+
+// CSV Export & Formula Injection Neutralization Tests
+const {
+  escapeCsvCell,
+  buildAppliancesCsv,
+  buildUsageSessionsCsv,
+  buildOfflineLogsCsv
+} = await import("../src/lib/csvExport.ts");
+
+assert.equal(escapeCsvCell("=SUM(A1:A2)"), "'=SUM(A1:A2)");
+assert.equal(escapeCsvCell("+cmd|' /C calc'!A0"), "'+cmd|' /C calc'!A0");
+assert.equal(escapeCsvCell("-1+1"), "'-1+1");
+assert.equal(escapeCsvCell("@evil"), "'@evil");
+assert.equal(escapeCsvCell(-12.5), "-12.5");
+assert.equal(escapeCsvCell('Fan, "Large"'), '"Fan, ""Large"""');
+
+const appliancesCsv = buildAppliancesCsv(
+  [
+    {
+      id: "app-csv-1",
+      name: "=Hyperlink Fan",
+      room: "Bedroom",
+      category: "fan",
+      signatureWatts: 45,
+      baselineWatts: 1,
+      minWatts: 35,
+      maxWatts: 55,
+      monthlyCap: 0,
+      dailyHours: 8,
+      tolerancePct: 0.2,
+      calibratedAt: "2026-11-15T10:00:00Z"
+    }
+  ],
+  17.6336
+);
+assert.ok(appliancesCsv.startsWith("\uFEFFName,Room,Category,Watts (W)"));
+assert.ok(appliancesCsv.includes("'=Hyperlink Fan,Bedroom,fan"));
+
+const sessionsCsv = buildUsageSessionsCsv([
+  {
+    sessionId: "sess-csv-1",
+    applianceName: "Rice Cooker",
+    status: "completed",
+    usageKwh: 0.45,
+    cost: 7.94,
+    avgWatts: 550,
+    peakWatts: 610,
+    disaggregationMethod: "manual_lock",
+    startedAt: "2026-11-20T09:00:00.000Z",
+    endedAt: "2026-11-20T09:45:00.000Z"
+  }
+]);
+assert.ok(sessionsCsv.includes("Rice Cooker,Manual Lock"));
+assert.ok(sessionsCsv.includes(",45,0.45,7.94,"));
+
+const offlineCsv = buildOfflineLogsCsv([
+  {
+    id: "off-csv-1",
+    reconnectedAt: "2026-11-21T08:00:00.000Z",
+    durationSec: 1200,
+    startEnergy: 10,
+    endEnergy: 10.5,
+    deltaKwh: 0.5,
+    estimatedCost: 8.82
+  }
+]);
+assert.ok(offlineCsv.includes("2026-11-21T08:00:00.000Z,1200,10,10.5,0.5,8.82"));
+
+// Billing Cycle Comparison Tests (Asia/Manila cycle boundaries)
+const {
+  sanitizeBillingCycleDay,
+  computeBillingCycleComparison
+} = await import("../src/lib/sessionAnalytics.ts");
+
+assert.equal(sanitizeBillingCycleDay(0), 1);
+assert.equal(sanitizeBillingCycleDay(31), 28);
+assert.equal(sanitizeBillingCycleDay(15), 15);
+
+const cycleNowMs = Date.parse("2026-12-02T14:00:00+08:00");
+const cycleComparison = computeBillingCycleComparison(
+  [
+    {
+      sessionId: "c1",
+      applianceName: "Fan",
+      status: "completed",
+      usageKwh: 1.5,
+      cost: 25,
+      startedAt: "2026-11-20T10:00:00+08:00",
+      endedAt: "2026-11-20T12:00:00+08:00"
+    },
+    {
+      sessionId: "p1",
+      applianceName: "Fan",
+      status: "completed",
+      usageKwh: 3.0,
+      cost: 50,
+      startedAt: "2026-10-20T10:00:00+08:00",
+      endedAt: "2026-10-20T12:00:00+08:00"
+    }
+  ],
+  17.6336,
+  15,
+  cycleNowMs
+);
+assert.equal(cycleComparison.currentCycleLabel, "Nov 15 – Dec 14");
+assert.equal(cycleComparison.previousCycleLabel, "Oct 15 – Nov 14");
+assert.equal(cycleComparison.currentKwh, 1.5);
+assert.equal(cycleComparison.currentCost, 25);
+assert.equal(cycleComparison.previousKwh, 3.0);
+assert.equal(cycleComparison.previousCost, 50);
+assert.equal(cycleComparison.deltaCost, -25);
+assert.equal(cycleComparison.deltaPct, -50);
 
 console.log("Unit tests passed: 100+ assertions");

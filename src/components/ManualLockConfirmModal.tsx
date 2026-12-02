@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { ApplianceRecord } from "@/types";
+import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
 import {
   MANUAL_LOCK_DURATION_PRESETS,
   MIN_MANUAL_LOCK_HOURS,
@@ -117,6 +118,8 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
   onCancel
 }) => {
   const [step, setStep] = useState<Step>(initialStep);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(isOpen, dialogRef);
   const [selectedAppliance, setSelectedAppliance] = useState<ApplianceRecord | null>(appliance);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedDurationSec, setSelectedDurationSec] = useState<number | null>(
@@ -287,6 +290,8 @@ export const ManualLockConfirmModal: React.FC<ManualLockConfirmModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="dialog-box modal-content ww-modal-shell !p-0 w-full max-w-full sm:max-w-md rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col"
         style={{ maxHeight: "min(calc(var(--ww-vvh, 100dvh) - 20px), 680px)" }}
         onClick={(e) => e.stopPropagation()}

@@ -26,6 +26,8 @@ import {
   DEFAULT_SOLECO_FALLBACK_RATE,
   formatExactTariffInput,
   formatServicePeriodLabel,
+  getSolecoRateLabel,
+  type SolecoConsumerType,
   type SolecoTariffSnapshot,
   type TariffSource
 } from "@/lib/solecoTariff";
@@ -51,8 +53,10 @@ interface HeaderProps {
   isLive: boolean;
   isPaired: boolean;
   user: User | null;
+  householdName?: string;
   rate?: number;
   tariffSource?: TariffSource;
+  solecoConsumerType?: SolecoConsumerType;
   solecoInfo?: SolecoTariffSnapshot;
   isRateConfirmed?: boolean;
   onRateChange?: (newRate: number, source?: TariffSource) => void;
@@ -81,8 +85,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   isLive,
   isPaired,
   user,
+  householdName = "",
   rate = DEFAULT_SOLECO_FALLBACK_RATE,
   tariffSource = "soleco-auto",
+  solecoConsumerType = "RR",
   solecoInfo,
   isRateConfirmed = false,
   onRateChange,
@@ -498,7 +504,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 type="button"
                 className="tariff-rate-btn min-h-[44px]"
                 onClick={() => {
-                  if (preferTariffModal && onOpenTariffModal) {
+                  if (onOpenTariffModal) {
                     setIsTariffOpen(false);
                     onOpenTariffModal();
                   } else {
@@ -511,11 +517,11 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                     });
                   }
                 }}
-                aria-expanded={preferTariffModal && onOpenTariffModal ? undefined : isTariffOpen}
+                aria-expanded={onOpenTariffModal ? undefined : isTariffOpen}
                 title={
                   tariffSource === "soleco-auto"
-                    ? `SOLECO Residential (${solecoPeriodLabel}): ₱${formatExactTariffInput(rate)}/kWh — click to edit`
-                    : `Custom electricity tariff: ₱${formatExactTariffInput(rate)}/kWh — click to edit`
+                    ? `SOLECO Auto (${getSolecoRateLabel(solecoConsumerType)} · ${solecoPeriodLabel}): ₱${formatExactTariffInput(rate)}/kWh — click to edit`
+                    : `Custom electricity rate: ₱${formatExactTariffInput(rate)}/kWh — click to edit`
                 }
               >
                 <ZapIcon size={14} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
@@ -703,10 +709,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               aria-label="Manage profile and account settings"
             >
               <div className="user-avatar-circle">
-                {user.email ? user.email[0].toUpperCase() : "U"}
+                {(householdName.trim() || user.email || "U")[0].toUpperCase()}
               </div>
               <span className="user-avatar-name ww-rail-label hidden lg:inline">
-                {user.email ? user.email.split("@")[0] : "Account"}
+                {householdName.trim() || (user.email ? user.email.split("@")[0] : "Account")}
               </span>
             </button>
           )}
