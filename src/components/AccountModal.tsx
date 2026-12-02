@@ -46,6 +46,8 @@ interface AccountModalProps {
   isDemoUser?: boolean;
   alertPrefs?: AlertPreferences;
   onAlertPrefsChange?: (next: AlertPreferences) => void;
+  isPaired?: boolean;
+  onBeforeSignOut?: () => void;
 }
 
 export const AccountModal: React.FC<AccountModalProps> = React.memo(({
@@ -63,7 +65,9 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(({
   onAccountDeleted,
   isDemoUser = false,
   alertPrefs,
-  onAlertPrefsChange
+  onAlertPrefsChange,
+  isPaired = false,
+  onBeforeSignOut
 }) => {
   const { success: toastSuccess, error: toastError } = useToast();
   const [authMode, setAuthMode] = useState<"signin" | "register" | "forgot">("signin");
@@ -89,6 +93,7 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(({
   const [showDeletePassword, setShowDeletePassword] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteAccountError, setDeleteAccountError] = useState("");
+  const [signOutUnpairFailed, setSignOutUnpairFailed] = useState(false);
   const [alertSavedHint, setAlertSavedHint] = useState("");
   const backdropMouseDownRef = React.useRef(false);
   const onCloseRef = React.useRef(onClose);
@@ -124,6 +129,8 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(({
     setDeletePassword("");
     setShowDeletePassword(false);
     setDeleteAccountError("");
+    setSignOutUnpairFailed(false);
+    setError("");
     document.body.classList.add("modal-open");
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCloseRef.current();
@@ -224,13 +231,17 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(({
     }
   };
 
-  const handleSignOut = async () => {
+  const handleSignOut = async (forceLocalSignOut = false) => {
     const signingOutUserId = user?.id ?? null;
     setLoading(true);
     setError("");
+    setSignOutUnpairFailed(false);
+    onBeforeSignOut?.();
 
     // 1. Unpair the device BEFORE revoking the Supabase session or clearing auth persistence,
     // otherwise DELETE /api/device/pair receives an invalidated/missing bearer token.
+    let unpairConfirmed = !isPaired || !signingOutUserId || signingOutUserId === "demo-user-1";
+
     try {
       if (signingOutUserId && signingOutUserId !== "demo-user-1") {
         const supabase = createBrowserSupabaseClient();
@@ -238,14 +249,21 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(({
           data: { session }
         } = await supabase.auth.getSession();
 
-        if (!session?.access_token) {
+        const isExpiringSoon =
+          typeof session?.expires_at === "number" &&
+          session.expires_at * 1000 < Date.now() + 60_000;
+
+        if (!session?.access_token || isExpiringSoon) {
           const refreshed = await supabase.auth.refreshSession().catch(() => null);
-          session = refreshed?.data?.session ?? null;
+          if (refreshed?.data?.session?.access_token) {
+            session = refreshed.data.session;
+          }
         }
 
         if (session?.access_token) {
           let res = await fetch("/api/device/pair?deviceId=smart-wire-01", {
             method: "DELETE",
+            cache: "no-store",
             headers: {
               Authorization: `Bearer ${session.access_token}`
             }
@@ -257,6 +275,7 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(({
             if (nextToken) {
               res = await fetch("/api/device/pair?deviceId=smart-wire-01", {
                 method: "DELETE",
+                cache: "no-store",
                 headers: {
                   Authorization: `Bearer ${nextToken}`
                 }
@@ -264,11 +283,51 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(({
             }
           }
 
-          if (!res || !res.ok) {
+          if (res && res.ok) {
+            unpairConfirmed = true;
+          } else {
             try {
-              await supabase.rpc("unpair_device", { p_device_id: "smart-wire-01" });
+              const { error: rpcErr } = await supabase.rpc("unpair_device", {
+                p_device_id: "smart-wire-01"
+              });
+              if (!rpcErr) unpairConfirmed = true;
             } catch (_) {}
           }
+        }
+
+        // Double-check DB lease state directly while the JWT is still valid so the device won't stay LIVE Synced
+        if (!unpairConfirmed || isPaired) {
+          try {
+            const { data: ownerRow, error: ownerErr } = await supabase
+              .from("device_owners")
+              .select("paired, active_until")
+              .eq("device_id", "smart-wire-01")
+              .eq("user_id", signingOutUserId)
+              .maybeSingle();
+
+            if (!ownerErr) {
+              const stillActive =
+                ownerRow?.paired === true &&
+                (!ownerRow.active_until || Date.parse(ownerRow.active_until) > Date.now());
+              if (!stillActive) {
+                unpairConfirmed = true;
+              } else {
+                const { error: retryRpcErr } = await supabase.rpc("unpair_device", {
+                  p_device_id: "smart-wire-01"
+                });
+                if (!retryRpcErr) unpairConfirmed = true;
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!unpairConfirmed && !forceLocalSignOut) {
+          setSignOutUnpairFailed(true);
+          setError(
+            "Could not disconnect your smart plug from the cloud yet. Keep this session active and tap Retry Sign Out so the plug stops showing LIVE Synced."
+          );
+          setLoading(false);
+          return;
         }
 
         try {
@@ -281,13 +340,20 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(({
         await supabase.auth.signOut().catch(() => {});
       }
     } catch (_) {
-      // Proceed with local session cleanup even if network unpair failed
-    } finally {
-      disablePairedAuthPersistence();
-      setLoading(false);
-      onClose();
-      onAuthChange(null);
+      if (!unpairConfirmed && !forceLocalSignOut) {
+        setSignOutUnpairFailed(true);
+        setError(
+          "Network error while disconnecting your smart plug. Tap Retry Sign Out to release the hardware lease cleanly."
+        );
+        setLoading(false);
+        return;
+      }
     }
+
+    disablePairedAuthPersistence();
+    setLoading(false);
+    onClose();
+    onAuthChange(null);
   };
 
   const handleSaveHouseholdSubmit = (e: React.FormEvent) => {
@@ -841,6 +907,27 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(({
                 </details>
               )}
 
+              {error && (
+                <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-700 dark:text-rose-300 space-y-2" role="alert">
+                  <div className="flex items-start gap-2">
+                    <AlertCircleIcon size={15} className="shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">{error}</span>
+                  </div>
+                  {signOutUnpairFailed && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => void handleSignOut(true)}
+                        disabled={loading}
+                        className="text-xs font-semibold underline hover:no-underline"
+                      >
+                        Sign Out Locally Anyway
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
             </div>
 
             <div className="ww-modal-footer px-4 py-3 sm:px-5 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-subtle)] grid grid-cols-2 sm:flex sm:justify-end gap-2">
@@ -854,10 +941,10 @@ export const AccountModal: React.FC<AccountModalProps> = React.memo(({
               <button
                 type="button"
                 className="btn-danger ww-touch-btn w-full sm:w-auto min-h-[44px]"
-                onClick={handleSignOut}
+                onClick={() => void handleSignOut(false)}
                 disabled={loading}
               >
-                {loading ? "Signing out..." : "Sign Out"}
+                {loading ? "Signing out..." : signOutUnpairFailed ? "Retry Sign Out" : "Sign Out"}
               </button>
             </div>
           </div>

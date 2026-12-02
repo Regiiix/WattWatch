@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { createServerSupabaseAdmin } from "@/lib/supabase";
 import { checkRateLimit, extractClientIp } from "@/lib/rateLimit";
 
 const PAIRING_PRESENCE_GATE_WINDOW_MS = 45000; // 45s presence window aligned with dashboard OFFLINE_TIMEOUT_MS
@@ -427,26 +428,69 @@ export async function DELETE(req: NextRequest) {
       p_device_id: deviceId
     });
 
-    if (unpairRpcErr) {
-      const [delOwnerRes] = await Promise.all([
-        supabase
-          .from("device_owners")
-          .delete()
-          .eq("device_id", deviceId)
-          .eq("user_id", user.id),
-        supabase
-          .from("user_settings")
-          .delete()
-          .eq("user_id", user.id)
-          .eq("setting_key", "initial_energy")
-      ]);
+    const nowIso = new Date().toISOString();
+    const hasServiceRole = Boolean(
+      process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+    );
 
-      if (delOwnerRes.error) {
-        return NextResponse.json(
-          { error: "Failed to unpair device. Please try again." },
-          { status: 500 }
-        );
+    if (hasServiceRole) {
+      const adminSupabase = createServerSupabaseAdmin();
+      const { data: remainingOwner } = await adminSupabase
+        .from("device_owners")
+        .select("paired, active_until")
+        .eq("device_id", deviceId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      const stillPaired =
+        remainingOwner?.paired === true &&
+        (!remainingOwner.active_until || Date.parse(remainingOwner.active_until) > Date.now());
+
+      if (unpairRpcErr || stillPaired) {
+        const [{ error: adminUnpairErr }] = await Promise.all([
+          adminSupabase
+            .from("device_owners")
+            .update({
+              paired: false,
+              active_until: nowIso,
+              manual_lock_appliance_id: null,
+              manual_lock_appliance_name: null,
+              manual_lock_started_at: null,
+              manual_lock_session_id: null,
+              manual_lock_last_energy_kwh: null,
+              manual_lock_last_power_w: null,
+              manual_lock_last_sample_at: null,
+              manual_lock_idle_since: null,
+              manual_lock_sample_count: 0
+            })
+            .eq("device_id", deviceId)
+            .eq("user_id", user.id),
+          adminSupabase
+            .from("user_settings")
+            .delete()
+            .eq("user_id", user.id)
+            .eq("setting_key", "initial_energy"),
+          adminSupabase
+            .from("devices")
+            .update({
+              pairing_requested: false,
+              pairing_failed_attempts: 0
+            })
+            .eq("device_id", deviceId)
+        ]);
+
+        if (adminUnpairErr) {
+          return NextResponse.json(
+            { error: "Failed to unpair device. Please try again." },
+            { status: 500, headers: { "Cache-Control": "no-store" } }
+          );
+        }
       }
+    } else if (unpairRpcErr) {
+      return NextResponse.json(
+        { error: "Failed to unpair device. Please try again." },
+        { status: 500, headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     // Close any lingering Auto Detect sessions at their last recorded timestamp so they don't keep counting while unpaired
@@ -460,7 +504,6 @@ export async function DELETE(req: NextRequest) {
         .neq("disaggregation_method", "manual_lock");
 
       if (openAutoSessions && openAutoSessions.length > 0) {
-        const nowIso = new Date().toISOString();
         await Promise.allSettled(
           openAutoSessions.map((row) =>
             supabase
@@ -479,12 +522,16 @@ export async function DELETE(req: NextRequest) {
       // Non-fatal; client tracker also finalizes stale sessions on hydrate
     }
 
-    return NextResponse.json({
-      ok: true,
-      uncoupled: true,
-      deviceId,
-      unpairedAt: new Date().toISOString()
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        uncoupled: true,
+        unpaired: true,
+        deviceId,
+        unpairedAt: nowIso
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to unpair device";
     return NextResponse.json({ error: message }, { status: 500 });

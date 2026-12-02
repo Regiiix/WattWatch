@@ -538,7 +538,11 @@ assert.match(sessionsHookSource, /USER_SESSIONS_SELECT_COLUMNS/);
 assert.match(sessionsHookSource, /yieldToMain/);
 assert.match(analysisSource, /CostShareDonutCard/);
 assert.match(schemaSqlSource, /prune_old_telemetry_samples/);
-console.log("✔ Test 32: Performance enhancements & static cache contracts verified");
+assert.match(pairRouteSource, /createServerSupabaseAdmin/);
+assert.match(accountSource, /onBeforeSignOut/);
+assert.match(accountSource, /device_owners/);
+assert.match(workspaceNavSource, /signingOutRef/);
+console.log("✔ Test 32: Performance enhancements, static cache & sign-out unpair verification contracts verified");
 
 console.log("\n========================================================");
 console.log("🎉 ALL 32 COMPREHENSIVE NEXT.JS & SUPABASE TESTS PASSED!");

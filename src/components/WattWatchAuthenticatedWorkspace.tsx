@@ -174,6 +174,7 @@ export function WattWatchAuthenticatedWorkspace({
   const [highlightStep, setHighlightStep] = useState<number | null>(null);
   const [isPairOpen, setIsPairOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const signingOutRef = useRef<boolean>(false);
   const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [demoRecentSessions, setDemoRecentSessions] = useState<UsageSession[]>([]);
@@ -1104,7 +1105,7 @@ export function WattWatchAuthenticatedWorkspace({
             applyManualLockSnapshot(leaseCheck.manualLock ?? null, userId);
           }
           // Renew lease server-side when device is alive so returning sessions stay active seamlessly
-          if (isDeviceAlive) {
+          if (isDeviceAlive && !signingOutRef.current && latestPairedRef.current) {
             supabase.rpc("renew_device_lease", { p_device_id: "smart-wire-01" }).then(() => {});
           }
         } else {
@@ -2350,10 +2351,11 @@ export function WattWatchAuthenticatedWorkspace({
     if (!user || isDemoUser || !isPaired) return;
 
     const touchLease = async () => {
-      // Never renew lease if the smart plug is physically unplugged or offline!
-      if (!hardwareIsLive) return;
+      // Never renew lease if signing out or if the smart plug is physically unplugged/offline
+      if (signingOutRef.current || !latestPairedRef.current || !hardwareIsLive) return;
       try {
         const supabase = await getBrowserSupabaseClientAsync();
+        if (signingOutRef.current || !latestPairedRef.current) return;
         await supabase.rpc("renew_device_lease", { p_device_id: "smart-wire-01" });
       } catch (_) {}
     };
@@ -2390,12 +2392,20 @@ export function WattWatchAuthenticatedWorkspace({
   const handleOpenAccount = useCallback(() => setIsAccountOpen(true), []);
   const handleCloseAccount = useCallback(() => setIsAccountOpen(false), []);
 
+  const handleBeforeSignOut = useCallback(() => {
+    signingOutRef.current = true;
+    latestPairedRef.current = false;
+    setIsPaired(false);
+  }, []);
+
   const handleAccountAuthChange = useCallback(
     (newUser: User | null) => {
       const wasAuthed = !!user;
+      signingOutRef.current = !newUser;
       setUser(newUser);
       onUserChange(newUser);
       if (!newUser) {
+        latestPairedRef.current = false;
         setIsPaired(false);
         if (wasAuthed) {
           info("Signed out of your WattWatch account. Smart plug disconnected from this session.", "Signed Out");
@@ -2712,12 +2722,16 @@ export function WattWatchAuthenticatedWorkspace({
       } = await supabase.auth.getSession();
 
       if (session?.access_token) {
-        await fetch("/api/device/pair?deviceId=smart-wire-01", {
+        const res = await fetch("/api/device/pair?deviceId=smart-wire-01", {
           method: "DELETE",
+          cache: "no-store",
           headers: {
             Authorization: `Bearer ${session.access_token}`
           }
-        });
+        }).catch(() => null);
+        if (!res || !res.ok) {
+          await supabase.rpc("unpair_device", { p_device_id: "smart-wire-01" });
+        }
         const { data: ownerRow } = await supabase
           .from("device_owners")
           .select("accumulated_kwh")
@@ -3830,6 +3844,8 @@ export function WattWatchAuthenticatedWorkspace({
           isDemoUser={isDemoUser}
           alertPrefs={alertPrefs}
           onAlertPrefsChange={handleAlertPrefsChange}
+          isPaired={isPaired}
+          onBeforeSignOut={handleBeforeSignOut}
           onAuthChange={handleAccountAuthChange}
         />
       )}
